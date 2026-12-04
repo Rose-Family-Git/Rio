@@ -47,6 +47,7 @@ export const PRIVATE_PREFIXES = [
   "/session",
   "/settings",
   "/start",
+  "/when-to-start",
   "/strava",
   "/stretch",
 ] as const;

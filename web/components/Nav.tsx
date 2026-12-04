@@ -29,6 +29,7 @@ const TRAINING = [
 
 const MORE = [
   { href: "/past-seasons", label: "Past seasons" },
+  { href: "/when-to-start", label: "When to start" },
   { href: "/profile", label: "Profile" },
   { href: "/settings", label: "Settings" },
   { href: "/guide", label: "Guide" },

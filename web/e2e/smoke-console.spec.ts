@@ -19,6 +19,7 @@ const SIGNED_IN = [
   "/profile",
   "/settings",
   "/past-seasons",
+  "/when-to-start",
   "/guide",
   "/about",
   "/creators",

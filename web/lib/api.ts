@@ -404,6 +404,13 @@ export const api = {
     }
   },
 
+  fixRaceDate: (digest: string) =>
+    request<SeasonWrite>("/seasons/current/race-date", {
+      method: "POST",
+      body: JSON.stringify({}),
+      headers: digest ? { "If-Match": digest } : {},
+    }),
+
   home: (justGenerated = false) => {
     const params = new URLSearchParams();
     params.set("just_generated", justGenerated ? "true" : "false");
