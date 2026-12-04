@@ -155,6 +155,7 @@ test("activity log keeps heart rate optional and uses the manual-run sentences",
   await form.getByLabel("Avg HR").fill("");
   await form.getByRole("button", { name: "Log a run" }).click();
   await expect.poll(() => posted.length).toBe(1);
+  await expect(form.getByLabel("Distance in meters")).toHaveValue("");
   expect(posted[0]).toEqual({ date: "2026-11-11", distance_m: 5000, elapsed_seconds: 1500 });
   expect(posted[0]).not.toHaveProperty("average_hr");
   const logged = form.getByRole("article");
@@ -176,6 +177,7 @@ test("a session log sends a typed heart rate and leaves a blank one off", async 
   await form.getByLabel("Rep times").fill("90, 91");
   await form.getByRole("button", { name: "Log a run" }).click();
   await expect.poll(() => posted.length).toBe(1);
+  await expect(form.getByLabel("Distance in meters")).toHaveValue("");
   expect(posted[0]).toEqual({ date: "2026-11-10", distance_m: 2400, elapsed_seconds: 720, rep_times: [90, 91] });
   expect(posted[0]).not.toHaveProperty("average_hr");
   await form.getByLabel("Distance in meters").fill("2400");
