@@ -110,6 +110,8 @@
   --gutter: max(5vw, calc((100vw - 76rem) / 2));
   --control-h: 2.875rem;
   --nav-h: 64px;
+  --rio-bottom-bar: 56px;
+  --auth-card: 28rem;
 
   /* token table: radius */
   --radius-sm: 10px;
@@ -390,10 +392,20 @@ input:focus-visible, select:focus-visible { outline-offset: 1px; }
 .rio-start-session:active { background: var(--button-active) !important; }
 .rio-subnav { padding-top: 0.75rem; }
 .rio-subnav a { color: rgba(244, 241, 236, 0.72); font-size: var(--fs-floor); letter-spacing: 0.02em; }
-.rio-overflow, .rio-overflow-panel { display: contents; }
-.rio-links .rio-account-link { display: none; }
+/* D14. The account menu is a dropdown on every width. Start session and Log out
+   also stay in the desktop row, so the wide-screen CTA is still one click. */
+.rio-overflow {
+  display: inline-flex;
+  position: relative;
+  align-items: center;
+}
 .rio-overflow-toggle {
-  display: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 0.35rem;
   color: var(--on-nav);
   background: transparent;
   border: 0;
@@ -401,6 +413,37 @@ input:focus-visible, select:focus-visible { outline-offset: 1px; }
   font: inherit;
   font-weight: 600;
 }
+.rio-menu-phone { display: none; }
+.rio-overflow-panel {
+  display: none;
+  position: absolute;
+  z-index: 50;
+  right: 0;
+  top: calc(100% + 8px);
+  bottom: auto;
+  flex-direction: column;
+  gap: 0.15rem;
+  min-width: 12rem;
+  padding: 0.45rem;
+  background: var(--nav);
+  border: 1px solid var(--nav-line);
+  border-radius: var(--radius-card);
+}
+.rio-overflow.is-open .rio-overflow-panel { display: flex; }
+.rio-overflow-panel .rio-start-session,
+.rio-overflow-panel .rio-logout,
+.rio-overflow-panel .rio-account-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-start;
+  min-height: 44px;
+  padding: 0 0.75rem;
+  color: var(--on-nav);
+  font-weight: 600;
+  text-align: left;
+}
+.rio-desktop-cta,
+.rio-desktop-logout { display: inline-flex; }
 
 @media (min-width: 721px) {
   .rio-nav:has(.rio-nav-top) {
@@ -450,9 +493,12 @@ input:focus-visible, select:focus-visible { outline-offset: 1px; }
     gap: 0;
     width: auto;
     margin: 0;
+    box-sizing: border-box;
+    height: calc(var(--rio-bottom-bar) + env(safe-area-inset-bottom));
     padding: 0 calc(0.5rem + env(safe-area-inset-right, 0px)) env(safe-area-inset-bottom) 0.2rem;
     background: var(--nav);
-    border-top: 1px solid var(--nav-line);
+    border-top: 0;
+    box-shadow: inset 0 1px 0 var(--nav-line);
     overflow: visible;
   }
   .rio-links > a,
@@ -462,14 +508,19 @@ input:focus-visible, select:focus-visible { outline-offset: 1px; }
     align-items: center;
     justify-content: center;
     min-width: 44px;
-    min-height: 44px;
-    padding: 0.35rem 0.35rem 0.45rem;
+    height: var(--rio-bottom-bar);
+    min-height: 0;
+    padding: 0 0.35rem;
     font-size: 0.95rem;
     font-weight: 600;
     letter-spacing: 0.01em;
     text-transform: none;
     white-space: nowrap;
   }
+  .rio-links > .rio-desktop-cta,
+  .rio-links > .rio-desktop-logout { display: none; }
+  .rio-menu-phone { display: inline; }
+  .rio-menu-desk { display: none; }
   .rio-overflow {
     display: flex;
     position: relative;
@@ -478,17 +529,10 @@ input:focus-visible, select:focus-visible { outline-offset: 1px; }
   }
   .rio-overflow-toggle { display: inline-flex; }
   .rio-overflow-panel {
-    display: none;
-    position: absolute;
+    top: auto;
     right: 0;
     bottom: calc(100% + 0.4rem);
-    flex-direction: column;
-    gap: 0.35rem;
-    min-width: 11.5rem;
-    padding: 0.45rem;
-    background: var(--nav);
-    border: 1px solid var(--nav-line);
-    border-radius: var(--radius-card);
+    align-items: stretch;
   }
   .rio-overflow.is-open .rio-overflow-panel { display: flex; }
   .rio-overflow-panel .rio-start-session,
@@ -508,7 +552,7 @@ input:focus-visible, select:focus-visible { outline-offset: 1px; }
     z-index: 44;
     left: 0;
     right: 0;
-    bottom: calc(45px + env(safe-area-inset-bottom));
+    bottom: calc(var(--rio-bottom-bar) + env(safe-area-inset-bottom));
     display: flex;
     flex-wrap: nowrap;
     overflow-x: auto;
@@ -517,10 +561,14 @@ input:focus-visible, select:focus-visible { outline-offset: 1px; }
     -webkit-mask-image: linear-gradient(to right, #000 0, #000 calc(100% - 1.75rem), transparent);
     mask-image: linear-gradient(to right, #000 0, #000 calc(100% - 1.75rem), transparent);
     gap: 0.15rem 0.4rem;
+    box-sizing: border-box;
+    height: 48px;
     margin: 0;
     padding: 0 1.75rem 0 0.55rem;
-    background: #121110;
-    border-top: 1px solid rgba(244, 241, 236, 0.14);
+    background: var(--nav);
+    border-top: 0;
+    border-bottom: 0;
+    box-shadow: inset 0 1px 0 var(--nav-line);
   }
   .rio-subnav a {
     flex: none;
@@ -534,8 +582,8 @@ input:focus-visible, select:focus-visible { outline-offset: 1px; }
     text-transform: none;
     white-space: nowrap;
   }
-  .rio-nav + main { padding-bottom: calc(4.6rem + env(safe-area-inset-bottom)); }
-  .rio-nav:has(.rio-subnav) + main { padding-bottom: calc(6.4rem + env(safe-area-inset-bottom)); }
+  .rio-nav + main { padding-bottom: calc(var(--rio-bottom-bar) + 12px + env(safe-area-inset-bottom)); }
+  .rio-nav:has(.rio-subnav) + main { padding-bottom: calc(var(--rio-bottom-bar) + 48px + 12px + env(safe-area-inset-bottom)); }
   .rio-nav.rio-nav-signed-out + main { padding-bottom: 2.5rem; }
 }
 .rio-signed-out-login {
@@ -890,7 +938,9 @@ input:focus-visible, select:focus-visible { outline-offset: 1px; }
 .rio-auth-card {
   position: relative;
   z-index: 2;
-  max-width: 28rem;
+  box-sizing: border-box;
+  width: min(100%, var(--auth-card));
+  max-width: var(--auth-card);
   margin: max(4.75rem, calc(50vh - 20rem)) auto 0.8rem;
   padding: 1.85rem 1.5rem 1.55rem;
   background: var(--surface);
@@ -950,13 +1000,17 @@ html[data-rio-visit="returning"] .rio-opening-screen:not(.is-off),
 }
 .rio-opening-screen.is-off { display: none; }
 .rio-auth-hero { padding: 0.15rem 0 0.85rem; }
-.rio-auth-hero h1 {
+.rio-auth-card .rio-auth-hero h1 {
+  max-width: 100%;
   font-family: var(--display);
-  font-size: clamp(48px, 6vw, 84px);
+  font-size: 40px;
   font-weight: 800;
-  letter-spacing: -0.04em;
-  line-height: 1.02;
+  letter-spacing: -0.03em;
+  line-height: 1.05;
   color: var(--ink);
+}
+@media (max-width: 480px) {
+  .rio-auth-card .rio-auth-hero h1 { font-size: 32px; }
 }
 .rio-synthetic {
   margin: 0 0 0.45rem;
@@ -969,7 +1023,11 @@ html[data-rio-visit="returning"] .rio-opening-screen:not(.is-off),
 .rio-auth-card .rio-range { margin: 0.45rem 0 0; color: var(--muted); }
 .rio-auth-card form { display: flex; flex-direction: column; }
 .rio-auth-card label { margin: 1.15rem 0 0.4rem; color: var(--muted); font-size: var(--fs-floor); }
-.rio-auth-card input {
+.rio-auth-card input,
+.rio-auth-card .rio-password {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 100%;
   background: var(--raised);
   color: var(--ink);
   border: 1px solid var(--line-input);
@@ -978,6 +1036,7 @@ html[data-rio-visit="returning"] .rio-opening-screen:not(.is-off),
   padding: 0.45rem 0.75rem;
   font-size: 1rem;
 }
+.rio-auth-card .rio-password { padding: 0; border: 0; background: transparent; min-height: 0; }
 .rio-auth-card input:focus { border-color: #c94a25; }
 .rio-auth-card input:focus-visible {
   outline: 2px solid var(--accent);
