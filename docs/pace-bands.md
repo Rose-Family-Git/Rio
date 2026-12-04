@@ -1,6 +1,6 @@
 # Pace bands
 
-Ontology `rio/v0.3`. This is the pace contract from the page 16–17 `pace.yml`. Classification, prescription, and rep targets share this one table. A later pace PR implements it. The engines still write `v0.1` and still run the schedule in `engines/pace.py`.
+Ontology `rio/v0.3`. This is the pace contract from the page 16–17 `pace.yml`. Classification, prescription, and rep targets share this one table. `engines/progress.py` implements plan weeks, the phase-7 path, the anchor, the 0.5 percent ceiling, the 21-day flat hold, no decay, and the reset on a proven 800. `engines/pace.py` still writes `v0.1` and still runs the straight-line schedule for rep targets. Band labels are not applied there yet.
 
 Fractions are seconds relative to the anchor 800. `1.00` is anchor pace. A smaller fraction is faster. The same inputs always return the same pace. Nothing here is a model, a score, a probability, or a readiness value. `reject_score` is unchanged.
 
@@ -114,8 +114,22 @@ Each rule emits a reason code when it decides the pace. A row can carry more tha
 | `pace_band_steady` | The ratio fell in the steady band (MB1) |
 | `pace_support_domain` | The session is support (PA8) and left the anchor, the ceiling, and the hold alone |
 
+`engines/progress.py` also emits these when the progression rule is the one that decided the day. They sit in one closed list with the codes above.
+
+| Code | When it fires |
+| --- | --- |
+| `progress_before_plan` | The date is before the Sunday that opens week 1. Today's 800 is the start point |
+| `progress_week_1_start_point` | Week 1, and phase 7 opens later. Today's 800 is the start point |
+| `progress_path_to_goal` | A later plan week, before phase 7. Today's 800 is on the weekly path |
+| `progress_held_at_goal` | Phase 7 has opened, or the season has no phase 7. Today's 800 is the goal |
+| `progress_typed_rep_excluded` | A faster typed rep was in the window and was not proof |
+| `progress_race_reanchor_off` | A faster race was in the window and race re-anchoring is off |
+| `progress_reset_proven_800` | A new proven 800 is the pace the day took up |
+| `progress_no_workout_hold` | The 21-day hold had ended, and 21 days with no rio workout skipped the nudge |
+| `progress_no_decay` | A slower anchor did not slow the pace in use |
+
 ## Version tag
 
-Every classification, prescription, season row, and pace result this contract writes stores `ontology_version: rio/v0.3`. The tag is that string. The code on `main` still stores `v0.1` from `rio/v0.1` and from `engines/classify.py`. This note does not change that constant.
+Every classification, prescription, season row, and pace result this contract writes stores `ontology_version: rio/v0.3`. The tag is that string. `engines/progress.py` stores that tag on each progress result. `engines/classify.py` and the season still store `v0.1` from `rio/v0.1`. This note does not change that constant.
 
 The contract does not write `score`, `probability`, or `readiness`.
