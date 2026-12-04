@@ -1,4 +1,5 @@
-/* The family and the metric fallback live in globals.css. */
+/* The family and the metric fallback live in globals.css.
+   D-SR1. TB-53 published Privacy and Terms. These pages render no draft banner. */
 .page-legal {
   min-height: 100dvh;
   background-color: var(--paper);

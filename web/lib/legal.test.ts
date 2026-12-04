@@ -7,6 +7,17 @@ import { ONE_MESSAGE } from "./product-message.ts";
 
 const pages = [PRIVACY, TERMS];
 
+test("TB-53 published the pages, so privacy and terms render no draft banner", () => {
+  const doc = readFileSync(new URL("../components/LegalDocument.tsx", import.meta.url), "utf8");
+  const css = readFileSync(new URL("../app/legal.css", import.meta.url), "utf8");
+  assert.equal(doc.includes("DRAFT"), false);
+  assert.equal(doc.includes("rio-legal-draft"), false);
+  assert.equal(doc.includes("not in effect"), false);
+  assert.equal(css.includes("DRAFT"), false);
+  assert.equal(css.includes("rio-legal-draft"), false);
+  assert.match(css, /no draft banner/);
+});
+
 test("privacy and terms name the operator and carry no draft banner", () => {
   for (const page of pages) {
     const text = legalPlainText(page);
