@@ -2442,7 +2442,7 @@ def _session_link(session: dict, kind: str, *, first: bool = False) -> None:
 
 
 def _quality_day(session: dict) -> bool:
-    """Tuesday and Thursday work. Recovery and the long run stay closed."""
+    """Tuesday and Thursday work. Recovery, the long run, and the race stay closed."""
     return quality_day(session)
 
 
