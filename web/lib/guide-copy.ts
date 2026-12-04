@@ -166,7 +166,8 @@ export const GUIDE_SECTIONS: readonly GuideSection[] = [
       "Easy pace is minutes and seconds, like 7:25, per mile or per kilometer.",
       "On Start, enter today's 800, the start date, the goal 800 m time, and the race date. Times use minutes:seconds.tenths, like 2:05.0. Generate season plan opens Home.",
       "Connect Strava on Home or in Settings. Strava is the only place runs are imported from, and those runs are only visible to you.",
-      "Strava runs stay listed to you. A total, a count, an average, a trend, time in zone, and a learned pace come from a run you log in RIO.",
+      "Strava runs stay listed to you.",
+      "A total, a count, an average, a trend, time in zone, and a learned pace come from a run you log in RIO.",
     ],
   },
   {
