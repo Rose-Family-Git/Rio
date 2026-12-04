@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { Footer } from "./Footer";
 import { Nav } from "./Nav";
 import { RequireUser } from "./RequireUser";
@@ -15,6 +15,7 @@ import {
   savedPaceLine,
   shownField,
 } from "@/lib/profile";
+import { useLoadDeadline } from "@/lib/skeleton";
 import type { ProfileResponse } from "@/lib/types";
 import { ErrorText, LoadError } from "./ErrorText";
 import { SaveLabel } from "./present/SaveLabel";
@@ -58,6 +59,11 @@ function ProfileBody() {
   const [seeded, setSeeded] = useState(false);
   const [arm, setArm] = useState(false);
   const [rise, setRise] = useState(false);
+  const expire = useCallback(() => {
+    setProblem("This account could not be opened.");
+    setMode("error");
+  }, []);
+  useLoadDeadline(mode === "loading", expire);
 
   useEffect(() => {
     const key = "rio-motion-page";

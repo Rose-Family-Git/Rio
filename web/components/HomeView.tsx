@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { Expander } from "./Expander";
 import { HeartPace } from "./HeartPace";
 import { Footer, PhotoCredit } from "./Footer";
@@ -13,7 +13,7 @@ import { SkeletonBlocks } from "./PageSkeleton";
 import { RequireUser } from "./RequireUser";
 import { StretchLink } from "./StretchLink";
 import { TrackArt } from "./TrackArt";
-import { ApiError, api, isSignedOut, previewing, stopPreview } from "@/lib/api";
+import { ApiError, api, isSignedOut, peekHome, previewing, stopPreview } from "@/lib/api";
 import { createSaveQueue } from "@/lib/save-queue";
 import { useAuth } from "@/lib/auth";
 import { takeIntroMark } from "@/lib/enter";
@@ -22,6 +22,7 @@ import { pageShouldRise } from "@/lib/motion";
 import { linkError, phaseLine } from "@/lib/plan";
 import { homeGreeting, homePlanTitle } from "@/lib/home-name";
 import { shownName } from "@/lib/settings";
+import { useLoadDeadline } from "@/lib/skeleton";
 import type { HomeResponse, WorkoutCard } from "@/lib/types";
 import { ErrorText, LoadError } from "./ErrorText";
 import { PurposeTag } from "./PurposeTag";
@@ -141,7 +142,7 @@ function HomeBody() {
   useEffect(() => {
     statusRef.current = status;
   }, [status]);
-  const [home, setHome] = useState<HomeResponse | null>(null);
+  const [home, setHome] = useState<HomeResponse | null>(() => peekHome());
   const [error, setError] = useState("");
   const [attempt, setAttempt] = useState(0);
   const [linkProblem, setLinkProblem] = useState("");
@@ -149,6 +150,11 @@ function HomeBody() {
   const [rise, setRise] = useState(false);
   const [readOnly, setReadOnly] = useState(false);
   const [prompt, setPrompt] = useState<"pending" | "open" | "closed">("pending");
+  const waiting = !linkProblem && !error && !(home && prompt !== "pending");
+  const expire = useCallback(() => {
+    setError("Home could not be loaded.");
+  }, []);
+  useLoadDeadline(waiting, expire);
 
   useEffect(() => {
     let live = true;
@@ -210,6 +216,11 @@ function HomeBody() {
     }
     setReadOnly(previewing());
     const generated = params.get("just_generated") === "true";
+    const warm = peekHome(generated);
+    if (warm) {
+      setHome(warm);
+      setOffer(warm.strava_offer);
+    }
     void load(generated).catch((caught) => {
       if (isSignedOut(caught) && statusRef.current !== "in") return;
       if (caught instanceof ApiError && caught.status === 403 && previewing()) {
