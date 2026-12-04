@@ -33,6 +33,7 @@ from api.screen_routes import router as screen_router
 from api.settings import load_settings
 from api.strava_routes import router as strava_router
 from api.stretch_routes import router as stretch_router
+from api.support_routes import router as support_router
 from ui.accounts import accounts_path
 from ui.activities import load_local_env
 from ui.cloud_config import cloud_settings
@@ -113,6 +114,7 @@ def create_app(
     app.include_router(insight_router)
     app.include_router(screen_router)
     app.include_router(stretch_router)
+    app.include_router(support_router)
     app.include_router(heart_rate_router)
     app.include_router(injury_router)
     app.include_router(core_router)
