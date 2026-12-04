@@ -1,17 +1,16 @@
 "use client";
 
+import { useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import { ApiError, apiBase } from "@/lib/api";
 import { ErrorText } from "./ErrorText";
 import { Footer } from "./Footer";
 import { Nav } from "./Nav";
 
-type Props = {
-  userId: string;
-  signature: string;
-};
-
-export function UnsubscribeView({ userId, signature }: Props) {
+export function UnsubscribeView() {
+  const params = useSearchParams();
+  const userId = params.get("u") || "";
+  const signature = params.get("s") || "";
   const [note, setNote] = useState("Working");
   const [failed, setFailed] = useState(false);
 
