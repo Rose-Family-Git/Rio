@@ -73,7 +73,7 @@ This section is the contract for the reviews and usernames code PRs. It is not a
 
 Reviews use no captcha (D-RV5). The form loads no captcha script, and the API reads no captcha token. A captcha key on the body is an unknown key. Unknown keys are dropped and are not stored.
 
-`REVIEWS_FORM_SECRET` and `REVIEWS_REVALIDATE_SECRET` are server environment variables. A later PR adds the empty names to `.env.example`. This process does not read them yet. The values stay out of git. The form secret signs the token a signed-in review post sends. The revalidate secret authorizes a cache drop of the public page after a stored review changes or a public username changes. The browser does not receive either secret. A review write while the form secret is unset stores nothing.
+`REVIEWS_FORM_SECRET` and `REVIEWS_REVALIDATE_SECRET` are server environment variables. The empty names are in `.env.example`. The values stay out of git. The form secret signs the token `GET /reviews/me` returns and a signed-in review write sends back. The revalidate secret authorizes a cache drop of the public page after a stored review changes or a public username changes. The browser does not receive either secret. A review write while the form secret is unset stores nothing. The public page that consumes the drop is a later PR. This process does not send the secret off the server.
 
 ### Public usernames
 
@@ -89,7 +89,7 @@ A public review shows the account's current username. The private display name, 
 
 ### Review data and retention
 
-One review per account, stored in Supabase. `supabase/migrations/029_reviews.sql` is that table. The row is `id`, a unique `user_id` referencing `profiles(id)`, `body`, `reason_code`, `kept`, and `created_at`. `kept` defaults false. Account delete removes a review that is not kept. A kept review stays, and that delete sets `user_id` null (RV9), so the row has no account. `body` is trimmed text. SQL checks `char_length` from 1 to 500. The row holds the account id, the text, the reason code, the kept flag, and the time. Email, display name, Strava fields, the plan, heart rate, the form token, and any captcha payload stay off the row. The log stores a reason code and no body. A reply stores its own text.
+One review per account, stored in Supabase. `supabase/migrations/029_reviews.sql` is that table. The row is `id`, a unique `user_id` referencing `profiles(id)`, `body`, `reason_code`, `kept`, and `created_at`. `kept` defaults false. Account delete removes a review that is not kept. A kept review stays, and that delete sets `user_id` null (RV9), so the row has no account. `body` is trimmed text. SQL checks `char_length` from 1 to 500. `supabase/migrations/030_review_pr.sql` adds `pr_text` and `pr_label`. `pr_text` is the clock the runner wrote. `pr_label` is `self-reported`. The LF4 parser in `engines/time_parse.py` reads that clock, and the pace file's 90–250 second range refuses the rest. That time is not a pace mark and it does not change the Profile mark. The row holds the account id, the text, the reason code, the kept flag, the time, and that self-reported 800. Email, display name, Strava fields, the plan, heart rate, the form token, and any captcha payload stay off the row. The log stores a reason code and no body. A reply stores its own text.
 
 A stored `reason_code` is `published` or `held_medical`. `published` is on the public page. `held_medical` stays in the table and stays off the public page. The public read joins the current username and returns that username, the body, and `created_at`. The service role runs the read. The query keeps rows whose `reason_code` is `published` and whose account has a username. A null `user_id` has no username, so a kept review is off that page. `anon` has no grant. `authenticated` has no grant. Another athlete has no table read. The service role is the only role granted the reviews tables.
 
@@ -110,16 +110,26 @@ Username saves and review saves share one closed list. A write returns exactly o
 | `username_cooldown` | This account changed the handle less than 30 days ago. Nothing is stored. |
 | `username_set` | The username row is saved. |
 | `reviews_disabled` | `REVIEWS_ENABLED` is off. Nothing is stored. |
-| `form_refused` | The form token is missing or bad. Nothing is stored. |
+| `form_refused` | The form token is missing or bad, or the form secret is unset. Nothing is stored. |
+| `email_unconfirmed` | The account email is not confirmed. Nothing is stored. |
+| `not_used_rio` | The account has no stored season and no logged result. Nothing is stored. |
 | `username_required` | A review write, and the account has no username. Nothing is stored. |
+| `text_invalid` | The review text is empty or longer than 500 characters. Nothing is stored. |
+| `link_refused` | The review text has a link. Nothing is stored. |
+| `email_refused` | The review text has an email address. Nothing is stored. |
+| `phone_refused` | The review text has a phone number. Nothing is stored. |
 | `abuse_refused` | The abuse list matched the handle or the review body. Nothing is stored. |
+| `pr_refused` | The LF4 parser refused the 800. Nothing is stored. The time is not a mark. |
 | `limit_refused` | This account already has a review row. Nothing is stored. |
+| `review_missing` | An edit or a delete, and this account has no review. Nothing is stored. |
+| `confirm_required` | A delete, and `confirm` is not true. Nothing is stored. |
 | `held_medical` | The medical switch is on and the medical rule matched. The row is stored and is not public. |
-| `published` | The row is stored and is public. |
+| `published` | The row is stored and is public. The 800 on it is labeled `self-reported`. |
+| `review_deleted` | This account's review row was removed. The log stores this code and no body. |
 
 Username save order is `username_invalid`, `username_reserved`, `username_refused`, `abuse_refused`, `username_taken`, `username_cooldown`, `username_set`.
 
-Review save order is `reviews_disabled`, `form_refused`, `username_required`, `abuse_refused`, `limit_refused`, `held_medical`, `published`.
+Review save order is `reviews_disabled`, `form_refused`, `email_unconfirmed`, `not_used_rio`, `username_required`, `review_missing` on an edit, `text_invalid`, `link_refused`, `email_refused`, `phone_refused`, `abuse_refused`, `pr_refused`, `limit_refused`, `held_medical`, `published`. An edit skips `limit_refused`. Delete order is `reviews_disabled`, `form_refused`, `confirm_required`, `review_missing`, `review_deleted`.
 
 These rules call no model. A review body or response that carries `score`, `probability`, or `readiness` is rejected. `reject_score` stays the check on the insight routes. This note changes no template, constraint, or weight, so the ontology version stays `v0.1`. A review row does not store `ontology_version`.
 
@@ -142,7 +152,7 @@ The athlete can delete their own review and keep the account. That delete requir
 
 After a publish, a hold, a review delete, a username replace shown on a published review, or an account delete, the server drops the cached public render with `REVIEWS_REVALIDATE_SECRET`. Retention follows the table. The next public read returns the rows that are still stored.
 
-The public page look is P11 and lands in a later PR. The route names are in `api/README.md`. They are not registered. The privacy and terms pages do not yet describe a public username or a public review. That wording is a later PR. It does not gate `REVIEWS_ENABLED`.
+The public page look is P11 and lands in a later PR. `POST`, `PATCH`, and `DELETE /reviews`, and `GET /reviews/me`, are registered. `GET /reviews` (the public list) is not. The privacy and terms pages do not yet describe a public username or a public review. That wording is a later PR. It does not gate `REVIEWS_ENABLED`.
 
 ## TB-02 impact note: marks, grading and adaptation
 
