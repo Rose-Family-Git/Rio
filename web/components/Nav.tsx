@@ -183,6 +183,15 @@ export function Nav({ active, pending = false }: { active?: string; pending?: bo
     .filter(Boolean)
     .join(" ");
 
+  const onSignOut = () => {
+    stopPreview();
+    forgetLanding();
+    void signOut().then(() => {
+      router.replace("/sign-in");
+      router.refresh();
+    });
+  };
+
   if (!showApp) {
     return (
       <header className={headerClass}>
@@ -244,16 +253,24 @@ export function Nav({ active, pending = false }: { active?: string; pending?: bo
               Admin
             </Link>
           ) : null}
+          <Link className="rio-start-session rio-desktop-cta" href={startSession}>
+            Start session
+          </Link>
+          <button type="button" className="rio-logout rio-desktop-logout" onClick={onSignOut}>
+            Log out
+          </button>
           <div className={menuOpen ? "rio-overflow is-open" : "rio-overflow"} ref={menuRef}>
             <button
               type="button"
               className="rio-overflow-toggle"
               ref={menuButtonRef}
               aria-expanded={menuOpen}
+              aria-haspopup="menu"
               aria-controls="rio-account-menu"
               onClick={() => setMenuOpen((open) => !open)}
             >
-              Menu
+              <span className="rio-menu-phone">Menu</span>
+              <span className="rio-menu-desk">Account</span>
             </button>
             <div className="rio-overflow-panel" id="rio-account-menu">
               <Link className={path === "/settings" ? "rio-account-link is-active" : "rio-account-link"} href="/settings" aria-current={path === "/settings" ? "page" : undefined}>
@@ -265,18 +282,7 @@ export function Nav({ active, pending = false }: { active?: string; pending?: bo
               <Link className="rio-start-session" href={startSession}>
                 Start session
               </Link>
-              <button
-                type="button"
-                className="rio-logout"
-                onClick={() => {
-                  stopPreview();
-                  forgetLanding();
-                  void signOut().then(() => {
-                    router.replace("/sign-in");
-                    router.refresh();
-                  });
-                }}
-              >
+              <button type="button" className="rio-logout" onClick={onSignOut}>
                 Log out
               </button>
             </div>
