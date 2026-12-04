@@ -294,6 +294,11 @@ def _present_session(
     purpose, reason = session_purpose(session)
     shown["purpose"] = purpose
     shown["purpose_reason"] = reason
+    from engines.heart_targets import zone_assignment
+
+    _zone, codes = zone_assignment(template)
+    if codes:
+        shown["heart_zone_reasons"] = list(codes)
     return shown
 
 
@@ -1226,7 +1231,7 @@ def session_view(
     if not target:
         raw_target = found.get("target_outcome")
         target = display_training(raw_target, units) if isinstance(raw_target, str) else ""
-    return {
+    payload = {
         "date": day,
         "session": found,
         "actual": actual,
@@ -1255,6 +1260,10 @@ def session_view(
         "targets": _rep_targets(clock, count),
         "rest": False,
     }
+    zone_reasons = presented.get("heart_zone_reasons")
+    if isinstance(zone_reasons, list) and zone_reasons:
+        payload["heart_zone_reasons"] = list(zone_reasons)
+    return payload
 
 
 def _reject_zone(zone: object) -> str:
@@ -1406,6 +1415,7 @@ def apply_settings(principal: Principal, directory, patch: dict) -> dict:
         "show_ids",
         "compact",
         "theme",
+        "weekly_email",
     )
     sent = {key: patch[key] for key in known if key in patch and patch[key] is not None}
     if not sent and usual_write is None:
@@ -1440,6 +1450,8 @@ def apply_settings(principal: Principal, directory, patch: dict) -> dict:
         raise ApiError(400, "That setting could not be saved.")
     if "theme" in sent and sent["theme"] not in ("light", "dark", "system"):
         raise ApiError(400, "That setting could not be saved.")
+    if "weekly_email" in sent and not isinstance(sent["weekly_email"], bool):
+        raise ApiError(400, "That setting could not be saved.")
     easy = None
     if "easy_pace" in sent or "easy_pace_unit" in sent:
         if "easy_pace" not in sent or "easy_pace_unit" not in sent:
@@ -1463,7 +1475,19 @@ def _write_local(principal: Principal, sent: dict, easy) -> None:
     path = principal.accounts_path
     local = read_local(path, principal.email) or {}
     settings = dict(local.get("settings") or {})
-    for key in ("pace_units", "no_watch", "date_format", "start_date", "confirm_adapt", "show_ids", "compact", "intro_seen", "strava_prompt_seen", "theme"):
+    for key in (
+        "pace_units",
+        "no_watch",
+        "date_format",
+        "start_date",
+        "confirm_adapt",
+        "show_ids",
+        "compact",
+        "intro_seen",
+        "strava_prompt_seen",
+        "theme",
+        "weekly_email",
+    ):
         if key in sent:
             settings[key] = sent[key]
     name = sent.get("display_name", local.get("name") or "")
@@ -1496,6 +1520,8 @@ def _write_hosted(principal: Principal, directory, sent: dict, easy, screen: dic
             directory.save_intro_seen(token, sent["intro_seen"])
         if "strava_prompt_seen" in sent:
             directory.save_strava_prompt_seen(token, sent["strava_prompt_seen"])
+        if "weekly_email" in sent:
+            directory.save_weekly_email(token, sent["weekly_email"])
     except CloudAuthError as exc:
         raise ApiError(400, str(exc)) from exc
     if "display_name" in sent:

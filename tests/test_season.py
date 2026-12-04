@@ -92,8 +92,8 @@ def _ids(plan: dict) -> list[str]:
 
 
 def test_lengths() -> None:
-    if season_length_weeks(START, GOAL_DAY) != 47:
-        raise AssertionError("19 Apr 2026 to 19 Mar 2027 is not 47 whole weeks")
+    if season_length_weeks(START, GOAL_DAY) != 48:
+        raise AssertionError("19 Apr 2026 through 19 Mar 2027 is not 48 calendar weeks")
     if (GOAL_DAY - START).days != 334:
         raise AssertionError("the goal span is not 334 days")
     if phase_lengths(47) != [10, 9, 9, 9, 3, 3, 2, 2]:
@@ -137,9 +137,14 @@ def test_dates_and_times() -> None:
             raise AssertionError("a bad current time was not named") from exc
     else:
         raise AssertionError("a bad current time was accepted")
-    empty = sequence("2:02.9", START, "1:55.0", START + timedelta(days=6))
-    if empty["season_length_weeks"] != 0 or empty["sessions"]:
-        raise AssertionError("a short-of-a-week season planned a week")
+    same_week = sequence("2:02.9", START, "1:55.0", START + timedelta(days=6))
+    if same_week["season_length_weeks"] != 1:
+        raise AssertionError("a Saturday goal in the start week was not one week")
+    race = [session for session in same_week["sessions"] if session["template_id"] == "rr_800_r0_x1"]
+    if len(race) != 1 or race[0]["date"] != (START + timedelta(days=6)).isoformat():
+        raise AssertionError("the race missed the Saturday goal")
+    if any(session["date"] > race[0]["date"] for session in same_week["sessions"]):
+        raise AssertionError("a session falls after the Saturday goal")
 
 
 def test_plan_rules() -> None:
@@ -158,10 +163,10 @@ def test_plan_rules() -> None:
         raise AssertionError("the season has a score")
 
     weeks = _weeks(slow)
-    if len(weeks) != 47:
+    if len(weeks) != 48:
         raise AssertionError(f"the season has {len(weeks)} weeks")
     phases = [_phase(week) for week in weeks]
-    if phases != [1] * 10 + [2] * 9 + [3] * 9 + [4] * 9 + [5] * 3 + [6] * 3 + [7] * 2 + [8] * 2:
+    if phases != [1] * 11 + [2] * 9 + [3] * 9 + [4] * 9 + [5] * 3 + [6] * 3 + [7] * 2 + [8] * 2:
         raise AssertionError(f"phases ran {phases}")
 
     previous_volume = None
@@ -392,15 +397,18 @@ def test_calendar_dates() -> None:
         raise AssertionError("on track changed a partial first week")
 
     friday = date(2026, 4, 24)
-    short = sequence("2:02.9", friday, "1:55.0", friday + timedelta(days=14))
+    goal = friday + timedelta(days=7)
+    short = sequence("2:02.9", friday, "1:55.0", goal)
     if short["season_length_weeks"] != 2:
-        raise AssertionError("14 days was not two weeks")
+        raise AssertionError("the next Friday was not two calendar weeks")
     if any(session["week_number"] == 1 for session in short["sessions"]):
         raise AssertionError("week 1 kept a session before the start date")
     if short["sessions"][0]["week_number"] != 2:
         raise AssertionError("training did not resume the next Sunday")
     if short["sessions"][0]["date"] != "2026-04-28":
         raise AssertionError("the next week did not open on Tuesday")
+    if short["sessions"][-1]["date"] != goal.isoformat() or short["sessions"][-1]["template_id"] != "rr_800_r0_x1":
+        raise AssertionError("the race missed the goal date")
     for session in short["sessions"]:
         if date.fromisoformat(session["date"]) < friday:
             raise AssertionError("a taper session is before the start date")
@@ -492,7 +500,7 @@ def test_quality_weights() -> None:
             raise AssertionError("phase 7 Tuesday did not record the weight")
 
     # Taper quality prefers max velocity 0.10 over race readiness 0.02.
-    # The race stays on the last Saturday.
+    # The race sits on the goal date. This goal is a Friday.
     taper = by_phase[8]
     if day(taper[0], "Tuesday")["template_id"] != "mv_60_r120_x10":
         raise AssertionError("taper Tuesday did not prefer max velocity")
@@ -504,9 +512,12 @@ def test_quality_weights() -> None:
         raise AssertionError("taper Thursday recorded a weight it did not use")
     if day(taper[1], "Tuesday")["template_id"] != "mv_60_r120_x10":
         raise AssertionError("race week quality did not prefer max velocity")
-    if day(taper[1], "Saturday")["template_id"] != "rr_800_r0_x1":
-        raise AssertionError("the race left Saturday")
-    if "capacity_weight" in day(taper[1], "Saturday")["reason_codes"]:
+    race = day(taper[1], "Friday")
+    if race["template_id"] != "rr_800_r0_x1" or race["date"] != GOAL_DAY.isoformat():
+        raise AssertionError("the race left the goal date")
+    if "race_on_goal_date" not in race["reason_codes"]:
+        raise AssertionError("the race did not name the goal date")
+    if "capacity_weight" in race["reason_codes"]:
         raise AssertionError("the race recorded a quality-day weight")
 
 
@@ -626,28 +637,37 @@ def test_long_run_stays_or_steps_down_one_rung() -> None:
 def test_seventeen_week_season() -> None:
     goal = START + timedelta(days=17 * 7)
     plan = sequence("2:02.9", START, "1:55.0", goal)
-    if plan["season_length_weeks"] != 17:
-        raise AssertionError("119 days was not 17 weeks")
+    if plan["season_length_weeks"] != 18:
+        raise AssertionError("a Sunday 119 days later was not 18 calendar weeks")
     phases = [_phase(week) for week in _weeks(plan)]
-    if phases != [1] * 4 + [2] * 3 + [3] * 3 + [4] * 2 + [5, 6, 7] + [8] * 2:
-        raise AssertionError(f"a 17-week season skipped a phase: {phases}")
+    if phases != [1] * 4 + [2] * 3 + [3] * 3 + [4] * 3 + [5, 6, 7] + [8] * 2:
+        raise AssertionError(f"an 18-week season skipped a phase: {phases}")
+    race = [session for session in plan["sessions"] if session["template_id"] == "rr_800_r0_x1"]
+    if len(race) != 1 or race[0]["date"] != goal.isoformat() or race[0]["day_of_week"] != "Sunday":
+        raise AssertionError("the Sunday goal did not get the race")
 
 
 def test_short_season() -> None:
-    plan = sequence("2:02.9", START, "1:55.0", START + timedelta(days=14))
+    goal = START + timedelta(days=14)
+    plan = sequence("2:02.9", START, "1:55.0", goal)
     weeks = _weeks(plan)
-    if [ _phase(week) for week in weeks ] != [8, 8]:
-        raise AssertionError("14 days was not two taper weeks")
+    # Sunday plus 14 days is the Sunday that opens the third week.
+    if [_phase(week) for week in weeks] != [7, 8, 8]:
+        raise AssertionError("14 days was not a training week and two taper weeks")
     if any(
         session["template_id"] in LONG_RUNS and session["template_id"] != RECOVERY
         for week in weeks
+        if _phase(week) == 8
         for session in week
     ):
         raise AssertionError("the taper kept a long run")
-    if weeks[1][-1]["template_id"] != "rr_800_r0_x1":
-        raise AssertionError("the race is not in the last week")
-    if _volume(weeks[1]) * 10 > _volume(weeks[0]) * 11:
-        raise AssertionError("taper week 2 rose more than 10%")
+    race = weeks[-1][-1]
+    if race["template_id"] != "rr_800_r0_x1" or race["date"] != goal.isoformat():
+        raise AssertionError("the race is not on the goal date")
+    if any(session["date"] > goal.isoformat() for week in weeks for session in week):
+        raise AssertionError("a session falls after the goal date")
+    if _volume(weeks[-1]) * 10 > _volume(weeks[-2]) * 11:
+        raise AssertionError("the race week rose more than 10%")
 
 
 def test_adaptation() -> None:
@@ -662,9 +682,9 @@ def test_adaptation() -> None:
 
     moved = adapt(plan, 37, "not_hitting")
     moved_phases = [_phase(week) for week in _weeks(moved)]
-    # Week 37 is the last phase-4 week. Later specific weeks step back.
-    # The taper stays put.
-    if moved_phases[37:] != [4, 4, 4, 5, 5, 5, 6, 6, 8, 8]:
+    # Week 37 is a phase-4 week. Later weeks step back one phase.
+    # Phase 8 stays the taper, and the race stays on the goal date.
+    if moved_phases[37:] != [3, 4, 4, 4, 5, 5, 5, 6, 6, 8, 8]:
         raise AssertionError(f"not hitting moved to {moved_phases[37:]}")
     if moved_phases[:37] != [_phase(week) for week in _weeks(plan)[:37]]:
         raise AssertionError("not hitting rewrote the judged weeks")
@@ -672,15 +692,18 @@ def test_adaptation() -> None:
 
     smashed = adapt(plan, 28, "Smashing")
     smashed_phases = [_phase(week) for week in _weeks(smashed)]
-    # Week 28 is the last phase-3 week. Phase 4 advances. Phase 7 cannot
-    # become the taper early, and phase 8 stays the last two weeks.
-    if smashed_phases[28:] != [5] * 9 + [6] * 3 + [7] * 5 + [8] * 2:
+    # Week 28 is a phase-3 week. Later weeks advance and stop at phase 7.
+    # Phase 8 stays the last two weeks.
+    if smashed_phases[28:] != [4] + [5] * 9 + [6] * 3 + [7] * 5 + [8] * 2:
         raise AssertionError(f"smashing moved to {smashed_phases[28:]}")
     _assert_ten_percent(smashed)
 
-    same = adapt(plan, 47, ["not hitting", "smashing"])
+    same = adapt(plan, plan["season_length_weeks"], ["not hitting", "smashing"])
     if same["sessions"] != plan["sessions"]:
         raise AssertionError("the last week changed the finished season")
+    race = [session for session in same["sessions"] if session["template_id"] == "rr_800_r0_x1"]
+    if len(race) != 1 or race[0]["date"] != GOAL_DAY.isoformat():
+        raise AssertionError("adapt moved the race off the goal date")
 
 
 def _assert_ten_percent(plan: dict) -> None:

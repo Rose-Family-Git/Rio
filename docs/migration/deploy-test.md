@@ -136,6 +136,7 @@ Type values only in the Vercel and Render dashboards. The repo keeps the names.
 | `RIO_EXPLAIN_BASE_URL` | The provider base URL already used with that key. Leave unset with the key. |
 | `RIO_EXPLAIN_INPUT_USD_PER_MILLION` | Optional. Unset uses the built-in price. |
 | `RIO_EXPLAIN_OUTPUT_USD_PER_MILLION` | Optional. Unset uses the built-in price. |
+| `RIO_WEEKLY_EMAIL_SECRET` | Signs one-click weekly email unsubscribe links. Server only. Leave unset until migration 022 is applied. |
 | `RIO_FEATURE_TEAMS` | Coach-mode pilot. Leave unset (off) until the pilot. Not a secret. |
 | `RIO_FEATURE_TEAMS_USERS` | Optional allowlist of emails or user ids, comma-separated. Leave unset until the pilot names the first coach and athletes. |
 

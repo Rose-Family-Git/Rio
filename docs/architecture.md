@@ -172,6 +172,8 @@ Each graded actual stores the mark and two reason codes from the list below: one
 
 ### Races sit on the goal date
 
+NF-01 implements this subsection. `sequence()` and `adapt()` follow it. The other subsections in this note are still later code.
+
 `sequence()` places `rr_800_r0_x1` on the goal date. The weekday is the goal date's weekday. Saturday is the race day only when the goal date is a Saturday. Days after the goal date are left out of the plan, the same way days before the start date are left out. The race is the only session on the goal date. A template that would have occupied that date is not placed. The race session includes `race_on_goal_date` in its `reason_codes`, with the phase code it already carries. The season does not place a second `rr_800_r0_x1`.
 
 ### A not-hitting mark slides one week, capped at 3
@@ -274,6 +276,8 @@ The two JSON files in `tests/fixtures/intervals/` are synthetic. A file whose na
 
 `rio/v0.1/` is ontology version `v0.1`. The folder name is the version string the ledger stores. The pace contract in `docs/pace-bands.md` uses the tag `rio/v0.3`. No engine reads that file yet.
 
+`rio/v0.3/` is the same paper as `rio/v0.1/`. A diff of the two folders changes only the version string in `constraints.yml`: the comment and `ontology_version` say `rio/v0.3`. No engine reads `rio/v0.3/`. The ledger, prescribe, and the season still read `rio/v0.1/` and still store `v0.1`. An entry already stored as `v0.1` stays `v0.1`.
+
 `rio/v0.1/capacities.yml` is read by the ledger. Eight capacities: max velocity, speed, speed endurance, anaerobic capacity, aerobic power, threshold, aerobic, race readiness. Each row has a dose, an expression window, a decay window, and a recovery cost. Aerobic dose is 0. The other doses are 1.0. Description text is not copied onto a ledger entry.
 
 `rio/v0.1/constraints.yml` is read by prescribe. Four absolute rules, then two preferences, in that order: `no_quality_after_high_recovery`, `no_second_hard_day`, `no_back_to_back_speed_endurance`, `closed_menu_only`, `prefer_gap`, `prefer_variety`.
@@ -298,7 +302,7 @@ Activity data labels distance, elapsed time, and pace in code. There is no separ
 
 `rio/templates/800m/` holds 92 YAML recipes. `load_menu()` reads every `*.yml` in that folder. The id inside the file must match the file name. Each recipe has `id`, `name`, `family`, `primary_stimulus`, `secondary_stimulus`, `default_structure`, and `constraints`.
 
-The season places a subset. Phases 1–7 are a six-day week: Sunday, Monday, and Wednesday are `aer_5000_r0_x1`, Tuesday and Thursday are quality, Saturday is one long run, Friday is off. With no usual long run saved, the first training week uses `aer_9500_r0_x1`. A saved usual can start on any rung from `aer_5000_r0_x1` through `aer_20000_r0_x1`. Each later training week steps up 500 m, holds at `aer_20000_r0_x1`, or steps back one rung on an easier week. The 10% distance cap counts easy and long running. It does not go below 5 km. The easy days stay `aer_5000_r0_x1` even when Saturday is that same distance. Phase 8 is a shorter taper and can place `rr_800_r0_x1` on the last Saturday. The phase lists name the quality ids the week is allowed to use, plus a few aerobic ids.
+The season places a subset. Phases 1–7 are a six-day week: Sunday, Monday, and Wednesday are `aer_5000_r0_x1`, Tuesday and Thursday are quality, Saturday is one long run, Friday is off. With no usual long run saved, the first training week uses `aer_9500_r0_x1`. A saved usual can start on any rung from `aer_5000_r0_x1` through `aer_20000_r0_x1`. Each later training week steps up 500 m, holds at `aer_20000_r0_x1`, or steps back one rung on an easier week. The 10% distance cap counts easy and long running. It does not go below 5 km. The easy days stay `aer_5000_r0_x1` even when Saturday is that same distance. Phase 8 is a shorter taper. `sequence()` places `rr_800_r0_x1` on the goal date and leaves out every day after it. Saturday is the race day when the goal date is a Saturday. A Sunday or Monday goal keeps the taper that falls before that date, about eight days from the last long run for a Sunday and about nine for a Monday. The phase lists name the quality ids the week is allowed to use, plus a few aerobic ids.
 
 Ladder and step ids (`*_up_*`, `*_py_*`, `*_dn_*`) and several other recipes stay on the menu for prescribe and the Library. They are not in those phase lists, so a generated season does not place them.
 
@@ -318,19 +322,27 @@ Writes the scheduled 800, the log-corrected 800, and one time per rep. On the st
 
 Does not classify a session, build the season, or call a model. Does not store a score. The v0.3 contract in `docs/pace-bands.md` is the replacement for the straight line and for the 1 percent cap: the anchor, the 0.5 percent ceiling, the 21-day flat hold, the shared lines, the race-rep floor, steady (MB1), and the support domain (PA8). This file still runs the schedule above.
 
+### `engines/heart_targets.py`
+
+The heart-rate zone for one workout, or none when the day stays on pace. Rules only. Depends on the pace order in the TB-01 contract: aerobic power `1.12` is faster than threshold `1.18`.
+
+Easy and long continuous runs use Zone 2. Threshold uses Zone 4. Aerobic power has no heart-rate zone. The table before that rule still lists aerobic power at Zone 3. The rule drops it, because Zone 3 is a lower zone than threshold on a faster family. No faster family is given a lower zone than a slower family. Short reps and race-pace work stay on pace. A heart-rate day still shows a pace range. Pace on that day does not move later workouts.
+
+Withholding the zone emits `hr_zone_not_below_slower_family`. Aerobic power also emits `hr_aerobic_power_no_zone`. Those codes are `heart_zone_reasons` on the workout card and on `GET /sessions/{day}`. A time-in-zone report for that day has no target zone and copies the same codes. This file does not call a model. It does not write `score`, `probability`, or `readiness`. It does not change `ontology_version`.
+
 ### `engines/season.py`
 
 Builds and adapts the 800 m season. Rules only.
 
 Reads the current 800 time, start date, goal 800 time, and goal date passed in by the caller. Reads `event_weights.yml` and checks it against the locked weights. Reads the template menu through `load_menu()`. Reads `ONTOLOGY_VERSION` from the ledger module.
 
-Writes a dict: `ontology_version`, `season_length_weeks`, `start_date`, and `sessions`. Each session has `week_number`, `day_of_week`, `date`, `template_id`, `reason_codes`, and `target_outcome`. `adapt()` returns a new dict. The caller's plan is copied, not edited. `show_season()` prints one line per week to stdout. Running the file as a script does that for the default dates.
+Writes a dict: `ontology_version`, `season_length_weeks`, `start_date`, `goal_date`, and `sessions`. Each session has `week_number`, `day_of_week`, `date`, `template_id`, `reason_codes`, and `target_outcome`. `adapt()` returns a new dict. The caller's plan is copied, not edited. `show_season()` prints one line per week to stdout. Running the file as a script does that for the default dates.
 
-Week 1 is the Sunday–Saturday week that contains the start date. Days before the start date are left out. Later weeks are full weeks. Whole weeks from start to goal set the length. Phase 8 is the last two weeks, or one week when the season is one week or eight weeks. From eight weeks up, phases 1–7 each get a week, then leftover weeks fill caps and rotate through phases 1–4. A shorter season fills the taper, then phases 7, 6, and 5, and compresses phases 1–4.
+Week 1 is the Sunday–Saturday week that contains the start date. Days before the start date are left out. The length is the Sunday–Saturday weeks from that week through the week that contains the goal date. Days after the goal date are left out. The race is the only session on the goal date and carries `race_on_goal_date`. Phase 8 is the last two weeks, or one week when the season is one week or eight weeks. From eight weeks up, phases 1–7 each get a week, then leftover weeks fill caps and rotate through phases 1–4. A shorter season fills the taper, then phases 7, 6, and 5, and compresses phases 1–4.
 
 Quality days take the higher primary-capacity weight when more than one template is eligible. A tie is not recorded as `capacity_weight`. Same-weight templates rotate by week index. Volume and hard-session count may not rise more than 10 percent from the previous week (`new * 10 <= previous * 11`). The distance sum is easy and long meters. Quality meters stay outside it. The hold set on each built week is empty, so `ten_percent_hold` is never written. `docs/load-caps.md` is the contract for the total-distance cap, the separate hard-session cap, the Saturday hold, and the phase 8 volumes. The current time and the goal time do not pick the template. The goal time is written into target outcomes that mention goal pace.
 
-`adapt()` takes `on_track`, `not_hitting`, or `smashing`. A list uses the same order: not hitting wins, then smashing, otherwise on track. On track leaves the plan. Not hitting moves later weeks back one phase, or marks the next week `extra_easy_week` when the phase cannot move back. Smashing moves later weeks forward one phase, stopping at phase 7, or marks later weeks `harder_template` when they cannot advance. Phase 8 stays the taper. The judged week stays as written. The 10 percent rule still applies. TB-02, above, is the rule the code PR implements for a `not_hitting` mark: one-week slide, three times, race left on the goal date. Until that PR, this paragraph is what `adapt()` does. The coach mode impact note adds a further rule for the weeks that are rebuilt: a locked day, a race day, and a day with a typed result stay as written. The code does not do that yet.
+`adapt()` takes `on_track`, `not_hitting`, or `smashing`. A list uses the same order: not hitting wins, then smashing, otherwise on track. On track leaves the plan. Not hitting moves later weeks back one phase, or marks the next week `extra_easy_week` when the phase cannot move back. Smashing moves later weeks forward one phase, stopping at phase 7, or marks later weeks `harder_template` when they cannot advance. Phase 8 stays the taper. The judged week stays as written. The 10 percent rule still applies. A plan that stores `goal_date` keeps `rr_800_r0_x1` on that date when later weeks are rebuilt. TB-02, above, is the rule the code PR implements for a `not_hitting` mark: one-week slide, three times, race left on the goal date. Until that PR, this paragraph is what `adapt()` does for a `not_hitting` mark. The coach mode impact note adds a further rule for the weeks that are rebuilt: a locked day, a race day, and a day with a typed result stay as written. The code does not do that yet.
 
 Does not call prescribe, classify, explain, or Intervals. Does not write a file, the exam file, the ledger, or SQLite. Does not read `docs/goal.md`, `goal.yml`, `events.yml`, or `adaptations.yml`. Does not place a score on the plan.
 

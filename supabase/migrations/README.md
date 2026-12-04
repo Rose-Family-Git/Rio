@@ -36,6 +36,8 @@ The service role bypasses those policies. The app uses it only on the server, an
 
 `021_manual_activities.sql` stores a rio-owned manual run (E6). Columns match `strava_activities`, plus `source` (`rio`), `reason_code` (`activity_manual_run`), and `ontology_version`. Runs only. A signed-in athlete can select, insert, and delete only their own rows, scoped to `auth.uid()` — no update grant; delete and re-log. Run it after 020. It is safe to run again. Until it has been run, a hosted account cannot save a manual run.
 
+`022_profiles_weekly_email.sql` adds `profiles.weekly_email`, off by default. A signed-in athlete can update only `display_name` and `weekly_email`. One-click unsubscribe uses the service role after a signed link check. Run it after 021. It is safe to run again. Until it has been run, a hosted account cannot store the weekly email opt-in.
+
 `019_foam_completions.sql` stores a done mark for the day’s foam-rolling routine. The row is the runner and the calendar date (`done_on`). A signed-in athlete can read and write only their own rows, scoped to `auth.uid()`. Run it after 018. It is safe to run again. Until it has been run, a hosted account cannot save a foam-rolling done mark. The exercise text is not in the database.
 
 `016_run_hr_streams.sql` stores the heart-rate stream for one Strava run (`sample_time` and `sample_hr`). Time in zone is counted from those samples, so a later change to resting or max heart rate can recount. A signed-in athlete can read and write only their own rows, scoped to `auth.uid()`. Run it after 015. It is safe to run again. Until it has been run, a hosted account cannot save a stream. The connect scope stays `activity:read_all`. That scope can read activity streams. `profile:read_all` is not added.

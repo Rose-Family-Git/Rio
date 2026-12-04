@@ -175,11 +175,13 @@ def _result_row(template_id: object, activity: dict, goal: float | None) -> dict
 
 
 def _quality_day(session: dict) -> bool:
-    """Tuesday and Thursday work. Recovery and the long run stay closed."""
+    """Tuesday and Thursday work. Recovery, the long run, and the race stay closed."""
     if str(session.get("day_of_week")) not in ("Tuesday", "Thursday"):
         return False
     template_id = session.get("template_id")
     if not isinstance(template_id, str) or not template_id or template_id.startswith("aer_"):
+        return False
+    if template_id == "rr_800_r0_x1":
         return False
     return True
 
@@ -238,6 +240,9 @@ def _strip(plan: dict) -> dict:
     start = plan.get("long_run_start_m")
     if isinstance(start, int) and not isinstance(start, bool):
         copied["long_run_start_m"] = start
+    goal_text = plan.get("goal_date")
+    if isinstance(goal_text, str) and goal_text.strip():
+        copied["goal_date"] = goal_text.strip()
     return copied
 
 
