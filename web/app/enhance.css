@@ -316,6 +316,10 @@
 }
 @keyframes rio-shimmer { from { background-position: 100% 0; } to { background-position: -100% 0; } }
 .rio-skel-hero { height: 420px; }
+/* Phone Home keeps the footer below the first screen while the heart-rate card is still undecided. */
+@media (max-width: 767px) {
+  .rio-v3.page-home .rio-skel-home { min-height: calc(100dvh - 4rem); }
+}
 .rio-skel-tiles, .rio-skel-split, .rio-skel-three { display: grid; gap: 12px; }
 .rio-skel-tiles { grid-template-columns: repeat(4, 1fr); }
 .rio-skel-tiles .rio-skel { height: 64px; }
