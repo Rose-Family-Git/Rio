@@ -874,6 +874,56 @@ a .rio-mini:hover, a.rio-daycard:hover, .rio-hit:hover .rio-mini {
   border-radius: var(--radius-card);
   box-shadow: none;
 }
+/* Step 10. A wrong password shakes the card. Transform only; the red is the border. */
+@keyframes rio-shake {
+  0%, 100% { transform: translate3d(0, 0, 0); }
+  20% { transform: translate3d(-8px, 0, 0); }
+  40% { transform: translate3d(8px, 0, 0); }
+  60% { transform: translate3d(-5px, 0, 0); }
+  80% { transform: translate3d(4px, 0, 0); }
+}
+.rio-auth-card.is-shake {
+  animation: rio-shake var(--rio-dur-l) var(--rio-ease-out);
+}
+.rio-auth-card.is-mismatch {
+  border-color: var(--danger);
+}
+.rio-auth-card.is-mismatch input {
+  border-color: var(--danger);
+}
+.rio-auth-card.is-mismatch .rio-error {
+  color: var(--danger);
+}
+.rio-auth-card .rio-primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+.rio-opening {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+}
+.rio-opening p { margin: 0; }
+/* Step 11. Shown after Sign in, and on a returning visit. Not a first-load preloader. */
+.rio-opening-screen {
+  display: none;
+  position: fixed;
+  inset: 0;
+  z-index: 6;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  background: var(--paper);
+  color: var(--ink);
+}
+html[data-rio-visit="returning"] .rio-opening-screen:not(.is-off),
+.rio-opening-screen.is-on:not(.is-off) {
+  display: flex;
+}
+.rio-opening-screen.is-off { display: none; }
 .rio-auth-hero { padding: 0.15rem 0 0.85rem; }
 .rio-auth-hero h1 {
   font-family: var(--display);
