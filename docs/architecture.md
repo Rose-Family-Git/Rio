@@ -354,7 +354,7 @@ Does not call prescribe, classify, explain, or Intervals. Does not write a file,
 
 Easy, medium, and hard for one rebuilding area. Rules only.
 
-Reads a stored level 0, 1, or 2 and the anchor date. `level_index` adds one level per 14 days since the anchor and stops at hard. A future anchor stays at the stored level. `api/injury_store.py` shows that computed level. Selecting an area stores easy and anchors today. Step back stores one level lower and anchors today. `web/lib/injury-content.ts` `levelOn` uses the same 14-day steps. Block days and the general-prevention four live in that web module. The spacing and the check-in gate are the contract in `docs/load-caps.md`. This file still advances the level on read.
+Reads a stored level 0, 1, or 2 and the anchor date. `level_index` adds one level per 14 days since the anchor and stops at hard. A future anchor stays at the stored level. `api/injury_store.py` shows that computed level. Selecting an area stores easy and anchors today. Step back stores one level lower and anchors today. `web/lib/injury-content.ts` `levelOn` uses the same 14-day steps. Block days and the general-prevention four live in that web module. Rebuild and plyo blocks stay off the plan's hard days and the long run. The 14 days before the 800 use the easy dose and leave plyometrics out. The spacing and the check-in gate are the contract in `docs/load-caps.md`. This file still advances the level on read.
 
 Does not build a season, call a model, or store a score.
 

@@ -325,7 +325,7 @@ export const GUIDE_SECTIONS: readonly GuideSection[] = [
       "Plan shows the weeks from the start date to the goal date, as Calendar, This week, or Full season.",
       "Activity shows Strava runs, distance, and heart rate. Opening the page syncs newer runs.",
       "Library, under Training, is every workout RIO can put in your plan. Search, or filter by what it trains and by phase.",
-      "Recovery, under Training, is injury prevention by body part. Mark an area to rebuild it three days a week.",
+      "Recovery, under Training, is injury prevention by body part. Mark an area to rebuild it three days a week, off hard days and the long run. The 14 days before a race stay at an easy dose and leave the jumps out.",
       "Core, under Training, rotates anti-extension, anti-rotation, lateral, flexion, and running-specific work.",
       "Foam rolling, under Training, follows a hard day or a long run, and stays optional on other days.",
       "Past seasons lists each saved season by start date, goal date, and goal time. Open plan loads it. Delete shows what will be removed, including workouts logged, and asks you to confirm.",
