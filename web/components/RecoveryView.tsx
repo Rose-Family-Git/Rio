@@ -174,10 +174,14 @@ function RecoveryBody() {
         <Disclosure title="Details">
           <div className="rio-recover-intro">
             <p>
-              Everyone gets a short general set two or three days a week. Mark an area as injured last year or rebuilding and its
-              exercises show up three days a week, starting easy and moving to medium, then hard, every two weeks.
+              Everyone gets a short general set on Monday and Thursday. Mark an area to rebuild it on three days the plan leaves
+              open, starting easy and moving to medium, then hard, every two weeks. A hard day and the long run do not get that
+              work.
             </p>
-            <p>Race day and the day before stay clear. The exercises are general guidance.</p>
+            <p>
+              The 14 days before a race stay at the easy dose, and the jumps stay off. Race day and the day before stay clear.
+              The exercises are general guidance.
+            </p>
           </div>
         </Disclosure>
         <Disclosure title="Every exercise">
