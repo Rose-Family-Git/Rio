@@ -6,6 +6,7 @@ import {
   EXERCISES,
   GENERAL_IDS,
   INJURY_DISCLAIMER,
+  WEEKLY_STRENGTH_SET,
   dayBlocks,
   exercisesFor,
   generalExerciseIds,
@@ -27,6 +28,7 @@ test("every exercise has three doses and a one-line how-to, and every area is re
       assert.ok(exercise.doses[level], `${exercise.id} ${level}`);
     }
   }
+  assert.equal(GENERAL_IDS.length, 4);
   for (const id of GENERAL_IDS) {
     assert.ok(EXERCISES.some((exercise) => exercise.id === id), id);
   }
@@ -49,11 +51,10 @@ test("a level stays easy for 13 days, then steps up every 14 days", () => {
   assert.equal(levelOn(0, "2026-12-01", "2026-11-01"), "easy");
 });
 
-test("general prevention is two or three days, and a rebuilding area is three other days", () => {
-  const monday = "2026-11-09";
-  const offsets = generalOffsets(monday);
-  assert.ok(offsets.length === 2 || offsets.length === 3);
-  assert.equal(offsets.includes(1), true);
+test("the weekly strength set is Monday and Thursday, and rebuilding stays three other days", () => {
+  const offsets = generalOffsets("2026-11-09");
+  assert.deepEqual(offsets, [1, 4]);
+  assert.deepEqual(generalOffsets("2026-11-16"), [1, 4]);
   let general = 0;
   let rebuilding = 0;
   for (let day = 8; day <= 14; day += 1) {
@@ -61,21 +62,42 @@ test("general prevention is two or three days, and a rebuilding area is three ot
     if (isGeneralDay(date)) general += 1;
     if (isRebuildingDay(date)) rebuilding += 1;
   }
-  assert.equal(general, offsets.length);
+  assert.equal(general, 2);
   assert.equal(rebuilding, 3);
   assert.equal(isGeneralDay("2026-11-08"), false);
+  assert.equal(isGeneralDay("2026-11-09"), true);
+  assert.equal(isGeneralDay("2026-11-11"), false);
+  assert.equal(isGeneralDay("2026-11-12"), true);
+  assert.equal(isGeneralDay("2026-11-13"), false);
   assert.equal(isRebuildingDay("2026-11-10"), true);
 });
 
-test("the general set rotates, and a race day and the day before stay clear", () => {
-  const first = generalExerciseIds("2026-11-09");
-  assert.equal(first.length, 4);
-  const second = generalExerciseIds("2026-11-23");
-  assert.equal(second.length, 4);
-  assert.notDeepEqual(first, second);
+test("the same four and easy doses every week, and race day and the day before stay clear", () => {
+  const monday = generalExerciseIds("2026-11-09");
+  const thursday = generalExerciseIds("2026-11-12");
+  const nextMonday = generalExerciseIds("2026-11-16");
+  assert.deepEqual(monday, [...GENERAL_IDS]);
+  assert.deepEqual(thursday, [...GENERAL_IDS]);
+  assert.deepEqual(nextMonday, [...GENERAL_IDS]);
+  assert.deepEqual(generalExerciseIds("2026-11-11"), []);
+
+  const mondayBlocks = dayBlocks("2026-11-09", [], []);
+  const nextBlocks = dayBlocks("2026-11-16", [], []);
+  const general = mondayBlocks.find((block) => block.id === "general");
+  assert.ok(general);
+  assert.deepEqual(general?.reasonCodes, [WEEKLY_STRENGTH_SET]);
+  assert.equal(general?.level, "easy");
+  assert.deepEqual(
+    general?.exercises.map((item) => item.dose),
+    GENERAL_IDS.map((id) => EXERCISES.find((exercise) => exercise.id === id)?.doses.easy),
+  );
+  assert.deepEqual(
+    nextBlocks.find((block) => block.id === "general")?.exercises.map((item) => item.exercise.id),
+    GENERAL_IDS,
+  );
+
   const race = { date: "2026-11-10", day_of_week: "Tuesday", template_id: "rr_800_r0_x1", reason_codes: [] };
   assert.equal(isGeneralDay("2026-11-09"), true);
-  assert.ok(dayBlocks("2026-11-09", [], []).some((block) => block.id === "general"));
   assert.equal(dayBlocks("2026-11-09", [race], []).length, 0);
   assert.equal(dayBlocks("2026-11-10", [race], [{ areaId: "achilles", level: "easy" }]).length, 0);
 });
@@ -98,10 +120,11 @@ test("a rebuilding area uses that level, bone stress does not load, and general 
   assert.equal(bone[0]?.exercises.length, 0);
 
   const thursday = "2026-11-12";
-  if (isGeneralDay(thursday) && isRebuildingDay(thursday)) {
-    const both = dayBlocks(thursday, [], [{ areaId: "glute-med", level: "medium" }]);
-    const general = both.find((block) => block.id === "general");
-    const names = general?.exercises.map((item) => item.exercise.areaId) ?? [];
-    assert.equal(names.includes("glute-med"), false);
-  }
+  assert.equal(isGeneralDay(thursday), true);
+  assert.equal(isRebuildingDay(thursday), true);
+  const both = dayBlocks(thursday, [], [{ areaId: "glute-med", level: "medium" }]);
+  const general = both.find((block) => block.id === "general");
+  const names = general?.exercises.map((item) => item.exercise.areaId) ?? [];
+  assert.equal(names.includes("glute-med"), false);
+  assert.ok(both.some((block) => block.id === "glute-med"));
 });
