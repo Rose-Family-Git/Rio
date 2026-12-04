@@ -45,6 +45,12 @@ Marks stay rules. `judge()` and the week buttons still choose `on_track`, `not_h
 
 No Strava row reaches a coach (D1 option a). The rows are `strava_tokens`, `strava_oauth`, `strava_activities`, and `run_hr_streams`, plus `bike_sessions.strava_id` and the minutes, distance, heart rate, and zone seconds on a bike row that a Strava ride filled. The same ban covers the activity id, name, sport, start, distance, times, pace, heart rate, laps, streams, and GPS, and any completion, recap, chart, or total built from a Strava row. A row the athlete confirmed is still a Strava row on a coach view. The athlete's own screens are unchanged by this note, including the Strava import that can still apply a mark for that athlete. `docs/strava-terms.md` records which Strava agreement points were checked and which are unsettled. The product rule does not depend on the unsettled ones.
 
+## Load caps and support training (impact note)
+
+`docs/load-caps.md` is the contract for taper volume (LF1), the 10% cap on total weekly distance (MB7), the separate hard-session cap (MB9), hold placement (MB4), the weekly strength set (E3), block spacing (MB5), and injury levels that change only after a check-in (MB6). Later code PRs implement it. The season still stores `v0.1`. The distance sum in `engines/season.py` is still easy and long meters. `level_index` still adds a level every 14 days on read. `_pack` still stores an empty hold set.
+
+The taper volumes, the two caps, the Saturday hold, the general-prevention strength set, the block days, and the check-in gate are written out in that file. Each rule there names its reason code. Season rows the later PR writes store `ontology_version: rio/v0.3`. They do not store a score, a probability, or a readiness value.
+
 ## Pathways
 
 These are the paths that exist. They do not all meet.
@@ -126,11 +132,19 @@ Writes a dict: `ontology_version`, `season_length_weeks`, `start_date`, and `ses
 
 Week 1 is the Sunday–Saturday week that contains the start date. Days before the start date are left out. Later weeks are full weeks. Whole weeks from start to goal set the length. Phase 8 is the last two weeks, or one week when the season is one week or eight weeks. From eight weeks up, phases 1–7 each get a week, then leftover weeks fill caps and rotate through phases 1–4. A shorter season fills the taper, then phases 7, 6, and 5, and compresses phases 1–4.
 
-Quality days take the higher primary-capacity weight when more than one template is eligible. A tie is not recorded as `capacity_weight`. Same-weight templates rotate by week index. Volume and hard-session count may not rise more than 10 percent from the previous week (`new * 10 <= previous * 11`). The current time and the goal time do not pick the template. The goal time is written into target outcomes that mention goal pace.
+Quality days take the higher primary-capacity weight when more than one template is eligible. A tie is not recorded as `capacity_weight`. Same-weight templates rotate by week index. Volume and hard-session count may not rise more than 10 percent from the previous week (`new * 10 <= previous * 11`). The distance sum is easy and long meters. Quality meters stay outside it. The hold set on each built week is empty, so `ten_percent_hold` is never written. `docs/load-caps.md` is the contract for the total-distance cap, the separate hard-session cap, the Saturday hold, and the phase 8 volumes. The current time and the goal time do not pick the template. The goal time is written into target outcomes that mention goal pace.
 
 `adapt()` takes `on_track`, `not_hitting`, or `smashing`. A list uses the same order: not hitting wins, then smashing, otherwise on track. On track leaves the plan. Not hitting moves later weeks back one phase, or marks the next week `extra_easy_week` when the phase cannot move back. Smashing moves later weeks forward one phase, stopping at phase 7, or marks later weeks `harder_template` when they cannot advance. Phase 8 stays the taper. The judged week stays as written. The 10 percent rule still applies. The coach mode impact note adds a further rule for the weeks that are rebuilt: a locked day, a race day, and a day with a typed result stay as written. The code does not do that yet.
 
 Does not call prescribe, classify, explain, or Intervals. Does not write a file, the exam file, the ledger, or SQLite. Does not read `docs/goal.md`, `goal.yml`, `events.yml`, or `adaptations.yml`. Does not place a score on the plan.
+
+### `engines/injury.py`
+
+Easy, medium, and hard for one rebuilding area. Rules only.
+
+Reads a stored level 0, 1, or 2 and the anchor date. `level_index` adds one level per 14 days since the anchor and stops at hard. A future anchor stays at the stored level. `api/injury_store.py` shows that computed level. Selecting an area stores easy and anchors today. Step back stores one level lower and anchors today. `web/lib/injury-content.ts` `levelOn` uses the same 14-day steps. Block days and the general-prevention four live in that web module. The spacing and the check-in gate are the contract in `docs/load-caps.md`. This file still advances the level on read.
+
+Does not build a season, call a model, or store a score.
 
 ### `engines/prescribe.py`
 
