@@ -633,6 +633,9 @@ export const api = {
   injuryStepBack: (areaId: string) =>
     request<InjuryState>(`/injury/areas/${encodeURIComponent(areaId)}/step-back`, { method: "POST" }),
 
+  injuryCheckIn: (areaId: string) =>
+    request<InjuryState>(`/injury/areas/${encodeURIComponent(areaId)}/check-in`, { method: "POST" }),
+
   injuryComplete: (blockId: string, done: boolean) =>
     request<InjuryState>("/injury/completions", {
       method: "POST",
