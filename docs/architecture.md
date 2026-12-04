@@ -55,7 +55,7 @@ The taper volumes, the two caps, the Saturday hold, the general-prevention stren
 
 ## Pace contract (impact note)
 
-The pace contract is ontology `rio/v0.3`, written out in `docs/pace-bands.md` so it matches the page 16–17 `pace.yml`. The engines still store `v0.1`. `engines/pace.py` still draws a straight line from the current 800 to the goal 800 and still caps a log correction at 1 percent of the 800 in an ISO week. A later pace PR implements this contract. This note does not change that code.
+The pace contract is ontology `rio/v0.3`. The numbers are in `rio/v0.3/pace.yml`, explained in `docs/pace-bands.md`. `engines/pace_config.py` loads that file. The engines still store `v0.1` on season rows and ledger entries. `engines/pace.py` still draws a straight line from the current 800 to the goal 800 and still caps a log correction at the weekly log share in the pace file. The ceiling, the hold, and the anchor window are in that file.
 
 The anchor is the fastest rio-owned 800 in eight weeks (56 days, counting the day itself). A rio-owned 800 is a time rio recorded for 800 m, or an 800 m row the runner confirmed. A time derived from Strava does not count. When the window has no qualifying 800, the anchor is the Profile mark, the current 800 time on Profile. The bands multiply that anchor. They do not multiply the goal time.
 
@@ -276,9 +276,9 @@ The two JSON files in `tests/fixtures/intervals/` are synthetic. A file whose na
 
 ## Paper files
 
-`rio/v0.1/` is ontology version `v0.1`. The folder name is the version string the ledger stores. The pace contract in `docs/pace-bands.md` uses the tag `rio/v0.3`. No engine reads that file yet.
+`rio/v0.1/` is ontology version `v0.1`. The folder name is the version string the ledger stores. The pace contract tag is `rio/v0.3`.
 
-`rio/v0.3/` is the same paper as `rio/v0.1/`. A diff of the two folders changes only the version string in `constraints.yml`: the comment and `ontology_version` say `rio/v0.3`. No engine reads `rio/v0.3/`. The ledger, prescribe, and the season still read `rio/v0.1/` and still store `v0.1`. An entry already stored as `v0.1` stays `v0.1`.
+`rio/v0.3/` keeps the v0.1 paper, plus `pace.yml`. A diff of the shared paper files changes only the version string in `constraints.yml`: the comment and `ontology_version` say `rio/v0.3`. `pace.yml` is not in `rio/v0.1/`. `engines/pace_config.py` is the reader for `rio/v0.3/pace.yml`. No engine reads the other files in `rio/v0.3/`. The ledger, prescribe, and the season still read `rio/v0.1/` and still store `v0.1`. An entry already stored as `v0.1` stays `v0.1`. The prescriber, the classifier, and the ledger print the pace file's ontology version, which is a different line from the stored `v0.1`.
 
 `rio/v0.1/capacities.yml` is read by the ledger. Eight capacities: max velocity, speed, speed endurance, anaerobic capacity, aerobic power, threshold, aerobic, race readiness. Each row has a dose, an expression window, a decay window, and a recovery cost. Aerobic dose is 0. The other doses are 1.0. Description text is not copied onto a ledger entry.
 
@@ -318,11 +318,11 @@ The four practice fixtures in `tests/fixtures/` are separate from the menu. Each
 
 Builds rep times from the current 800, the goal 800, and the logs. Rules only.
 
-Reads the current mark, the goal mark, the start date, the goal date, the day, and optional logs. A continuous easy run can also read a saved easy pace. The family fractions are max velocity `0.82`, speed `0.96`, race `1.00`, speed endurance `1.03`, anaerobic `1.06`, aerobic power `1.12`, threshold `1.18`, and easy `1.55`.
+Reads the current mark, the goal mark, the start date, the goal date, the day, and optional logs. A continuous easy run can also read a saved easy pace. Family fractions, the tolerance, the weekly log share, the race-rep floor, and the plausible 800 range are read from `rio/v0.3/pace.yml`.
 
 Writes the scheduled 800, the log-corrected 800, and one time per rep. On the start date the scheduled time is the current mark. On the goal date it is the goal. Between those dates the time moves in a straight line by calendar day. Each ISO week of logs can move the factor by at most 1 percent. The easy fraction is the fallback when no easy pace is saved.
 
-Does not classify a session, build the season, or call a model. Does not store a score. The v0.3 contract in `docs/pace-bands.md` is the replacement for the straight line and for the 1 percent cap: the anchor, the 0.5 percent ceiling, the 21-day flat hold, the shared lines, the race-rep floor, steady (MB1), and the support domain (PA8). This file still runs the schedule above.
+Does not classify a session, build the season, or call a model. Does not store a score. The v0.3 contract in `docs/pace-bands.md` is the replacement for the straight line and for the weekly log cap: the anchor, the ceiling, the flat hold, the shared lines, the race-rep floor, steady (MB1), and the support domain (PA8). Those numbers are in `rio/v0.3/pace.yml`. This file still runs the straight-line schedule and spends the weekly log share. A race-rep multiplier slower than the floor is raised to the floor. An 800 outside the plausible range is refused.
 
 ### `engines/heart_targets.py`
 
@@ -360,7 +360,7 @@ Does not build a season, call a model, or store a score.
 
 Picks the next one to three days from the ledger. Rules only.
 
-Reads `constraints.yml`, every template in `rio/templates/800m/`, and a `Ledger` (its goal, its capacities, and its entries). The start day is the `on` argument, or today when that is omitted.
+Reads `constraints.yml`, every template in `rio/templates/800m/`, a `Ledger` (its goal, its capacities, and its entries), and `rio/v0.3/pace.yml`. The start day is the `on` argument, or today when that is omitted. `print_ontology_version()` prints the pace file's version. The prescription rows still store the constraints version, `v0.1`.
 
 Writes a dict with `ontology_version`, the union of reason codes, and `rows`. Each row has `template_id`, the recipe `parameters`, `ontology_version`, `prescribed_on`, and `reason_codes`. A scratch copy of the ledger records the chosen family so the next day can see it. The caller's ledger is left as it was. `show_fixture_prescriptions()` prints ids for the four fixture files. Running the file does that.
 
@@ -372,7 +372,7 @@ Does not build a season, call `adapt()`, classify a workout, call a model, call 
 
 Labels one normalized session. If-then rules. No model.
 
-Reads the laps `normalize()` returns, and the `Target 800` line in `docs/goal.md`. Near goal pace is within 5 percent. Strong but slower is slower than that band and at most 1.40 times goal pace. Talkable is at least 1.90 times goal pace. The v0.3 contract in `docs/pace-bands.md` replaces those two pace limits with the shared aerobic-power line `1.12`, the threshold line `1.18`, and the single easy cutoff `1.55`, all measured against the anchor. This file still uses `1.40` and `1.90`.
+Reads the laps `normalize()` returns, the `Target 800` line in `docs/goal.md`, and the easy cutoff from `rio/v0.3/pace.yml`. Near goal pace is within 5 percent. Strong but slower is slower than that band and at most 1.40 times goal pace. Talkable is at least 1.90 times goal pace, and not faster than the shared easy cutoff. The v0.3 contract in `docs/pace-bands.md` is the shared aerobic-power line, the threshold line, and that easy cutoff. This file still uses `1.40` and `1.90` for the two private labels. It prints the pace file's ontology version.
 
 Writes `family`, `reason_codes`, `confidence`, and `ontology_version`. Confidence is `high` when one rule matches and `unsure` when the family is `unsure`.
 
@@ -407,7 +407,7 @@ Reads `capacities.yml` and `goal.yml` through `load_paper()`. `record_fixture()`
 
 Writes entries in memory. Each entry copies dose, expression window, decay, and recovery cost from the capacity row for that family, plus ontology version, source, date, and reason codes. `deposits_on()` returns which entries are still inside the expression window and which are inside the decay window. Day 0 is the entry date. The spans are inclusive. `load_paper()` is also what the season uses to read the weights file.
 
-Does not write SQLite, even though `db/schema.sql` has `classifications` and `ledger_entries` tables. Does not accept a family that has no capacity row, so `unsure` cannot be recorded. Does not call Intervals. Does not change `goal.yml`. The Goal page and prescribe see `unknown` for target date and limiting capacities because that is what the file says.
+Does not write SQLite, even though `db/schema.sql` has `classifications` and `ledger_entries` tables. Does not accept a family that has no capacity row, so `unsure` cannot be recorded. Does not call Intervals. Does not change `goal.yml`. The Goal page and prescribe see `unknown` for target date and limiting capacities because that is what the file says. Each `record()` reads `rio/v0.3/pace.yml`. The stored entry version stays `v0.1`. `print_ontology_version()` prints the pace file's version.
 
 ### `engines/explain.py`
 
