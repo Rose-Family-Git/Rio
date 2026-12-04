@@ -14,6 +14,7 @@ import {
 import type { StretchSession } from "@/lib/stretch-content";
 import type { CoreState } from "@/lib/types";
 import { LoadError } from "./ErrorText";
+import { ChunkList } from "./present/ChunkList";
 
 export function CoreDay({ date, session, bare = false }: { date: string; session?: StretchSession; bare?: boolean }) {
   const [state, setState] = useState<CoreState | null>(null);
@@ -65,15 +66,13 @@ export function CoreDay({ date, session, bare = false }: { date: string; session
             {circuit.label}
             <span> · {circuit.kind === "quality" || circuit.kind === "long" ? "Hard day" : "Easy day"}</span>
           </h3>
-          <ul className="rio-prep-list">
-            {circuit.exercises.map((exercise, index) => (
-              <li key={`${exercise.id}-${index}`}>
-                <strong>
-                  {exercise.name} · {exercise.dose}
-                </strong>
-              </li>
-            ))}
-          </ul>
+          <ChunkList items={circuit.exercises} itemKey={(exercise, index) => `${exercise.id}-${index}`}>
+            {(exercise) => (
+              <strong>
+                {exercise.name} · {exercise.dose}
+              </strong>
+            )}
+          </ChunkList>
           {circuit.exercises.map((exercise, index) => (
             <p key={`${exercise.id}-how-${index}`}>
               <strong>

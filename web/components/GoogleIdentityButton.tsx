@@ -53,21 +53,25 @@ export function GoogleIdentityButton({
   clientId,
   onError,
   onFail,
+  onPhase,
 }: {
   clientId: string;
   onError: (message: string) => void;
   onFail: () => void;
+  onPhase?: (phase: "submitting" | "opening") => void;
 }) {
   const host = useRef<HTMLDivElement>(null);
   const router = useRouter();
   const { refresh } = useAuth();
   const onErrorRef = useRef(onError);
   const onFailRef = useRef(onFail);
+  const onPhaseRef = useRef(onPhase);
 
   useEffect(() => {
     onErrorRef.current = onError;
     onFailRef.current = onFail;
-  }, [onError, onFail]);
+    onPhaseRef.current = onPhase;
+  }, [onError, onFail, onPhase]);
 
   useEffect(() => {
     const parent = host.current;
@@ -92,6 +96,7 @@ export function GoogleIdentityButton({
           }
           void (async () => {
             try {
+              onPhaseRef.current?.("submitting");
               const finished = await api.googleIdToken(token, pair.raw);
               warmDestinationReads();
               const signedIn = await refresh();
@@ -104,6 +109,7 @@ export function GoogleIdentityButton({
                 router.replace("/username");
                 return;
               }
+              onPhaseRef.current?.("opening");
               router.replace(await destinationAfterSignIn(signedIn!));
             } catch (caught) {
               onErrorRef.current(caught instanceof ApiError ? caught.message : GOOGLE_FAILED);

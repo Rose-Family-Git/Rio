@@ -18,6 +18,7 @@ import json
 import os
 import re
 import secrets
+import tempfile
 import threading
 from pathlib import Path
 
@@ -796,12 +797,24 @@ def _load(path: Path) -> dict:
 
 def _save(path: Path, store: dict) -> None:
     text = json.dumps(store, separators=(",", ":"), sort_keys=True)
-    temporary = path.with_name(path.name + ".tmp")
+    path.parent.mkdir(parents=True, exist_ok=True)
+    # Two writers share this file in tests. A fixed ".tmp" name lets one replace
+    # delete the other's temp before os.replace runs.
+    handle = tempfile.NamedTemporaryFile(
+        mode="w",
+        encoding="utf-8",
+        dir=path.parent,
+        prefix=f".{path.name}.",
+        suffix=".tmp",
+        delete=False,
+    )
+    temporary = Path(handle.name)
     try:
-        path.parent.mkdir(parents=True, exist_ok=True)
-        temporary.write_text(text, encoding="utf-8")
+        handle.write(text)
+        handle.close()
         temporary.replace(path)
     except OSError as exc:
+        temporary.unlink(missing_ok=True)
         raise AccountError("Accounts could not be saved.") from exc
 
 

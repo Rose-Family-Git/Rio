@@ -33,8 +33,21 @@ const season = {
   digest: "digest-1",
 };
 
-function activities(options: { connected?: boolean; notice?: string | null; cards?: boolean; last?: number | null }) {
-  const card = {
+function activities(options: { connected?: boolean; notice?: string | null; cards?: boolean; last?: number | null; garmin?: string }) {
+  const card: {
+    id: string;
+    date: string;
+    shown_date: string;
+    name: string;
+    template_id: string;
+    status: string;
+    detail: string;
+    laps: { rep: string; target: string; actual: string; rest: string }[];
+    meters: number;
+    heart_rate: number;
+    counts?: boolean;
+    attribution?: string;
+  } = {
     id: "run-1",
     date: "2026-11-09",
     shown_date: "2026-11-09",
@@ -46,6 +59,10 @@ function activities(options: { connected?: boolean; notice?: string | null; card
     meters: 2400,
     heart_rate: 160,
   };
+  if (options.garmin) {
+    card.attribution = options.garmin;
+    card.counts = true;
+  }
   return {
     rows: options.cards ? [{ date: "2026-11-09", shown_date: "2026-11-09", label: "6 × 400 m", work: "2,400 m", hr: "160 bpm", meters: 2400 }] : [],
     all: options.cards ? [{ date: "2026-11-09", shown_date: "2026-11-09", name: "Morning", distance: "5,000 m", hr: "148 bpm", extra: true, meters: 5000 }] : [],
@@ -82,6 +99,7 @@ async function install(
     connected?: boolean;
     notice?: string | null;
     cards?: boolean;
+    garmin?: string;
     role?: string;
     configured?: boolean;
     lastSyncAt?: number | null;
@@ -143,7 +161,7 @@ async function install(
     if (path === "/strava/callback") return json(route, { connected: true, athlete_name: "Ada Lovelace" });
     if (path === "/activities") {
       if (options.season === "none") return json(route, { detail: "No current season." }, 404);
-      return json(route, activities({ connected: options.connected, notice: options.notice, cards: options.cards, last: lastSync }));
+      return json(route, activities({ connected: options.connected, notice: options.notice, cards: options.cards, last: lastSync, garmin: options.garmin }));
     }
     if (path === "/fixtures") return json(route, { fixtures: ["race_800"] });
     if (path === "/fixtures/session") {
@@ -223,6 +241,18 @@ test("the title band spans the viewport and the title stays on the content colum
     expect(Math.abs((band.columnLeft ?? 0) - band.titleLeft), `align at ${width}`).toBeLessThan(1);
     if (width >= 1280) expect(band.columnWidth ?? 0).toBeLessThanOrEqual(1200 + 1);
   }
+});
+
+test("a Garmin run shows the device next to the title and on the charts", async ({ page }) => {
+  await install(page, { connected: true, cards: true, garmin: "Garmin Forerunner 265" });
+  await sign(page);
+  await page.goto("/activity");
+  const run = page.locator(".rio-run");
+  await expect(run.getByRole("heading", { name: "6 × 400 m" })).toBeVisible();
+  await expect(run.locator(".rio-run-attribution")).toHaveText("Garmin Forerunner 265");
+  await expect(page.locator(".rio-volume .rio-run-attribution")).toHaveText("Garmin Forerunner 265");
+  await expect(page.locator(".rio-heart .rio-run-attribution")).toHaveText("Garmin Forerunner 265");
+  await expect(run.locator(".rio-run-attribution")).toHaveCSS("font-size", "13px");
 });
 
 test("a disconnected account shows the empty line and the Strava card", async ({ page }) => {

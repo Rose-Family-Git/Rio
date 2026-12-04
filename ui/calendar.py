@@ -69,6 +69,9 @@ def session_label(template_id: object, reason_codes: object = None) -> str:
     if template.startswith("rr_"):
         return "Race readiness"
     codes = reason_codes if isinstance(reason_codes, list) else []
+    # A taper Saturday is a short weekend run, not the weekly long run.
+    if "taper_volume" in codes and template.startswith("aer_"):
+        return "Easy"
     if template in LONG_IDS or "weekly_aerobic_long_run" in codes:
         return "Long"
     if template.startswith("aer_"):

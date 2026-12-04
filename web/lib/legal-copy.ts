@@ -9,6 +9,7 @@ import { ONE_MESSAGE } from "./product-message.ts";
 
 import { ANALYTICS_PRIVACY_SENTENCE } from "./analytics.ts";
 import { GOOGLE_PRIVACY_SENTENCE } from "./google-auth.ts";
+import { INTERVALS_DISCONNECT, INTERVALS_NOT_OFFERED, INTERVALS_PERMISSION } from "./intervals-permission.ts";
 
 export const LEGAL_UPDATED = "December 4, 2026";
 
@@ -33,7 +34,7 @@ export const PRIVACY: LegalPage = {
   path: "/privacy",
   title: "Privacy policy",
   description:
-    "What RIO stores: your account, training you enter, Strava runs you connect, and the session cookie.",
+    "What RIO stores: your account, training you enter, Strava runs, Intervals.icu activities, and the session cookie.",
   sections: [
     {
       id: "what-this-is",
@@ -43,8 +44,8 @@ export const PRIVACY: LegalPage = {
           kind: "ul",
           items: [
             `RIO is ${ONE_MESSAGE}.`,
-            "RIO stores your account, your plan, the workouts you log, and Strava runs if you connect them.",
-            "Strava is the only place runs are imported from. Those runs are visible only to you.",
+            "RIO stores your account, your plan, the workouts you log, Strava runs if you connect them, and Intervals.icu activities if you connect them.",
+            "Strava is where runs are imported from today. Those runs are visible only to you. Connecting Intervals.icu, when that connection is turned on, reads completed activities with ACTIVITY:READ only.",
             GOOGLE_PRIVACY_SENTENCE,
             "Vercel and Render keep hosting request logs, including IP addresses, for the public site and the API.",
           ],
@@ -146,16 +147,37 @@ export const PRIVACY: LegalPage = {
       ],
     },
     {
+      id: "intervals",
+      title: "Intervals.icu",
+      blocks: [
+        { kind: "p", text: INTERVALS_PERMISSION },
+        {
+          kind: "p",
+          text: "RIO reads those activities so your runs can be shown with your plan. A run from this read is visible only to you. It counts only after you confirm it. The read does not by itself change a mark.",
+        },
+        {
+          kind: "p",
+          text: "What RIO keeps from that read is stored with your account in Supabase. Row level security limits those rows to you. The token is stored where the signed-in account cannot read it. RIO keeps the device name when it is sent. A run from a Garmin device is shown as Garmin, and as Garmin plus the device model when the model is known. The label sits with the run.",
+        },
+        {
+          kind: "p",
+          text: "Those activities and that token stay until you disconnect Intervals.icu or delete the account.",
+        },
+        { kind: "p", text: INTERVALS_DISCONNECT },
+        { kind: "p", text: INTERVALS_NOT_OFFERED },
+      ],
+    },
+    {
       id: "storage",
       title: "Where it is stored",
       blocks: [
         {
           kind: "p",
-          text: "The public site stores accounts and training rows in Supabase (Auth and Postgres). Row level security limits each signed-in athlete to their own rows. Session rows, Strava tokens, and the Strava connect nonce are not readable by the signed-in account.",
+          text: "The public site stores accounts and training rows in Supabase (Auth and Postgres). Row level security limits each signed-in athlete to their own rows. Session rows, Strava tokens, and the Strava connect nonce are not readable by the signed-in account. An Intervals.icu token and the activities kept from ACTIVITY:READ, when that connection is on, are stored the same way and are not shown to another athlete.",
         },
         {
           kind: "p",
-          text: "What is stored: the profile (email, display name, role, and when the account was created), the 800 meter goal, the plan and the logged days, season notes, stretch completions, sore spots, injury-prevention areas and the days those exercises were marked done, core done marks, foam-rolling done marks, Strava tokens, imported Strava runs, the connect nonce, and the session.",
+          text: "What is stored: the profile (email, display name, role, and when the account was created), the 800 meter goal, the plan and the logged days, season notes, stretch completions, sore spots, injury-prevention areas and the days those exercises were marked done, core done marks, foam-rolling done marks, Strava tokens, imported Strava runs, the connect nonce, and the session. When Intervals.icu is connected, that token and those activities are stored too, including a device name when one is sent.",
         },
       ],
     },
@@ -187,15 +209,15 @@ export const PRIVACY: LegalPage = {
       blocks: [
         {
           kind: "p",
-          text: "Past seasons, under More, can delete one season, including the season you are training on. You confirm on that page. The delete removes that season's plan, its season-state row, and logged results tied to that season. It does not delete the account, the Strava activities, or the stretch rows. The page says the delete cannot be undone.",
+          text: "Past seasons, under More, can delete one season, including the season you are training on. You confirm on that page. The delete removes that season's plan, its season-state row, and logged results tied to that season. It does not delete the account, the Strava activities, the Intervals.icu activities, or the stretch rows. The page says the delete cannot be undone.",
         },
         {
           kind: "p",
-          text: "Settings, Danger zone, Reset plan removes stored seasons: plans, logged results, and season state. The account stays. It does not, by itself, delete Strava activities. You confirm with a checkbox. The page says reset removes stored seasons and the account stays.",
+          text: "Settings, Danger zone, Reset plan removes stored seasons: plans, logged results, and season state. The account stays. It does not, by itself, delete Strava activities or Intervals.icu activities. You confirm with a checkbox. The page says reset removes stored seasons and the account stays.",
         },
         {
           kind: "p",
-          text: "Settings, Danger zone, Delete my account asks you to check “I understand this permanently deletes my season and runs”. On the hosted site that checkbox is the confirmation. A local file account also asks for the email and the password. The server then deletes the session rows, the logged results, the plans, the goal row, and the profile, and then deletes the Supabase Auth user. Rows that reference the profile are removed with it, including Strava tokens and activities, stretch completions, sore spots, injury-prevention areas and done marks, core done marks, foam-rolling done marks, season state, and the Strava connect nonce, where those records are present.",
+          text: "Settings, Danger zone, Delete my account asks you to check “I understand this permanently deletes my season and runs”. On the hosted site that checkbox is the confirmation. A local file account also asks for the email and the password. The server then deletes the session rows, the logged results, the plans, the goal row, and the profile, and then deletes the Supabase Auth user. Rows that reference the profile are removed with it, including Strava tokens and activities, Intervals.icu tokens and activities, stretch completions, sore spots, injury-prevention areas and done marks, core done marks, foam-rolling done marks, season state, and the Strava connect nonce, where those records are present.",
         },
         {
           kind: "p",
@@ -260,7 +282,7 @@ export const TERMS: LegalPage = {
       blocks: [
         {
           kind: "p",
-          text: "What is stored, including the Strava read, is described in the privacy policy. Other athletes are not given your rows. You can export a season as JSON from Settings.",
+          text: "What is stored, including the Strava read and the Intervals.icu ACTIVITY:READ permission, is described in the privacy policy. Other athletes are not given your rows. You can export a season as JSON from Settings.",
         },
         {
           kind: "p",
@@ -275,6 +297,16 @@ export const TERMS: LegalPage = {
         {
           kind: "p",
           text: "Connecting Strava is optional and happens on Strava's site. RIO reads runs with the activity:read_all scope and does not write activities back. Strava's terms and privacy policy apply to your Strava account. This page does not change them. Strava's privacy policy is at https://www.strava.com/legal/privacy.",
+        },
+      ],
+    },
+    {
+      id: "intervals",
+      title: "Intervals.icu",
+      blocks: [
+        {
+          kind: "p",
+          text: `${INTERVALS_PERMISSION} ${INTERVALS_NOT_OFFERED} What is stored, how long it stays, and how to disconnect and delete it are in the privacy policy. Intervals.icu's own terms apply to that account.`,
         },
       ],
     },

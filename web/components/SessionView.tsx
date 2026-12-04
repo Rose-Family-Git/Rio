@@ -35,6 +35,7 @@ import type { BikeOffer, LoggedActivity, SessionResponse } from "@/lib/types";
 import { PurposeTag } from "./PurposeTag";
 import { ErrorText, LoadError } from "./ErrorText";
 import { LogRun } from "./LogRun";
+import { ChunkList } from "./present/ChunkList";
 import { SaveFlash } from "./present/SaveLabel";
 
 type Mode = "loading" | "missing" | "nodate" | "bad" | "ready" | "rest" | "activity" | "error";
@@ -204,6 +205,7 @@ function ActivityCard({ row }: { row: LoggedActivity }) {
     <section className="rio-card">
       <p className="rio-mark-label">Activity</p>
       <p className="rio-name">{row.name || "Activity"}</p>
+      {row.attribution ? <p className="rio-run-attribution">{row.attribution}</p> : null}
       {row.reps ? (
         <>
           <p className="rio-mark-label">Reps</p>
@@ -403,11 +405,9 @@ function PrepBody({ block }: { block: PrepBlock }) {
         <div key={lead}>
           <p className="rio-prep-lead">{lead}</p>
           {(block.groups?.[index] || []).length ? (
-            <ul className="rio-prep-list">
-              {(block.groups?.[index] || []).map((item) => (
-                <li key={item}>{item}</li>
-              ))}
-            </ul>
+            <ChunkList items={block.groups?.[index] || []} itemKey={(item) => item}>
+              {(item) => item}
+            </ChunkList>
           ) : null}
         </div>
       ))}
@@ -575,7 +575,7 @@ function Watchless({ session, onSaved }: { session: SessionResponse; onSaved: ()
     <section className="rio-watchless">
       {same?.missed ? <p className="rio-settings-note">Saved as couldn&apos;t finish. Finished after all? Tap Done.</p> : null}
       {session.quality ? (
-        <div className="rio-done-choices">
+        <div className="rio-done-choices" role="group" aria-label="How it felt">
           {["Behind", "On track", "Ahead"].map((label) => (
             <button key={label} type="button" className={choice === label ? "rio-primary" : "rio-secondary"} aria-pressed={choice === label} onClick={() => setChoice(label)}>
               {label}

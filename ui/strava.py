@@ -18,6 +18,7 @@ import urllib.request
 from datetime import date, datetime, timedelta, timezone
 
 from engines.pace import PaceLog, display_workout, workout_times
+from ui.garmin_attribution import label_fields
 
 CLIENT_ID = "RIO_STRAVA_CLIENT_ID"
 CLIENT_SECRET = "RIO_STRAVA_CLIENT_SECRET"
@@ -315,7 +316,7 @@ def parse_activity(summary: object, detail: object | None = None) -> dict | None
             parsed = parse_lap(lap)
             if parsed is not None:
                 laps.append(parsed)
-    return {
+    row = {
         "id": f"strava-{ident}",
         "strava_id": ident,
         "name": str(source.get("name") or "Run"),
@@ -330,6 +331,8 @@ def parse_activity(summary: object, detail: object | None = None) -> dict | None
         "max_hr": int(maximum) if isinstance(maximum, (int, float)) and not isinstance(maximum, bool) else None,
         "laps": laps,
     }
+    row.update(label_fields(source))
+    return row
 
 
 def match_runs(runs: list[dict], sessions: object) -> list[dict]:
@@ -362,7 +365,7 @@ def to_stored_activity(run: dict) -> dict:
     for lap in run.get("laps") or []:
         if isinstance(lap, dict) and isinstance(lap.get("moving_seconds"), int):
             reps.append(lap["moving_seconds"])
-    return {
+    row = {
         "id": run.get("id"),
         "date": run.get("date"),
         "name": run.get("name") or "Run",
@@ -379,6 +382,8 @@ def to_stored_activity(run: dict) -> dict:
         "elapsed_seconds": run.get("elapsed_seconds"),
         "max_hr": run.get("max_hr"),
     }
+    row.update(label_fields(run))
+    return row
 
 
 def earlier_logs(runs: object, on: date) -> list[PaceLog]:

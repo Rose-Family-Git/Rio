@@ -2,11 +2,11 @@
 
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
-import { PageSkeleton } from "./PageSkeleton";
 import { LoadingScreen } from "./LoadingScreen";
 import { SplashContinueContext } from "./SplashContinue";
 import { useAuth } from "@/lib/auth";
 import { destinationAfterSignIn } from "@/lib/enter";
+import { OPENING_LABEL, LOAD_TOO_LONG, gateCover, type GateVisit } from "@/lib/sign-in-loading";
 import { useLoadDeadline } from "@/lib/skeleton";
 import { ErrorText, LoadError } from "./ErrorText";
 
@@ -22,20 +22,35 @@ export function Gate({ children }: { children: ReactNode }) {
   const router = useRouter();
   const root = useRef<HTMLDivElement>(null);
   const [splash, setSplash] = useState(true);
+  const [visit, setVisit] = useState<GateVisit>("first");
+  const [booted, setBooted] = useState(false);
   const [attempt, setAttempt] = useState(0);
   const [seasonProblem, setSeasonProblem] = useState(false);
-  const [authTimedOut, setAuthTimedOut] = useState(false);
-  const held = status === "loading" || status === "in" || status === "unreachable" || seasonProblem || !splash;
+  const [timedOut, setTimedOut] = useState(false);
+  const knownVisit: GateVisit = booted ? visit : "first";
+  const routed = seasonProblem ? "season" : gateCover(status, knownVisit, timedOut);
+  // Before the visit flag is read, the server HTML keeps the splash. The boot
+  // script hides it for a returning visit, so the first paint is never a preloader.
+  const held = !splash || (booted && routed !== "splash");
+  const waiting =
+    !seasonProblem &&
+    (status === "in" || (booted && visit === "returning" && (status === "loading" || status === "out")));
 
-  const expireAuth = useCallback(() => setAuthTimedOut(true), []);
-  useLoadDeadline(status === "loading", expireAuth);
+  const expire = useCallback(() => setTimedOut(true), []);
+  useLoadDeadline(waiting && !timedOut, expire);
 
   useEffect(() => {
-    if (status !== "loading") {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setVisit(splashSkipped() ? "returning" : "first");
+    setBooted(true);
+  }, []);
+
+  useEffect(() => {
+    if (!waiting) {
       // eslint-disable-next-line react-hooks/set-state-in-effect
-      setAuthTimedOut(false);
+      setTimedOut(false);
     }
-  }, [status]);
+  }, [waiting]);
 
   useEffect(() => {
     if (status === "unreachable" || status === "loading") return;
@@ -87,42 +102,46 @@ export function Gate({ children }: { children: ReactNode }) {
     if (status === "out") router.replace("/sign-in?skip=1");
   };
 
+  const openingClass = [
+    "rio-opening-screen",
+    booted && routed === "opening" ? "is-on" : "",
+    booted && routed !== "opening" ? "is-off" : "",
+  ]
+    .filter(Boolean)
+    .join(" ");
+
   let cover: ReactNode = null;
-  if (held) {
-    if (status === "unreachable") {
-      cover = <LoadingScreen label="Starting the server" onRetry={() => void refresh()} />;
-    } else if (seasonProblem) {
-      cover = (
-        <div className="rio-gate-retry">
-          <ErrorText>The season could not be loaded.</ErrorText>
-          <button
-            type="button"
-            className="rio-primary"
-            onClick={() => {
-              setSeasonProblem(false);
-              setAttempt((current) => current + 1);
-            }}
-          >
-            Retry
-          </button>
-        </div>
-      );
-    } else if (status === "in") {
-      // Signed-in `/` must not paint the grey Home skeleton while the route is chosen.
-      cover = null;
-    } else if (status === "loading" && authTimedOut) {
-      cover = (
+  if (routed === "wake") {
+    cover = <LoadingScreen label="Starting the server" onRetry={() => void refresh()} />;
+  } else if (routed === "season") {
+    cover = (
+      <div className="rio-gate-retry">
+        <ErrorText>The season could not be loaded.</ErrorText>
+        <button
+          type="button"
+          className="rio-primary"
+          onClick={() => {
+            setSeasonProblem(false);
+            setAttempt((current) => current + 1);
+          }}
+        >
+          Retry
+        </button>
+      </div>
+    );
+  } else if (routed === "retry") {
+    cover = (
+      <div className="rio-gate-retry">
         <LoadError
-          message="This page took too long to load."
+          message={LOAD_TOO_LONG}
           onRetry={() => {
-            setAuthTimedOut(false);
-            void refresh();
+            setTimedOut(false);
+            if (status === "in") setAttempt((current) => current + 1);
+            else void refresh();
           }}
         />
-      );
-    } else {
-      cover = <PageSkeleton variant="home" />;
-    }
+      </div>
+    );
   }
 
   return (
@@ -132,6 +151,10 @@ export function Gate({ children }: { children: ReactNode }) {
           {children}
         </div>
       </SplashContinueContext.Provider>
+      <div className={openingClass} role="status" aria-live="polite" aria-busy={routed === "opening"}>
+        <span className="rio-spin" aria-hidden="true" />
+        <p className="rio-wait">{OPENING_LABEL}</p>
+      </div>
       {cover}
     </>
   );
