@@ -1,24 +1,36 @@
 "use client";
 
+import { useRouter } from "next/navigation";
+import { useEffect } from "react";
 import { Disclosure } from "./Disclosure";
 import { FoamLibrary } from "./FoamDay";
 import { Footer } from "./Footer";
+import { LoadingScreen } from "./LoadingScreen";
 import { Nav } from "./Nav";
-import { RequireUser } from "./RequireUser";
 import { useAuth } from "@/lib/auth";
 import { FOAM_DISCLAIMER } from "@/lib/foam-content";
 
 export function FoamView() {
-  return (
-    <RequireUser title="Foam rolling" pageClass="page-foam">
-      <FoamBody />
-    </RequireUser>
-  );
+  const { status, refresh } = useAuth();
+  const router = useRouter();
+
+  useEffect(() => {
+    if (status === "out") router.replace("/sign-in");
+  }, [status, router]);
+
+  if (status === "unreachable") {
+    return <LoadingScreen label="Starting the server" onRetry={() => void refresh()} />;
+  }
+  // The roll text is the same for every runner, so it paints while the session
+  // probe is still open. A signed-out visit still leaves for sign-in, and this
+  // branch paints nothing of the previous runner.
+  if (status === "out") return null;
+  return <FoamBody />;
 }
 
 function FoamBody() {
-  const { athlete } = useAuth();
-  const compact = athlete?.prefs.compact === true;
+  const { athlete, status } = useAuth();
+  const compact = status === "in" && athlete?.prefs.compact === true;
   return (
     <div className={compact ? "page-foam rio-v3 is-compact" : "page-foam rio-v3"}>
       <Nav active="Foam rolling" />
