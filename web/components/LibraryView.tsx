@@ -1,6 +1,6 @@
 "use client";
 
-import { Fragment, useCallback, useEffect, useRef, useState } from "react";
+import { Fragment, useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
 import { Footer } from "./Footer";
 import { LibraryFocusCard } from "./LibraryFocusCard";
 import { Nav } from "./Nav";
@@ -8,6 +8,7 @@ import { SkeletonBlocks } from "./PageSkeleton";
 import { RequireUser } from "./RequireUser";
 import { ApiError, api, isSignedOut } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
+import { STAGGER_HOLD_MS, staggerPlays } from "@/lib/motion";
 import { capacityClass, countLabel } from "@/lib/library";
 import type { LibraryFocus, LibraryResponse } from "@/lib/types";
 import { LoadError } from "./ErrorText";
@@ -67,7 +68,7 @@ function LibraryBody() {
     // The rows rise once, after the menu is on screen. A filter does not replay it.
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setRise(true);
-    const timer = window.setTimeout(() => setRise(false), 280);
+    const timer = window.setTimeout(() => setRise(false), STAGGER_HOLD_MS);
     return () => window.clearTimeout(timer);
   }, [arm, mode]);
 
@@ -237,7 +238,12 @@ function LibraryBody() {
                   return (
                   <Fragment key={row.id}>
                   {row.capacity && row.capacity !== previous ? <h2 className="rio-lib-group">{row.capacity}</h2> : null}
-                  <button type="button" className="rio-lib-row" onClick={() => openFocus(index)}>
+                  <button
+                    type="button"
+                    className={staggerPlays(index) ? "rio-lib-row is-in-stagger" : "rio-lib-row"}
+                    style={staggerPlays(index) ? ({ "--stagger-i": String(index) } as CSSProperties) : undefined}
+                    onClick={() => openFocus(index)}
+                  >
                     <div className="rio-lib-main">
                       <div className="rio-lib-name">{row.description || "—"}</div>
                       {showIds ? <div className="rio-lib-id">{row.id}</div> : null}

@@ -274,14 +274,20 @@ input:focus-visible, select:focus-visible { outline-offset: 1px; }
   from { opacity: 0; }
   to { opacity: 1; }
 }
+/* First six blocks rise once. Later blocks are already there. */
 .rio-stagger { animation: rio-page 200ms var(--ease) both; }
 .rio-stagger > *:not(.rio-hero) { animation: rio-rise 200ms var(--ease) both; }
 .rio-stagger > .rio-hero { animation: none; }
-.rio-stagger > *:nth-child(2) { animation-delay: 40ms; }
-.rio-stagger > *:nth-child(3) { animation-delay: 80ms; }
-.rio-stagger > *:nth-child(4) { animation-delay: 120ms; }
-.rio-stagger > *:nth-child(5) { animation-delay: 160ms; }
-.rio-stagger > *:nth-child(n + 6) { animation-delay: 200ms; }
+.rio-stagger > *:nth-child(2) { animation-delay: var(--rio-stagger); }
+.rio-stagger > *:nth-child(3) { animation-delay: calc(var(--rio-stagger) * 2); }
+.rio-stagger > *:nth-child(4) { animation-delay: calc(var(--rio-stagger) * 3); }
+.rio-stagger > *:nth-child(5) { animation-delay: calc(var(--rio-stagger) * 4); }
+.rio-stagger > *:nth-child(6) { animation-delay: calc(var(--rio-stagger) * 5); }
+.rio-stagger > *:nth-child(n + 7) {
+  animation: none;
+  opacity: 1;
+  transform: none;
+}
 
 .rio-nav {
   position: sticky;
@@ -2096,11 +2102,13 @@ button.rio-text-link:disabled {
     transition: none !important;
   }
   .rio-splash-copy, .rio-stagger > *,
-  .rio-primary, .rio-secondary, .rio-mini, .rio-daycard, .rio-lib-row, .rio-past-row {
+  .rio-primary, .rio-secondary, .rio-mini, .rio-daycard, .rio-lib-row, .rio-past-row,
+  .rio-result-figure, .rio-win-spring {
     animation: none !important;
     opacity: 1 !important;
     transform: none !important;
   }
+  .rio-win-burst { display: none !important; }
 }
 
 .page-activity, .page-last, .page-settings {
@@ -2522,7 +2530,10 @@ button.rio-text-link:disabled {
 }
 .page-library .rio-lib-row > :first-child { flex: 0 1 auto; }
 .page-library.is-compact .rio-lib-row { padding: 0.55rem 0; }
-.page-library .rio-stagger .rio-lib-row { animation: rio-rise 200ms var(--ease) both; }
+.page-library .rio-stagger .rio-lib-row.is-in-stagger {
+  animation: rio-rise 200ms var(--ease) both;
+  animation-delay: calc(var(--rio-stagger) * var(--stagger-i, 0));
+}
 .page-library .rio-lib-name {
   color: var(--ink);
   font-family: var(--display);
@@ -2828,7 +2839,10 @@ button.rio-text-link:disabled {
   letter-spacing: -0.01em;
 }
 .page-past .rio-past-open:hover { border-color: #e25a32; }
-.page-past .rio-stagger .rio-past-row { animation: rio-rise 200ms var(--ease) both; }
+.page-past .rio-stagger .rio-past-row.is-in-stagger {
+  animation: rio-rise 200ms var(--ease) both;
+  animation-delay: calc(var(--rio-stagger) * var(--stagger-i, 0));
+}
 .page-past .rio-past-k {
   display: block;
   color: var(--ink-2);

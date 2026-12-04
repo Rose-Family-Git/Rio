@@ -13,6 +13,7 @@ import { SkeletonBlocks } from "./PageSkeleton";
 import { RequireUser } from "./RequireUser";
 import { StretchLink } from "./StretchLink";
 import { TrackArt } from "./TrackArt";
+import { ResultNumber } from "./ResultNumber";
 import { ApiError, api, isSignedOut, peekHome, previewing, stopPreview } from "@/lib/api";
 import { createSaveQueue } from "@/lib/save-queue";
 import { useAuth } from "@/lib/auth";
@@ -70,16 +71,7 @@ function HomeCredit() {
 }
 
 function Countdown({ days }: { days: number }) {
-  const text = String(days);
-  return (
-    <span className="rio-roll">
-      {text.split("").map((digit, index) => (
-        <span key={`${digit}-${index}`} style={{ animationDelay: `${index * 40}ms` }}>
-          {digit}
-        </span>
-      ))}
-    </span>
-  );
+  return <span className="rio-result-num">{String(days)}</span>;
 }
 
 function edgeClass(text: string): string {
@@ -652,7 +644,12 @@ function Watchless({
     if (saved.mark === "on_track") parts.push("On track");
     if (saved.mark === "smashing") parts.push("Ahead");
     if (saved.text) parts.push(saved.text);
-    return <p className="rio-week-meta">{parts.join(" · ")}</p>;
+    const text = parts.join(" · ");
+    return (
+      <p className="rio-week-meta">
+        <ResultNumber text={text} mark={saved.mark} onceId={`${day}:${text}`} />
+      </p>
+    );
   }
 
   function send(missed: boolean) {

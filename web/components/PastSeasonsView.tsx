@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Fragment, useEffect, useState } from "react";
+import { Fragment, useEffect, useState, type CSSProperties } from "react";
 import { shareHero } from "./present/motion";
 import { Footer } from "./Footer";
 import { Nav } from "./Nav";
@@ -10,6 +10,7 @@ import { SkeletonBlocks } from "./PageSkeleton";
 import { RequireUser } from "./RequireUser";
 import { ApiError, api } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
+import { STAGGER_HOLD_MS, staggerPlays } from "@/lib/motion";
 import { planQuery, rowLabel, rowValues, seasonKey, seasonRows, unreadableMessage } from "@/lib/past";
 import type { StoredSeason } from "@/lib/types";
 import { ErrorText, LoadError } from "./ErrorText";
@@ -55,7 +56,7 @@ function PastSeasonsBody() {
     if (!arm || rows === null) return;
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setRise(true);
-    const timer = window.setTimeout(() => setRise(false), 280);
+    const timer = window.setTimeout(() => setRise(false), STAGGER_HOLD_MS);
     return () => window.clearTimeout(timer);
   }, [arm, rows]);
 
@@ -121,7 +122,10 @@ function PastSeasonsBody() {
                 <Fragment key={key}>
                 {earlier ? <p className="rio-eyebrow is-quiet rio-past-earlier">Earlier</p> : null}
                 <section className={row.current ? "rio-past-item rio-past-feature" : "rio-past-item"}>
-                  <div className="rio-past-row">
+                  <div
+                    className={staggerPlays(index) ? "rio-past-row is-in-stagger" : "rio-past-row"}
+                    style={staggerPlays(index) ? ({ "--stagger-i": String(index) } as CSSProperties) : undefined}
+                  >
                     {row.current ? <span className="rio-past-badge">Current season</span> : null}
                     <span className="rio-past-cell">
                       <span className="rio-past-k">Start date</span>
