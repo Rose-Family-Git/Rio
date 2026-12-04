@@ -24,6 +24,7 @@ from api.foam_routes import router as foam_router
 from api.heart_rate_routes import router as heart_rate_router
 from api.injury_routes import router as injury_router
 from api.insight_routes import router as insight_router
+from api.manual_routes import router as manual_router
 from api.routes import auth_router, health_router, season_router
 from api.screen_routes import router as screen_router
 from api.settings import load_settings
@@ -112,6 +113,7 @@ def create_app(
     app.include_router(core_router)
     app.include_router(foam_router)
     app.include_router(bike_router)
+    app.include_router(manual_router)
 
     @app.exception_handler(ApiError)
     def _api_error(_request: Request, exc: ApiError) -> JSONResponse:
