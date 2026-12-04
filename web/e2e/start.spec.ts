@@ -422,9 +422,22 @@ test("a current season opens Home instead of the generate form", async ({ page }
 test("splash continue opens log in, and a new tab shows it again", async ({ page }) => {
   await page.goto("/");
   await expect(page.getByRole("heading", { name: "Your Race, Your Plan, Your Result" })).toBeVisible();
+  await expect(page.getByText("Runner Intelligence Owned")).toBeVisible();
   await expect(page.getByText(/Most plans tell you what to run/)).toHaveCount(0);
+  await expect(page.getByText("Every rep has a reason")).toHaveCount(0);
+  await expect(page.getByText("Understand the work behind your goal")).toHaveCount(0);
   await expect(page.getByText(SPLASH_LINE)).toBeVisible();
   await expect(page.getByText("Photo by Giant Asparagus on Pexels")).toBeVisible();
+  const fade = await page.locator(".rio-splash-copy").evaluate((el) => getComputedStyle(el).animationDuration);
+  expect(["0.2s", "200ms"]).toContain(fade);
+  await expect(page.locator(".rio-splash-bar")).toHaveCSS("height", "48px");
+  await expect(page.locator(".rio-splash h1")).toHaveCSS("font-size", "48px");
+  await expect(page.locator(".rio-splash-support")).toHaveCSS("font-size", "24px");
+  await page.setViewportSize({ width: 375, height: 812 });
+  await expect(page.locator(".rio-brand-owned")).toHaveCSS("font-size", "16px");
+  await expect(page.locator(".rio-brand-owned")).toHaveCSS("color", "rgb(255, 255, 255)");
+  await expect(page.locator(".rio-splash h1")).toHaveCSS("font-size", "32px");
+  await page.setViewportSize({ width: 1280, height: 720 });
   const credit = await page.locator(".rio-splash .rio-photo-credit").evaluate((el) => getComputedStyle(el).position);
   const contact = await page.locator(".rio-splash .rio-contact").evaluate((el) => getComputedStyle(el).position);
   expect(credit).toBe("static");

@@ -6,7 +6,11 @@
   font-family: var(--font);
 }
 .rio-legal-top {
-  padding: 0.55rem var(--gutter) 0;
+  display: flex;
+  align-items: center;
+  height: 48px;
+  min-height: 48px;
+  padding: 0 var(--gutter);
 }
 .rio-legal-top a {
   display: inline-flex;
@@ -16,7 +20,7 @@
   font-family: var(--display);
   font-weight: 800;
   letter-spacing: -0.04em;
-  font-size: 1.05rem;
+  font-size: var(--fs-16);
 }
 .page-legal main {
   padding: 1.4rem var(--gutter) 3.5rem;
