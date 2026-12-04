@@ -21,6 +21,15 @@ test("html security headers enforce CSP, allow Google sign-in, and report violat
     assert.ok(rule, directive);
     assert.match(rule, /https:\/\/accounts\.google\.com/);
   }
+  assert.match(policy, /https:\/\/www\.googletagmanager\.com/);
+  assert.match(policy, /https:\/\/\*\.google-analytics\.com/);
+  assert.match(policy, /https:\/\/www\.google-analytics\.com/);
+  assert.match(policy, /https:\/\/analytics\.google\.com/);
+  assert.match(policy, /https:\/\/\*\.analytics\.google\.com/);
+  assert.match(policy, /https:\/\/www\.google\.com/);
+  assert.equal(policy.includes("doubleclick"), false);
+  assert.equal(policy.includes("googlesyndication"), false);
+  assert.equal(policy.includes("googleadservices"), false);
   assert.equal(policy.includes("unsafe-eval"), false);
   assert.equal(POST().status, 204);
   assert.equal(headers["X-Content-Type-Options"], "nosniff");
@@ -43,4 +52,6 @@ test("html security headers enforce CSP, allow Google sign-in, and report violat
   assert.equal(production.includes("localhost"), false);
   assert.match(development, /unsafe-eval/);
   assert.match(development, /http:\/\/localhost:8000/);
+  assert.match(development, /https:\/\/www\.googletagmanager\.com/);
+  assert.equal(development.includes("doubleclick"), false);
 });

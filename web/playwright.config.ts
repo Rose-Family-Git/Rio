@@ -1,10 +1,13 @@
 import { defineConfig, devices } from "@playwright/test";
+import { E2E_GA_ID } from "./e2e/analytics-id";
 
 export default defineConfig({
   testDir: "./e2e",
   fullyParallel: true,
   retries: process.env.CI ? 1 : 0,
-  use: { baseURL: "http://localhost:3000" },
+  // Decline is already stored so the banner does not cover clicks in the rest of the suite.
+  // analytics.spec.ts clears that state for the consent cases.
+  use: { baseURL: "http://localhost:3000", storageState: "./e2e/analytics-declined.json" },
   webServer: [
     {
       command: "python3 -m uvicorn api.main:app --host 127.0.0.1 --port 8000",
@@ -31,6 +34,7 @@ export default defineConfig({
       env: {
         NEXT_PUBLIC_RIO_API_URL: "http://localhost:8000",
         NEXT_PUBLIC_PASSWORD_RESET_ENABLED: "true",
+        NEXT_PUBLIC_GA_ID: E2E_GA_ID,
       },
     },
   ],
