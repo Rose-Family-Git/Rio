@@ -3984,7 +3984,7 @@ button.rio-text-link:disabled {
   align-items: center;
   justify-content: space-between;
   gap: 0.75rem 1.25rem;
-  padding: 13.6px var(--gutter) calc(13.6px + env(safe-area-inset-bottom));
+  padding: var(--space-3) var(--gutter) calc(var(--space-3) + env(safe-area-inset-bottom));
   background: var(--surface);
   color: var(--ink);
   border-top: 1px solid var(--line);
@@ -4008,7 +4008,7 @@ button.rio-text-link:disabled {
 .rio-analytics-actions button {
   min-height: 44px;
   min-width: 7rem;
-  padding: 7.2px 17.6px;
+  padding: var(--space-2) var(--space-4);
   border-radius: var(--radius-pill);
   font: inherit;
   font-size: 1rem;
@@ -4030,7 +4030,7 @@ button.rio-text-link:disabled {
 @media (max-width: 720px) {
   body:has(.rio-links) .rio-analytics {
     bottom: calc(var(--rio-bottom-bar) + env(safe-area-inset-bottom));
-    padding-bottom: 13.6px;
+    padding-bottom: var(--space-3);
   }
   body:has(.rio-subnav) .rio-analytics {
     bottom: calc(var(--rio-bottom-bar) + 48px + env(safe-area-inset-bottom));
