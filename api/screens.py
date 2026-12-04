@@ -1274,6 +1274,7 @@ def apply_settings(principal: Principal, directory, patch: dict) -> dict:
         "show_ids",
         "compact",
         "theme",
+        "weekly_email",
     )
     sent = {key: patch[key] for key in known if key in patch and patch[key] is not None}
     if not sent and usual_write is None:
@@ -1308,6 +1309,8 @@ def apply_settings(principal: Principal, directory, patch: dict) -> dict:
         raise ApiError(400, "That setting could not be saved.")
     if "theme" in sent and sent["theme"] not in ("light", "dark", "system"):
         raise ApiError(400, "That setting could not be saved.")
+    if "weekly_email" in sent and not isinstance(sent["weekly_email"], bool):
+        raise ApiError(400, "That setting could not be saved.")
     easy = None
     if "easy_pace" in sent or "easy_pace_unit" in sent:
         if "easy_pace" not in sent or "easy_pace_unit" not in sent:
@@ -1331,7 +1334,19 @@ def _write_local(principal: Principal, sent: dict, easy) -> None:
     path = principal.accounts_path
     local = read_local(path, principal.email) or {}
     settings = dict(local.get("settings") or {})
-    for key in ("pace_units", "no_watch", "date_format", "start_date", "confirm_adapt", "show_ids", "compact", "intro_seen", "strava_prompt_seen", "theme"):
+    for key in (
+        "pace_units",
+        "no_watch",
+        "date_format",
+        "start_date",
+        "confirm_adapt",
+        "show_ids",
+        "compact",
+        "intro_seen",
+        "strava_prompt_seen",
+        "theme",
+        "weekly_email",
+    ):
         if key in sent:
             settings[key] = sent[key]
     name = sent.get("display_name", local.get("name") or "")
@@ -1364,6 +1379,8 @@ def _write_hosted(principal: Principal, directory, sent: dict, easy, screen: dic
             directory.save_intro_seen(token, sent["intro_seen"])
         if "strava_prompt_seen" in sent:
             directory.save_strava_prompt_seen(token, sent["strava_prompt_seen"])
+        if "weekly_email" in sent:
+            directory.save_weekly_email(token, sent["weekly_email"])
     except CloudAuthError as exc:
         raise ApiError(400, str(exc)) from exc
     if "display_name" in sent:

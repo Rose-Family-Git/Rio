@@ -11,6 +11,7 @@ export const PUBLIC_PATHS = [
   "/confirm",
   "/privacy",
   "/terms",
+  "/unsubscribe",
 ] as const;
 
 export function isPublicPath(pathname: string): boolean {

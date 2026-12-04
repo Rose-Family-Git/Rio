@@ -46,6 +46,7 @@ export type Athlete = {
     compact?: boolean;
     preferred?: string;
     theme?: "light" | "dark" | "system";
+    weekly_email?: boolean;
     units?: string;
     usual_long_m?: number | null;
     usual_long_note?: string;

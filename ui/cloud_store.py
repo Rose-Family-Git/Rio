@@ -445,6 +445,16 @@ class MemoryDirectory:
             raise CloudAuthError("Logging could not be saved.")
         user["no_watch"] = enabled
 
+    def save_weekly_email(self, access_token: object, enabled: object) -> None:
+        """Remember the weekly email opt-in. Off unless explicitly true."""
+        user_id = self.user_id(access_token)
+        if not isinstance(enabled, bool):
+            raise CloudAuthError("That setting could not be saved.")
+        user = self.users.get(user_id)
+        if user is None:
+            raise CloudAuthError("That setting could not be saved.")
+        user["weekly_email"] = enabled is True
+
     def _keep_zone(self, user_id: str, zone: object) -> bool:
         from ui.settings import TIME_ZONES
 
@@ -1462,6 +1472,21 @@ class SupabaseDirectory:
         except Exception:
             raise CloudAuthError("Logging could not be saved.") from None
 
+    def save_weekly_email(self, access_token: object, enabled: object) -> None:
+        """Store the weekly email opt-in on profiles. Migration 022 adds the column."""
+        if not isinstance(enabled, bool):
+            raise CloudAuthError("That setting could not be saved.")
+        if not isinstance(access_token, str) or not access_token:
+            raise CloudAuthError("Sign in again.")
+        try:
+            client = self._user_client(access_token)
+            user_id = self._token_user(client, access_token)
+            client.table("profiles").update({"weekly_email": enabled is True}).eq("id", user_id).execute()
+        except CloudAuthError:
+            raise
+        except Exception:
+            raise CloudAuthError("That setting could not be saved.") from None
+
     def save_bundle(self, access_token: object, bundle: object) -> None:
         if not isinstance(bundle, dict):
             raise CloudAuthError("This account could not be saved.")
@@ -2026,6 +2051,7 @@ def _public_user(user: dict) -> dict:
         row["strava_prompt_seen"] = user["strava_prompt_seen"]
     if isinstance(user.get("no_watch"), bool):
         row["no_watch"] = user["no_watch"]
+    row["weekly_email"] = user.get("weekly_email") is True
     for key in ("date_format", "start_date", "confirm_adapt", "show_ids", "compact", "preferred", "theme"):
         if key in user:
             row[key] = user[key]

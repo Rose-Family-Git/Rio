@@ -42,3 +42,5 @@ services:
         sync: false
       - key: RIO_EXPLAIN_OUTPUT_USD_PER_MILLION
         sync: false
+      - key: RIO_WEEKLY_EMAIL_SECRET
+        sync: false
