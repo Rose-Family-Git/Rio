@@ -169,6 +169,7 @@ test("settings shows every section, and the hidden leftovers stay hidden", async
     "Privacy",
     "About",
     "Strava",
+    "Intervals.icu",
     "Danger zone",
   ]);
   await expect(page.getByRole("heading", { name: "Settings" })).toBeVisible();
@@ -326,6 +327,10 @@ test("hosted email success can ask for a confirmation mail", async ({ page }) =>
 test("about is the version, and strava shows connect or disconnect", async ({ page }) => {
   await install(page, { strava: "missing" });
   await openSettings(page);
+  await page.locator("summary", { hasText: "Intervals.icu" }).click();
+  await expect(page.getByText("RIO asks only for ACTIVITY:READ")).toBeVisible();
+  await expect(page.getByRole("button", { name: /Connect Intervals/ })).toHaveCount(0);
+  await expect(page.getByRole("link", { name: "Privacy policy" })).toHaveAttribute("href", "/privacy#intervals");
   await page.locator("summary", { hasText: "About" }).click();
   await expect(page.getByText("RIO 0.1")).toBeVisible();
   await page.locator("summary", { hasText: "Strava" }).click();

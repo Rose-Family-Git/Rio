@@ -70,7 +70,9 @@ def _assert_saturdays(plan: dict) -> None:
         meters = _saturday_meters(week)
         easy = any("extra_easy_week" in session["reason_codes"] for session in week)
         if phase == 8:
-            if meters is not None:
+            # Race week has no aerobic Saturday. A short weekend run stays under
+            # the last training Saturday and does not become the next rung.
+            if meters is not None and previous is not None and meters >= previous:
                 raise AssertionError(f"taper week {number} kept a long run")
             continue
         if meters is None:

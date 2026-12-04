@@ -20,9 +20,8 @@ test("skeletons must finish within 8 seconds", () => {
   assert.match(recovery, /useLoadDeadline/);
   assert.match(profile, /useLoadDeadline/);
   assert.match(enter, /await homeWarm/);
-  // Signed-in `/` holds the splash but does not paint the grey Home skeleton.
-  assert.match(gate, /status === "loading" \|\| status === "in"/);
-  const signedInCover = gate.indexOf('} else if (status === "in")');
-  const signedInNull = gate.indexOf("cover = null", signedInCover);
-  assert.ok(signedInCover !== -1 && signedInNull !== -1 && signedInNull - signedInCover < 200);
+  // Signed-in `/` holds the splash. It does not paint the grey Home skeleton.
+  assert.equal(gate.includes("PageSkeleton"), false);
+  assert.match(gate, /gateCover/);
+  assert.match(gate, /rio-opening-screen/);
 });

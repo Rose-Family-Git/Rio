@@ -74,7 +74,12 @@ export function LogRun({
       setProblem(parsed.error);
       return;
     }
+    const submitted = { distance, elapsed, heart, reps };
     const atSubmit = typed.current;
+    setDistance("");
+    setElapsed("");
+    setHeart("");
+    setReps("");
     setBusy(true);
     setProblem("");
     try {
@@ -88,6 +93,10 @@ export function LogRun({
         setReps("");
       }
     } catch (caught) {
+      setDistance((current) => (current === "" ? submitted.distance : current));
+      setElapsed((current) => (current === "" ? submitted.elapsed : current));
+      setHeart((current) => (current === "" ? submitted.heart : current));
+      setReps((current) => (current === "" ? submitted.reps : current));
       setProblem(caught instanceof ApiError ? caught.message : "That run could not be saved.");
     } finally {
       setBusy(false);

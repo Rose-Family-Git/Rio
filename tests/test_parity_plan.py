@@ -69,9 +69,13 @@ def _six(plan: dict) -> list[dict]:
 
 
 def _long_runs(plan: dict) -> list[tuple[str, str]]:
+    """Training Saturdays. The taper's short weekend run is not the buildup."""
     found = []
     for session in plan["sessions"]:
         template = str(session.get("template_id") or "")
+        codes = session.get("reason_codes") or []
+        if "taper_volume" in codes:
+            continue
         if session.get("day_of_week") == "Saturday" and template.startswith("aer_"):
             found.append((str(session["date"]), template))
     return found

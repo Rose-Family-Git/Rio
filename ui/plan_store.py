@@ -411,6 +411,9 @@ def _clean_activity(value: object) -> dict | None:
     # Disconnect finds imported runs by this field. Other sources stay off the record.
     if value.get("source") == "strava":
         row["source"] = "strava"
+    from ui.garmin_attribution import label_fields
+
+    row.update(label_fields(value))
     return row
 
 

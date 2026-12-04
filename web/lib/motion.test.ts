@@ -1,6 +1,19 @@
 import assert from "node:assert/strict";
+import fs from "node:fs";
+import path from "node:path";
 import { describe, it } from "node:test";
-import { navShouldArm, pageShouldRise } from "./motion.ts";
+import { fileURLToPath } from "node:url";
+import {
+  PAGE_MOTION_CEILING_MS,
+  navShouldArm,
+  pageMovesWithViewTransitions,
+  pageNeedsFallback,
+  pageShouldRise,
+  shouldPlayPageEnter,
+  viewTransitionOverages,
+} from "./motion.ts";
+
+const appDir = path.join(path.dirname(fileURLToPath(import.meta.url)), "../app");
 
 describe("nav underline", () => {
   it("grows when the page changes and stays put on the same page", () => {
@@ -13,5 +26,47 @@ describe("nav underline", () => {
     assert.equal(pageShouldRise(null, "home"), true);
     assert.equal(pageShouldRise("plan", "home"), true);
     assert.equal(pageShouldRise("home", "home"), false);
+  });
+});
+
+describe("page transitions", () => {
+  const support = { css: true, api: true, reduce: false };
+
+  it("plays an enter only after the first paint, when the path changes", () => {
+    assert.equal(shouldPlayPageEnter(null, "/privacy"), false);
+    assert.equal(shouldPlayPageEnter("/privacy", "/privacy"), false);
+    assert.equal(shouldPlayPageEnter("/privacy", "/terms"), true);
+  });
+
+  it("uses the View Transitions API when the browser can name a class", () => {
+    assert.equal(pageMovesWithViewTransitions(support), true);
+    assert.equal(pageNeedsFallback(support), false);
+    assert.equal(pageMovesWithViewTransitions({ ...support, css: false }), false);
+    assert.equal(pageNeedsFallback({ ...support, css: false }), true);
+    assert.equal(pageNeedsFallback({ ...support, api: false }), true);
+  });
+
+  it("skips the positional move when motion is reduced", () => {
+    const reduce = { ...support, reduce: true };
+    assert.equal(pageMovesWithViewTransitions(reduce), false);
+    assert.equal(pageNeedsFallback(reduce), false);
+  });
+
+  it("keeps the page transition inside the 250ms ceiling", () => {
+    const globals = fs.readFileSync(path.join(appDir, "globals.css"), "utf8");
+    const enhance = fs.readFileSync(path.join(appDir, "enhance.css"), "utf8");
+    assert.match(globals, /--rio-ease-spring:\s*cubic-bezier\(0\.34,\s*1\.56,\s*0\.64,\s*1\)/);
+    assert.match(globals, /--rio-dur-page:\s*250ms/);
+    assert.match(globals, /--rio-rise-sm:\s*4px/);
+    assert.match(globals, /--rio-scale-pop:\s*0\.96/);
+    assert.match(globals, /transform var\(--rio-dur-s\) var\(--rio-ease-spring\)/);
+    assert.match(globals, /scale\(var\(--rio-scale-pop\)\)/);
+    assert.match(globals, /var\(--rio-ease-press\)/);
+    assert.match(enhance, /animation: rio-vt-in var\(--rio-dur-page\)/);
+    assert.match(enhance, /animation: rio-vt-out var\(--rio-dur-xs\)/);
+    assert.match(enhance, /view-transition-name: rio-nav/);
+    assert.equal(PAGE_MOTION_CEILING_MS, 250);
+    assert.deepEqual(viewTransitionOverages(enhance), []);
+    assert.deepEqual(viewTransitionOverages("::view-transition-new(.rio-enter) { animation-duration: 320ms; }"), ["320ms"]);
   });
 });

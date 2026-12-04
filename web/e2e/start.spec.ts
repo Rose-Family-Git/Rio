@@ -64,7 +64,7 @@ test("sunday start, generate errors, a scored plan, and a failed link stay on St
         score?: boolean;
       };
       if (failSave) return json(route, { detail: "This account could not be saved." }, 400);
-      if (body.current_time === "9:00.00") {
+      if (body.current_time === "2:00.00") {
         return json(route, { inputs: body, committed: true, plan: { probability: 0.2 }, strava_offer: false });
       }
       const problem = problemFor(body);
@@ -179,6 +179,16 @@ test("sunday start, generate errors, a scored plan, and a failed link stay on St
 
   await page.getByLabel("Your 800 m time today").fill("9:00.00");
   await page.getByLabel("Goal date").fill("2027-04-10");
+  await page.getByRole("button", { name: "Generate season plan" }).click();
+  await expect(page.getByText("An 800 is between 1:30 and 4:10.")).toBeVisible();
+  await expect(page).toHaveURL(/\/start$/);
+
+  await page.getByLabel("Your 800 m time today").fill("3 × 800");
+  await page.getByRole("button", { name: "Generate season plan" }).click();
+  await expect(page.getByText("Enter a time like 2:02.00.")).toBeVisible();
+  await expect(page).toHaveURL(/\/start$/);
+
+  await page.getByLabel("Your 800 m time today").fill("2:00.00");
   await page.getByRole("button", { name: "Generate season plan" }).click();
   await expect(page.getByText("season plan has a score")).toBeVisible();
   await expect(page).toHaveURL(/\/start$/);

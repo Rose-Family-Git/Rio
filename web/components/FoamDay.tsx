@@ -8,6 +8,7 @@ import { FOAM_AREAS, FOAM_DISCLAIMER, clock, foamRoutine } from "@/lib/foam-cont
 import type { StretchSession } from "@/lib/stretch-content";
 import type { FoamState } from "@/lib/types";
 import { LoadError } from "./ErrorText";
+import { ChunkList } from "./present/ChunkList";
 
 export function FoamDay({ date, session }: { date: string; session?: StretchSession }) {
   const [state, setState] = useState<FoamState | null>(null);
@@ -54,15 +55,13 @@ export function FoamDay({ date, session }: { date: string; session?: StretchSess
       {routine ? (
         <>
           <h3>{routine.label}</h3>
-          <ul className="rio-prep-list">
-            {routine.areas.map((area) => (
-              <li key={area.id}>
-                <strong>
-                  {area.name} · {clock(area.seconds)}
-                </strong>
-              </li>
-            ))}
-          </ul>
+          <ChunkList items={routine.areas} itemKey={(area) => area.id}>
+            {(area) => (
+              <strong>
+                {area.name} · {clock(area.seconds)}
+              </strong>
+            )}
+          </ChunkList>
           {routine.areas.map((area) => (
             <p key={`${area.id}-how`}>
               <strong>{area.name}.</strong> {area.howTo}

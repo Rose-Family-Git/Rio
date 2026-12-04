@@ -22,6 +22,9 @@ and long running.
 Quality stays at two hard days. When a quality day has more than one
 eligible template, the higher primary-capacity weight wins, and that
 session records capacity_weight.
+Phase 8 keeps the easy days and a short weekend run. The first taper
+week keeps about 58% of the last training week's work. The race week
+keeps about 40%. Quality templates are not scaled.
 
 No model. No spend. Prose spend stays capped at $25 in engines/explain.py.
 This file does not write the exam file.
@@ -39,7 +42,7 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 from engines.ledger import ONTOLOGY_VERSION, load_paper
-from engines.prescribe import load_menu
+from engines.prescribe import load_menu, plan_taper_volume, taper_aerobic_meters
 from engines.time_parse import require_800
 
 # new * 10 <= previous * 11  is a rise of at most 10%.
@@ -95,7 +98,10 @@ _STANDARD_DAYS = (
 # Phase 8 is the last 14 days (two whole weeks) when the season has them.
 # One week is the taper when the season is one week, or eight weeks. Eight
 # weeks is one week in every phase, so the second taper week would skip one.
+# The taper keeps the easy days and a short weekend run. Friday can hold a
+# fourth easy day when a week has more than the usual three.
 _PHASE_8_WEEKS = 2
+_TAPER_EASY_DAYS = ("Sunday", "Monday", "Wednesday", "Friday")
 
 # The start page offers these three lengths. Each Sunday opens that many
 # Sunday–Saturday weeks through the week that contains the race.
@@ -257,6 +263,7 @@ _REASON_ORDER = (
     "advanced_one_phase",
     "phase_8_freshness",
     "phase_8_no_hard_se_or_an",
+    "taper_volume",
     "race_on_goal_date",
     "race_adjusted_to_goal_date",
     "race_adjustment_bound",
@@ -807,6 +814,9 @@ def _assemble(
     prev_volume = None
     prev_hard = None
     prev_long = None
+    # Last full training week. Both taper weeks cut from this, not from each other.
+    anchor_work = None
+    anchor_long = None
     for index, slot in enumerate(slots):
         if index < len(locked) and not (rebuild_first and index == 0):
             ids = list(locked[index])
@@ -829,6 +839,15 @@ def _assemble(
                 attempt = dict(slot)
                 attempt["phase"] = phase_try
                 try:
+                    taper = None
+                    if phase_try == 8:
+                        taper = _taper_context(
+                            anchor_work,
+                            anchor_long,
+                            rung,
+                            menu,
+                            bool(slot["last"]),
+                        )
                     row = _build_week(
                         attempt,
                         menu,
@@ -840,6 +859,7 @@ def _assemble(
                         prev_long,
                         need_try,
                         rung,
+                        taper,
                     )
                 except ValueError as exc:
                     if str(exc) != "no week fits the 10% rule" or phase_try <= 1:
@@ -851,6 +871,11 @@ def _assemble(
         prev_volume = _easy_long(row["ids"], menu)
         prev_hard = _hard(row["ids"], menu)
         prev_long = _long_in(row["ids"])
+        if row["phase"] < 8:
+            anchor_work = _work(row["ids"])
+            long_id = _long_in(row["ids"])
+            if long_id is not None:
+                anchor_long = work_meters(long_id)
     return built
 
 
@@ -865,32 +890,25 @@ def _build_week(
     prev_long,
     need: int,
     start_rung: int = _LONG_DEFAULT,
+    taper=None,
 ) -> dict:
     phase = slot["phase"]
     codes: set[str] = set()
     if hook in ("moved_back_one_phase", "advanced_one_phase"):
         codes.add(hook)
-    if hook == "extra_easy_week" and phase == 8:
-        easy, weighted = _easy_ids(slot, menu)
-        # Skip the easy week when the next week's natural volume could not
-        # return within 10%. The cap wins.
-        if nxt is None or nxt * _RISE_DEN <= _easy_long(easy, menu) * _RISE_NUM:
-            easy, dropped = _trim(easy, phase, menu, prev_volume, prev_hard)
-            if dropped:
-                codes.add("ten_percent_easier_template")
-            codes.add("extra_easy_week")
-            return _pack(easy, phase, menu, codes, weighted)
-        hook = ""
     if phase == 8:
-        ids, weighted = _natural_ids(slot, menu)
-        if hook == "harder_template":
-            hardened = _harden(ids, phase, menu, prev_volume, prev_hard)
-            if hardened != ids:
-                ids = hardened
-                codes.add("harder_template")
-        ids, dropped = _trim(ids, phase, menu, prev_volume, prev_hard)
-        if dropped:
-            codes.add("ten_percent_easier_template")
+        # Quality templates stay. Volume is cut on the easy days and the
+        # weekend run, so a harder_template hook does not change intensity.
+        ids, weighted = _natural_ids(slot, menu, taper)
+        if hook == "extra_easy_week" and taper is not None:
+            eased = _step_down_taper(ids)
+            # Skip the extra step when the next week's natural volume could
+            # not return within 10%. The cap wins.
+            if eased != ids and _fits(eased, prev_volume, prev_hard, menu) and (
+                nxt is None or nxt * _RISE_DEN <= _easy_long(eased, menu) * _RISE_NUM
+            ):
+                ids = eased
+                codes.add("extra_easy_week")
         return _pack(ids, phase, menu, codes, weighted)
 
     required, weighted = _natural_ids(slot, menu)
@@ -968,31 +986,42 @@ def _place(ids, phase, menu) -> list[tuple[str, str]]:
 
 
 def _place_taper(ids, menu) -> list[tuple[str, str]]:
-    """Fewer sessions. Quality on Tuesday then Thursday.
+    """Easy days stay. Quality stays on Tuesday, then Thursday.
 
-    The race occupies Saturday here. `_seat_race` moves it onto the goal
-    date and drops every day after that date.
+    Saturday is the short weekend run, or the race when this is race week.
+    `_seat_race` then moves the race onto the goal date and drops every
+    later day. Earlier aerobic ids are easy days, in Sunday–Monday–
+    Wednesday–Friday order. Any easy-day count that fits the week is placed.
     """
     race = [template_id for template_id in ids if template_id == "rr_800_r0_x1"]
     quality: list[str] = []
-    easy_count = 0
+    aerobic: list[str] = []
     for template_id in ids:
-        if template_id == "rr_800_r0_x1" or _is_long_run(template_id):
+        if template_id == "rr_800_r0_x1":
             continue
         if template_id == _RECOVERY_ID or _family(template_id, menu) == "aerobic":
-            easy_count += 1
+            aerobic.append(template_id)
             continue
         quality.append(template_id)
+    weekend: list[str] = []
+    if race:
+        easy_ids = aerobic
+    elif aerobic:
+        easy_ids = aerobic[:-1]
+        weekend = aerobic[-1:]
+    else:
+        easy_ids = []
+    if len(easy_ids) > len(_TAPER_EASY_DAYS):
+        raise ValueError("taper easy days do not fit the week")
     placed: dict[str, str] = {}
-    for day in ("Sunday", "Monday", "Wednesday", "Friday"):
-        if easy_count <= 0:
-            break
-        placed[day] = _RECOVERY_ID
-        easy_count -= 1
+    for day, template_id in zip(_TAPER_EASY_DAYS, easy_ids):
+        placed[day] = template_id
     for day, template_id in zip(_QUALITY_DAYS, quality):
         placed[day] = template_id
     if race:
         placed[_LONG_DAY] = race[0]
+    elif weekend:
+        placed[_LONG_DAY] = weekend[0]
     if not placed:
         raise ValueError("taper week has no session")
     return [(day, placed[day]) for day in _WEEK_DAYS if day in placed]
@@ -1336,17 +1365,21 @@ def _rotate(candidates: list[str], slot: dict, phase: int, menu) -> str:
     return order[slot["index"] % len(order)]
 
 
-def _natural_ids(slot: dict, menu) -> tuple[list[str], set[str]]:
+def _natural_ids(slot: dict, menu, taper=None) -> tuple[list[str], set[str]]:
     """Quality templates for the week, Tuesday first, plus weight winners.
 
     The phase menu is the allowed set. Two quality days (one on the last
     taper week) take the higher primary-capacity weight when more than one
     template is eligible. The race is added on the last taper Saturday.
+    A taper context adds the easy days and the short weekend run. The
+    quality ids are not scaled, so their intensity stays.
     """
     quality, weighted = _choose_quality(slot, menu)
     ids = list(quality)
     if slot["phase"] == 8 and slot["last"]:
         ids.append("rr_800_r0_x1")
+    if taper is not None and slot["phase"] == 8:
+        ids = _with_taper_volume(ids, menu, taper)
     return ids, weighted
 
 
@@ -1393,6 +1426,80 @@ def _volume_needs(slots: list[dict], menu) -> list[int]:
         if required > needs[index]:
             needs[index] = required
     return needs
+
+
+def _taper_context(anchor_work, anchor_long, start_rung: int, menu, race_week: bool) -> dict:
+    """Pre-taper work and the long-run ceiling the short weekend run stays under."""
+    if anchor_work is None:
+        baseline, ceiling = _synthetic_taper_baseline(menu, start_rung)
+    else:
+        baseline = anchor_work
+        ceiling = anchor_long if anchor_long is not None else start_rung
+    return {
+        "baseline": baseline,
+        "weekend_ceiling": ceiling,
+        "race_week": race_week,
+    }
+
+
+def _synthetic_taper_baseline(menu, start_rung: int) -> tuple[int, int]:
+    """A training-shaped week when the season opens in the taper.
+
+    Quality, three easy days, and the start-rung weekend run. Both taper
+    weeks cut from this same total.
+    """
+    slot = {"phase": 8, "index": 0, "count": 1, "last": False}
+    quality, _weighted = _natural_ids(slot, menu)
+    baseline = _work(quality) + len(_EASY_DAYS) * work_meters(_RECOVERY_ID) + start_rung
+    return baseline, start_rung
+
+
+def _with_taper_volume(quality_ids: list[str], _menu, taper: dict) -> list[str]:
+    """Append easy days and, except on race week, the short weekend run.
+
+    Quality ids, including the race, stay in front so their templates do not change.
+    """
+    race_week = bool(taper["race_week"])
+    ceiling = None if race_week else int(taper["weekend_ceiling"])
+    planned = plan_taper_volume(
+        fixed_meters=_work(quality_ids),
+        easy_count=len(_EASY_DAYS),
+        weekend_ceiling=ceiling,
+        baseline=int(taper["baseline"]),
+        race_week=race_week,
+    )
+    ids = list(quality_ids)
+    for meters in planned["easy_meters"]:
+        ids.append(_aerobic_template(meters))
+    if planned["weekend_meters"] is not None:
+        ids.append(_aerobic_template(planned["weekend_meters"]))
+    return ids
+
+
+def _aerobic_template(meters: int) -> str:
+    return f"aer_{meters}_r0_x1"
+
+
+def _lower_aerobic(meters: int) -> int:
+    """The next shorter easy or weekend rung. The 4 km floor stays."""
+    found = [rung for rung in taper_aerobic_meters() if rung < meters]
+    if not found:
+        return meters
+    return found[-1]
+
+
+def _step_down_taper(ids: list[str]) -> list[str]:
+    """One aerobic rung down. The weekend run moves before an easy day."""
+    aerobic_at = [index for index, template_id in enumerate(ids) if template_id.startswith("aer_")]
+    for index in reversed(aerobic_at):
+        meters = work_meters(ids[index])
+        lower = _lower_aerobic(meters)
+        if lower == meters:
+            continue
+        trial = list(ids)
+        trial[index] = _aerobic_template(lower)
+        return trial
+    return list(ids)
 
 
 def _is_long_run(template_id: str) -> bool:
@@ -1643,6 +1750,7 @@ def _codes(template_id: str, phase: int, week: dict, menu, day: str = "") -> lis
     if phase == 8:
         codes.append("phase_8_freshness")
         codes.append("phase_8_no_hard_se_or_an")
+        codes.append("taper_volume")
     for code in week["codes"]:
         if code not in codes:
             codes.append(code)
@@ -1661,7 +1769,14 @@ def _allowed(template_id: str, phase: int, codes: list[str]) -> bool:
     if template_id == _RECOVERY_ID:
         return True
     if phase == 8:
-        return template_id in _PHASE_MENU[8]
+        if template_id in _PHASE_MENU[8]:
+            return True
+        # Easy days and the short weekend run. Quality ids stay on the menu.
+        return (
+            "taper_volume" in codes
+            and template_id.startswith("aer_")
+            and work_meters(template_id) in taper_aerobic_meters()
+        )
     if template_id in _PHASE_MENU[phase] or template_id in _LONG_RUNS:
         return True
     if template_id in _HOLDS and (
@@ -1765,6 +1880,10 @@ def _check(plan: dict, menu) -> None:
             raise ValueError("weeks are not 1..season_length_weeks in order")
     previous_volume = None
     previous_hard = None
+    anchor_work = None
+    anchor_long = None
+    saw_training_fragment = False
+    rung = _coerce_start_rung(plan.get("long_run_start_m") if isinstance(plan, dict) else None)
     for number in range(1, weeks + 1):
         if number not in by_week:
             continue
@@ -1773,13 +1892,25 @@ def _check(plan: dict, menu) -> None:
         days = [row["day_of_week"] for row in rows]
         if len(days) != len(set(days)):
             raise ValueError(f"week {number} repeats a day")
-        non_recovery = [template_id for template_id in ids if template_id != _RECOVERY_ID]
+        phase = _one_phase(rows, number)
+        # Easy runs may repeat. aer_5000 already does. A taper may also repeat
+        # aer_4000 when more than one easy day is at the floor.
+        non_recovery = [
+            template_id
+            for template_id in ids
+            if template_id != _RECOVERY_ID and not (phase == 8 and template_id.startswith("aer_"))
+        ]
         if len(non_recovery) != len(set(non_recovery)):
             raise ValueError(f"week {number} repeats a template")
         if _RACE_SHARPEN in ids and _RACE_SE in ids:
             raise ValueError(f"week {number} pairs rr_400 with se_400")
-        phase = _one_phase(rows, number)
         _check_shape(number, rows, phase, menu, start)
+        fragment = _opener_fragment(number, phase, rows, start)
+        # A cut week 1 is not the full baseline. Later full training weeks
+        # replace it. When week 1 is the only training week, the full baseline
+        # was not emitted, so the meter check waits for a full week.
+        if phase == 8 and not fragment and not (anchor_work is None and saw_training_fragment):
+            _check_taper_cut(number, rows, menu, anchor_work, anchor_long, rung)
         volume = _easy_long(ids, menu)
         hard = _hard(ids, menu)
         if previous_volume is not None:
@@ -1793,8 +1924,15 @@ def _check(plan: dict, menu) -> None:
                 )
         # The cap already bounded this week against the full opener. The days
         # before start_date are not a smaller training week.
-        if _opener_fragment(number, phase, rows, start):
+        if fragment:
+            if phase < 8:
+                saw_training_fragment = True
             continue
+        if phase < 8:
+            anchor_work = _work(ids)
+            long_id = _long_in(ids)
+            if long_id is not None:
+                anchor_long = work_meters(long_id)
         previous_volume = volume
         previous_hard = hard
     goal_text = plan.get("goal_date")
@@ -1814,6 +1952,86 @@ def _check(plan: dict, menu) -> None:
     for session in sessions:
         if date.fromisoformat(session["date"]) > goal_day:
             raise ValueError("a session is after the goal date")
+
+
+def _check_taper_cut(number, rows, menu, anchor_work, anchor_long, start_rung: int) -> None:
+    """The taper week is the volume rule's week, or one aerobic rung easier."""
+    by_day = {row["day_of_week"]: row["template_id"] for row in rows}
+    ids = [row["template_id"] for row in rows]
+    race_week = any(template_id == "rr_800_r0_x1" for template_id in ids)
+    if anchor_work is None:
+        baseline, ceiling = _synthetic_taper_baseline(menu, start_rung)
+    else:
+        baseline = anchor_work
+        ceiling = anchor_long if anchor_long is not None else start_rung
+    # Quality meters are the ones the week was built with. A goal date can
+    # remove Tuesday after the race is seated, so the emitted rows are not
+    # the whole quality set.
+    quality, _weighted = _natural_ids(
+        {"phase": 8, "index": 0, "count": 1, "last": race_week},
+        menu,
+    )
+    planned = plan_taper_volume(
+        fixed_meters=_work(quality),
+        easy_count=len(_EASY_DAYS),
+        weekend_ceiling=None if race_week else ceiling,
+        baseline=baseline,
+        race_week=race_week,
+    )
+    # Days on or after the goal date are gone. Compare the easy runs and the
+    # short weekend run that are still on the calendar, in weekday order.
+    got: list[int] = []
+    want: list[int] = []
+    for index, day in enumerate(_EASY_DAYS):
+        template_id = by_day.get(day)
+        if not isinstance(template_id, str) or not template_id.startswith("aer_"):
+            continue
+        got.append(work_meters(template_id))
+        want.append(planned["easy_meters"][index])
+    saturday = by_day.get(_LONG_DAY)
+    if isinstance(saturday, str) and _family(saturday, menu) == "aerobic":
+        if planned["weekend_meters"] is None:
+            raise ValueError(f"week {number} taper kept a weekend run in race week")
+        got.append(work_meters(saturday))
+        want.append(planned["weekend_meters"])
+    elif planned["weekend_meters"] is not None and saturday is None:
+        race_day = next(
+            (row["day_of_week"] for row in rows if row["template_id"] == "rr_800_r0_x1"),
+            None,
+        )
+        goal_cut = (
+            race_day is not None
+            and _WEEK_DAYS.index(race_day) < _WEEK_DAYS.index(_LONG_DAY)
+        )
+        if not goal_cut:
+            raise ValueError(f"week {number} taper dropped the short weekend run")
+    extra = any("extra_easy_week" in row["reason_codes"] for row in rows)
+    if got == want or (extra and _taper_one_rung_easier(got, None, {"easy_meters": want, "weekend_meters": None})):
+        return
+    raise ValueError(f"week {number} taper volume is not the {planned['keep_percent']}% keep")
+
+
+def _taper_meters_match(easy: list[int], weekend: int | None, planned: dict) -> bool:
+    return easy == planned["easy_meters"] and weekend == planned["weekend_meters"]
+
+
+def _taper_one_rung_easier(easy: list[int], weekend: int | None, planned: dict) -> bool:
+    """Exactly one aerobic run is one rung under the taper rule."""
+    actual = list(easy) + ([] if weekend is None else [weekend])
+    expect = list(planned["easy_meters"]) + (
+        [] if planned["weekend_meters"] is None else [planned["weekend_meters"]]
+    )
+    if len(actual) != len(expect):
+        return False
+    diffs = 0
+    for got, want in zip(actual, expect):
+        if got == want:
+            continue
+        if got == _lower_aerobic(want) and got != want:
+            diffs += 1
+            continue
+        return False
+    return diffs == 1
 
 
 def _is_week_tail(days: list[str], expected: list[str]) -> bool:
@@ -1861,22 +2079,58 @@ def _opener_fragment(number: int, phase: int, rows: list[dict], start: date) -> 
 
 
 def _check_shape(number: int, rows: list[dict], phase: int, menu, start: date) -> None:
-    """Phases 1–7 are the six-day week. Phase 8 is a shorter taper.
+    """Phases 1–7 are the six-day week. Phase 8 keeps easy days.
 
-    Week 1 may keep only the days on or after start_date.
+    The non-final taper week also keeps a short weekend run. The race is
+    built on Saturday, then seated on the goal date, and days after that
+    date are left out. Week 1 may keep only the days on or after start_date.
+    Quality templates stay on the phase 8 menu, so their intensity stays.
     """
     ids = [row["template_id"] for row in rows]
     days = [row["day_of_week"] for row in rows]
     if phase == 8:
-        if len(rows) >= 6:
-            raise ValueError(f"week {number} taper is not shorter than six sessions")
-        if any(_is_long_run(template_id) for template_id in ids):
-            raise ValueError(f"week {number} keeps a long run in the taper")
-        for template_id in ids:
+        by_day = {row["day_of_week"]: row for row in rows}
+        races = [row for row in rows if row["template_id"] == "rr_800_r0_x1"]
+        for row in rows:
+            template_id = row["template_id"]
             if _family(template_id, menu) in _BANNED_PHASE_8:
                 raise ValueError(f"week {number} has hard work in the taper")
-            if template_id != _RECOVERY_ID and template_id not in _PHASE_MENU[8]:
+            if "taper_volume" not in row["reason_codes"]:
+                raise ValueError(f"week {number} taper session has no taper volume")
+            if _family(template_id, menu) == "aerobic":
+                if work_meters(template_id) not in taper_aerobic_meters():
+                    raise ValueError(f"week {number} taper run is not a menu distance")
+                continue
+            if template_id not in _PHASE_MENU[8]:
                 raise ValueError(f"week {number} leaves the phase 8 menu")
+        if races:
+            race_day = races[0]["day_of_week"]
+            race_index = _WEEK_DAYS.index(race_day)
+            built = ["Sunday", "Monday", "Tuesday", "Wednesday", "Saturday"]
+            expected = [day for day in built if _WEEK_DAYS.index(day) < race_index]
+            expected.append(race_day)
+            expected.sort(key=_WEEK_DAYS.index)
+        else:
+            expected = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Saturday"]
+        if days != expected and not _tail_matches_start(number, days, expected, start):
+            raise ValueError(f"week {number} taper days are {days}")
+        for day in _EASY_DAYS:
+            if day not in by_day or by_day[day]["template_id"] == "rr_800_r0_x1":
+                continue
+            if _family(by_day[day]["template_id"], menu) != "aerobic":
+                raise ValueError(f"week {number} taper dropped the easy day")
+        saturday = by_day.get(_LONG_DAY)
+        if saturday is None:
+            goal_before_saturday = bool(races) and _WEEK_DAYS.index(races[0]["day_of_week"]) < _WEEK_DAYS.index(
+                _LONG_DAY
+            )
+            if goal_before_saturday or number == 1:
+                return
+            raise ValueError(f"week {number} taper dropped the weekend run")
+        if races and saturday["template_id"] == "rr_800_r0_x1":
+            return
+        if _family(saturday["template_id"], menu) != "aerobic":
+            raise ValueError(f"week {number} taper dropped the short weekend run")
         return
     expected = list(_STANDARD_DAYS)
     if days != expected and not _tail_matches_start(number, days, expected, start):
