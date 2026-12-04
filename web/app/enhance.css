@@ -1800,7 +1800,8 @@ html[data-rio-visit="returning"] .rio-splash {
 }
 
 .rio-v3.page-settings .rio-settings-index { align-self: start; }
-.rio-v3.page-settings .rio-expander { padding: 0 24px 24px; }
+.rio-v3.page-settings .rio-expander { padding: 0 24px 0; }
+.rio-v3.page-settings .rio-expander[open] { padding-bottom: 24px; }
 .rio-v3.page-settings .rio-expander summary { padding-left: 0; padding-right: 0; }
 @media (max-width: 1023px) {
   .rio-v3.page-settings .rio-settings-index {
@@ -1945,3 +1946,118 @@ body,
     color: #fff;
   }
 }
+
+/* SV11. A heading keeps 16px before the next line, and 16px under its eyebrow. */
+.rio-v3 :is(.rio-hero, .rio-plan-hero) > :is(h1, .rio-display) { margin-bottom: 16px; }
+.rio-v3 :is(.rio-hero, .rio-plan-hero) > .rio-range { margin-top: 0; }
+.rio-v3 :is(.rio-hero, .rio-plan-hero) :is(.rio-hello-plan, .rio-kicker) { margin-bottom: 16px; }
+.rio-v3 .rio-section,
+.rio-v3.page-stretch :is(.rio-stretch-today, .rio-stretch-map, .rio-stretch-library) > h2,
+.rio-v3 .rio-hero-week > h2 { margin-top: 16px; margin-bottom: 16px; }
+.rio-v3 .rio-hero-week > h2 { margin-top: 0; }
+.page-about .rio-index-light { margin-bottom: 16px; }
+
+/* SV12. The Plan "Weeks" label lines up with the month heading. */
+.rio-v3.page-plan .rio-weeks > summary {
+  padding-left: 0;
+  padding-right: 0;
+  min-height: 44px;
+  margin: 16px 0 8px;
+  color: var(--ink);
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 24px;
+  letter-spacing: 0;
+}
+.rio-v3.page-plan .rio-weeks-label { font: inherit; color: inherit; }
+
+/* SV13. About: 16px from the title to the credit, 24px from the photo to the first section. */
+.page-about .rio-about-banner { flex-direction: column; align-items: flex-start; justify-content: flex-end; }
+.page-about .rio-about-title { padding: 0 var(--gutter) 0; }
+.page-about .rio-photo-credit {
+  position: relative;
+  left: auto;
+  right: auto;
+  bottom: auto;
+  width: fit-content;
+  max-width: calc(100% - 2 * var(--gutter));
+  transform: none;
+  margin: 16px var(--gutter) 16px;
+}
+.page-about .rio-card,
+.page-about.is-compact .rio-card { padding: 24px 0; }
+@media (max-width: 800px) {
+  .page-about .rio-about-title { padding: 0 var(--gutter) 0; }
+  .page-about .rio-photo-credit {
+    left: auto;
+    right: auto;
+    bottom: auto;
+    width: fit-content;
+    max-width: calc(100% - 2 * var(--gutter));
+    transform: none;
+    margin: 16px var(--gutter) 16px;
+  }
+}
+
+/* SV14. The week chips are one row of equal bars. */
+.rio-v3 .rio-home-phase,
+.rio-v3 .rio-week-strip {
+  min-width: 0;
+  max-width: 100%;
+}
+.rio-v3 .rio-week-strip {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: stretch;
+  gap: 8px;
+  width: 100%;
+}
+.rio-v3 .rio-week-chip {
+  position: relative;
+  flex: 1 1 0;
+  min-width: 0;
+  min-height: 64px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 2px;
+  padding: 8px 4px 14px;
+  overflow: hidden;
+}
+.rio-v3 .rio-week-chip::after {
+  content: "";
+  position: absolute;
+  left: 4px;
+  right: 4px;
+  bottom: 6px;
+  height: 4px;
+  border-radius: 999px;
+  background: var(--line);
+}
+.rio-v3 .rio-week-chip.is-hard::after,
+.rio-v3 .rio-week-chip.is-race::after { background: var(--accent); }
+.rio-v3 .rio-week-chip.is-easy::after { background: var(--type-easy); }
+.rio-v3 .rio-week-chip.is-long::after { background: var(--type-long); }
+
+/* SV15. The stretch diagram stays in the column. Two figures only when each can hold its labels. */
+.rio-v3 .rio-bodies {
+  width: 100%;
+  max-width: 100%;
+  margin: 16px 0 0;
+  gap: 16px;
+  grid-template-columns: 1fr;
+}
+.rio-v3 .rio-bodies figure {
+  min-width: 0;
+  margin: 0;
+  padding: 12px 8px 8px;
+  background: var(--surface);
+  border: var(--hairline);
+  border-radius: var(--radius-card);
+}
+@media (min-width: 1100px) {
+  .rio-v3 .rio-bodies { grid-template-columns: 1fr 1fr; }
+}
+
+/* SV16. A collapsed card hugs its title. The open card keeps 24px under the body. */
+.rio-v3.page-home .rio-home-phase > .rio-phase-details:not([open]) > summary { padding-bottom: 0; }
