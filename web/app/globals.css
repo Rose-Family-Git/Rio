@@ -3635,6 +3635,26 @@ button.rio-text-link:disabled {
 .page-session .rio-recover-block .rio-secondary,
 .page-session .rio-bike-block .rio-primary,
 .page-session .rio-bike-block .rio-secondary { width: auto; min-height: 44px; margin-top: 0.45rem; margin-right: 0.4rem; }
+.rio-log-run { max-width: 100%; }
+.rio-log-run label { display: block; margin-top: 0.55rem; font-weight: 700; }
+.rio-log-run input {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 16rem;
+  min-height: 44px;
+  margin-top: 0.2rem;
+  padding: 0.45rem 0.75rem;
+  border: 1px solid var(--line-input);
+  border-radius: 12px;
+  background: var(--raised);
+  color: var(--ink);
+  font-size: 1rem;
+}
+.rio-log-run .rio-note { margin: 0.25rem 0 0; }
+.rio-log-run .rio-logged-run { margin-top: 0.6rem; }
+.rio-log-run .rio-primary,
+.rio-log-run .rio-secondary { width: auto; min-height: 44px; margin-top: 0.7rem; margin-right: 0.4rem; }
 .rio-recover-library { margin-top: 1.5rem; }
 
 @media (max-width: 360px) {
