@@ -347,32 +347,51 @@ def session_rows(
     rates = file_heart_rates if isinstance(file_heart_rates, dict) else {}
     rows: list[dict] = []
     covered: set[str] = set()
+    from ui.counting import counts_toward_number
+
     for activity in matched_activities(activities):
         day = activity.get("date") if isinstance(activity.get("date"), str) else ""
         if day:
             covered.add(day)
         template_id, codes = _template(planned.get(day), activity)
-        meters = _whole_meters(activity.get("work_m"))
-        if meters is None and day:
-            meters = _whole_meters(distances.get(day))
-        bpm = _bpm(activity.get("heart_rate"))
-        if bpm is None and day:
-            bpm = _bpm(rates.get(day))
-        if meters is None and bpm is None:
+        listed_m = _whole_meters(activity.get("work_m"))
+        listed_hr = _bpm(activity.get("heart_rate"))
+        file_m = _whole_meters(distances.get(day)) if day else None
+        file_hr = _bpm(rates.get(day)) if day else None
+        counts = counts_toward_number(activity)
+        counted_m = None
+        counted_hr = None
+        if counts:
+            meters = listed_m if listed_m is not None else file_m
+            bpm = listed_hr if listed_hr is not None else file_hr
+        elif listed_m is None and listed_hr is None:
+            meters = file_m
+            bpm = file_hr
+            counts = meters is not None or bpm is not None
+        else:
+            meters = listed_m
+            bpm = listed_hr
+            counted_m = file_m
+            counted_hr = file_hr
+        if meters is None and bpm is None and counted_m is None and counted_hr is None:
             continue
-        rows.append(
-            _session_row(
-                day,
-                template_id,
-                codes,
-                activity.get("name"),
-                meters,
-                bpm,
-                date_format,
-                _ident(activity.get("id")) or "",
-                str(activity.get("start") or ""),
-            )
+        row = _session_row(
+            day,
+            template_id,
+            codes,
+            activity.get("name"),
+            meters,
+            bpm,
+            date_format,
+            _ident(activity.get("id")) or "",
+            str(activity.get("start") or ""),
         )
+        row["counts"] = counts
+        if counted_m is not None:
+            row["counted_meters"] = counted_m
+        if counted_hr is not None:
+            row["counted_hr"] = counted_hr
+        rows.append(row)
     extras = []
     for day in set(distances) | set(rates):
         if not isinstance(day, str) or day in covered or day not in planned:
@@ -411,7 +430,10 @@ def heart_rate_points(rows: list) -> list[dict]:
         if not isinstance(row, dict):
             continue
         day = row.get("date")
-        bpm = _bpm(row.get("heart_rate"))
+        if row.get("counts") is False:
+            bpm = _bpm(row.get("counted_hr"))
+        else:
+            bpm = _bpm(row.get("heart_rate"))
         if not isinstance(day, str) or not day or bpm is None:
             continue
         points.append({"date": day, "bpm": bpm})
@@ -436,7 +458,10 @@ def weekly_completed_meters(rows: list, *, start: date, length: int) -> list[int
     for row in rows or []:
         if not isinstance(row, dict):
             continue
-        meters = row.get("meters")
+        if row.get("counts") is False:
+            meters = row.get("counted_meters")
+        else:
+            meters = row.get("meters")
         if isinstance(meters, bool) or not isinstance(meters, int) or meters < 0:
             continue
         day = _iso_day(row.get("date"))

@@ -1,0 +1,45 @@
+# username_blocklist.txt — starter blocked, offensive, and abuse list for review.
+# One entry per line. Blank lines and # lines are ignored.
+# A line that starts with = matches the whole handle only.
+# Every other entry also matches inside a longer handle once it folds to
+# 4 or more characters. Shorter entries match the whole handle only.
+# Identity words are not entries. This is a starter list, not a dictionary.
+# Known collisions to review: "snigger" contains "nigger"; "retardant" contains "retard".
+
+# category: blocked
+fuck
+shit
+bitch
+cunt
+=dick
+=cock
+pussy
+whore
+slut
+faggot
+=fag
+nigger
+nigga
+retard
+kike
+chink
+=spic
+wetback
+tranny
+nazi
+nazis
+hitler
+porn
+
+# category: abuse
+killyourself
+=kys
+gohangyourself
+neckyourself
+=rape
+=rapist
+=pedo
+pedophile
+molest
+terrorist
+selfharm

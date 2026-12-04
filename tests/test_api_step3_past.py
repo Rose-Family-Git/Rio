@@ -9,7 +9,6 @@ from __future__ import annotations
 
 import sys
 from datetime import datetime, timezone
-from decimal import Decimal
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -53,7 +52,10 @@ def _signed(path: Path) -> TestClient:
 
 
 def _fractions() -> None:
-    if FAMILY_FRACTION["aer"] != Decimal("1.55") or FAMILY_FRACTION["spd"] != Decimal("0.96"):
+    from engines.pace_config import get_pace_config
+
+    cfg = get_pace_config()
+    if FAMILY_FRACTION["aer"] != cfg.multipliers["aer"] or FAMILY_FRACTION["spd"] != cfg.multipliers["spd"]:
         raise AssertionError(FAMILY_FRACTION)
 
 

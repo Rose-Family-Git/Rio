@@ -23,6 +23,7 @@ const athlete = {
     show_ids: false,
     compact: false,
     preferred: "",
+    weekly_email: false,
   },
 };
 
@@ -84,6 +85,7 @@ async function install(
       if (typeof body.start_date === "string") user.prefs.start_date = body.start_date;
       if (typeof body.confirm_adapt === "boolean") user.prefs.confirm_adapt = body.confirm_adapt;
       if (typeof body.intro_seen === "boolean") user.prefs.intro_seen = body.intro_seen;
+      if (typeof body.weekly_email === "boolean") user.prefs.weekly_email = body.weekly_email;
       return json(route, user);
     }
     if (path === "/auth/password" && method === "POST") {
@@ -222,6 +224,9 @@ test("timezone, pace, and each toggle are saved", async ({ page }) => {
   await page.getByLabel("Compact mode").check();
   await page.getByLabel("ISO").check();
   await page.getByLabel("Ask me before a timed run changes later weeks").check();
+  await page.locator("summary", { hasText: "Email" }).click();
+  await expect(page.getByLabel("Weekly email")).not.toBeChecked();
+  await page.getByLabel("Weekly email").check();
   await expect.poll(() => state.patches.map((patch) => Object.keys(patch)[0])).toEqual([
     "timezone",
     "no_watch",
@@ -231,11 +236,15 @@ test("timezone, pace, and each toggle are saved", async ({ page }) => {
     "compact",
     "date_format",
     "confirm_adapt",
+    "weekly_email",
   ]);
+  await expect.poll(() => state.user.prefs.weekly_email).toBe(true);
   await page.reload();
   await expect(page.locator("#settings-timezone")).toHaveValue("Pacific/Auckland");
   await page.locator("summary", { hasText: "Logging" }).click();
   await expect(page.getByLabel("I don't use a watch")).toBeChecked();
+  await page.locator("summary", { hasText: "Email" }).click();
+  await expect(page.getByLabel("Weekly email")).toBeChecked();
   await page.locator("#settings-current-password").fill("secret");
   await expect(page.locator("#settings-current-password")).toHaveAttribute("type", "password");
   await page.getByRole("button", { name: "Show password" }).first().click();

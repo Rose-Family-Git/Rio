@@ -46,6 +46,28 @@ test("robots and the sitemap name only the public site", async ({ page }) => {
   expect(xml).not.toContain("https://www.riorunning.com/library");
 });
 
+test("the page uses one family and two font preloads", async ({ page }) => {
+  for (const path of ["/", "/privacy"]) {
+    await page.goto(path);
+    const preloads = await page.locator('link[rel="preload"][as="font"]').evaluateAll((nodes) =>
+      nodes.map((node) => node.getAttribute("href")),
+    );
+    expect(preloads).toEqual([
+      "/fonts/manrope-latin-400-normal.woff2",
+      "/fonts/manrope-latin-800-normal.woff2",
+    ]);
+    const family = await page.locator("body").evaluate((node) => getComputedStyle(node).fontFamily);
+    expect(family).toContain("Manrope");
+    expect(family).not.toContain("Inter");
+    await page.evaluate(() => document.fonts.ready);
+    const loaded = await page.evaluate(() =>
+      [...document.fonts].filter((face) => face.status === "loaded").map((face) => face.family),
+    );
+    expect(loaded).toContain("Manrope");
+    expect(loaded).not.toContain("Inter");
+  }
+});
+
 test("html and font responses set security headers without a wildcard origin", async ({ request }) => {
   const privacy = await request.get("/privacy");
   expect(privacy.status()).toBe(200);
@@ -66,7 +88,7 @@ test("html and font responses set security headers without a wildcard origin", a
   expect(headers["permissions-policy"]).toContain("microphone=()");
   expect(headers["access-control-allow-origin"]).toBe("https://www.riorunning.com");
 
-  const font = await request.get("/fonts/inter-latin-400-normal.woff2");
+  const font = await request.get("/fonts/manrope-latin-400-normal.woff2");
   expect(font.status()).toBe(200);
   expect(font.headers()["access-control-allow-origin"]).toBe("https://www.riorunning.com");
   expect(font.headers()["x-content-type-options"]).toBe("nosniff");
