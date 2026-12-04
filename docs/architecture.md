@@ -4,11 +4,110 @@ This is the code as it stands. RIO is a local running-intelligence layer for one
 
 Strava is the only activity source. When it is not connected, the app shows a connect prompt and does not fetch runs from anywhere else. The product is the season, the menu, and the labels.
 
+## TB-02 impact note: marks, grading and adaptation
+
+The Pathways section is the code in this tree. This section is the rule the code PR implements. The note itself leaves the engines, the routes, and the UI as they are.
+
+Rules only. That code PR adds no model call and no `score`, `probability`, `readiness`, or `readiness_score` field. `reject_score` stays the check it already is on a note. A plan that contains `probability` or `readiness_score` is still rejected. Templates, constraints, and weights stay as they are, so `ontology_version` stays `v0.1`. That code PR does not add `rio/v0.3`.
+
+Which Strava rows count is unchanged here. Repairing a stored season, and the "Fix my race date" button, are later items. They use the race-adjustment codes below.
+
+### Marks come only from rules
+
+A week mark is `on_track`, `not_hitting`, or `smashing` only when the grading rules below produced it from a logged result. The athlete does not choose the mark.
+
+`POST /seasons/current/marks` is removed. The code PR unregisters it. The body it takes today, `week` plus `choice` (`on_track`, `not_hitting`, or `smashing`), is not accepted on any route. `commit_week` and `commit_mark` are not called from a request. The Season and Weekly mark buttons, in the Next app and in the parked Streamlit app, go away with the route. Settings no longer confirms a hand-entered week mark, because that write is gone.
+
+`POST /seasons/current/results` stays. `POST /seasons/current/watchless` stays. On a watchless save the `outcome` string is not the mark. A time on a quality day or on the race is graded by the rules below. Done with no time stores the completion and does not store a mark and does not adapt. `missed: true` stays a completion with no time, no mark, and no adapt.
+
+A mark already stored by the removed route stays in the season record. The code PR does not delete it and does not adapt from it again. A new adapt runs only from a mark the grading rules just produced. Clear and reset still wipe marks with the plan they already wipe.
+
+The week mark is still one word for the week's graded quality days: `not_hitting` wins, then `smashing`, otherwise `on_track`. A day with no graded mark is left out of that list. The judged week stays as written. Later weeks are what `adapt()` may change.
+
+### Grading uses each family's shown target
+
+The shown target for a rep session is the per-rep time `engines/pace.py` already shows: the scheduled 800 for that date, times the family fraction, times the rep meters, divided by 800. The fractions stay `mv` 0.82, `spd` 0.96, `rr` 1.00, `se` 1.03, `an` 1.06, `ap` 1.12, `thr` 1.18. The window stays the one already shown as the target range: half a percent of that rep time, and at least 0.2 seconds. The edge of the window is inside it.
+
+The logged actual is the average of the rep times, the same average `judge()` uses today. Inside the window the mark is `on_track`. Slower than the window the mark is `not_hitting`. Faster than the window the mark is `smashing`. The goal 800 time is the comparison target only when that formula already shows it.
+
+A distance-only result is compared with the meters in the template id. The band stays the 3 percent band `judge()` already uses for a distance. The 3 percent line stays on track. Shorter is `not_hitting`. Longer is `smashing`.
+
+Grading runs for a Tuesday or Thursday whose template id does not start with `aer_`, and for the race session `rr_800_r0_x1` on the goal date. Easy runs and long runs do not receive a mark. An empty or unreadable result stores nothing and emits no grade code.
+
+Each graded actual stores the mark and two reason codes from the list below: one grade code and one target code. Those codes live on the actual. They are not copied onto the session `reason_codes` list that `sequence()` checks.
+
+### Races sit on the goal date
+
+`sequence()` places `rr_800_r0_x1` on the goal date. The weekday is the goal date's weekday. Saturday is the race day only when the goal date is a Saturday. Days after the goal date are left out of the plan, the same way days before the start date are left out. The race is the only session on the goal date. A template that would have occupied that date is not placed. The race session includes `race_on_goal_date` in its `reason_codes`, with the phase code it already carries. The season does not place a second `rr_800_r0_x1`.
+
+### A not-hitting mark slides one week, capped at 3
+
+`on_track` leaves later weeks as written. `smashing` stays the rule `adapt()` uses today: later weeks move forward one phase and stop at phase 7, or a template steps up the frozen menu when the phase cannot advance. Phase 8 stays the taper. Those paths keep `advanced_one_phase` and `harder_template`.
+
+`not_hitting` does not move later weeks back one phase and does not write `moved_back_one_phase` or `extra_easy_week`. It slides later training by one week. Dates and week numbers stay. The race stays `rr_800_r0_x1` on the goal date.
+
+The code PR replays graded week marks from the quality base, earliest week first, the same order auto-adapt already uses. A slide counts once per judged week. Adapting that week again replaces the slide and does not count a second time. The first three distinct `not_hitting` weeks that have a later training week each slide once. A further `not_hitting` week does not slide.
+
+One slide rebuilds the weeks after the judged week and before the week that holds the race:
+
+- The next week uses the judged week's template ids on the same weekdays.
+- Each week after that takes the template ids the week before it held before this slide.
+- The template ids the last week of that span held before this slide are dropped.
+- The week that holds the race keeps its template ids. Its race stays on the goal date.
+- Every session this slide rebuilds includes `slid_one_week`.
+- The 10 percent rule still applies. An existing trim code (`ten_percent_hold`, `ten_percent_easier_template`) may sit beside `slid_one_week`.
+
+A `not_hitting` mark with no later training week stores the mark and does not slide. That includes a mark on the race week. It does not use one of the three slides.
+
+When three slides are already in the replay, the plan's template ids and dates stay, the mark is stored, and the first session of the next week includes `slide_cap_reached` when a next week exists.
+
+### Race adjustment, Too hard, and Quick check
+
+Each of these is a rule with a hard stop. None of them is a hand mark. None of them is accepted on `POST /seasons/current/marks`. The code PR chooses the route that carries each one, records that route in this file's API notes and in `docs/migration/api-contract.md`, and uses only the reason codes in the list below.
+
+**Race adjustment.** One request moves an existing `rr_800_r0_x1` onto the goal date. No other session changes family. The goal time stays. A second race is not added. The race session then includes `race_on_goal_date` and `race_adjusted_to_goal_date`. A request that finds the race already on the goal date, or that would add a second race, change another session's family, or change the goal time, changes no template and no date. The race session includes `race_adjustment_bound`.
+
+**Too hard.** One request steps the next quality session one rung down the frozen menu, the reverse of the step `harder_template` already uses. It does not change the phase, does not slide a week, and does not write a mark. The 10 percent rule still applies. The eased session includes `too_hard_eased_next`. A second request in the same plan week, a request with no later quality session that can step down, and a request that would slide or write a mark, change no template. The session the athlete opened includes `too_hard_bound`.
+
+**Quick check.** One request records a completion for the opened day only. It does not change another day, a template, or a phase, and it does not slide. The opened session includes `quick_check_today_only`. A time sent with that request is graded by the grading rules, and a `not_hitting` week mark from that grade may slide under the cap above. The quick check itself does not adapt. A request that would change another day, a template, a phase, or a slide changes nothing and the opened session includes `quick_check_bound`.
+
+### Reason codes
+
+This is the closed list. The code PR emits these codes for the rules above and does not give them another meaning. It does not add a further code for these rules.
+
+Grade and target codes are stored on the actual:
+
+| Code | When it is stored |
+| --- | --- |
+| `grade_on_shown_target` | The logged effort is inside the shown window. The mark is `on_track`. |
+| `grade_short_of_shown_target` | The logged effort is slower than the shown pace window, or shorter than the shown distance. The mark is `not_hitting`. |
+| `grade_past_shown_target` | The logged effort is faster than the shown pace window, or longer than the shown distance. The mark is `smashing`. |
+| `target_family_fraction` | The shown target was that family's fraction of the scheduled 800. |
+| `target_prescribed_distance` | The shown target was the meters in the template id. |
+
+Session `reason_codes` gain these, and the code PR adds them to the season reason order. Existing codes stay in that order. `moved_back_one_phase` and `extra_easy_week` stay in the order and are not emitted for a `not_hitting` mark.
+
+| Code | When it is stored |
+| --- | --- |
+| `race_on_goal_date` | `rr_800_r0_x1` is placed on the goal date. |
+| `slid_one_week` | This session was rebuilt because a `not_hitting` mark slid later training by one week. |
+| `slide_cap_reached` | A further `not_hitting` mark did not slide. The season already has three slides. |
+| `race_adjusted_to_goal_date` | A race adjustment moved the race session onto the goal date. |
+| `race_adjustment_bound` | A race adjustment changed no template and no date. |
+| `too_hard_eased_next` | Too hard stepped this quality session one rung down. |
+| `too_hard_bound` | Too hard changed no template. |
+| `quick_check_today_only` | Quick check recorded this day and left every other day as written. |
+| `quick_check_bound` | Quick check changed nothing. |
+
+### Removed route
+
+`POST /seasons/current/marks` is removed. Today it accepts `{"week": 1, "choice": "on_track"}` with `choice` one of `on_track`, `not_hitting`, or `smashing`, and `api/routes.py` `post_mark` calls `commit_week`. After the code PR the route is not registered. `docs/migration/api-contract.md` still describes it until that PR deletes the section.
+
 ## Pathways
 
 These are the paths that exist. They do not all meet.
 
-1. **Season plan.** Start takes four inputs: current 800 time, start date, goal 800 time, goal date. `sequence()` builds an ordered list of sessions from the frozen menu and the locked 800 m weights. The four inputs go in the URL. Marks, entered results, and pulled activities stay in this browser. Season and Weekly can mark a week `on_track`, `not_hitting`, or `smashing`. `adapt()` then rewrites only the weeks after that week. Session can enter rep times, and the same adapt runs. The Next app does not fill those boxes from a local JSON file. Opening Dashboard, Weekly, Session, Progress, or Activity data can do that automatically for a matched Tuesday or Thursday that does not already have a mark. The stored times fill that day's boxes and stay editable.
+1. **Season plan.** Start takes four inputs: current 800 time, start date, goal 800 time, goal date. `sequence()` builds an ordered list of sessions from the frozen menu and the locked 800 m weights. The four inputs go in the URL. Marks, entered results, and pulled activities stay in this browser. Season and Weekly can mark a week `on_track`, `not_hitting`, or `smashing`. Those buttons are the hand marks TB-02 removes. `adapt()` then rewrites only the weeks after that week. Session can enter rep times, and the same adapt runs. The Next app does not fill those boxes from a local JSON file. Opening Dashboard, Weekly, Session, Progress, or Activity data can do that automatically for a matched Tuesday or Thursday that does not already have a mark. The stored times fill that day's boxes and stay editable.
 
 2. **Classify a session.** A fixture YAML file becomes laps in `normalize()`. `classify()` applies if-then rules and returns one family, reason codes, a confidence word (`high` or `unsure`), and `ontology_version` `v0.1`. Last Session shows that. The CLI prints it. The ledger can store it in memory. This path does not change the season plan. The shared API does not read a live activity service other than Strava.
 
@@ -87,7 +186,7 @@ Week 1 is the Sunday–Saturday week that contains the start date. Days before t
 
 Quality days take the higher primary-capacity weight when more than one template is eligible. A tie is not recorded as `capacity_weight`. Same-weight templates rotate by week index. Volume and hard-session count may not rise more than 10 percent from the previous week (`new * 10 <= previous * 11`). The current time and the goal time do not pick the template. The goal time is written into target outcomes that mention goal pace.
 
-`adapt()` takes `on_track`, `not_hitting`, or `smashing`. A list uses the same order: not hitting wins, then smashing, otherwise on track. On track leaves the plan. Not hitting moves later weeks back one phase, or marks the next week `extra_easy_week` when the phase cannot move back. Smashing moves later weeks forward one phase, stopping at phase 7, or marks later weeks `harder_template` when they cannot advance. Phase 8 stays the taper. The judged week stays as written. The 10 percent rule still applies.
+`adapt()` takes `on_track`, `not_hitting`, or `smashing`. A list uses the same order: not hitting wins, then smashing, otherwise on track. On track leaves the plan. Not hitting moves later weeks back one phase, or marks the next week `extra_easy_week` when the phase cannot move back. Smashing moves later weeks forward one phase, stopping at phase 7, or marks later weeks `harder_template` when they cannot advance. Phase 8 stays the taper. The judged week stays as written. The 10 percent rule still applies. TB-02, above, is the rule the code PR implements for a `not_hitting` mark: one-week slide, three times, race left on the goal date. Until that PR, this paragraph is what `adapt()` does.
 
 Does not call prescribe, classify, explain, or Intervals. Does not write a file, the exam file, the ledger, or SQLite. Does not read `docs/goal.md`, `goal.yml`, `events.yml`, or `adaptations.yml`. Does not place a score on the plan.
 
