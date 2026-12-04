@@ -344,6 +344,7 @@ function HomeMain({
   return (
     <>
       {offer ? <StravaOffer onDismiss={onDismiss} /> : null}
+      <RaceDate home={home} readOnly={readOnly} onSaved={reload} />
       <header className="rio-hero rio-home-hero">
         <div className="rio-home-grid">
           <div className="rio-home-copy">
@@ -452,6 +453,52 @@ function HomeMain({
         <Extras today={home.today} activities={season.activities} />
       </div>
     </>
+  );
+}
+
+function RaceDate({
+  home,
+  readOnly,
+  onSaved,
+}: {
+  home: HomeResponse;
+  readOnly: boolean;
+  onSaved: () => void;
+}) {
+  const notice = home.race_date;
+  const [error, setError] = useState("");
+  const [pending, setPending] = useState(false);
+  if (!notice || (!notice.notice && !notice.fix)) return null;
+  const label = notice.fix_label || "Fix my race date";
+  return (
+    <section className="rio-race-notice" aria-label="Race date">
+      {notice.notice ? <p>{notice.notice}</p> : null}
+      {notice.taper ? <p>{notice.taper}</p> : null}
+      {notice.fix && !readOnly ? (
+        <>
+          {notice.fix_detail ? <p>{notice.fix_detail}</p> : null}
+          <button
+            type="button"
+            className="rio-secondary"
+            disabled={pending}
+            onClick={() => {
+              setPending(true);
+              setError("");
+              void api
+                .fixRaceDate(home.season?.digest || "")
+                .then(onSaved)
+                .catch((caught) => {
+                  setPending(false);
+                  setError(caught instanceof ApiError ? caught.message : "The race date could not be fixed.");
+                });
+            }}
+          >
+            {label}
+          </button>
+        </>
+      ) : null}
+      {error ? <ErrorText>{error}</ErrorText> : null}
+    </section>
   );
 }
 

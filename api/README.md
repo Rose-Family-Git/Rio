@@ -56,6 +56,7 @@ All of these require the cookie.
 | `POST` | `/seasons/current/results` | One result. Calls `judge`, then `adapt`. |
 | `POST` | `/seasons/current/watchless` | A Done completion. Body is `date`, `outcome` (`Behind`, `On target`, or `Ahead`), and an optional `time`. TB-02 keeps the route. The `outcome` string is not a mark once the code PR lands. A time is graded. Done with no time does not store a mark. |
 | `POST` | `/seasons/current/marks` | Removed by TB-02. The process still registers it until the code PR. Body today is `week` and `choice` (`on_track`, `not_hitting`, or `smashing`). After that PR the route is not registered. |
+| `POST` | `/seasons/current/race-date` | Move the stored 800 onto the goal date. Body may include `goal_time`. A different goal time is refused. An open season with no marks is already repaired on read. |
 | `POST` | `/seasons/current/notes` | Save a note for a date. This does not call the model. |
 | `GET` | `/seasons/past` | Seasons whose goal date is before today. |
 | `POST` | `/seasons/reset` | Delete every stored season. `confirm` must be true. The account stays. |
@@ -133,9 +134,9 @@ Reviews use no captcha (D-RV5). The form loads no captcha script, and these rout
 | `GET` | `/username` | Cookie required. This account's username, or an empty username when none is set, plus `can_change` and `next_change_on`. This route stays open when reviews are off. |
 | `PUT` | `/username` | Cookie required. The body is `username`. Replaces this account's handle and returns one `reason_code`. A different handle within 30 days returns `username_cooldown` and writes nothing. This route stays open when reviews are off. |
 
-`POST /auth/delete` with `confirm: true` removes the username and the review with the profile, through `on delete cascade`. Deleting one season, and `POST /seasons/reset`, leave both rows in place.
+`POST /auth/delete` with `confirm: true` removes the username with the profile (`on delete cascade`). A review that is not kept is removed with the profile. A kept review stays and `user_id` is set null. Deleting one season, and `POST /seasons/reset`, leave the username and the review in place.
 
-One review row per account. The unique `user_id` and the 1 to 500 character check are migration 029, which stays reserved. The username primary key and the unique handle are migration 028, which is already in the tree. This PR adds no migration. `POST /auth/sign-up` takes an optional `username`. Email sign-up stores it when the session exists, and keeps it on the auth user when the project only sends confirmation mail. A new Google account returns `needs_username: true` until a handle is stored. An older account does not.
+One review row per account. The unique `user_id` and the 1 to 500 character check are in `supabase/migrations/029_reviews.sql`. The username primary key and the unique handle are in `supabase/migrations/028_usernames.sql`. The review routes in the table above are not registered yet. `POST /auth/sign-up` takes an optional `username`. Email sign-up stores it when the session exists, and keeps it on the auth user when the project only sends confirmation mail. A new Google account returns `needs_username: true` until a handle is stored. An older account does not.
 
 A body or response with `score`, `probability`, or `readiness` is rejected. `reject_score` is unchanged. The write calls no model.
 

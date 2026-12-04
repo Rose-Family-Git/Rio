@@ -964,7 +964,9 @@ def test_plan_pace_lines_and_month() -> None:
         raise AssertionError(line)
     if (easy.get("prescription") or {}).get("block"):
         raise AssertionError("an easy run used a block clock")
-    if "1.55" in line:
+    from engines.pace_config import get_pace_config, number_text
+
+    if number_text(get_pace_config().easy_cutoff) in line:
         raise AssertionError(line)
     rep = next(row for row in sessions if "@" in str((row.get("prescription") or {}).get("line") or ""))
     rep_line = rep["prescription"]["line"]

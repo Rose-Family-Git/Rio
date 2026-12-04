@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { Footer, PhotoCredit } from "./Footer";
@@ -16,6 +17,7 @@ import {
   sameSeason,
   startFormDefaults,
   startShouldGoHome,
+  suggestedSeasonDates,
   type SeasonInputs,
 } from "@/lib/start-form";
 import { commitRaceTime, maskRaceTime, raceTimeError } from "@/lib/time-mask";
@@ -48,20 +50,23 @@ function StartBody() {
   const router = useRouter();
   const [season, setSeason] = useState<CurrentSeason | null | undefined>(undefined);
   const [link, setLink] = useState<SeasonInputs | null | undefined>(undefined);
+  const [suggestion, setSuggestion] = useState<{ startDate: string; goalDate: string } | null>(null);
   const [fresh, setFresh] = useState(false);
 
   useEffect(() => {
     // The four inputs live in the URL. They are read once, the way a shared link arrives.
     const params = new URLSearchParams(window.location.search);
+    const found = linkFromParams(params);
     // eslint-disable-next-line react-hooks/set-state-in-effect
-    setLink(linkFromParams(params));
+    setLink(found);
+    setSuggestion(found ? null : suggestedSeasonDates(params));
     setFresh(params.get("new") === "1");
     void api.currentSeason().then(setSeason).catch(() => setSeason(null));
   }, []);
 
   const today = athlete?.today;
   const differs = link != null && link !== undefined && !sameSeason(season?.inputs, link);
-  const goHome = startShouldGoHome(season?.inputs?.goal_date, today, differs, fresh);
+  const goHome = startShouldGoHome(season?.inputs?.goal_date, today, differs, fresh, suggestion != null);
 
   useEffect(() => {
     if (!today || season === undefined || link === undefined) return;
@@ -83,11 +88,12 @@ function StartBody() {
       <main>
         {different && link ? <DifferentSeason link={link} /> : null}
         <StartFields
-          key={`${athlete.today}|${behavior}|${athlete.prefs.usual_long_m ?? ""}|${athlete.prefs.units ?? ""}`}
+          key={`${athlete.today}|${behavior}|${athlete.prefs.usual_long_m ?? ""}|${athlete.prefs.units ?? ""}|${suggestion?.startDate ?? ""}|${suggestion?.goalDate ?? ""}`}
           today={athlete.today}
           behavior={behavior}
           units={distanceUnits(athlete.prefs.units)}
           usualMeters={typeof athlete.prefs.usual_long_m === "number" ? athlete.prefs.usual_long_m : null}
+          suggested={suggestion}
         />
         <PhotoCredit onPhoto>Photo by Bohdan Hyrovych on Pexels</PhotoCredit>
         <Footer onPhoto page="start" />
@@ -137,19 +143,21 @@ function StartFields({
   behavior,
   units,
   usualMeters,
+  suggested,
 }: {
   today: string;
   behavior: string;
   units: DistanceUnits;
   usualMeters: number | null;
+  suggested: { startDate: string; goalDate: string } | null;
 }) {
   const router = useRouter();
   const { refresh } = useAuth();
   const defaults = startFormDefaults(today, behavior);
   const [currentTime, setCurrentTime] = useState(defaults.currentTime);
-  const [startDate, setStartDate] = useState(defaults.startDate);
+  const [startDate, setStartDate] = useState(suggested?.startDate ?? defaults.startDate);
   const [goalTime, setGoalTime] = useState(defaults.goalTime);
-  const [goalDate, setGoalDate] = useState(defaults.goalDate);
+  const [goalDate, setGoalDate] = useState(suggested?.goalDate ?? defaults.goalDate);
   const [usual, setUsual] = useState(usualMeters == null ? "" : formatUsualLong(usualMeters, units));
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
@@ -223,7 +231,18 @@ function StartFields({
               onBlur={() => setCurrentTime((value) => commitRaceTime(value))}
             />
           </Field>
-          <Field id="start-date" label="Start date" help="The day this season starts.">
+          <Field
+            id="start-date"
+            label="Start date"
+            help={
+              <>
+                The day this season starts.{" "}
+                <Link href={goalDate && /^\d{4}-\d{2}-\d{2}$/.test(goalDate) ? `/when-to-start?race=${goalDate}` : "/when-to-start"}>
+                  When to start your 800 season
+                </Link>
+              </>
+            }
+          >
             <input
               id="start-date"
               type="date"
@@ -296,7 +315,7 @@ function openDatePicker(event: { currentTarget: HTMLInputElement }) {
   }
 }
 
-function Field({ id, label, help, children }: { id: string; label: string; help: string; children: React.ReactNode }) {
+function Field({ id, label, help, children }: { id: string; label: string; help: React.ReactNode; children: React.ReactNode }) {
   return (
     <div className="rio-start-field">
       <label htmlFor={id}>{label}</label>

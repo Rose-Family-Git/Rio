@@ -20,22 +20,13 @@ Scheduled 800
     is the goal on every date.
 
 Pace fractions
-    A rep time is the scheduled 800 pace, scaled by a fraction for the
-    workout family. The fraction is seconds relative to 800 pace, so 1.00
-    is race pace, a smaller number is faster, and a larger number is slower.
-
-        mv   0.82   max velocity, clearly faster than 800 pace
-        spd  0.96   at or faster than 800 pace
-        rr   1.00   race pace, including the 800 race itself
-        se   1.03   near 800 pace
-        an   1.06   hard, a little slower than race pace
-        ap   1.12   strong, clearly slower than 800 pace
-        thr  1.18   comfortably hard, not 800 pace
-        aer  1.55   easy running
+    A rep time is the scheduled 800 pace, scaled by the family fraction
+    in rio/v0.3/pace.yml. The fraction is seconds relative to 800 pace,
+    so race pace is the race multiplier, a smaller number is faster, and
+    a larger number is slower. The family is the first piece of the
+    frozen template id.
 
         seconds = meters * (scheduled_800 / 800) * fraction
-
-    The family is the first piece of the frozen template id.
 
 Distances
     A flat id repeats one distance.
@@ -54,8 +45,8 @@ Rounding
     plus the rest between reps. Rest after the last rep is not included.
 
 Tolerance
-    Each rep has a window of half a percent of its time, and at least
-    0.2 seconds. A 21.4 second rep is 21.2-21.6.
+    Each rep has a window of the tolerance share of its time, and at
+    least the tolerance floor from rio/v0.3/pace.yml.
 
 Logged results
     A log is a race or a workout result: the day, the seconds that were
@@ -63,7 +54,8 @@ Logged results
     A log changes dates after it. It does not change its own day.
     The error is (actual - target) / target. Faster than the target is a
     negative error and tightens later targets. Slower eases them.
-    Each ISO week can move the factor by at most 1 percent in total.
+    Each ISO week can move the factor by at most the weekly log share
+    in rio/v0.3/pace.yml.
     A larger error is cut to the room left in that week, so one result
     cannot jump the times. The factor starts at 1. Later targets use
 
@@ -82,7 +74,7 @@ Pace display
 Athlete easy pace
     When an easy pace is supplied, a continuous aer run uses that pace
     for its target. The line is the pace they entered, such as
-    7:25 per mile, not a finish time and not 1.55 times the 800.
+    7:25 per mile, not a finish time and not the aerobic fraction.
     Quality families ignore it and keep their fractions. A call that
     does not supply an easy pace still uses the aer fraction. That
     fraction is not the athlete's pace.
@@ -95,11 +87,18 @@ from dataclasses import dataclass
 from datetime import date, datetime
 from decimal import Decimal, ROUND_HALF_UP
 
-# One week of logs may shift targets by at most this share of the 800.
-WEEKLY_CAP = Decimal("0.01")
-# Half a percent, and never tighter than two tenths on a short rep.
-TOLERANCE_SHARE = Decimal("0.005")
-TOLERANCE_FLOOR = Decimal("0.2")
+from engines.pace_config import get_pace_config
+
+_PACE = get_pace_config()
+_FAMILY_ORDER = ("mv", "spd", "rr", "se", "an", "ap", "thr", "aer")
+
+# One week of logs may shift targets by at most the weekly log share.
+WEEKLY_CAP = _PACE.weekly_log_cap
+# The tolerance window, and never tighter than the floor on a short rep.
+TOLERANCE_SHARE = _PACE.tolerance_share
+TOLERANCE_FLOOR = _PACE.tolerance_floor_s
+RACE_REP_FLOOR = _PACE.race_rep_floor
+PACE_ONTOLOGY_VERSION = _PACE.ontology_version
 
 # Statute mile. Pace conversion uses this exact length.
 METERS_PER_MILE = Decimal("1609.344")
@@ -110,17 +109,8 @@ PACE_KM = "km"
 CONTINUOUS_FAMILIES = frozenset({"aer"})
 SPEED_FAMILIES = frozenset({"spd", "mv"})
 
-# Seconds relative to 800 pace. 1 is race pace.
-FAMILY_FRACTION = {
-    "mv": Decimal("0.82"),
-    "spd": Decimal("0.96"),
-    "rr": Decimal("1.00"),
-    "se": Decimal("1.03"),
-    "an": Decimal("1.06"),
-    "ap": Decimal("1.12"),
-    "thr": Decimal("1.18"),
-    "aer": Decimal("1.55"),
-}
+# Seconds relative to 800 pace. The race family is the race multiplier.
+FAMILY_FRACTION = {key: _PACE.multipliers[key] for key in _FAMILY_ORDER}
 
 STATUS_ON_TRACK = "on track"
 STATUS_AHEAD = "ahead"
@@ -165,6 +155,9 @@ def parse_mark(mark: object) -> Decimal:
     seconds = Decimal(found.group(1)) * 60 + Decimal(found.group(2))
     if seconds <= 0:
         raise ValueError("800 time is not a mark")
+    pace = get_pace_config()
+    if seconds < pace.plausible_min or seconds > pace.plausible_max:
+        raise ValueError("800 time is outside the plausible range")
     return seconds
 
 
@@ -291,7 +284,6 @@ def workout_times(
     effective = scheduled * factor
     family, shape, first, last, rest, reps = parsed
     distances = _distances(shape, first, last, reps)
-    fraction = FAMILY_FRACTION[family]
     rate = _easy_rate(family, shape, reps, easy_pace, easy_unit)
     unset = (
         easy_pace is not None
@@ -306,7 +298,7 @@ def workout_times(
         if rate is not None:
             raw = Decimal(meters) * rate / span
         else:
-            raw = (Decimal(meters) * effective / _METERS) * fraction
+            raw = _work_seconds(meters, effective, scheduled, family)
         seconds = _tenths(raw)
         half = _tolerance_half(seconds)
         rows.append(
@@ -690,7 +682,7 @@ def _lap_seconds(run: dict, distances: list[int]) -> list[Decimal]:
                 matched = elapsed
                 break
             gap = abs(distance - goal) / goal
-            if gap <= Decimal("0.2"):
+            if gap <= Decimal(1) / Decimal(5):
                 matched = elapsed
                 break
         if matched is None:
@@ -775,10 +767,9 @@ def _log_target(
             Decimal(0),
         )
         return total / Decimal(len(distances))
-    fraction = FAMILY_FRACTION[family]
     total = Decimal(0)
     for meters in distances:
-        total += (Decimal(meters) * effective / _METERS) * fraction
+        total += _work_seconds(meters, effective, scheduled, family)
     return total / Decimal(len(distances))
 
 
@@ -919,6 +910,17 @@ def _block(rows: list[dict], rest: int) -> Decimal:
     if len(rows) > 1 and rest > 0:
         total += Decimal(rest) * Decimal(len(rows) - 1)
     return total
+
+
+def _work_seconds(meters: int, effective: Decimal, scheduled: Decimal, family: str) -> Decimal:
+    """Rep seconds from the shared multiplier. A race rep stays at or above the floor."""
+    fraction = FAMILY_FRACTION[family]
+    raw = (Decimal(meters) * effective / _METERS) * fraction
+    if family == "rr":
+        floor = (Decimal(meters) * scheduled / _METERS) * RACE_REP_FLOOR
+        if raw < floor:
+            raw = floor
+    return raw
 
 
 def _tolerance_half(seconds: Decimal) -> Decimal:
