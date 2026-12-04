@@ -1,8 +1,14 @@
-import type { Metadata } from "next";
 import { AboutView } from "@/components/AboutView";
+import { JsonLd } from "@/components/JsonLd";
+import { publicJsonLd, publicMetadata } from "@/lib/public-meta";
 
-export const metadata: Metadata = { title: "About · RIO" };
+export const metadata = publicMetadata("/about");
 
 export default function Page() {
-  return <AboutView />;
+  return (
+    <>
+      <JsonLd data={publicJsonLd("/about")} />
+      <AboutView />
+    </>
+  );
 }

@@ -97,9 +97,11 @@ describe("where sign-in lands", () => {
     const homePaint = home.indexOf("prompt !== \"pending\"");
     assert.ok(promptRead !== -1 && homePaint !== -1 && promptRead < homePaint);
     assert.match(gate, /status === "loading" \|\| status === "in"/);
+    assert.match(gate, /PageSkeleton variant="home"/);
+    assert.match(gate, /rio-splash is-held/);
     const loadingBranch = gate.indexOf('status === "loading" || status === "in"');
-    const splash = gate.indexOf("<Splash");
-    assert.ok(loadingBranch !== -1 && splash !== -1 && loadingBranch < splash);
+    const reveal = gate.indexOf('"rio-splash"');
+    assert.ok(loadingBranch !== -1 && reveal !== -1 && loadingBranch < reveal);
     assert.equal(GET_CACHE_MS >= 30_000, true);
   });
 

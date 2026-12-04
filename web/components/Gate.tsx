@@ -1,10 +1,10 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { PageSkeleton } from "./PageSkeleton";
 import { LoadingScreen } from "./LoadingScreen";
-import { Splash } from "./Splash";
+import { SplashContinueContext } from "./SplashContinue";
 import { useAuth } from "@/lib/auth";
 import { destinationAfterSignIn } from "@/lib/enter";
 import { ErrorText } from "./ErrorText";
@@ -16,12 +16,14 @@ function splashSkipped(): boolean {
   return new URLSearchParams(window.location.search).get("skip") === "1";
 }
 
-export function Gate() {
+export function Gate({ children }: { children: ReactNode }) {
   const { status, athlete, refresh } = useAuth();
   const router = useRouter();
+  const root = useRef<HTMLDivElement>(null);
   const [splash, setSplash] = useState(true);
   const [attempt, setAttempt] = useState(0);
   const [seasonProblem, setSeasonProblem] = useState(false);
+  const held = status === "loading" || status === "in" || status === "unreachable" || seasonProblem || !splash;
 
   useEffect(() => {
     if (status === "unreachable" || status === "loading") return;
@@ -47,35 +49,64 @@ export function Gate() {
     };
   }, [status, athlete, router, attempt]);
 
-  if (status === "unreachable") {
-    return <LoadingScreen label="Starting the server" onRetry={() => void refresh()} />;
+  useEffect(() => {
+    if (held) return;
+    const node = root.current;
+    if (!node) return;
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const fine = window.matchMedia("(pointer: fine)").matches;
+    const seen = window.sessionStorage.getItem("rio-splash-motion") === "1";
+    if (reduce) node.classList.add("is-quiet");
+    else if (!seen) node.classList.add("is-entering");
+    window.sessionStorage.setItem("rio-splash-motion", "1");
+    if (reduce || !fine) return;
+    const move = (event: PointerEvent) => {
+      const x = (event.clientX / window.innerWidth - 0.5) * 16;
+      const y = (event.clientY / window.innerHeight - 0.5) * 16;
+      node.style.backgroundPosition = `calc(70% + ${x}px) calc(50% + ${y}px)`;
+    };
+    window.addEventListener("pointermove", move);
+    return () => window.removeEventListener("pointermove", move);
+  }, [held]);
+
+  const onContinue = () => {
+    window.sessionStorage.setItem(SPLASH_KEY, "1");
+    setSplash(false);
+    if (status === "out") router.replace("/sign-in?skip=1");
+  };
+
+  let cover: ReactNode = null;
+  if (held) {
+    cover =
+      status === "unreachable" ? (
+        <LoadingScreen label="Starting the server" onRetry={() => void refresh()} />
+      ) : seasonProblem ? (
+        <div className="rio-gate-retry">
+          <ErrorText>The season could not be loaded.</ErrorText>
+          <button
+            type="button"
+            className="rio-primary"
+            onClick={() => {
+              setSeasonProblem(false);
+              setAttempt((current) => current + 1);
+            }}
+          >
+            Retry
+          </button>
+        </div>
+      ) : (
+        <PageSkeleton variant="home" />
+      );
   }
-  if (seasonProblem) {
-    return (
-      <div className="rio-gate-retry">
-        <ErrorText>The season could not be loaded.</ErrorText>
-        <button
-          type="button"
-          className="rio-primary"
-          onClick={() => {
-            setSeasonProblem(false);
-            setAttempt((current) => current + 1);
-          }}
-        >
-          Retry
-        </button>
-      </div>
-    );
-  }
-  if (status === "loading" || status === "in") return <PageSkeleton variant="home" />;
-  if (!splash) return <PageSkeleton variant="home" />;
+
   return (
-    <Splash
-      onContinue={() => {
-        window.sessionStorage.setItem(SPLASH_KEY, "1");
-        setSplash(false);
-        if (status === "out") router.replace("/sign-in?skip=1");
-      }}
-    />
+    <>
+      <SplashContinueContext.Provider value={onContinue}>
+        <div className={held ? "rio-splash is-held" : "rio-splash"} ref={root} inert={held ? true : undefined}>
+          {children}
+        </div>
+      </SplashContinueContext.Provider>
+      {cover}
+    </>
   );
 }
