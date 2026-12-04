@@ -1,0 +1,123 @@
+# Operator runbook: account-deletion requests
+
+HIGH. Personal-data handling. Docs only. No migration.
+
+Use this when someone asks to delete a RIO account and cannot finish **Settings → Danger zone → Delete my account**, or when mail arrives at the privacy contact asking for deletion. Prefer the in-app delete when the person can sign in: it already confirms, revokes Strava, removes the rows, and signs them out. This page is the operator path when that flow is unavailable.
+
+Do not paste secrets, tokens, passwords, heart-rate samples, activity payloads, or other athlete data into chat, tickets, fixtures, or git. Work from the account email and the auth user id only. Log counts and table names, not row contents.
+
+## 1. Verify the requester
+
+1. Take the request from the privacy contact address on the draft privacy page (`riorunning.app@gmail.com`), or from another channel Chase already uses for legal requests.
+2. Match the address in the request to the signed-in account email. In Supabase Auth, find the user by that email and copy the user id. In `public.profiles`, the same id is `profiles.id` and the email is `profiles.email`.
+3. If the request names a different address than the account, stop. Ask the person to send the request from the account email, or to prove control of that mailbox, before any delete.
+4. A Google-only account still has one email on the Auth user and on `profiles`. Match that email the same way.
+5. Under-13 requests follow the draft privacy line: delete the account on request once the account is identified. Still complete verification and the confirmation step below.
+6. Do not use Admin, a coach link, or another athlete's session to “look around” for the account. Service-role SQL and the Auth admin UI are the operator tools.
+
+If no Auth user and no `profiles` row match the email, tell the requester that RIO has no account for that address. Stop. Do not invent a delete.
+
+## 2. Confirmation step
+
+Do not revoke tokens or delete rows until every item below is true:
+
+1. The account email and user id from step 1 are written in the operator note (email and id only).
+2. The requester has confirmed, in writing, that they want the account permanently deleted. A checkbox in Settings is the confirmation for the self-serve path. For this operator path, a clear reply such as “Yes, delete my RIO account” from the verified address is the confirmation.
+3. The operator has stated back that the delete removes the account, seasons, logged results, Strava connection and imported runs, heart-rate and support rows, and that there is no undelete in the app.
+4. Chase (or the named operator for that request) has approved the delete for this user id.
+
+Wrong-password and unconfirmed Settings deletes must never reach Strava revoke. The same rule applies here: no confirmation, no revoke, no delete.
+
+## 3. Strava tokens
+
+Strava rows live in `public.strava_tokens`, `public.strava_oauth`, and `public.strava_activities`. Tokens are service-role only. Imported runs and the connect nonce are per user.
+
+1. With the service role, read only the fields needed to revoke: whether a `strava_tokens` row exists for this `user_id`, and the current `access_token` value in memory for the revoke call. Do not write the token into a ticket or a screenshot.
+2. Call Strava's deauthorize endpoint with that access token (the same step `api/strava_flow.revoke_connection` and `ui/strava_ui.revoke_before_account_delete` use). A network failure does not stop the rest of the delete; the stored token still has to go.
+3. Delete this user's Strava rows, in any order:
+
+   - `public.strava_activities` where `user_id = <user_id>`
+   - `public.strava_tokens` where `user_id = <user_id>`
+   - `public.strava_oauth` where `user_id = <user_id>`
+
+4. Confirm each of those three queries returns zero rows for `<user_id>`. Prefer `count(*)` checks. Do not export the deleted payloads.
+5. Heart-rate streams tied to Strava runs are `public.run_hr_streams` for the same `user_id`. Remove them with the other per-user tables in section 5 (or rely on profile cascade after section 5). They are Strava-derived personal data and must not remain after the account is gone.
+
+The person can also revoke RIO inside their Strava account settings. That does not replace the deletes above.
+
+## 4. Intervals tokens
+
+Today the running app has no Intervals.icu athlete token table and no Intervals client. Migration 026 is reserved for the Intervals tables named in `docs/architecture.md`. `RIO_FEATURE_INTERVALS` defaults off. Server app credentials, when set later, are env vars only: `RIO_INTERVALS_CLIENT_ID`, `RIO_INTERVALS_CLIENT_SECRET`, `RIO_INTERVALS_WEBHOOK_SECRET`, and `RIO_INTERVALS_REDIRECT_URI`. Those are product secrets, not athlete tokens. Never commit them, and never copy them into a deletion ticket.
+
+For every deletion request:
+
+1. Check whether migration 026 (or any Intervals token / oauth / activity table) exists in the live project.
+2. If no Intervals athlete-token table exists, record “no Intervals tokens stored for this user” in the operator note and continue.
+3. If an Intervals token, oauth, or imported-activity table does exist for athletes:
+
+   - Read the access token only long enough to revoke or disconnect at Intervals.icu (or the documented disconnect for that client).
+   - Delete every Intervals row for this `user_id` (tokens, oauth nonces, stored activities, and any hub copy keyed to that user).
+   - Confirm zero remaining rows for that `user_id`.
+4. Do not delete the shared `RIO_INTERVALS_*` env values during one athlete's request. Those are app configuration, not that athlete's data.
+5. Synthetic files under `tests/fixtures/intervals/` are fixtures, not athlete stores. Leave them alone.
+
+## 5. Every table and store
+
+After Strava (and Intervals, when present) tokens are handled, remove the account data. Prefer deleting the Auth user with the service role after the per-user rows below are gone, or delete `public.profiles` for that id and then the Auth user. Most training tables reference `public.profiles (id) on delete cascade`. `public.app_sessions` does not; it must be deleted by `user_id` explicitly.
+
+### Hosted Postgres (per user)
+
+Delete or confirm cascade for this `user_id` / `profiles.id`:
+
+| Store | Notes |
+| --- | --- |
+| `public.app_sessions` | Hosted session tokens. No FK. Delete by `user_id`. |
+| `public.results` | Logged days. |
+| `public.plans` | Season plan, marks, actuals. |
+| `public.season_state` | Quality bases and workout notes. |
+| `public.goals` | 800 m goal fields. |
+| `public.stretch_completions` | Stretch done marks. |
+| `public.sore_spots` | Sore-spot rows. |
+| `public.injury_areas` | Injury-prevention areas. |
+| `public.injury_completions` | Injury-prevention done marks. |
+| `public.core_completions` | Core done marks. |
+| `public.foam_completions` | Foam-rolling done marks. |
+| `public.heart_rate` | Resting / max HR and edited zones. |
+| `public.run_hr_streams` | HR samples for a run. |
+| `public.bike_sessions` | Easy-day bike swaps; may hold a Strava ride id. |
+| `public.strava_activities` | Already cleared in section 3; re-check. |
+| `public.strava_tokens` | Already cleared in section 3; re-check. |
+| `public.strava_oauth` | Already cleared in section 3; re-check. |
+| Intervals athlete tables (026+, if present) | Already cleared in section 4; re-check. |
+| `public.profiles` | Email, display name, role, created_at. Delete after the rows above, or rely on Auth delete + cascade when that path is used. |
+
+Then delete the Supabase Auth user for that id (`auth.admin.delete_user` / Auth admin UI). That removes sign-in. Confirm Auth no longer lists the email.
+
+When later reserved migrations land (021 manual runs, 023–024 team / coach links, 027 support sessions, 028 usernames, 029 reviews, and any other per-user table), add those tables to this checklist the same way: delete by `user_id`, confirm zero rows, never paste payloads into tickets.
+
+### Do not delete
+
+| Store | Why |
+| --- | --- |
+| `public.explain_spend` | One global spend counter. Not an athlete profile. |
+| Other users' rows | Scope every delete with this `user_id`. |
+| Menu YAML, fixtures, `tests/fixtures/**` | Not account data. |
+| `data/rio.sqlite` seed content | Local fixture DB from `db/load.py`, not hosted Auth accounts. |
+
+### Local and browser stores
+
+| Store | Action |
+| --- | --- |
+| Local account file (`data/accounts.json`, or `RIO_ACCOUNTS_PATH`) | If this environment uses the file backend, remove that email's account entry after password confirmation would have passed on the self-serve path. Hosted production uses Supabase, not this file. |
+| Cookie `rio_hosted` | Cleared when sessions for `user_id` are deleted and the browser signs out. Ask the person to sign out or clear site data if a tab still looks signed in. |
+| `sessionStorage` / `localStorage` | UI state and any old plan keys in that browser. **Settings → Clear local data** clears them without deleting the server account; after a server delete, clearing site data removes leftovers on that device. |
+| Host request logs (Vercel, Render) | May retain IP and request metadata outside this database. This runbook does not purge host logs. Note that limit in the reply if asked. |
+
+## 6. Finish and reply
+
+1. Re-run zero-row checks for every per-user table in section 5 for `<user_id>`.
+2. Confirm Auth has no user for that email.
+3. Reply to the verified address that the account was deleted. Do not attach exports. The app does not send an automatic “delete finished” mail; the operator reply is enough.
+4. Keep the operator note to: request date, verified email, user id, who confirmed, who approved, Strava revoke attempted (yes/no), Intervals tokens present (yes/no), and “rows cleared.” Do not keep token values or activity bodies.
+
+There is no undelete.
