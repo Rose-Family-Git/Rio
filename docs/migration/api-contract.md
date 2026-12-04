@@ -370,7 +370,7 @@ These are the reads and writes Home, Plan, Activity, Library, Profile, Settings,
 }
 ```
 
-`hello` is `Hey, {name}`. The name is the nickname when `preferred` is set, otherwise `display_name`. A blank nickname falls back to the name.
+`hello` is `Hey, {name}`, or `Welcome back` when the name is blank. The name is the nickname when `preferred` is set, otherwise `display_name`. A blank nickname falls back to the name.
 
 `strava` is the status object. `copy` is the no-plan sentence when `season` is null. When a season is open, `season` is:
 

@@ -20,6 +20,7 @@ import { takeIntroMark } from "@/lib/enter";
 import { HR_PROMPT_KEY, heartPromptOpen, heartRateSatisfied, subscribeHeartRate } from "@/lib/landing";
 import { pageShouldRise } from "@/lib/motion";
 import { linkError } from "@/lib/plan";
+import { homeGreeting, homePlanTitle } from "@/lib/home-name";
 import { shownName } from "@/lib/settings";
 import type { HomeResponse, WorkoutCard } from "@/lib/types";
 import { ErrorText, LoadError } from "./ErrorText";
@@ -286,15 +287,17 @@ function HomeMain({
   reload: () => void;
 }) {
   const season = home.season;
-  const name = shownName(home.athlete.display_name || "", String(home.athlete.prefs.preferred || ""));
-  const planLine = name ? `${name}'s plan` : "";
+  const name = shownName(home.athlete?.display_name || "", String(home.athlete?.prefs?.preferred || ""));
+  const greeting = homeGreeting(name);
+  const planLine = homePlanTitle(name);
 
   if (home.broken) {
     return (
       <>
         <header className="rio-hero rio-home-hero">
+          <p className="rio-hello-plan">{planLine}</p>
           <h1>Home</h1>
-          {home.hello ? <p className="rio-hello">{home.hello}</p> : null}
+          <p className="rio-hello">{greeting}</p>
           <HomeCredit />
         </header>
         <p className="rio-empty">—</p>
@@ -306,8 +309,9 @@ function HomeMain({
     return (
       <>
         <header className="rio-hero rio-home-hero">
+          <p className="rio-hello-plan">{planLine}</p>
           <h1>Home</h1>
-          {home.hello ? <p className="rio-hello">{home.hello}</p> : null}
+          <p className="rio-hello">{greeting}</p>
           <HomeCredit />
         </header>
         {home.copy ? <p className="rio-note">{home.copy}</p> : null}
@@ -331,9 +335,9 @@ function HomeMain({
       <header className="rio-hero rio-home-hero">
         <div className="rio-home-grid">
           <div className="rio-home-copy">
-            {planLine ? <p className="rio-hello-plan">{planLine}</p> : null}
+            <p className="rio-hello-plan">{planLine}</p>
             <h1 className="rio-display">{headline(season.view.days_remaining, season.inputs.goal_time)}</h1>
-            {home.hello ? <p className="rio-hello">{home.hello}</p> : null}
+            <p className="rio-hello">{greeting}</p>
           </div>
           <div className="rio-hero-art">
             <TrackArt />

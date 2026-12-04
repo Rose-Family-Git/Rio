@@ -389,16 +389,17 @@ def home_view(
     just_generated: bool,
     streams: dict | None = None,
 ) -> dict:
-    from ui.accounts import hey, shown_name
+    from ui.accounts import home_greeting, shown_name
     from ui.plan_strava import should_offer_strava
 
     prefs = account_prefs(principal, directory)
     # The greeting is the nickname when Settings has one, otherwise the name.
+    # A blank name is Welcome back. The plan line is drawn by the Home page.
     named = shown_name(principal.display_name, prefs.get("preferred"))
     body = {
         "today": today.isoformat(),
         "athlete": athlete_payload(principal, prefs),
-        "hello": hey(named),
+        "hello": home_greeting(named),
         "strava": strava,
         "strava_offer": should_offer_strava(
             just_generated=just_generated,
