@@ -117,6 +117,7 @@ function SettingsBody() {
   const [dates, setDates] = useState<Dates>("short");
   const [theme, setTheme] = useState<ThemePref>("system");
   const [confirmAdapt, setConfirmAdapt] = useState(false);
+  const [weeklyEmail, setWeeklyEmail] = useState(false);
   const [currentPassword, setCurrentPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
   const [nextEmail, setNextEmail] = useState("");
@@ -180,6 +181,7 @@ function SettingsBody() {
     setDates(athlete.prefs.date_format === "iso" ? "iso" : "short");
     setTheme(athlete.prefs.theme === "light" || athlete.prefs.theme === "dark" ? athlete.prefs.theme : "system");
     setConfirmAdapt(athlete.prefs.confirm_adapt === true);
+    setWeeklyEmail(athlete.prefs.weekly_email === true);
     setSeeded(true);
   }, [athlete, seeded]);
 
@@ -332,6 +334,12 @@ function SettingsBody() {
     setConfirmAdapt(next);
     const saved = await save({ confirm_adapt: next });
     if (!saved) setConfirmAdapt(!next);
+  }
+
+  async function commitWeeklyEmail(next: boolean) {
+    setWeeklyEmail(next);
+    const saved = await save({ weekly_email: next });
+    if (!saved) setWeeklyEmail(!next);
   }
 
   async function showIntro() {
@@ -673,6 +681,15 @@ function SettingsBody() {
         </Expander>
 
         <Expander id="toc-email" title="Email">
+          <label className="rio-toggle">
+            <input
+              type="checkbox"
+              checked={weeklyEmail}
+              onChange={(event) => void commitWeeklyEmail(event.target.checked)}
+            />
+            Weekly email
+          </label>
+          <p className="rio-settings-note">Off by default. One click in the mail turns it off.</p>
           <form onSubmit={changeEmail} noValidate>
             <label className="rio-stack" htmlFor="settings-new-email">
               New email
