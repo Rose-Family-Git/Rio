@@ -117,6 +117,28 @@ Marks on a coach response are the rules marks already stored: `on_track`, `not_h
 
 `adapt()` keeps rebuilding weeks after the judged week. Inside those weeks it will leave a locked day, a race day, and a day with a typed result as written, and it will store a reason code for the check that held. A Strava import is not a typed result. That skip is not in `engines/season.py` yet.
 
+## Reviews and usernames
+
+This process has no reviews route and no username route. The contract is in `docs/architecture.md` under "Reviews and usernames (impact note)". A later PR adds the routes. Until then, `docs/migration/api-contract.md` stays the list of routes that exist.
+
+`REVIEWS_ENABLED` defaults on. Unset means on. `0`, `false`, or `off` closes the review routes. Username routes stay open. `REVIEWS_HOLD_MEDICAL` defaults off. `REVIEWS_FORM_SECRET` and `REVIEWS_REVALIDATE_SECRET` are server environment variables. The values are not committed. A review write while the form secret is unset stores nothing.
+
+Reviews use no captcha (D-RV5). The form loads no captcha script, and these routes read no captcha token.
+
+| Method | Path | What it does |
+| --- | --- | --- |
+| `GET` | `/reviews` | Public. Each row is the current username, the body, and `created_at`, and only where the stored code is `published` and the account has a username. The flag off is a missing path. `anon` has no table grant. The service role reads with that filter. |
+| `POST` | `/reviews` | Cookie required. The body is `body` plus the form token. The response is one `reason_code` from the list in the architecture note. `published` and `held_medical` are the codes that store a row. |
+| `DELETE` | `/reviews` | Cookie required. `confirm` must be true. Removes this account's review row. |
+| `GET` | `/username` | Cookie required. This account's username, or an empty username when none is set. This route stays open when reviews are off. |
+| `PUT` | `/username` | Cookie required. The body is `username`. Replaces this account's handle and returns one `reason_code`. This route stays open when reviews are off. |
+
+`POST /auth/delete` with `confirm: true` removes the username and the review with the profile, through `on delete cascade`. Deleting one season, and `POST /seasons/reset`, leave both rows in place.
+
+One review row per account. The unique `user_id` and the 1 to 500 character check are migration 029. The username primary key and the unique handle are migration 028. Both numbers are reserved. This PR adds no migration.
+
+A body or response with `score`, `probability`, or `readiness` is rejected. `reject_score` is unchanged. The write calls no model.
+
 ## The rest of the routes
 
 `docs/migration/api-contract.md` lists every route, the request and response, and who can call it. There is no Next.js app here.
