@@ -106,9 +106,9 @@ The browser's session probe. `200` `{"signed_in": false}` when there is no sessi
 
 ### `POST /auth/sign-up`
 
-No cookie. Body: `{"email": "", "password": "", "name": ""}`.
+No cookie. Body: `{"email": "", "password": "", "name": "", "username": ""}`. `username` may be omitted. When it is sent, the handle rules run before the account is created. A refusal is `400` with `detail` and `reason_code`, and no account is created.
 
-`200` when the account is created and a session exists. The cookie is set, the same way sign-in sets it. The body is `{"email": "", "display_name": "", "kind": "hosted", "confirm": false}`. `kind` is `local` when this process has no Supabase directory.
+`200` when the account is created and a session exists. The cookie is set, the same way sign-in sets it. The body is `{"email": "", "display_name": "", "kind": "hosted", "confirm": false, "username": "", "needs_username": false}`. `needs_username` is true when the body did not include a handle. `kind` is `local` when this process has no Supabase directory. The account name in `display_name` is not a greeting.
 
 `200` `{"confirm": true, "message": "Check your email to confirm your account, then log in."}` when the project creates the user and returns no session. The cookie is not set. The Streamlit login screen still hides that sentence and shows "The account could not be created." The API returns the directory’s outcome so the new client can show the inbox screen.
 
@@ -162,7 +162,7 @@ No cookie. `200` `{"url": "", "redirect_uri": ""}`. `url` is `directory.google_u
 
 No cookie. The provider redirect is a top-level GET.
 
-JSON, when `X-RIO-Response: json` is set: `200` sets the cookie and returns `{"email": "", "display_name": "", "kind": "hosted", "redirect_uri": ""}`. `400` when the code or the PKCE flow does not check out. A code can be used once.
+JSON, when `X-RIO-Response: json` is set: `200` sets the cookie and returns `{"email": "", "display_name": "", "kind": "hosted", "redirect_uri": "", "username": "", "needs_username": false}`. `needs_username` is true only when this sign-in created the account and it has no handle yet. `400` when the code or the PKCE flow does not check out. A code can be used once.
 
 Without that header the response is `302` to `{RIO_FRONTEND_ORIGIN}/?google=connected`, or `?google=error` when the code does not check out. The cookie is set on the success redirect.
 
@@ -170,7 +170,15 @@ Without that header the response is `302` to `{RIO_FRONTEND_ORIGIN}/?google=conn
 
 No cookie. Body: `{"token": "", "nonce": ""}`. `token` is a Google ID token from the button on `riorunning.com`. `nonce` is the raw nonce. Google's button was given the SHA-256 hex of that same string. This is Supabase `signInWithIdToken` with `provider` `google`.
 
-`200` sets the same `rio_hosted` cookie as email sign-in and returns `{"email": "", "display_name": "", "kind": "hosted"}`. The token and the nonce are not in the body. `400` when the token is not a three-part JWT, the nonce is the wrong shape, or Supabase refuses it. `503` when this process has no directory. A new account then follows the same easy-pace, intro, and Start path as email.
+`200` sets the same `rio_hosted` cookie as email sign-in and returns `{"email": "", "display_name": "", "kind": "hosted", "username": "", "needs_username": false}`. `needs_username` is true only when this sign-in created the account and it has no handle yet. The token and the nonce are not in the body. `400` when the token is not a three-part JWT, the nonce is the wrong shape, or Supabase refuses it. `503` when this process has no directory. A new account then follows the same easy-pace, intro, and Start path as email, after the username step when `needs_username` is true.
+
+### `GET /username`
+
+Cookie. `200` `{"username": "", "can_change": true, "next_change_on": null, "needs_username": true}`. `username` is empty when this account has none. `can_change` is false during the 30-day wait, and `next_change_on` is the `YYYY-MM-DD` when a different handle is allowed. `401` when there is no session. This route stays open when reviews are off.
+
+### `PUT /username`
+
+Cookie. Body: `{"username": ""}`. `200` `{"username": "", "can_change": false, "next_change_on": "", "reason_code": "username_set", "message": "Username saved."}` when the handle is stored, or when the stored handle is the same one. `400` `{"detail": "", "reason_code": ""}` when the save order refuses it. Nothing is stored on a refusal. A body with `score`, `probability`, `readiness`, or `readiness_score` is `400`. `401` when there is no session. This route stays open when reviews are off.
 
 ## Seasons
 

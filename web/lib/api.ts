@@ -9,6 +9,7 @@ import type {
   LibraryResponse,
   ProfileResponse,
   AuthResult,
+  UsernameState,
   CurrentSeason,
   HomeResponse,
   LapTable,
@@ -271,10 +272,18 @@ export const api = {
       body: JSON.stringify({ email, password }),
     }),
 
-  signUp: (name: string, email: string, password: string) =>
+  signUp: (name: string, email: string, password: string, username: string) =>
     request<AuthResult>("/auth/sign-up", {
       method: "POST",
-      body: JSON.stringify({ name, email, password }),
+      body: JSON.stringify({ name, email, password, username }),
+    }),
+
+  username: () => request<UsernameState>("/username"),
+
+  saveUsername: (username: string) =>
+    request<UsernameState>("/username", {
+      method: "PUT",
+      body: JSON.stringify({ username }),
     }),
 
   forgot: (email: string) =>

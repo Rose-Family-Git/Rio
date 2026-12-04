@@ -79,7 +79,9 @@ Reviews use no captcha (D-RV5). The form loads no captcha script, and the API re
 
 One username per account, stored in Supabase. Migration 028 is reserved for that table. This note adds no SQL. The row is `user_id` referencing `profiles(id)` with `on delete cascade`, plus the username text. `user_id` is the primary key. A unique index on `lower(username)` keeps one handle for the whole site. Row level security is on. The signed-in role can read and write only its own row. `anon` has no grant. The public page reads through the service role.
 
-The athlete sets the username while signed in. That save works while `REVIEWS_ENABLED` is off. The save replaces the account's row. The previous handle is not kept as history. The format rule trims, lowercases, and accepts 1 to 40 characters of letters and digits, including at least one letter. Forty characters is the same bound `normalizeName` already uses for the private name.
+The athlete sets the username while signed in. Email sign-up and Google sign-up both end with that handle: the create-account form asks for it last, and a Google account created in that sign-in is sent to pick one before the rest of the app. An account that already existed, and has no handle yet, picks one the first time Settings is opened. Review Rio uses the same form when that page exists. The save works while `REVIEWS_ENABLED` is off. The save replaces the account's row. The previous handle is not kept as history. The format rule trims, lowercases, and accepts 1 to 40 characters of letters and digits, including at least one letter. Forty characters is the same bound `normalizeName` already uses for the private name.
+
+A different handle is refused until 30 days after `updated_at`. The first save is not a change. Saving the same handle does not move `updated_at` and returns `username_set`. The refusal code is `username_cooldown`. Home greets with the preferred nickname, then the username. The account name (`profiles.display_name`, including a name from Google) is not the greeting and is not shown on the sign-up finish screen.
 
 Three word lists are rules on that save: the username list, the reserved-athlete list, and the abuse list. The source PDFs contain no word list, so this note writes none. REV-02 adds the lists as drafted. A list with no entries matches nothing. An abuse-list match on the handle returns `abuse_refused`.
 
@@ -105,6 +107,7 @@ Username saves and review saves share one closed list. A write returns exactly o
 | `username_reserved` | The reserved-athlete list matched. Nothing is stored. |
 | `username_refused` | The username list matched. Nothing is stored. |
 | `username_taken` | Another account holds that handle. Nothing is stored. |
+| `username_cooldown` | This account changed the handle less than 30 days ago. Nothing is stored. |
 | `username_set` | The username row is saved. |
 | `reviews_disabled` | `REVIEWS_ENABLED` is off. Nothing is stored. |
 | `form_refused` | The form token is missing or bad. Nothing is stored. |
@@ -114,7 +117,7 @@ Username saves and review saves share one closed list. A write returns exactly o
 | `held_medical` | The medical switch is on and the medical rule matched. The row is stored and is not public. |
 | `published` | The row is stored and is public. |
 
-Username save order is `username_invalid`, `username_reserved`, `username_refused`, `abuse_refused`, `username_taken`, `username_set`.
+Username save order is `username_invalid`, `username_reserved`, `username_refused`, `abuse_refused`, `username_taken`, `username_cooldown`, `username_set`.
 
 Review save order is `reviews_disabled`, `form_refused`, `username_required`, `abuse_refused`, `limit_refused`, `held_medical`, `published`.
 
