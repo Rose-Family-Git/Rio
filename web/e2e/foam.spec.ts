@@ -83,6 +83,65 @@ async function install(page: Page) {
   });
 }
 
+test("foam rolling renders before the session is known", async ({ page }) => {
+  let release: () => void = () => undefined;
+  const hold = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  const hits: string[] = [];
+  await page.route("**/*", async (route) => {
+    const url = new URL(route.request().url());
+    if (url.port !== "8000") {
+      await route.continue();
+      return;
+    }
+    hits.push(url.pathname);
+    if (url.pathname === "/auth/session" || url.pathname === "/auth/me") {
+      await hold;
+      return json(route, { ...athlete, prefs: { ...athlete.prefs, compact: true } });
+    }
+    return json(route, { detail: "Not mocked." }, 404);
+  });
+  await page.goto("/foam");
+  await expect(page.getByRole("heading", { name: "Foam rolling", exact: true })).toBeVisible();
+  await expect(page.getByText(FOAM_DISCLAIMER).first()).toBeVisible();
+  await expect(page.getByRole("button", { name: "Calves", exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Feet", exact: true })).toBeVisible();
+  await expect(page.locator(".page-skeleton")).toHaveCount(0);
+  await expect(page.locator(".rio-skel")).toHaveCount(0);
+  await expect(page.locator(".is-compact")).toHaveCount(0);
+  await expect(page.getByText(athlete.email)).toHaveCount(0);
+  await expect(page.getByText(athlete.display_name)).toHaveCount(0);
+  await expect(page.getByRole("navigation", { name: "Training" })).toHaveCount(0);
+  await expect(page.getByRole("navigation", { name: "Pages" })).toHaveCount(0);
+  expect(hits.filter((path) => path !== "/auth/session" && path !== "/auth/me")).toEqual([]);
+  release();
+  await expect(page.locator(".page-foam.is-compact")).toBeVisible();
+  await expect(page.getByRole("navigation", { name: "Training" }).getByRole("link", { name: "Foam rolling" })).toHaveAttribute(
+    "aria-current",
+    "page",
+  );
+  await expect(page.locator(".page-skeleton, .rio-skel")).toHaveCount(0);
+});
+
+test("a signed-out foam visit still redirects", async ({ page }) => {
+  await page.route("**/*", async (route) => {
+    const url = new URL(route.request().url());
+    if (url.port !== "8000") {
+      await route.continue();
+      return;
+    }
+    if (url.pathname === "/auth/session") return json(route, { signed_in: false });
+    if (url.pathname === "/auth/me") return json(route, { detail: "Sign in again." }, 401);
+    return json(route, { detail: "Not mocked." }, 404);
+  });
+  await page.goto("/foam");
+  await expect(page).toHaveURL(/\/sign-in$/);
+  await expect(page.getByRole("heading", { name: "Foam rolling", exact: true })).toHaveCount(0);
+  await expect(page.getByText(athlete.email)).toHaveCount(0);
+  await expect(page.getByText(athlete.display_name)).toHaveCount(0);
+});
+
 test("foam rolling follows a hard day and lists every area", async ({ page }) => {
   await install(page);
   await page.goto("/foam");

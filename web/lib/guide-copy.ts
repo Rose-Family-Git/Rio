@@ -108,7 +108,7 @@ export const PAGE_MEANINGS = {
   },
   creators: {
     section: "getting-started",
-    sentences: ["A short note on how a season is built, for any runner using the plan."],
+    sentences: ["A short note on how a season is built, for everyone using the plan."],
   },
   start: {
     section: "getting-started",

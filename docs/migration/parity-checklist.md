@@ -717,7 +717,7 @@ After a successful Generate, once, if Strava is not connected and the person has
 
 ### H2. No season
 
-**Sees:** Heading "Home", "Hey, {name}" when there is a name, the sentence "Generate a season on Start. Then this note can name the phase and the goal.", and a link "Generate season plan" to Start.
+**Sees:** Heading "Home", "Hey, {name}" and "{name}'s plan" when there is a name, or "Welcome back" and "Your plan" when there is not, the sentence "Generate a season on Start. Then this note can name the phase and the goal.", and a link "Generate season plan" to Start.
 **Now:** `page_dashboard`, `_season_prompt`; `ui/insights.py` `no_plan_copy`; `ui/accounts.py` `hey`
 **API:** `GET /home` when `season` is null: `hello`, `copy`, and the client links to Start.
 **Step 3:** PR #61
@@ -726,7 +726,7 @@ After a successful Generate, once, if Strava is not connected and the person has
 
 ### H3. Days to the goal
 
-**Sees:** A giant "{n} days to {goal time}" or "{n} day to {goal time}", or "—" when the count is missing. Under it, "Hey, {name}" and "{name}'s plan" when the name exists.
+**Sees:** A giant "{n} days to {goal time}" or "{n} day to {goal time}", or "—" when the count is missing. Under it, "Hey, {name}" and "{name}'s plan", or "Welcome back" and "Your plan" when there is no name.
 **Now:** `_home_headline`; `hey`; `plan_title`
 **API:** `GET /home` `season.view.days_remaining`, `season.inputs.goal_time`, `hello`, `athlete.display_name`
 **Step 3:** PR #61

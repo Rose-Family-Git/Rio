@@ -92,6 +92,10 @@ describe("where sign-in lands", () => {
     assert.equal(button.includes('"/heart-rate"'), false);
     assert.match(home, /HeartRatePrompt/);
     assert.match(home, /href="\/heart-rate"/);
+    assert.match(home, /prompt !== "pending"/);
+    const promptRead = home.indexOf("api\n        .heartRate()");
+    const homePaint = home.indexOf("prompt !== \"pending\"");
+    assert.ok(promptRead !== -1 && homePaint !== -1 && promptRead < homePaint);
     assert.match(gate, /status === "loading" \|\| status === "in"/);
     const loadingBranch = gate.indexOf('status === "loading" || status === "in"');
     const splash = gate.indexOf("<Splash");

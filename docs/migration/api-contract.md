@@ -202,7 +202,7 @@ Body:
 {"status": "pending", "date": "2026-04-21", "id": ""}
 ```
 
-`status` is `pending` when a hard-day note was scheduled, `ready` when that date already has a note, or `skipped` when this day does not take a model note. The plan is saved before the model runs. The response does not wait for it. `400` when the date is not in the season or the result cannot be judged.
+`status` is `pending` when a hard-day note was scheduled, `ready` when that date already has a note for the same insight inputs, or `skipped` when this day does not take a model note. An identical repeat save reuses the pending job or the saved note and does not start a second job. A real change of the result inputs starts a new job. Retries (`GET /insights/workout/{date}` or `GET /insights/jobs/{id}`) return the saved result. The plan is saved before the model runs. The response does not wait for it. `400` when the date is not in the season or the result cannot be judged.
 
 ### `POST /seasons/current/watchless`
 
@@ -370,7 +370,7 @@ These are the reads and writes Home, Plan, Activity, Library, Profile, Settings,
 }
 ```
 
-`hello` is `Hey, {name}`. The name is the nickname when `preferred` is set, otherwise `display_name`. A blank nickname falls back to the name.
+`hello` is `Hey, {name}`, or `Welcome back` when the name is blank. The name is the nickname when `preferred` is set, otherwise `display_name`. A blank nickname falls back to the name.
 
 `strava` is the status object. `copy` is the no-plan sentence when `season` is null. When a season is open, `season` is:
 

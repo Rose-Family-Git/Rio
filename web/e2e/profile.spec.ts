@@ -1,4 +1,5 @@
 import { expect, test, type Page, type Route } from "@playwright/test";
+import { CREATORS_BLURB } from "../lib/product-message";
 
 const athlete = {
   id: "ada",
@@ -230,7 +231,7 @@ test("the More menu lists its pages", async ({ page }) => {
   await expect(cards.getByText("Name, pace, and this account.")).toBeVisible();
   await expect(cards.getByText("How to read the plan, the phases, the 10% rule, and the week.")).toBeVisible();
   await expect(cards.getByText("What RIO is, in short.")).toBeVisible();
-  await expect(cards.getByText("Built for any runner.")).toBeVisible();
+  await expect(cards.getByText(CREATORS_BLURB)).toBeVisible();
   await expect(cards.getByRole("link", { name: /Past seasons/ })).toHaveAttribute("href", "/past-seasons");
   await expect(cards.getByRole("link", { name: /Profile/ })).toHaveAttribute("href", "/profile");
   await expect(cards.getByRole("link", { name: /Settings/ })).toHaveAttribute("href", "/settings");
