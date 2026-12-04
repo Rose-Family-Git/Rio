@@ -135,7 +135,8 @@
 }
 .rio-v3.page-library .rio-hero,
 .rio-v3.page-profile .rio-hero,
-.rio-v3.page-guide .rio-hero { --rio-photo: image-set(url("/photos/startup-track-1200.webp") type("image/webp"), url("/photos/startup-track.jpg") type("image/jpeg")); --rio-focus: 70% 50%; }
+.rio-v3.page-guide .rio-hero,
+.rio-v3.page-when .rio-hero { --rio-photo: image-set(url("/photos/startup-track-1200.webp") type("image/webp"), url("/photos/startup-track.jpg") type("image/jpeg")); --rio-focus: 70% 50%; }
 .rio-v3.page-activity .rio-hero,
 .rio-v3.page-session .rio-hero,
 .rio-v3.page-core .rio-hero { --rio-photo: image-set(url("/photos/home-aerial.webp") type("image/webp"), url("/photos/home-aerial.jpg") type("image/jpeg")); --rio-focus: 50% 62%; }
@@ -713,6 +714,47 @@
 }
 
 /* More, profile, settings, past, guide */
+.rio-v3.page-when { min-height: 100dvh; }
+.page-when main { padding: 0 var(--gutter) 3.5rem; }
+.rio-v3.page-when .rio-hero h1 { max-width: 18ch; }
+.rio-v3.page-when .rio-race-date { max-width: 22rem; }
+.rio-v3.page-when .rio-race-date label { display: block; margin: 0 0 6px; font-weight: 600; }
+.rio-v3.page-when .rio-race-date input {
+  width: 100%;
+  min-height: 48px;
+  border-radius: 12px;
+  padding: 0 12px;
+  font-size: 1rem;
+}
+.rio-v3.page-when .rio-start-options { display: grid; gap: 16px; }
+@media (min-width: 1100px) {
+  .rio-v3.page-when .rio-start-options { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+.rio-v3.page-when .rio-start-option { padding: 20px; }
+.rio-v3.page-when .rio-start-option h2 {
+  margin: 0 0 8px;
+  font-family: var(--display);
+  font-size: 1.5rem;
+  letter-spacing: -0.02em;
+}
+.rio-v3.page-when .rio-start-option p { margin: 0 0 8px; }
+.rio-v3.page-when .rio-start-option ol { margin: 0 0 12px; padding-left: 1.2rem; }
+.rio-v3.page-when .rio-start-option li { margin: 0.2rem 0; }
+.rio-v3.page-when .rio-start-use {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--accent-text);
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.rio-start-field .rio-field-help a {
+  color: var(--accent-text);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
 .rio-v3 .rio-more-list { display: grid; gap: 16px; }
 .rio-v3 .rio-more-row { min-height: 132px; padding: 20px; }
 .rio-v3 .rio-more-row .rio-mark-label { color: var(--accent-text); font-size: 12px; letter-spacing: 0.12em; }
@@ -937,7 +979,7 @@
 }
 @media (max-width: 767px) {
   .page-library.rio-v3, .page-stretch.rio-v3, .page-recovery.rio-v3, .page-core.rio-v3, .page-foam.rio-v3,
-  .page-more.rio-v3, .page-past.rio-v3, .page-profile.rio-v3, .page-settings.rio-v3, .page-guide.rio-v3 {
+  .page-more.rio-v3, .page-past.rio-v3, .page-profile.rio-v3, .page-settings.rio-v3, .page-guide.rio-v3, .page-when.rio-v3 {
     --nav-h: 108px;
   }
 }
