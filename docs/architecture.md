@@ -274,6 +274,8 @@ The two JSON files in `tests/fixtures/intervals/` are synthetic. A file whose na
 
 `rio/v0.1/` is ontology version `v0.1`. The folder name is the version string the ledger stores. The pace contract in `docs/pace-bands.md` uses the tag `rio/v0.3`. No engine reads that file yet.
 
+`rio/v0.3/` is the same paper as `rio/v0.1/`. A diff of the two folders changes only the version string in `constraints.yml`: the comment and `ontology_version` say `rio/v0.3`. No engine reads `rio/v0.3/`. The ledger, prescribe, and the season still read `rio/v0.1/` and still store `v0.1`. An entry already stored as `v0.1` stays `v0.1`.
+
 `rio/v0.1/capacities.yml` is read by the ledger. Eight capacities: max velocity, speed, speed endurance, anaerobic capacity, aerobic power, threshold, aerobic, race readiness. Each row has a dose, an expression window, a decay window, and a recovery cost. Aerobic dose is 0. The other doses are 1.0. Description text is not copied onto a ledger entry.
 
 `rio/v0.1/constraints.yml` is read by prescribe. Four absolute rules, then two preferences, in that order: `no_quality_after_high_recovery`, `no_second_hard_day`, `no_back_to_back_speed_endurance`, `closed_menu_only`, `prefer_gap`, `prefer_variety`.
