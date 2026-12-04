@@ -49,6 +49,7 @@ STRONG_SLOWER_MAX = 1.40
 TALKABLE_PACE_RATIO = 1.9
 
 _EASY_REASON = "pace_easy_cutoff_1_55"
+_AP_LINE = "pace_line_aerobic_power"
 _ISO_DAY = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -116,14 +117,11 @@ def classify(payload: dict | list, athlete: object = None, on: object = None) ->
             )
         )
 
-    # Work steps are 600–1000 m and the pace is strong but slower than the reference 800.
-    if _all_in_range(laps, 600, 1000) and ratios is not None and _all_strong_slower(ratios):
-        matched.append(
-            _result(
-                "aerobic_power",
-                ["work_600_1000m", "pace_strong_slower_than_reference_800"],
-            )
-        )
+    # Work steps are 600–1000 m, at or slower than the aerobic-power line,
+    # and not slower than the private strong cap. The anaerobic share is
+    # faster than that line, so it is not this label.
+    if _all_in_range(laps, 600, 1000) and ratios is not None and _all_aerobic_power(ratios):
+        matched.append(_result("aerobic_power", _aerobic_power_codes()))
 
     # One continuous easy run. The easy cutoff is the shared band.
     easy_codes = _easy_reason_codes(laps, ratios)
@@ -248,9 +246,28 @@ def _all_near_reference(ratios: list[float]) -> bool:
     return all(abs(ratio - center) <= limit for ratio in ratios)
 
 
-def _all_strong_slower(ratios: list[float]) -> bool:
-    slow_edge = _race_center() + NEAR_REFERENCE_TOLERANCE
-    return all(slow_edge < ratio <= STRONG_SLOWER_MAX + 1e-9 for ratio in ratios)
+def _all_aerobic_power(ratios: list[float]) -> bool:
+    """At or slower than the aerobic-power line, and inside the strong cap.
+
+    The line is the fast edge. A ratio faster than it, including the
+    anaerobic share, is not aerobic power. The private cap is the slow edge.
+    The pace is still slower than the near-race band.
+    """
+    line = float(get_pace_config().lines["aerobic_power"])
+    near = _race_center() + NEAR_REFERENCE_TOLERANCE
+    cap = STRONG_SLOWER_MAX + 1e-9
+    return all(ratio > near and ratio + 1e-9 >= line and ratio <= cap for ratio in ratios)
+
+
+def _aerobic_power_codes() -> list[str]:
+    """Distance, the strong cap, and the line that set the fast edge."""
+    if _AP_LINE not in get_pace_config().reason_codes:
+        raise ValueError(f"pace file is missing {_AP_LINE}")
+    return [
+        "work_600_1000m",
+        "pace_strong_slower_than_reference_800",
+        _AP_LINE,
+    ]
 
 
 def _easy_reason_codes(laps: list[dict], ratios: list[float] | None) -> list[str] | None:
