@@ -230,6 +230,9 @@ test("a quality day states the rep time, the average, and asks before it saves",
   await expect(page.getByText("4 × 100 m strides with walk-back")).toBeVisible();
   await expect(page.getByText("A-skips")).toBeVisible();
   await expect(page.getByText("Cool-down", { exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "Cool-down", exact: true }).click();
+  await expect(page.getByText("Seated forward fold")).toBeVisible();
+  await expect(page.locator(".rio-disclosure", { hasText: "Seated forward fold" }).locator("ul.rio-chunk")).toHaveCount(2);
   await expect(page.getByText("Core", { exact: true })).toBeVisible();
   await expect(page.getByText("Logged run")).toBeVisible();
   await expect(page.getByText("Primary work for this phase")).toBeVisible();

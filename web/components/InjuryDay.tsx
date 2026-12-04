@@ -14,6 +14,7 @@ import {
 import type { StretchSession } from "@/lib/stretch-content";
 import type { InjuryState } from "@/lib/types";
 import { LoadError } from "./ErrorText";
+import { ChunkList } from "./present/ChunkList";
 
 function label(level: LevelName): string {
   if (level === "easy") return "Easy";
@@ -137,15 +138,13 @@ function Block({
       {block.note ? <p className="rio-note">{block.note}</p> : null}
       {block.exercises.length ? (
         <>
-          <ul className="rio-prep-list">
-            {block.exercises.map((item) => (
-              <li key={item.exercise.id}>
-                <strong>
-                  {item.exercise.name} · {item.dose}
-                </strong>
-              </li>
-            ))}
-          </ul>
+          <ChunkList items={block.exercises} itemKey={(item) => item.exercise.id}>
+            {(item) => (
+              <strong>
+                {item.exercise.name} · {item.dose}
+              </strong>
+            )}
+          </ChunkList>
           <Disclosure title="Details">
             {block.exercises.map((item) => (
               <p key={`${item.exercise.id}-how`}>

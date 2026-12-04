@@ -691,7 +691,7 @@ function Watchless({
     <div className="rio-watchless">
       {saved?.missed ? <p className="rio-settings-note">Saved as couldn&apos;t finish. Finished after all? Tap Done.</p> : null}
       {hard ? (
-        <div className="rio-done-choices">
+        <div className="rio-done-choices" role="group" aria-label="How it felt">
           {[
             ["Behind", "Behind"],
             ["On track", "On track"],
