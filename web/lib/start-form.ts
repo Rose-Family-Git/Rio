@@ -95,13 +95,27 @@ export function sameSeason(
 fresh is the path after the open season was just deleted. The form stays up
 so a new season can be set, even when another stored season would open Home.
 */
+/** A start and a race, without the two times. A full four-field link stays a season link. */
+export function suggestedSeasonDates(params: { get(name: string): string | null }): {
+  startDate: string;
+  goalDate: string;
+} | null {
+  if (linkFromParams(params)) return null;
+  const startDate = (params.get("start_date") || "").trim();
+  const goalDate = (params.get("goal_date") || "").trim();
+  if (!parts(startDate) || !parts(goalDate)) return null;
+  if (goalDate < startDate) return null;
+  return { startDate, goalDate };
+}
+
 export function startShouldGoHome(
   goalDate: string | undefined,
   today: string | undefined,
   linkDiffers: boolean,
   fresh = false,
+  suggested = false,
 ): boolean {
-  if (fresh || linkDiffers || !goalDate || !today) return false;
+  if (fresh || linkDiffers || suggested || !goalDate || !today) return false;
   return goalDate >= today;
 }
 
