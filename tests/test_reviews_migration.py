@@ -236,9 +236,18 @@ def test_migration_029_applies_twice_on_postgres() -> None:
 
 def _apply_and_check(prefix: list[str]) -> None:
     setup = """
-    create role anon nologin;
-    create role authenticated nologin;
-    create role service_role nologin;
+    do $$ begin
+      create role anon nologin;
+    exception when duplicate_object then null;
+    end $$;
+    do $$ begin
+      create role authenticated nologin;
+    exception when duplicate_object then null;
+    end $$;
+    do $$ begin
+      create role service_role nologin;
+    exception when duplicate_object then null;
+    end $$;
     create table public.profiles (
       id uuid primary key,
       email text not null default '',
