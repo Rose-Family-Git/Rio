@@ -237,5 +237,5 @@ test("More still lists its pages under the nav", async ({ page }) => {
   await expect(sub.getByRole("link", { name: "Creators" })).toHaveAttribute("href", "/creators");
   await page.goto("/library");
   await expect(page.getByRole("navigation", { name: "More" })).toHaveCount(0);
-  await expect(page.getByRole("navigation", { name: "Training" }).getByRole("link", { name: "Library" })).toHaveAttribute("aria-current", "page");
+  await expect(page.getByRole("navigation", { name: "Library" }).getByRole("link", { name: "Library" })).toHaveAttribute("aria-current", "page");
 });

@@ -425,6 +425,7 @@ function ResultForm({ session, onSaved }: { session: SessionResponse; onSaved: (
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [acknowledged, setAcknowledged] = useState(false);
+  const [ring, setRing] = useState(false);
   const handled = useRef(filledTimes(seeded.slice(0, count)));
   const timer = useRef<number | null>(null);
   const digestRef = useRef(session.digest);
@@ -459,6 +460,12 @@ function ResultForm({ session, onSaved }: { session: SessionResponse; onSaved: (
         if (saved.digest) digestRef.current = saved.digest;
         setPending(null);
         setAcknowledged(Boolean(next.text));
+        if (next.text) {
+          setRing(false);
+          window.requestAnimationFrame(() => setRing(true));
+        } else {
+          setRing(false);
+        }
         onSaved();
         if (saved.insight?.status === "pending") {
           window.setTimeout(onSaved, 700);
@@ -481,7 +488,7 @@ function ResultForm({ session, onSaved }: { session: SessionResponse; onSaved: (
       <p className="rio-settings-note">{timeFormatLine(session.targets)}</p>
       <div className={count > 1 ? "rio-result-grid" : "rio-result-one"}>
         {values.map((value, index) => (
-          <label key={index}>
+          <label key={index} className={ring && value.trim() ? "is-rep-saved" : undefined}>
             {count > 1 ? `Rep ${index + 1}` : "Time"}
             <input
               inputMode="decimal"

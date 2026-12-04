@@ -2,6 +2,10 @@
 
 export const METHOD_SENTENCE = "Zones use the Karvonen (heart rate reserve) method.";
 
+/** The heart-rate page sentence. The same note the guide uses for this page. */
+export const HEART_RATE_COPY =
+  "Resting and max heart rate set five Karvonen zones. Skip this if you have no monitor, and RIO keeps using your easy pace.";
+
 export const SAFETY_NOTE =
   "This is not medical advice. Stop and seek help if your heart rate stays unusually high or you feel unwell.";
 
