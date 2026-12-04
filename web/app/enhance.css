@@ -259,10 +259,18 @@
   width: 0;
   background: var(--accent);
   pointer-events: none;
+  transition: none;
+}
+.rio-nav-arm .rio-nav-indicator.is-set {
   transition: transform 280ms var(--rio-ease-move), width 280ms var(--rio-ease-move);
 }
 @media (min-width: 721px) {
   .rio-links, .rio-subnav { position: relative; }
+  /* The active tab is marked before the indicator is measured. */
+  .rio-links > a.is-active,
+  .rio-subnav > a.is-active { box-shadow: inset 0 -2px 0 var(--accent); }
+  .rio-links:has(> .rio-nav-indicator.is-set) > a.is-active,
+  .rio-subnav:has(> .rio-nav-indicator.is-set) > a.is-active { box-shadow: none; }
 }
 .rio-links a::after, .rio-subnav a::after { display: none; }
 .rio-links a, .rio-logout, .rio-subnav a {
@@ -671,6 +679,42 @@ html[data-rio-vt] .rio-stagger > * { animation: none; }
 .rio-v3 .rio-library select { min-height: 44px; border-radius: var(--radius-sm); font-size: 16px; }
 .rio-v3 .rio-library select { min-width: 180px; }
 .rio-v3 .rio-lib-count { margin-left: auto; color: var(--ink-2); font-size: 13px; font-weight: 600; line-height: 18px; font-variant-numeric: tabular-nums; }
+.rio-v3 .rio-lib-jumps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 16px 0;
+}
+@media (max-width: 720px) {
+  .page-library .rio-lib-jumps {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    margin-left: 1.15rem;
+    margin-right: 1.15rem;
+  }
+}
+.rio-v3 .rio-lib-jumps a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 14px;
+  border-radius: var(--radius-pill);
+  border: var(--hairline);
+  background: var(--surface);
+  color: var(--ink);
+  font-size: var(--fs-floor);
+  font-weight: 600;
+}
+.rio-v3 .rio-lib-fold { grid-column: 1 / -1; margin: 0; border: 0; background: transparent; scroll-margin-top: calc(var(--nav-h) + 16px); }
+.rio-v3 .rio-lib-fold > summary {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+  list-style: none;
+}
+.rio-v3 .rio-lib-fold > summary::-webkit-details-marker { display: none; }
+.rio-v3 .rio-lib-fold-rows { display: grid; grid-template-columns: 1fr; gap: 16px; margin-top: 8px; }
 .rio-v3 .rio-lib { display: grid; grid-template-columns: 1fr; gap: 16px; }
 .rio-v3 .rio-lib-group { grid-column: 1 / -1; margin: 24px 0 8px; padding-top: 8px; border-top: 1px solid var(--line); font-family: var(--display); font-size: 18px; font-weight: 700; line-height: 24px; }
 .rio-v3 .rio-lib-row {
@@ -701,10 +745,15 @@ html[data-rio-vt] .rio-stagger > * { animation: none; }
 .rio-v3 .rio-lib-cap { display: inline-flex; margin-top: 8px; padding: 2px 8px; border-radius: var(--radius-pill); background: var(--tag); color: var(--ink); font-size: var(--fs-floor); font-weight: 600; line-height: 16px; }
 .rio-v3 .rio-lib-id { font-family: ui-monospace, monospace; font-size: var(--fs-floor); }
 .page-library.is-compact .rio-lib-row { padding: 12px; }
-@media (min-width: 768px) { .rio-v3 .rio-lib { grid-template-columns: 1fr 1fr; } }
+@media (min-width: 768px) {
+  .rio-v3 .rio-lib,
+  .rio-v3 .rio-lib-fold-rows { grid-template-columns: 1fr 1fr; }
+}
 @media (min-width: 1280px) {
-  .rio-v3 .rio-lib { grid-template-columns: repeat(3, 1fr); }
-  .page-library.is-compact .rio-lib { grid-template-columns: repeat(4, 1fr); }
+  .rio-v3 .rio-lib,
+  .rio-v3 .rio-lib-fold-rows { grid-template-columns: repeat(3, 1fr); }
+  .page-library.is-compact .rio-lib,
+  .page-library.is-compact .rio-lib-fold-rows { grid-template-columns: repeat(4, 1fr); }
 }
 .rio-v3 .rio-help-tip { transform-origin: top left; }
 .rio-v3 .rio-help.is-open .rio-help-tip { animation: rio-pop 160ms var(--rio-ease-out); }
@@ -1818,12 +1867,23 @@ html[data-rio-visit="returning"] .rio-splash {
   }
   .rio-links > .rio-nav-indicator,
   .rio-links > a::after { display: none; }
-  .rio-subnav { min-height: 48px; }
+  .rio-subnav { min-height: 48px; align-items: center; gap: 8px; }
   .rio-subnav a {
-    min-height: 48px;
+    box-sizing: border-box;
+    height: 44px;
+    min-height: 44px;
+    padding: 0 12px;
+    border: 1px solid rgba(244, 241, 236, 0.35);
+    border-radius: var(--radius-pill);
     font-size: 13px;
     font-weight: 600;
     line-height: 16px;
+  }
+  .rio-subnav a.is-active {
+    background: #fff;
+    color: var(--nav);
+    border-color: #fff;
+    box-shadow: none;
   }
 }
 

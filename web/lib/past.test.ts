@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { formatDate } from "./plan.ts";
-import { formatSeasonDate, isPastSeason, openLabel, planQuery, rowLabel, seasonRows, unreadableMessage } from "./past.ts";
+import { formatSeasonDate, isPastSeason, oneTimeFormat, openLabel, planQuery, rowLabel, seasonRows, unreadableMessage } from "./past.ts";
 import type { StoredSeason } from "./types.ts";
 
 function row(start: string, goal: string, time = "1:55.0", current = "2:05.0"): StoredSeason {
@@ -45,6 +45,18 @@ test("short dates label the row and the plan query keeps the four inputs", () =>
   assert.match(query, /start_date=2020-01-06/);
   assert.match(query, /goal_date=2020-04-06/);
   assert.doesNotMatch(query, /\/seasons/);
+});
+
+test("past seasons show one time format, minutes:seconds.tenths", () => {
+  assert.equal(oneTimeFormat("1:56.0"), "1:56.0");
+  assert.equal(oneTimeFormat("1:56.00"), "1:56.0");
+  assert.equal(oneTimeFormat("2:05"), "2:05.0");
+  assert.equal(oneTimeFormat("2:05.55"), "2:05.6");
+  assert.equal(oneTimeFormat("1:59.96"), "2:00.0");
+  assert.equal(oneTimeFormat(""), "—");
+  const hundredths = row("2020-01-06", "2020-04-06", "1:55.00", "2:05.00").inputs;
+  assert.equal(rowLabel(hundredths, "short"), "Jan 6, 2020 Apr 6, 2020 1:55.0");
+  assert.equal(openLabel(hundredths), "2020-01-06 2020-04-06 1:55.00");
 });
 
 test("an unreadable account uses the past-seasons sentence", () => {
