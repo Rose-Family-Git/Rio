@@ -24,7 +24,7 @@ Migrations 021 and 026 stay reserved. The later files are idempotent, turn on ro
 
 This section is the contract for the coach-mode code PRs. It is not a description of the running app. This change adds no route, no table, no flag check, and no branch in `adapt()`. The pathways below still describe the code as it runs. `profiles.role` may already be `athlete`, `coach`, or `admin`, and migration 002 keeps a signed-in user from changing that column. Nothing in the API treats `coach` as a caller with another athlete's plan.
 
-Coach mode is adults only. A team link exists only when the coach and the athlete are both 18 or older, and both accounts have that confirmation stored. The draft terms still describe the product as 13 and up. An athlete who is not on a team follows those terms. The app does not collect a birth date today. The age confirmation lands with the team tables. Those tables are reserved for migrations 023 and 024. This note adds no migration.
+Coach mode is adults only. A team link exists only when the coach and the athlete are both 18 or older, and both accounts have that confirmation stored. The terms describe the product as 13 and up. An athlete who is not on a team follows those terms. The app does not collect a birth date today. The age confirmation lands with the team tables. Those tables are reserved for migrations 023 and 024. This note adds no migration.
 
 The pilot flag is the rollout control. Coach routes and coach screens exist only when `RIO_FEATURE_TEAMS` is on, `NEXT_PUBLIC_RIO_TEAMS_ENABLED` is on, and, if `RIO_FEATURE_TEAMS_USERS` is set, the account is on that list. The list is the server allowlist for the first coach and one or two adult athletes. With any of those gates closed, a coach path is missing: the same response as an unknown path, and no coach fields on an athlete payload. Layout C is the decided coach screen (D3). This note does not draw it.
 
@@ -55,7 +55,7 @@ The taper volumes, the two caps, the Saturday hold, the general-prevention stren
 
 ## Pace contract (impact note)
 
-The pace contract is ontology `rio/v0.3`. The numbers are in `rio/v0.3/pace.yml`, explained in `docs/pace-bands.md`. `engines/pace_config.py` loads that file. The engines still store `v0.1` on season rows and ledger entries. `engines/pace.py` still draws a straight line from the current 800 to the goal 800 and still caps a log correction at the weekly log share in the pace file. The ceiling, the hold, and the anchor window are in that file.
+The pace contract is ontology `rio/v0.3`. The numbers are in `rio/v0.3/pace.yml`, explained in `docs/pace-bands.md`. `engines/pace_config.py` loads that file. The engines still store `v0.1` on season rows and ledger entries. `engines/pace.py` still draws a straight line from the current 800 to the goal 800 and still caps a log correction at the weekly log share in the pace file. The ceiling, the hold, and the anchor window are in that file. `engines/progress.py` reads those three from the same file. It implements plan weeks, today's 800 from the start point to the goal at the start of phase 7, the anchor, the ceiling, the flat hold, no decay, and a reset on a new proven 800. It stores `ontology_version: rio/v0.3`. Race re-anchoring stays off until NF-14. Band labels are not applied to prescription yet.
 
 The anchor is the fastest rio-owned 800 in eight weeks (56 days, counting the day itself). A rio-owned 800 is a time rio recorded for 800 m, or an 800 m row the runner confirmed. A time derived from Strava does not count. When the window has no qualifying 800, the anchor is the Profile mark, the current 800 time on Profile. The bands multiply that anchor. They do not multiply the goal time.
 
@@ -79,7 +79,9 @@ Reviews use no captcha (D-RV5). The form loads no captcha script, and the API re
 
 One username per account, stored in Supabase. Migration 028 is reserved for that table. This note adds no SQL. The row is `user_id` referencing `profiles(id)` with `on delete cascade`, plus the username text. `user_id` is the primary key. A unique index on `lower(username)` keeps one handle for the whole site. Row level security is on. The signed-in role can read and write only its own row. `anon` has no grant. The public page reads through the service role.
 
-The athlete sets the username while signed in. That save works while `REVIEWS_ENABLED` is off. The save replaces the account's row. The previous handle is not kept as history. The format rule trims, lowercases, and accepts 1 to 40 characters of letters and digits, including at least one letter. Forty characters is the same bound `normalizeName` already uses for the private name.
+The athlete sets the username while signed in. Email sign-up and Google sign-up both end with that handle: the create-account form asks for it last, and a Google account created in that sign-in is sent to pick one before the rest of the app. An account that already existed, and has no handle yet, picks one the first time Settings is opened. Review Rio uses the same form when that page exists. The save works while `REVIEWS_ENABLED` is off. The save replaces the account's row. The previous handle is not kept as history. The format rule trims, lowercases, and accepts 1 to 40 characters of letters and digits, including at least one letter. Forty characters is the same bound `normalizeName` already uses for the private name.
+
+A different handle is refused until 30 days after `updated_at`. The first save is not a change. Saving the same handle does not move `updated_at` and returns `username_set`. The refusal code is `username_cooldown`. Home greets with the preferred nickname, then the username. The account name (`profiles.display_name`, including a name from Google) is not the greeting and is not shown on the sign-up finish screen.
 
 Three word lists are rules on that save: the username list, the reserved-athlete list, and the abuse list. The source PDFs contain no word list, so this note writes none. REV-02 adds the lists as drafted. A list with no entries matches nothing. An abuse-list match on the handle returns `abuse_refused`.
 
@@ -105,6 +107,7 @@ Username saves and review saves share one closed list. A write returns exactly o
 | `username_reserved` | The reserved-athlete list matched. Nothing is stored. |
 | `username_refused` | The username list matched. Nothing is stored. |
 | `username_taken` | Another account holds that handle. Nothing is stored. |
+| `username_cooldown` | This account changed the handle less than 30 days ago. Nothing is stored. |
 | `username_set` | The username row is saved. |
 | `reviews_disabled` | `REVIEWS_ENABLED` is off. Nothing is stored. |
 | `form_refused` | The form token is missing or bad. Nothing is stored. |
@@ -114,7 +117,7 @@ Username saves and review saves share one closed list. A write returns exactly o
 | `held_medical` | The medical switch is on and the medical rule matched. The row is stored and is not public. |
 | `published` | The row is stored and is public. |
 
-Username save order is `username_invalid`, `username_reserved`, `username_refused`, `abuse_refused`, `username_taken`, `username_set`.
+Username save order is `username_invalid`, `username_reserved`, `username_refused`, `abuse_refused`, `username_taken`, `username_cooldown`, `username_set`.
 
 Review save order is `reviews_disabled`, `form_refused`, `username_required`, `abuse_refused`, `limit_refused`, `held_medical`, `published`.
 
@@ -139,7 +142,7 @@ The athlete can delete their own review and keep the account. That delete requir
 
 After a publish, a hold, a review delete, a username replace shown on a published review, or an account delete, the server drops the cached public render with `REVIEWS_REVALIDATE_SECRET`. Retention follows the table. The next public read returns the rows that are still stored.
 
-The public page look is P11 and lands in a later PR. The route names are in `api/README.md`. They are not registered. The draft privacy and terms pages do not yet describe a public username or a public review. That wording is a later PR. It does not gate `REVIEWS_ENABLED`.
+The public page look is P11 and lands in a later PR. The route names are in `api/README.md`. They are not registered. The privacy and terms pages do not yet describe a public username or a public review. That wording is a later PR. It does not gate `REVIEWS_ENABLED`.
 
 ## TB-02 impact note: marks, grading and adaptation
 
@@ -324,6 +327,18 @@ Reads the current mark, the goal mark, the start date, the goal date, the day, a
 Writes the scheduled 800, the log-corrected 800, and one time per rep. On the start date the scheduled time is the current mark. On the goal date it is the goal. Between those dates the time moves in a straight line by calendar day. Each ISO week of logs can move the factor by at most 1 percent. The easy fraction is the fallback when no easy pace is saved. A ladder or pyramid on the menu prints the stored `distances` list. An id that is not on the menu still steps evenly from the first meter to the last.
 
 Does not classify a session, build the season, or call a model. Does not store a score. The v0.3 contract in `docs/pace-bands.md` is the replacement for the straight line and for the weekly log cap: the anchor, the ceiling, the flat hold, the shared lines, the race-rep floor, steady (MB1), and the support domain (PA8). Those numbers are in `rio/v0.3/pace.yml`. This file still runs the straight-line schedule and spends the weekly log share. A race-rep multiplier slower than the floor is raised to the floor. An 800 outside the plausible range is refused.
+
+### `engines/progress.py`
+
+Today's 800, the anchor, and the pace in use. Rules only. No page calls it.
+
+Reads the Profile mark, the goal mark, the start date, the goal date, the day, and optional efforts the caller already stored. The anchor window, the weekly ceiling, and the flat-hold length come from `rio/v0.3/pace.yml` through `engines/pace_config.py`. Plan weeks are the Sunday–Saturday weeks from `engines/season.py`. Week 1 contains the start date. Phases come from `phase_lengths`.
+
+Writes `ontology_version` `rio/v0.3`, the plan week, the phase, today's 800, the anchor, the pace in use, the proof date, and reason codes. Week 1 uses the Profile mark when phase 7 opens later. Today's 800 moves by plan week and equals the goal on the Sunday that opens phase 7, then stays there. A season with no phase 7 holds the goal from week 1. The anchor is the fastest rio-owned time trial in the pace file's window, counting the day itself. The same time keeps the later day. With no qualifying 800 the anchor is the Profile mark. A race counts only when the caller turns race re-anchoring on. That switch is off until NF-14. A Strava-derived 800 and a typed rep never count. The first day of the plan adopts the anchor in full and starts the flat hold. After that the pace in use gets faster by at most the weekly ceiling, measured against the pace from seven days earlier. A slower anchor does not slow it. Once the hold ends, a gap of that same length with no rio workout skips the next nudge. Each proven 800 the pace takes up resets that chase. A support session does not supply the anchor, spend the ceiling, or start the hold. It does count as a workout for the gap.
+
+Reason codes, in the order they are stored: `progress_before_plan`, `progress_week_1_start_point`, `progress_path_to_goal`, `progress_held_at_goal`, `pace_anchor_rio_800`, `pace_anchor_profile_mark`, `pace_strava_excluded`, `progress_typed_rep_excluded`, `progress_race_reanchor_off`, `progress_reset_proven_800`, `pace_ceiling_0_5pct`, `pace_flat_hold_21d`, `progress_no_workout_hold`, `progress_no_decay`, `pace_support_domain`.
+
+Does not place a rep target, build the season, classify a session, or call a model. Does not store a score, a probability, or a readiness value. Does not read Strava or the network.
 
 ### `engines/heart_targets.py`
 
@@ -654,6 +669,8 @@ Tests are plain Python assertions. They do not start Streamlit and they do not c
 `tests/test_plan_store.py` checks the four URL inputs, the storage key, the marks and actuals round trip, the Intervals ref, pulled activities, and that the store does not leave the browser.
 
 `tests/test_result.py` checks the 3 percent band, distance, ignored input, rep boxes, and that two results adapt once.
+
+`tests/test_engine_progress.py` checks plan weeks, today's 800 at the start of phase 7, the anchor, the 0.5 percent ceiling, the 21-day hold, no decay, and the reset. `tests/test_progress.py` is the display module.
 
 `tests/test_dashboard.py`, `tests/test_calendar.py`, `tests/test_library.py`, `tests/test_progress.py`, `tests/test_recap.py`, and `tests/test_settings.py` check those display modules against a plan from `sequence()` or against fixed rows.
 

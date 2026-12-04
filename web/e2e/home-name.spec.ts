@@ -2,11 +2,12 @@ import { expect, test, type Page, type Route } from "@playwright/test";
 
 const today = "2026-11-09";
 
-function athlete(name: string) {
+function athlete(name: string, username = "") {
   return {
     id: "ada",
     email: "ada@example.com",
     display_name: name,
+    username,
     role: "athlete",
     kind: "local",
     today,
@@ -35,9 +36,9 @@ async function json(route: Route, body: unknown, status = 200) {
   await route.fulfill({ status, contentType: "application/json", body: JSON.stringify(body) });
 }
 
-async function openHome(page: Page, name: string, withSeason: boolean) {
+async function openHome(page: Page, name: string, withSeason: boolean, username = "") {
   let signed = false;
-  const person = athlete(name);
+  const person = athlete(name, username);
   await page.route("**/*", async (route) => {
     const url = new URL(route.request().url());
     if (url.port !== "8000") {
@@ -87,7 +88,8 @@ test("no name says Welcome back and Your plan", async ({ page }) => {
 });
 
 test("a set name says Hey, Alex and Alex's plan", async ({ page }) => {
-  await openHome(page, "Alex", true);
+  await openHome(page, "Secret Name", true, "Alex");
+  await expect(page.getByText("Secret Name")).toHaveCount(0);
   await expect(page.getByText("Hey, Alex", { exact: true })).toBeVisible();
   await expect(page.getByText("Alex's plan", { exact: true })).toBeVisible();
   await expect(page.getByText("Welcome back")).toHaveCount(0);
@@ -95,7 +97,8 @@ test("a set name says Hey, Alex and Alex's plan", async ({ page }) => {
 });
 
 test("a set name still shows both lines when there is no season", async ({ page }) => {
-  await openHome(page, "Alex", false);
+  await openHome(page, "Secret Name", false, "Alex");
+  await expect(page.getByText("Secret Name")).toHaveCount(0);
   await expect(page.getByRole("heading", { name: "Home" })).toBeVisible();
   await expect(page.getByText("Hey, Alex", { exact: true })).toBeVisible();
   await expect(page.getByText("Alex's plan", { exact: true })).toBeVisible();
