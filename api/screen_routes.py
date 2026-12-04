@@ -23,6 +23,7 @@ from api.screens import (
     apply_settings,
     home_view,
     connection_notice,
+    library_focus_view,
     library_view,
     plan_view,
     profile_view,
@@ -297,6 +298,12 @@ def _add_bike_zones(found: dict, who, directory, season) -> dict:
 def library(request: Request, q: str = "", family: str = "", phase: int | None = None) -> dict:
     who = _principal(request)
     return library_view(q, family, phase, distance_units(who, request.app.state.directory))
+
+
+@router.get("/library/{template_id}")
+def library_focus(request: Request, template_id: str) -> dict:
+    who = _principal(request)
+    return library_focus_view(template_id, distance_units(who, request.app.state.directory))
 
 
 @router.get("/activities")

@@ -77,6 +77,13 @@ def decode_bases(raw: object) -> dict[int, dict]:
     return {int(key): plan for key, plan in encoded.items()}
 
 
+def _input_digest_ok(value: object) -> bool:
+    """True for a sha256 hex fingerprint stored beside a workout note."""
+    if not isinstance(value, str) or len(value) != 64:
+        return False
+    return all(char in "0123456789abcdef" for char in value)
+
+
 def encode_notes(notes: object) -> dict[str, dict]:
     """Dates that have a note. A bad entry is left out."""
     if not isinstance(notes, dict):
@@ -88,7 +95,11 @@ def encode_notes(notes: object) -> dict[str, dict]:
         note = item.get("note")
         if not note_ok(note):
             continue
-        cleaned[day] = {"note": deepcopy(note), "viewed": item.get("viewed") is True}
+        entry = {"note": deepcopy(note), "viewed": item.get("viewed") is True}
+        digest = item.get("input_digest")
+        if _input_digest_ok(digest):
+            entry["input_digest"] = digest
+        cleaned[day] = entry
     return cleaned
 
 

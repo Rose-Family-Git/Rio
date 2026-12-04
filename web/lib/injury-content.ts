@@ -1,5 +1,5 @@
 /**
- * Injury-prevention library for any runner.
+ * Injury-prevention library.
  * Names, doses, and how-tos live here. They are not stored in the database.
  * Which days and which level are rules: a date and the saved areas decide them.
  * Level dates stay in step with engines/injury.py.

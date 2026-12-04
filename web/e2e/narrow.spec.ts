@@ -45,9 +45,12 @@ const home = {
     digest: "abc",
     view: { days_remaining: 130, phase: "4", mark: null, focus: "Speed endurance" },
     phase: {
-      collapsed: "This week sits in phase 4, week 1 of 2.",
+      collapsed: "Phase 4 — Speed endurance arrives",
+      phase_line: "Phase 4 — Speed endurance arrives",
+      phase_length: "Phase length 2 weeks",
+      season_week: "Season week 1",
       panel: {
-        headline: "Phase 4 — Speed endurance",
+        headline: "Phase 4 — Speed endurance arrives",
         focus: "Speed endurance takes the lead.",
         days: [
           { short: "Mon", role: "easy" },

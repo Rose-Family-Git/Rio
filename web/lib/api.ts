@@ -4,6 +4,7 @@ import { isPublicPath } from "./public-routes.ts";
 import type {
   ActivitiesResponse,
   Athlete,
+  LibraryFocus,
   LibraryResponse,
   ProfileResponse,
   AuthResult,
@@ -480,6 +481,9 @@ export const api = {
     const suffix = params.toString();
     return request<LibraryResponse>(`/library${suffix ? `?${suffix}` : ""}`);
   },
+
+  libraryFocus: (templateId: string) =>
+    request<LibraryFocus>(`/library/${encodeURIComponent(templateId)}`),
 
   markWeek: (week: number, choice: string, digest: string) =>
     request<SeasonWrite>("/seasons/current/marks", {

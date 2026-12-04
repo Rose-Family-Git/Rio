@@ -1,5 +1,5 @@
 /**
- * Daily core circuits for any runner.
+ * Daily core circuits.
  * The list and the day are rules. A date and the plan pick the circuit.
  * Hard days are about 8 minutes. Easy and rest days are 12–15 minutes.
  * Race day and the day before have none.

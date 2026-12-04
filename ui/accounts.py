@@ -124,6 +124,16 @@ def plan_title(name: object) -> str:
     return f"{text}'s plan"
 
 
+def home_greeting(name: object) -> str:
+    """The Home greeting. Welcome back when this account has no name."""
+    return hey(name) or "Welcome back"
+
+
+def home_plan_title(name: object) -> str:
+    """The Home plan line. Your plan when this account has no name."""
+    return plan_title(name) or "Your plan"
+
+
 def create_account(path: Path, email: object, password: object, name: object) -> tuple[str, str]:
     """Create one account and return its email and seal key.
 

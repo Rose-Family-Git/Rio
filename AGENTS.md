@@ -1,7 +1,10 @@
 - A rio-owned manual run counts (E6). Intervals.icu is the activity hub, behind a flag. Strava stays connected and is demoted.
 - Only a rio record, or a row the runner confirmed, counts. Nothing derived from Strava counts toward a mark, a completion, a recap, a chart, or a total (F6).
 - AI writes prose only. Classification is rules, not a model.
-- Every classification stores ontology_version. Load-cap season rows use `rio/v0.3` (`docs/load-caps.md`).
+- Every classification stores ontology_version. The pace contract tag is rio/v0.3 (`docs/pace-bands.md`). Load-cap season rows use `rio/v0.3` (`docs/load-caps.md`).
+- Pace is one table. The anchor is the fastest rio-owned 800 in 8 weeks, else the Profile mark. A Strava-derived time is not a mark.
+- The pace in use gets faster by at most 0.5% a week, then holds flat for 21 days. Easy cutoff is 1.55. Race-rep floor is 0.90. Threshold line is 1.18. Aerobic-power line is 1.12.
+- Steady (MB1) is a shared band. Support sessions (PA8) are their own domain. Each pace rule emits the reason code named in `docs/pace-bands.md`.
 - Total weekly distance rises by at most 10%. The hard-session cap is a separate test. A refused long-run step holds on Saturday.
 - Phase 8 taper volume is the short week in `docs/load-caps.md`. A drop is allowed. Injury levels change only after a check-in. The weekly strength set adds no running meters and no hard session.
 - No goal probability and no readiness score.

@@ -316,6 +316,10 @@
 }
 @keyframes rio-shimmer { from { background-position: 100% 0; } to { background-position: -100% 0; } }
 .rio-skel-hero { height: 420px; }
+/* Phone Home keeps the footer below the first screen while the heart-rate card is still undecided. */
+@media (max-width: 767px) {
+  .rio-v3.page-home .rio-skel-home { min-height: calc(100dvh - 4rem); }
+}
 .rio-skel-tiles, .rio-skel-split, .rio-skel-three { display: grid; gap: 12px; }
 .rio-skel-tiles { grid-template-columns: repeat(4, 1fr); }
 .rio-skel-tiles .rio-skel { height: 64px; }
@@ -341,6 +345,9 @@
   font-size: 12px;
   font-weight: 600;
   line-height: 16px;
+}
+.rio-saved-word[hidden] {
+  display: none !important;
 }
 .rio-tick { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-dasharray: 20; stroke-dashoffset: 0; animation: rio-draw 320ms var(--rio-ease-out); }
 .rio-spin {
@@ -571,7 +578,31 @@
 .rio-v3 .rio-lib-count { margin-left: auto; color: var(--ink-2); font-size: 13px; font-weight: 600; line-height: 18px; font-variant-numeric: tabular-nums; }
 .rio-v3 .rio-lib { display: grid; grid-template-columns: 1fr; gap: 16px; }
 .rio-v3 .rio-lib-group { grid-column: 1 / -1; margin: 24px 0 8px; padding-top: 8px; border-top: 1px solid var(--line); font-family: var(--display); font-size: 18px; font-weight: 700; line-height: 24px; }
-.rio-v3 .rio-lib-row { display: block; padding: 16px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-card); }
+.rio-v3 .rio-lib-row {
+  display: block; width: 100%; padding: 16px; background: var(--surface); border: 1px solid var(--line);
+  border-radius: var(--radius-card); color: inherit; font: inherit; text-align: left; cursor: pointer;
+}
+.rio-lib-focus { position: fixed; inset: 0; z-index: 40; display: grid; place-items: end center; }
+.rio-lib-focus-backdrop { position: absolute; inset: 0; border: 0; margin: 0; padding: 0; background: rgba(20, 18, 16, 0.45); cursor: pointer; }
+.rio-lib-focus-panel {
+  position: relative; z-index: 1; width: min(36rem, 100%); max-height: min(88dvh, 100%); overflow: auto;
+  margin: 0; padding: 1.1rem 1.15rem 1.4rem; background: var(--surface); border: 1px solid var(--line);
+  border-radius: 20px 20px 0 0; box-shadow: 0 -8px 32px rgba(20, 18, 16, 0.18);
+}
+.rio-lib-focus-toolbar { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.55rem; margin-bottom: 0.85rem; }
+.rio-lib-focus-nav { display: flex; gap: 0.45rem; }
+.rio-lib-focus-nav [aria-disabled="true"] { opacity: 0.45; cursor: default; }
+.rio-lib-focus-panel h2 { margin: 0; font-family: var(--display); font-weight: 800; font-size: clamp(1.35rem, 3vw, 1.9rem); letter-spacing: -0.03em; line-height: 1.1; }
+.rio-lib-focus-description { margin: 0.55rem 0 0; line-height: 1.45; }
+.rio-lib-focus-sets, .rio-lib-focus-purpose, .rio-lib-focus-pace { margin: 0.95rem 0 0; line-height: 1.4; }
+.rio-lib-focus-sets .rio-eyebrow, .rio-lib-focus-purpose .rio-eyebrow, .rio-lib-focus-pace .rio-eyebrow { display: block; margin-bottom: 0.2rem; }
+.rio-lib-focus-steps { margin: 0.95rem 0 0; }
+.rio-lib-focus-steps h3 { margin: 0 0 0.35rem; font-size: 0.72rem; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: var(--muted); }
+.rio-lib-focus-steps ol { margin: 0; padding-left: 1.15rem; line-height: 1.45; }
+@media (min-width: 720px) {
+  .rio-lib-focus { place-items: center; }
+  .rio-lib-focus-panel { border-radius: 20px; max-height: min(80dvh, 40rem); }
+}
 .rio-v3 .rio-lib-cap { display: inline-flex; margin-top: 8px; padding: 2px 8px; border-radius: var(--radius-pill); background: var(--tag); color: var(--ink); font-size: 12px; font-weight: 600; line-height: 16px; }
 .rio-v3 .rio-lib-id { font-family: ui-monospace, monospace; font-size: 12px; }
 .page-library.is-compact .rio-lib-row { padding: 12px; }
@@ -747,6 +778,10 @@
     --gutter: max(24px, calc((100vw - 1200px) / 2));
     background-image: linear-gradient(90deg, rgba(18, 17, 16, 0.86) 0%, rgba(18, 17, 16, 0.74) 45%, rgba(18, 17, 16, 0.2) 75%, rgba(18, 17, 16, 0) 100%), image-set(url("/photos/startup-track-1200.webp") type("image/webp"), url("/photos/startup-track.jpg") type("image/jpeg"));
   }
+}
+/* In the HTML for crawlers. Hidden until the visit is signed out, so a returning runner still sees the skeleton first. */
+.rio-splash.is-held {
+  display: none;
 }
 .rio-splash-copy {
   position: relative;

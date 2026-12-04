@@ -1,8 +1,14 @@
-import type { Metadata } from "next";
 import ResetPasswordPage from "@/components/ResetPasswordPage";
+import { JsonLd } from "@/components/JsonLd";
+import { publicJsonLd, publicMetadata } from "@/lib/public-meta";
 
-export const metadata: Metadata = { title: "Reset password · RIO" };
+export const metadata = publicMetadata("/reset-password");
 
 export default function Page() {
-  return <ResetPasswordPage />;
+  return (
+    <>
+      <JsonLd data={publicJsonLd("/reset-password")} />
+      <ResetPasswordPage />
+    </>
+  );
 }

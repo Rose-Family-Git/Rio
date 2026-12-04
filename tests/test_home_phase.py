@@ -11,7 +11,7 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 from engines.season import sequence
-from ui.insights import phase_story
+from ui.insights import PHASES, phase_story
 
 
 def _text(story: dict) -> str:
@@ -57,10 +57,20 @@ def test_phase_story_places_the_week_and_names_the_neighbors() -> None:
     text = _text(story)
     if "2:05" in text or "1:55" in text or "2:02" in text:
         raise AssertionError("the phase story invented a personal time")
-    if "week 1 of 2" not in story["collapsed"] or "phase 4" not in story["collapsed"]:
+    if story["phase_line"] != "Phase 4 — Speed endurance arrives":
+        raise AssertionError(story["phase_line"])
+    if story["collapsed"] != story["phase_line"] or story["panel"]["headline"] != story["phase_line"]:
+        raise AssertionError("the phase line is not the one string")
+    if "week" in story["phase_line"].lower():
+        raise AssertionError(story["phase_line"])
+    if story["phase_length"] != "Phase length 2 weeks" or story["season_week"] != "Season week 10":
+        raise AssertionError((story["phase_length"], story["season_week"]))
+    if story["phase_length"] in story["phase_line"] or story["season_week"] in story["phase_line"]:
+        raise AssertionError("phase length or season week leaked into the phase line")
+    if "week 1 of" in story["collapsed"]:
         raise AssertionError(story["collapsed"])
-    if "because the season still needs speed endurance and aerobic power." not in story["collapsed"]:
-        raise AssertionError(story["collapsed"])
+    if "because the season still needs speed endurance and aerobic power." not in text:
+        raise AssertionError(text)
     if "Speed endurance and aerobic power take the lead." not in text:
         raise AssertionError(text)
     if "Tuesday and Thursday are hard." not in text:
@@ -100,10 +110,14 @@ def test_edges_omit_a_missing_neighbor_and_an_easy_day_stays_easy() -> None:
         raise AssertionError("phase 1 invented a previous phase")
     if "The next phase is phase 2, Base steps up." not in opening_text:
         raise AssertionError(opening_text)
-    if "week 1 of" not in first["collapsed"]:
+    if first["phase_line"] != "Phase 1 — Base + spark" or first["collapsed"] != first["phase_line"]:
         raise AssertionError(first["collapsed"])
-    if "because the season still needs aerobic." not in first["collapsed"]:
+    if first["season_week"] != "Season week 1" or not first["phase_length"].startswith("Phase length "):
+        raise AssertionError((first["phase_length"], first["season_week"]))
+    if "week 1 of" in first["collapsed"]:
         raise AssertionError(first["collapsed"])
+    if "because the season still needs aerobic." not in opening_text:
+        raise AssertionError(opening_text)
     easy = _phase_four()
     easy[2]["template_id"] = "aer_5000_r0_x1"
     easy[2]["reason_codes"] = ["phase_4", "extra_easy_day"]
@@ -131,7 +145,11 @@ def test_edges_omit_a_missing_neighbor_and_an_easy_day_stays_easy() -> None:
     closing = _text(last)
     if "The next phase" in closing:
         raise AssertionError("phase 8 invented a following phase")
-    if "the only week of this phase" not in last["collapsed"]:
+    if last["phase_line"] != "Phase 8 — Taper" or last["collapsed"] != last["phase_line"]:
+        raise AssertionError(last["collapsed"])
+    if last["phase_length"] != "Phase length 1 week" or last["season_week"] != "Season week 3":
+        raise AssertionError((last["phase_length"], last["season_week"]))
+    if "only week" in last["collapsed"] or "week 1 of" in last["collapsed"]:
         raise AssertionError(last["collapsed"])
     if "The phase before was phase 7, Race readiness." not in closing:
         raise AssertionError(closing)
@@ -178,8 +196,22 @@ def test_home_is_three_sections_without_the_removed_blocks() -> None:
         raise AssertionError("the hard-day note left home")
 
 
+def test_web_uses_the_same_phase_line() -> None:
+    source = (ROOT / "web" / "lib" / "plan.ts").read_text(encoding="utf-8")
+    if "return `Phase ${text} — ${name}`;" not in source:
+        raise AssertionError("web phaseLine drifted")
+    if 'return weeks === 1 ? "Phase length 1 week"' not in source:
+        raise AssertionError("web phase length drifted")
+    if "return `Season week ${week}`;" not in source:
+        raise AssertionError("web season week drifted")
+    for phase, name, _line, _rest in PHASES:
+        if f'"{phase}": "{name}"' not in source:
+            raise AssertionError(f"web name for phase {phase} drifted")
+
+
 def main() -> None:
     test_phase_story_places_the_week_and_names_the_neighbors()
+    test_web_uses_the_same_phase_line()
     test_edges_omit_a_missing_neighbor_and_an_easy_day_stays_easy()
     test_home_is_three_sections_without_the_removed_blocks()
     print("home phase ok")

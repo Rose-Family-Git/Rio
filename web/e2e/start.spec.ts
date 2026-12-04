@@ -1,4 +1,5 @@
 import { expect, test, type Page, type Route } from "@playwright/test";
+import { SPLASH_LINE } from "../lib/product-message";
 import { monthsLater } from "../lib/start-form";
 import { saveMeasuredHeartRate } from "./pass-heart-rate";
 
@@ -422,7 +423,7 @@ test("splash continue opens log in, and a new tab shows it again", async ({ page
   await page.goto("/");
   await expect(page.getByRole("heading", { name: "Your Race, Your Plan, Your Result" })).toBeVisible();
   await expect(page.getByText(/Most plans tell you what to run/)).toHaveCount(0);
-  await expect(page.getByText("A training plan for any runner, built from your own times.")).toBeVisible();
+  await expect(page.getByText(SPLASH_LINE)).toBeVisible();
   await expect(page.getByText("Photo by Giant Asparagus on Pexels")).toBeVisible();
   const credit = await page.locator(".rio-splash .rio-photo-credit").evaluate((el) => getComputedStyle(el).position);
   const contact = await page.locator(".rio-splash .rio-contact").evaluate((el) => getComputedStyle(el).position);

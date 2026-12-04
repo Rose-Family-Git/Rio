@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { capacityClass, countLabel } from "./library.ts";
+import { capacityClass, countLabel, focusPurposeWord } from "./library.ts";
 
 test("one workout stays singular", () => {
   assert.equal(countLabel(0), "0 workouts");
@@ -13,4 +13,11 @@ test("a capacity pill keeps the family token, including underscores", () => {
   assert.equal(capacityClass("speed_endurance"), "rio-lib-cap rio-cap rio-cap-speed_endurance");
   assert.equal(capacityClass("Aerobic Power!"), "rio-lib-cap rio-cap rio-cap-aerobicpower");
   assert.equal(capacityClass(""), "rio-lib-cap rio-cap");
+});
+
+test("focus purpose words stay build recover sharpen", () => {
+  assert.equal(focusPurposeWord("build"), "Build");
+  assert.equal(focusPurposeWord("recover"), "Recover");
+  assert.equal(focusPurposeWord("sharpen"), "Sharpen");
+  assert.equal(focusPurposeWord("other"), "");
 });

@@ -44,3 +44,7 @@ services:
         sync: false
       - key: RIO_WEEKLY_EMAIL_SECRET
         sync: false
+      - key: RIO_FEATURE_TEAMS
+        sync: false
+      - key: RIO_FEATURE_TEAMS_USERS
+        sync: false

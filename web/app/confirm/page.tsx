@@ -1,8 +1,14 @@
-import type { Metadata } from "next";
 import { ConfirmScreen } from "@/components/AuthScreen";
+import { JsonLd } from "@/components/JsonLd";
+import { publicJsonLd, publicMetadata } from "@/lib/public-meta";
 
-export const metadata: Metadata = { title: "Confirm email · RIO" };
+export const metadata = publicMetadata("/confirm");
 
 export default function Page() {
-  return <ConfirmScreen />;
+  return (
+    <>
+      <JsonLd data={publicJsonLd("/confirm")} />
+      <ConfirmScreen />
+    </>
+  );
 }

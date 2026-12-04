@@ -1,5 +1,5 @@
 /**
- * Foam rolling for any runner.
+ * Foam rolling.
  * A hard day and a long run get a short routine. Other days keep it optional.
  * The order rotates so the same area is not always first.
  */
