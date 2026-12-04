@@ -2,5 +2,6 @@ fastapi==0.162.2
 starlette==1.10.0
 uvicorn==0.54.0
 httpx==0.28.1
-# 1.46 makes get_logger keyword-only. FastAPI 0.162.2 still passes those by position, and the process dies on startup.
+# 1.46 moves opentelemetry._logs and makes get_logger keyword-only.
+# FastAPI 0.162 still calls the 1.45 signature, so every request 500s.
 opentelemetry-api==1.45.3
