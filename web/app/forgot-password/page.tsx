@@ -1,8 +1,14 @@
-import type { Metadata } from "next";
 import { ForgotScreen } from "@/components/AuthScreen";
+import { JsonLd } from "@/components/JsonLd";
+import { publicJsonLd, publicMetadata } from "@/lib/public-meta";
 
-export const metadata: Metadata = { title: "Forgot password · RIO" };
+export const metadata = publicMetadata("/forgot-password");
 
 export default function Page() {
-  return <ForgotScreen />;
+  return (
+    <>
+      <JsonLd data={publicJsonLd("/forgot-password")} />
+      <ForgotScreen />
+    </>
+  );
 }

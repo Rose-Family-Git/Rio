@@ -1,12 +1,15 @@
-import type { Metadata } from "next";
+import { JsonLd } from "@/components/JsonLd";
 import { LegalDocument } from "@/components/LegalDocument";
 import { TERMS } from "@/lib/legal-copy";
+import { publicJsonLd, publicMetadata } from "@/lib/public-meta";
 
-export const metadata: Metadata = {
-  title: "Terms (draft) · RIO",
-  description: TERMS.description,
-};
+export const metadata = publicMetadata("/terms");
 
 export default function Page() {
-  return <LegalDocument page={TERMS} />;
+  return (
+    <>
+      <JsonLd data={publicJsonLd("/terms")} />
+      <LegalDocument page={TERMS} />
+    </>
+  );
 }
