@@ -1,3 +1,4 @@
+import { GOOGLE_PRIVACY_SENTENCE } from "./google-auth.ts";
 import { ONE_MESSAGE } from "./product-message.ts";
 
 /** Draft privacy and terms. The sentences describe this codebase.
@@ -44,7 +45,7 @@ export const PRIVACY: LegalPage = {
             `RIO is ${ONE_MESSAGE}. This page is still a draft.`,
             "RIO stores your account, your plan, the workouts you log, and Strava runs if you connect them.",
             "Strava is the only place runs are imported from. Those runs are visible only to you.",
-            "Log in and Create account load Google's sign-in script and fonts. Google may set a g_state cookie on those two pages.",
+            GOOGLE_PRIVACY_SENTENCE,
             "Vercel and Render keep hosting request logs, including IP addresses, for the public site and the API.",
           ],
         },

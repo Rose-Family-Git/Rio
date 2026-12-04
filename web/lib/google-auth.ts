@@ -1,10 +1,15 @@
 /** Continue with Google. The button stays off until the public flag is set.
 
 The flag is not a secret. The Google client secret stays in Supabase.
+Google's script is not fetched until the runner taps Continue with Google.
 */
 
 export const GOOGLE_FAILED = "Google sign-in could not be finished. Try again.";
 export const GOOGLE_START_FAILED = "Google sign-in could not be started. Try email instead.";
+
+/** What Google gets, and when. Shown under the button and in the privacy draft. */
+export const GOOGLE_PRIVACY_SENTENCE =
+  "Google's sign-in script loads only after you tap Continue with Google. Google then receives the email and name for the account you pick, and may set a g_state cookie.";
 
 const STASH = "rio-google-return";
 

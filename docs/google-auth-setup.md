@@ -2,7 +2,7 @@
 
 Continue with Google is already in the app. It stays hidden until you turn it on. This page is the dashboard work. Do not put the Google client secret, or any Supabase key, in the repo, in a pull request, or in Vercel.
 
-The live site is `https://www.riorunning.com`. On that host, and on `riorunning.com`, the button is Google's own Sign in with Google button. The account chooser stays on Google and names RIO and riorunning.com. The browser does not go through `supabase.co` for that chooser, so a Supabase custom domain is not required. Google gives this site an ID token. The API sends that token to Supabase with `signInWithIdToken`, provider `google`, and the raw nonce. Google was given the SHA-256 hash of that nonce. A new account still goes through easy pace, the intro, and Start. An account that already has a season opens Home.
+The live site is `https://www.riorunning.com`. Log in and Create account show RIO's own Continue with Google button first. No request goes to Google until that tap. On `www.riorunning.com` and `riorunning.com`, the tap loads Google's Identity Services button so the account chooser names RIO and riorunning.com. The browser does not go through `supabase.co` for that chooser, so a Supabase custom domain is not required. Google gives this site an ID token. The API sends that token to Supabase with `signInWithIdToken`, provider `google`, and the raw nonce. Google was given the SHA-256 hash of that nonce. A new account still goes through easy pace, the intro, and Start. An account that already has a season opens Home.
 
 If `NEXT_PUBLIC_GOOGLE_CLIENT_ID` is missing, or the page is not on `www.riorunning.com` or `riorunning.com`, the older redirect button stays. That path still goes through Supabase and the chooser can say `supabase.co`. Vercel preview hosts are not authorized JavaScript origins, so they use that fallback on purpose.
 
@@ -89,8 +89,8 @@ One Tap is not turned on. The only Google control is the button on Log in and Cr
 
 ## 6. Check it
 
-1. After the redeploy, Log in and Create account on `https://www.riorunning.com` show Google's own **Continue with Google** button, with the email form still under it. The button is Google's iframe, not the plain RIO button.
-2. Click it. The popup is Google's account chooser. It names RIO, and the site it continues to is riorunning.com. It does not say `supabase.co`.
+1. After the redeploy, Log in and Create account on `https://www.riorunning.com` show RIO's own **Continue with Google** button, with the privacy sentence under it and the email form still below. The network tab should show no request to `accounts.google.com` until that button is tapped.
+2. Tap it. Google's button loads, then the popup is Google's account chooser. It names RIO, and the site it continues to is riorunning.com. It does not say `supabase.co`.
 3. Use a Google account that has never had a RIO password. You should land on **Your easy pace**, then the intro, then Start. That is the same path as a new email account.
 4. Sign out, and use the button again after a season exists. You should land on Home.
 5. Close the popup without choosing an account. You stay on Log in, and the email form still works.

@@ -10,7 +10,14 @@ import { UNCONFIRMED } from "@/lib/auth-copy";
 import { confirmFromLocation, confirmRead } from "@/lib/confirm-link";
 import { destinationAfterSignIn, warmDestinationReads } from "@/lib/enter";
 import { GoogleIdentityButton } from "./GoogleIdentityButton";
-import { GOOGLE_START_FAILED, googleAuthEnabled, googleAuthorizeUrl, googleClientId, googleGisHost } from "@/lib/google-auth";
+import {
+  GOOGLE_PRIVACY_SENTENCE,
+  GOOGLE_START_FAILED,
+  googleAuthEnabled,
+  googleAuthorizeUrl,
+  googleClientId,
+  googleGisHost,
+} from "@/lib/google-auth";
 import { passwordResetEnabled, showForgotPassword } from "@/lib/password-reset";
 import { recoveryReady, type RecoveryLink } from "@/lib/reset-link";
 import { useAuth } from "@/lib/auth";
@@ -139,10 +146,17 @@ function GoogleMark() {
   );
 }
 
-function GoogleRedirectButton({ onError }: { onError: (message: string) => void }) {
+function GoogleContinue({ onError }: { onError: (message: string) => void }) {
+  const enabled = googleAuthEnabled();
+  const clientId = googleClientId();
+  // RIO's own button first. Google's script loads only after a tap on an
+  // authorized host. Other hosts start the Supabase redirect on that same tap.
+  const [gis, setGis] = useState(false);
   const [busy, setBusy] = useState(false);
 
-  async function start() {
+  if (!enabled) return null;
+
+  async function startRedirect() {
     setBusy(true);
     onError("");
     try {
@@ -160,37 +174,33 @@ function GoogleRedirectButton({ onError }: { onError: (message: string) => void 
     }
   }
 
+  function onPick() {
+    onError("");
+    if (clientId !== "" && googleGisHost(window.location.hostname)) {
+      setGis(true);
+      return;
+    }
+    void startRedirect();
+  }
+
   return (
     <>
-      <button type="button" className="rio-secondary rio-google" onClick={() => void start()} disabled={busy}>
-        <GoogleMark />
-        Continue with Google
-      </button>
-    </>
-  );
-}
-
-function GoogleContinue({ onError }: { onError: (message: string) => void }) {
-  const enabled = googleAuthEnabled();
-  const clientId = googleClientId();
-  const [mode, setMode] = useState<"wait" | "gis" | "redirect">("wait");
-
-  useEffect(() => {
-    if (!enabled) return;
-    const gis = clientId !== "" && googleGisHost(window.location.hostname);
-    // The host is only known in the browser. The first paint stays a blank slot.
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    setMode(gis ? "gis" : "redirect");
-  }, [enabled, clientId]);
-
-  if (!enabled) return null;
-  return (
-    <>
-      {mode === "gis" ? (
-        <GoogleIdentityButton clientId={clientId} onError={onError} onFail={() => setMode("redirect")} />
-      ) : null}
-      {mode === "redirect" ? <GoogleRedirectButton onError={onError} /> : null}
-      {mode === "wait" ? <div className="rio-google-slot" /> : null}
+      {gis ? (
+        <GoogleIdentityButton
+          clientId={clientId}
+          onError={onError}
+          onFail={() => {
+            setGis(false);
+            void startRedirect();
+          }}
+        />
+      ) : (
+        <button type="button" className="rio-secondary rio-google" onClick={onPick} disabled={busy}>
+          <GoogleMark />
+          Continue with Google
+        </button>
+      )}
+      <p className="rio-settings-note rio-google-privacy">{GOOGLE_PRIVACY_SENTENCE}</p>
       <p className="rio-auth-or">or</p>
     </>
   );
