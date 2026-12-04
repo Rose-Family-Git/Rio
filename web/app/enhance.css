@@ -762,21 +762,42 @@
   flex-direction: column;
   color: #fff;
   background-color: var(--nav);
-  background-image: linear-gradient(180deg, rgba(18, 17, 16, 0.72), rgba(18, 17, 16, 0.86)), image-set(url("/photos/startup-track-1200.webp") type("image/webp"), url("/photos/startup-track.jpg") type("image/jpeg"));
-  background-size: cover;
+  background-image: none;
   background-position: 92% 62%;
+}
+.rio-splash-picture {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+}
+.rio-splash-photo {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 92% 62%;
+}
+.rio-splash-shade {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background-image: linear-gradient(180deg, rgba(18, 17, 16, 0.72), rgba(18, 17, 16, 0.86));
 }
 @media (min-width: 768px) {
   .rio-splash {
     --gutter: 24px;
     background-position: 70% 50%;
-    background-image: linear-gradient(90deg, rgba(18, 17, 16, 0.86) 0%, rgba(18, 17, 16, 0.74) 60%, rgba(18, 17, 16, 0.2) 75%, rgba(18, 17, 16, 0) 100%), image-set(url("/photos/startup-track-1200.webp") type("image/webp"), url("/photos/startup-track.jpg") type("image/jpeg"));
+  }
+  .rio-splash-photo { object-position: 70% 50%; }
+  .rio-splash-shade {
+    background-image: linear-gradient(90deg, rgba(18, 17, 16, 0.86) 0%, rgba(18, 17, 16, 0.74) 60%, rgba(18, 17, 16, 0.2) 75%, rgba(18, 17, 16, 0) 100%);
   }
 }
 @media (min-width: 1280px) {
-  .rio-splash {
-    --gutter: max(24px, calc((100vw - 1200px) / 2));
-    background-image: linear-gradient(90deg, rgba(18, 17, 16, 0.86) 0%, rgba(18, 17, 16, 0.74) 45%, rgba(18, 17, 16, 0.2) 75%, rgba(18, 17, 16, 0) 100%), image-set(url("/photos/startup-track-1200.webp") type("image/webp"), url("/photos/startup-track.jpg") type("image/jpeg"));
+  .rio-splash { --gutter: max(24px, calc((100vw - 1200px) / 2)); }
+  .rio-splash-shade {
+    background-image: linear-gradient(90deg, rgba(18, 17, 16, 0.86) 0%, rgba(18, 17, 16, 0.74) 45%, rgba(18, 17, 16, 0.2) 75%, rgba(18, 17, 16, 0) 100%);
   }
 }
 /* In the HTML for crawlers. Hidden until the visit is signed out, so a returning runner still sees the skeleton first. */

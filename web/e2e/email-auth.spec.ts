@@ -34,7 +34,8 @@ test("hosted sign-up shows check your email and can resend", async ({ page }) =>
   await page.getByLabel("Email").fill("bea@example.com");
   await page.getByLabel("Password", { exact: true }).fill("correct-horse");
   await page.getByRole("button", { name: "Create account" }).click();
-  await expect(page.getByRole("heading", { name: "Check your email" })).toBeVisible();
+  await expect(page).toHaveURL(/\/create-account\/thanks$/);
+  await expect(page.getByRole("heading", { name: "Thank you" })).toBeVisible();
   await expect(page.getByText("We sent a confirmation link to bea@example.com.")).toBeVisible();
   await expect(page.getByText("The account could not be created.")).toHaveCount(0);
   await page.getByRole("button", { name: "Resend confirmation email" }).click();
