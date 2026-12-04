@@ -359,6 +359,8 @@ export type ActivityRow = {
   heart_rate?: number | null;
   extra?: boolean;
   id?: string;
+  /** False when this row is listed but its meters stay out of totals. */
+  counts?: boolean;
 };
 
 export type LoggedActivity = {

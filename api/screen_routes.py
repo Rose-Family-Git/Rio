@@ -179,6 +179,7 @@ def plan(
     attach_activities(request.app, who, season)
     from api.heart_rate_store import training_profile
     from api.strava_flow import streams_for
+    from engines.activity_source import counting_rows, stamp_reason, strava_left_out
     from engines.pace_learn import ranges_for_activities
 
     heart = training_profile(who, request.app.state.directory)
@@ -187,7 +188,7 @@ def plan(
     if heart is not None:
         streams = streams_for(request.app, who)
         learned = ranges_for_activities(
-            season.activities,
+            counting_rows(season.activities),
             streams,
             heart.get("zones"),
             resolved.get("easy_pace_unit") or "mi",
@@ -204,7 +205,15 @@ def plan(
     zones = _add_bike_zones(zones, who, request.app.state.directory, season)
     if zones:
         body["zone_weeks"] = zones
-    return body
+    from api.bike_store import load_rows
+
+    bike_rows: list = []
+    try:
+        bike_rows = load_rows(who, request.app.state.directory)
+    except Exception:
+        bike_rows = []
+    activities = season.activities if isinstance(getattr(season, "activities", None), list) else []
+    return stamp_reason(body, strava_left_out(activities) or strava_left_out(bike_rows))
 
 
 def _zone_weeks(season, streams: dict, heart: dict | None) -> dict:
@@ -220,10 +229,12 @@ def _zone_weeks(season, streams: dict, heart: dict | None) -> dict:
     from ui.activities import activity_day
     from engines.zone_time import season_week, sum_zone_reports, zone_report
 
+    from engines.activity_source import counts_toward_number
+
     grouped: dict[int, list] = {}
     activities = season.activities if isinstance(getattr(season, "activities", None), list) else []
     for activity in activities:
-        if not isinstance(activity, dict):
+        if not isinstance(activity, dict) or not counts_toward_number(activity):
             continue
         day_text = activity_day(activity)
         ident = activity.get("id")
@@ -266,8 +277,12 @@ def _add_bike_zones(found: dict, who, directory, season) -> dict:
     length = plan.get("season_length_weeks")
     from engines.zone_time import season_week, sum_zone_reports
 
+    from engines.activity_source import counts_toward_number
+
     grouped: dict[int, list] = {}
     for row in rows:
+        if not counts_toward_number(row):
+            continue
         zones = row.get("zones")
         if not isinstance(zones, list) or len(zones) != 5:
             continue
@@ -415,17 +430,34 @@ def one_session(day: str, request: Request) -> dict:
     learned = None
     if heart is not None:
         from api.strava_flow import streams_for
+        from engines.activity_source import counting_rows
         from engines.pace_learn import ranges_for_activities
 
         learned = ranges_for_activities(
-            season.activities,
+            counting_rows(season.activities),
             streams_for(request.app, who),
             heart.get("zones"),
             resolved.get("easy_pace_unit") or "mi",
         )
     found = session_view(season, day, resolved, heart, learned)
     if found is not None and preview is None:
-        found["zones"] = _zone_breakdown(request, who, found, heart)
+        from engines.activity_source import counts_toward_number, stamp_reason, strava_left_out
+
+        activities = season.activities if isinstance(getattr(season, "activities", None), list) else []
+        activity_id = found.get("activity_id")
+        match = next(
+            (
+                row
+                for row in activities
+                if isinstance(row, dict) and str(row.get("id") or "") == activity_id
+            ),
+            None,
+        )
+        if isinstance(match, dict) and not counts_toward_number(match):
+            found["zones"] = None
+        else:
+            found["zones"] = _zone_breakdown(request, who, found, heart)
+        stamp_reason(found, strava_left_out(activities))
     if found is None:
         raise ApiError(404, "That day is not in this season.")
     return found
