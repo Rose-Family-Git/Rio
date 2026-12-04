@@ -13,9 +13,10 @@ from __future__ import annotations
 import importlib
 import re
 from datetime import date, datetime
+from decimal import Decimal
 from pathlib import Path
 
-from engines.pace import reference_800
+from engines.pace import family_fraction, reference_800
 from engines.pace_config import get_pace_config
 from engines.pace_config import print_ontology_version as print_pace_ontology
 
@@ -93,9 +94,9 @@ def classify(payload: dict | list, athlete: object = None, on: object = None) ->
     if _interval_rests(laps) is None:
         return _result("unsure", ["rest_missing"])
 
-    ratios = _ratios_against_reference(laps, payload, athlete, on)
+    ratios, reference_s = _ratios_against_reference(laps, payload, athlete, on)
     anaerobic = _anaerobic_codes(laps, ratios)
-    threshold = _threshold_codes(laps, ratios)
+    threshold = _threshold_codes(laps, ratios, reference_s)
     matched: list[dict] = []
 
     # Most of the work steps are 60–150 m and rest is longer than 2 minutes.
@@ -181,17 +182,22 @@ def _ratios_against_reference(
     payload: object,
     athlete: object,
     on: object,
-) -> list[float] | None:
-    """Rep pace divided by the reference 800 pace. 1.0 is the race band."""
+) -> tuple[list[float] | None, Decimal]:
+    """Rep pace divided by the reference 800 pace, and that 800 in seconds.
+
+    1.0 is the race band. The threshold line is read at these seconds.
+    """
     who = athlete if athlete is not None else _athlete_from_payload(payload)
     if who is None:
         who = {"profile_mark": _paper_profile_mark()}
     day = on if on is not None else _payload_day(payload)
     if day is None:
         day = date.today()
-    reference = reference_800(who, day)
-    pace = float(reference["seconds"]) / 800.0
-    return _pace_ratios(laps, pace)
+    seconds = reference_800(who, day)["seconds"]
+    if not isinstance(seconds, Decimal):
+        seconds = Decimal(str(seconds))
+    pace = float(seconds) / 800.0
+    return _pace_ratios(laps, pace), seconds
 
 
 def _athlete_from_payload(payload: object) -> dict | None:
@@ -298,14 +304,19 @@ def _anaerobic_codes(laps: list[dict], ratios: list[float] | None) -> list[str] 
     return None
 
 
-def _threshold_codes(laps: list[dict], ratios: list[float] | None) -> list[str] | None:
-    """Cruise work on the threshold line.
+def _threshold_codes(
+    laps: list[dict],
+    ratios: list[float] | None,
+    reference_s: Decimal,
+) -> list[str] | None:
+    """Cruise work on the threshold line at the reference 800.
 
     Every step is at least 800 m and one step is longer than 800 m.
     A straight set of 800s is a broken 800, not a cruise. The line is
-    the pace file's threshold line, within the rep tolerance share.
+    the pace file's threshold line at that 800, within the rep tolerance share.
     """
-    if not _all_on_target(ratios, get_pace_config().lines["threshold"]):
+    line = family_fraction("thr", reference_s)
+    if not _all_on_target(ratios, line):
         return None
     if not _cruise(laps):
         return None

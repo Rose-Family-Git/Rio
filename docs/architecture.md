@@ -61,7 +61,7 @@ The anchor is the fastest rio-owned 800 in eight weeks (56 days, counting the da
 
 The pace in use gets faster by at most 0.5 percent across any seven days (`0.005`). After it changes, it holds that same time for 21 days. The weekly step waits out the hold.
 
-The aerobic-power line is `1.12`. The threshold line is `1.18`. Easy has one cutoff, `1.55`. A race-rep target is never faster than `0.90` times the anchor. The eight family fractions already in `engines/pace.py` stay the shared band targets. Steady is band MB1: strictly slower than `1.18` and strictly faster than `1.55`. Support sessions are the PA8 support domain. They do not move the anchor, spend the ceiling, or start the hold.
+The aerobic-power line and the threshold line are `intercept − per_second × s` in `rio/v0.3/pace.yml`, where `s` is the 800 time in seconds. Aerobic power is faster than threshold for every whole second from 90 through 250. Easy has one cutoff, `1.55`, at every `s`. A race-rep target is never faster than `0.90` times the anchor. Max velocity and speed use the short-rep goal-pace table: the goal 800 times the family multiplier, from the first day. The other family fractions stay the shared band targets. Steady is band MB1: strictly slower than the threshold line and strictly faster than `1.55`. Support sessions are the PA8 support domain. They do not move the anchor, spend the ceiling, or start the hold.
 
 Each of those rules emits the reason code named in `docs/pace-bands.md`. The rows this contract writes store `ontology_version: rio/v0.3`. They do not store a score, a probability, or a readiness value.
 
@@ -91,7 +91,7 @@ A public review shows the account's current username. The private display name, 
 
 One review per account, stored in Supabase. `supabase/migrations/029_reviews.sql` is that table. The row is `id`, a unique `user_id` referencing `profiles(id)`, `body`, `reason_code`, `kept`, and `created_at`. `kept` defaults false. Account delete removes a review that is not kept. A kept review stays, and that delete sets `user_id` null (RV9), so the row has no account. `body` is trimmed text. SQL checks `char_length` from 1 to 500. `supabase/migrations/030_review_pr.sql` adds `pr_text` and `pr_label`. `pr_text` is the clock the runner wrote. `pr_label` is `self-reported`. The LF4 parser in `engines/time_parse.py` reads that clock, and the pace file's 90–250 second range refuses the rest. That time is not a pace mark and it does not change the Profile mark. The row holds the account id, the text, the reason code, the kept flag, the time, and that self-reported 800. Email, display name, Strava fields, the plan, heart rate, the form token, and any captcha payload stay off the row. The log stores a reason code and no body. A reply stores its own text.
 
-A stored `reason_code` is `published` or `held_medical`. `published` is on the public page. `held_medical` stays in the table and stays off the public page. The public read joins the current username and returns that username, the body, and `created_at`. The service role runs the read. The query keeps rows whose `reason_code` is `published` and whose account has a username. A null `user_id` has no username, so a kept review is off that page. `anon` has no grant. `authenticated` has no grant. Another athlete has no table read. The service role is the only role granted the reviews tables.
+A stored `reason_code` is `published`, `held_medical`, or a hold reason from `REASONS` in `ui/reviews.py` (`link`, `personal`, `abuse`, `confidential`, `fake`, `medical`). `published` is on the public page. Every other stored code stays in the table and stays off the public page. The public read joins the current username and returns that username, the body, and `created_at`. The service role runs the read. The query keeps rows whose `reason_code` is `published` and whose account has a username. A null `user_id` has no username, so a kept review is off that page. `anon` has no grant. `authenticated` has no grant. Another athlete has no table read. The service role is the only role granted the reviews tables. A report count is not a column and is not an input to that query.
 
 A published or held review stays until the athlete deletes that review. Deleting the account removes it when `kept` is false. A kept review stays, with `user_id` null. Turning `REVIEWS_ENABLED` off keeps the rows and closes the public page and the form. A refused write stores nothing, including the body. The reviews table is the only copy of that body. The plan, the explain log, SQLite, and fixtures do not receive the text. The row lives here until a delete removes it.
 
@@ -126,10 +126,24 @@ Username saves and review saves share one closed list. A write returns exactly o
 | `held_medical` | The medical switch is on and the medical rule matched. The row is stored and is not public. |
 | `published` | The row is stored and is public. The 800 on it is labeled `self-reported`. |
 | `review_deleted` | This account's review row was removed. The log stores this code and no body. |
+| `reason_refused` | A hold, a report, or a removal named a code outside `REASONS`. Nothing is stored. |
+| `report_noted` | A signed-in account reported a review. The review row stays as it was. |
+| `report_duplicate` | This account already reported that review. Nothing is stored. |
+| `hold_refused` | A medical hold while `REVIEWS_HOLD_MEDICAL` is off. The row stays as it was. |
 
 Username save order is `username_invalid`, `username_reserved`, `username_refused`, `abuse_refused`, `username_taken`, `username_cooldown`, `username_set`.
 
-Review save order is `reviews_disabled`, `form_refused`, `email_unconfirmed`, `not_used_rio`, `username_required`, `review_missing` on an edit, `text_invalid`, `link_refused`, `email_refused`, `phone_refused`, `abuse_refused`, `pr_refused`, `limit_refused`, `held_medical`, `published`. An edit skips `limit_refused`. Delete order is `reviews_disabled`, `form_refused`, `confirm_required`, `review_missing`, `review_deleted`.
+Review save order is `reviews_disabled`, `form_refused`, `email_unconfirmed`, `not_used_rio`, `username_required`, `review_missing` on an edit, `text_invalid`, `link_refused`, `email_refused`, `phone_refused`, `abuse_refused`, `pr_refused`, `limit_refused`, `held_medical`, `published`. An edit skips `limit_refused`. Delete order is `reviews_disabled`, `form_refused`, `confirm_required`, `review_missing`, `review_deleted`. A star count on the write is ignored. The same text at 1 star or 5 stars takes the same code.
+
+### Holds, reports, and removals
+
+`REASONS` in `ui/reviews.py` is the one list for a hold, a report, and a removal: `link`, `personal`, `abuse`, `confidential`, `fake`, `medical`. A code outside that tuple is `reason_refused` and writes nothing.
+
+The hold rule reads the text and does not read the star count. `link` matches the link rule. `personal` matches an email address or a phone number. `abuse` matches the abuse list. `confidential` and `fake` are chosen reasons. The text rule does not infer them. `medical` matches only while `REVIEWS_HOLD_MEDICAL` is on. With the switch off, that text is `published`. A link, an email address, a phone number, or an abuse-list match on a write still stores nothing, under `link_refused`, `email_refused`, `phone_refused`, or `abuse_refused`.
+
+`POST /reviews/{id}/report` is any signed-in account. The body is one code from `REASONS`. The row goes on `review_reports`. The review's `reason_code` stays. One report and many reports leave the same visibility. A second report from the same account is `report_duplicate` and adds no row. `report_noted` is the code when the row is stored.
+
+`POST /reviews/{id}/hold` and `POST /reviews/{id}/remove` are the admin account (`RIO_ADMIN_EMAIL`). `confirm` must be true. A hold stores the reason on the review, or `held_medical` when the reason is `medical`, and writes one log line with the reason and no body. A medical hold while the switch is off is `hold_refused` and leaves the row. A removal deletes the row and writes one log line with the reason and no body. The log does not copy the review text.
 
 These rules call no model. A review body or response that carries `score`, `probability`, or `readiness` is rejected. `reject_score` stays the check on the insight routes. This note changes no template, constraint, or weight, so the ontology version stays `v0.1`. A review row does not store `ontology_version`.
 
@@ -152,7 +166,7 @@ The athlete can delete their own review and keep the account. That delete requir
 
 After a publish, a hold, a review delete, a username replace shown on a published review, or an account delete, the server drops the cached public render with `REVIEWS_REVALIDATE_SECRET`. Retention follows the table. The next public read returns the rows that are still stored.
 
-The public page look is P11 and lands in a later PR. `POST`, `PATCH`, and `DELETE /reviews`, and `GET /reviews/me`, are registered. `GET /reviews` (the public list) is not. The privacy and terms pages do not yet describe a public username or a public review. That wording is a later PR. It does not gate `REVIEWS_ENABLED`.
+The public page look is P11 and lands in a later PR. `POST`, `PATCH`, and `DELETE /reviews`, `GET /reviews/me`, `POST /reviews/{id}/report`, `POST /reviews/{id}/hold`, and `POST /reviews/{id}/remove` are registered. `GET /reviews` (the public list) is not. The public read keeps `published` and does not read a report count. `supabase/migrations/031_review_reasons.sql` allows the hold reasons on `reviews.reason_code`. The privacy and terms pages do not yet describe a public username or a public review. That wording is a later PR. It does not gate `REVIEWS_ENABLED`.
 
 ## TB-02 impact note: marks, grading and adaptation
 
@@ -176,7 +190,7 @@ The week mark is still one word for the week's graded quality days: `not_hitting
 
 ### Grading uses each family's shown target
 
-The shown target for a rep session is the per-rep time `engines/pace.py` already shows: the scheduled 800 for that date, times the family fraction, times the rep meters, divided by 800. The fractions stay `mv` 0.82, `spd` 0.96, `rr` 1.00, `se` 1.03, `an` 1.06, `ap` 1.12, `thr` 1.18. The window stays the one already shown as the target range: half a percent of that rep time, and at least 0.2 seconds. The edge of the window is inside it.
+The shown target for a rep session is the per-rep time `engines/pace.py` already shows: the 800 that family uses, times `family_fraction(family, s)`, times the rep meters, divided by 800. Max velocity and speed use the goal 800. Threshold and aerobic power use the two lines at the 800 the rep is scaled from. The other fractions stay `mv` 0.82, `spd` 0.96, `rr` 1.00, `se` 1.03, `an` 1.06, and easy `1.55`. The window stays the one already shown as the target range: half a percent of that rep time, and at least 0.2 seconds. The edge of the window is inside it.
 
 The logged actual is the average of the rep times, the same average `judge()` uses today. Inside the window the mark is `on_track`. Slower than the window the mark is `not_hitting`. Faster than the window the mark is `smashing`. The goal 800 time is the comparison target only when that formula already shows it.
 
@@ -364,7 +378,7 @@ Does not place a rep target, build the season, classify a session, or call a mod
 
 ### `engines/heart_targets.py`
 
-The heart-rate zone for one workout, or none when the day stays on pace. Rules only. Depends on the pace order in the TB-01 contract: aerobic power `1.12` is faster than threshold `1.18`.
+The heart-rate zone for one workout, or none when the day stays on pace. Rules only. Depends on the pace order: aerobic power is faster than threshold for every 800 from 90 to 250 seconds.
 
 Easy and long continuous runs use Zone 2. Threshold uses Zone 4. Aerobic power has no heart-rate zone. The table before that rule still lists aerobic power at Zone 3. The rule drops it, because Zone 3 is a lower zone than threshold on a faster family. No faster family is given a lower zone than a slower family. Short reps and race-pace work stay on pace. A heart-rate day still shows a pace range. Pace on that day does not move later workouts.
 
@@ -412,7 +426,7 @@ Does not build a season, call `adapt()`, classify a workout, call a model, call 
 
 Labels one normalized session. If-then rules. No model.
 
-Reads the laps `normalize()` returns, the reference 800 from `reference_800()`, and the race band, the anaerobic band, the threshold line, and the easy cutoff from `rio/v0.3/pace.yml`. It does not read `docs/goal.md`. When the caller passes no athlete, the Profile mark is `current_mark` in `rio/v0.1/goal.yml`. Near the reference 800 is within 5 percent of the race band. Strong but slower is slower than that band and at most 1.40 times the reference. Talkable is at least 1.90 times the reference. A continuous run at or slower than the easy cutoff is easy, including the fallback easy pace, which is the easy band times the reference. A ratio within the rep tolerance share of the anaerobic band is that band. A ratio within the rep tolerance share of the threshold line is that line. The v0.3 contract in `docs/pace-bands.md` is the shared bands. This file still uses `1.40` and `1.90` for the two private labels. It prints the pace file's ontology version. The stored classification version stays `v0.1`.
+Reads the laps `normalize()` returns, the reference 800 from `reference_800()`, and the race band, the anaerobic band, the threshold line, and the easy cutoff from `rio/v0.3/pace.yml`. It does not read `docs/goal.md`. When the caller passes no athlete, the Profile mark is `current_mark` in `rio/v0.1/goal.yml`. Near the reference 800 is within 5 percent of the race band. Strong but slower is slower than that band and at most 1.40 times the reference. Talkable is at least 1.90 times the reference. A continuous run at or slower than the easy cutoff is easy, including the fallback easy pace, which is the easy band times the reference. A ratio within the rep tolerance share of the anaerobic band is that band. The threshold line is the line at the reference 800. A ratio within the rep tolerance share of that line is threshold. The v0.3 contract in `docs/pace-bands.md` is the shared bands. This file still uses `1.40` and `1.90` for the two private labels. It prints the pace file's ontology version. The stored classification version stays `v0.1`.
 
 Writes `family`, `reason_codes`, `confidence`, and `ontology_version`. Confidence is `high` when one rule matches and `unsure` when the family is `unsure`.
 

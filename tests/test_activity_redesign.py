@@ -120,14 +120,14 @@ def test_continuous_runs_are_pace_and_reps_keep_the_target() -> None:
         "laps": [{"distance_m": 150, "moving_seconds": 21} for _ in range(8)],
     }
     speed_line = display_workout(reps, logged, "mi")
-    if "21.6 s" not in speed_line["detail"] or "150 s rest" not in speed_line["detail"]:
+    if "19.8 s" not in speed_line["detail"] or "150 s rest" not in speed_line["detail"]:
         raise AssertionError(speed_line["detail"])
     if "/mi" in speed_line["detail"] or "/km" in speed_line["detail"]:
         raise AssertionError("a rep was shown as pace")
     if len(speed_line["laps"]) != 8:
         raise AssertionError(speed_line["laps"])
     first = speed_line["laps"][0]
-    if first["rep"] != 1 or first["target"] != "21.6 s" or first["actual"] != "21.0 s":
+    if first["rep"] != 1 or first["target"] != "19.8 s" or first["actual"] != "21.0 s":
         raise AssertionError(first)
     if first["rest"] != "150 s" or speed_line["laps"][-1]["rest"] != "—":
         raise AssertionError(speed_line["laps"][-1])

@@ -22,7 +22,7 @@ from db.load import parse_fixture
 from engines.classify import RULE_FAMILIES, classify
 from engines.explain import explain
 from engines.ledger import Ledger, load_capacities
-from engines.pace import FAMILY_FRACTION, reference_800, workout_recipe
+from engines.pace import family_fraction, reference_800, workout_recipe
 from engines.pace_config import get_pace_config
 from engines.prescribe import load_menu
 
@@ -80,12 +80,20 @@ def _session(distances: list[int], ratio: Decimal, rest: int) -> dict:
     return {"laps": laps}
 
 
+def _reference_seconds() -> Decimal:
+    return reference_800(ATHLETE, ON)["seconds"]
+
+
+def _line(family: str) -> Decimal:
+    """The family's fraction at the reference 800. Lines follow that 800."""
+    return family_fraction(family, _reference_seconds())
+
+
 def _at_own_band(template_id: str) -> dict:
     recipe = workout_recipe(template_id)
     if recipe is None:
         raise AssertionError(template_id)
-    fraction = FAMILY_FRACTION[recipe["family"]]
-    return _session(list(recipe["distances"]), fraction, int(recipe["rest_seconds"]))
+    return _session(list(recipe["distances"]), _line(recipe["family"]), int(recipe["rest_seconds"]))
 
 
 def _label(distances: list[int], ratio: Decimal, rest: int) -> dict:
@@ -118,13 +126,13 @@ def test_both_families_are_recognised() -> None:
     if broken["reason_codes"] != ["broken_800", "pace_band_anaerobic"]:
         raise AssertionError(broken["reason_codes"])
 
-    cruise = _label([1000, 1000], pace.lines["threshold"], 60)
+    cruise = _label([1000, 1000], _line("thr"), 60)
     if cruise["family"] != "threshold":
         raise AssertionError(cruise)
     if cruise["reason_codes"] != ["cruise_longer_than_800", "pace_line_threshold"]:
         raise AssertionError(cruise["reason_codes"])
 
-    continuous = _label([5000], pace.lines["threshold"], 0)
+    continuous = _label([5000], _line("thr"), 0)
     if continuous["family"] != "threshold":
         raise AssertionError(continuous)
     easy = _label([5000], pace.easy_cutoff, 0)
@@ -144,8 +152,8 @@ def test_the_band_and_the_line_do_not_also_match_aerobic_power() -> None:
     pace = get_pace_config()
     share = pace.tolerance_share
     band = pace.bands["anaerobic"]
-    line = pace.lines["threshold"]
-    power = pace.lines["aerobic_power"]
+    line = _line("thr")
+    power = _line("ap")
 
     on_band = _label([600, 600], band, 180)
     on_edge = _label([800, 800], band + band * share, 240)
@@ -240,7 +248,7 @@ def test_capacity_text_names_the_two_patterns() -> None:
     ledger = Ledger()
     for family, distances, ratio, rest in (
         ("anaerobic_capacity", [600, 600], get_pace_config().bands["anaerobic"], 180),
-        ("threshold", [1600, 1600], get_pace_config().lines["threshold"], 90),
+        ("threshold", [1600, 1600], _line("thr"), 90),
     ):
         result = _label(distances, ratio, rest)
         result["date"] = ON
@@ -271,15 +279,17 @@ def _sweep_ratios(pace) -> list[Decimal]:
         found.append(cursor)
         cursor += step
     share = pace.tolerance_share
+    power = family_fraction("ap", reference_800(ATHLETE, ON)["seconds"])
+    threshold = family_fraction("thr", reference_800(ATHLETE, ON)["seconds"])
     for target in (
         pace.bands["anaerobic"],
-        pace.lines["threshold"],
-        pace.lines["aerobic_power"],
+        threshold,
+        power,
         pace.bands["race"],
         pace.easy_cutoff,
     ):
         found.append(target)
         found.append(target + target * share)
         found.append(target - target * share)
-        found.append((pace.bands["anaerobic"] + pace.lines["aerobic_power"]) / 2)
+        found.append((pace.bands["anaerobic"] + power) / 2)
     return found

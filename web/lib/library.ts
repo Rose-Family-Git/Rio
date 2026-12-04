@@ -10,6 +10,28 @@ export function capacityClass(family: string): string {
   return token ? `rio-lib-cap rio-cap rio-cap-${token}` : "rio-lib-cap rio-cap";
 }
 
+export type LibraryGroup<T> = { id: string; name: string; rows: T[] };
+
+/** Consecutive rows that share a capacity become one collapsible group. */
+export function libraryGroups<T>(rows: T[], nameOf: (row: T) => string): LibraryGroup<T>[] {
+  const groups: LibraryGroup<T>[] = [];
+  const used = new Map<string, number>();
+  for (const row of rows) {
+    const name = nameOf(row).trim() || "—";
+    const last = groups[groups.length - 1];
+    if (last && last.name === name) {
+      last.rows.push(row);
+      continue;
+    }
+    const slug = name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "group";
+    const base = `lib-${slug}`;
+    const count = (used.get(base) ?? 0) + 1;
+    used.set(base, count);
+    groups.push({ id: count === 1 ? base : `${base}-${count}`, name, rows: [row] });
+  }
+  return groups;
+}
+
 /** The purpose word the focus API already chose. */
 export function focusPurposeWord(purpose: string | null | undefined): string {
   if (purpose === "build") return "Build";

@@ -19,17 +19,30 @@ ROOT = Path(__file__).resolve().parent.parent
 DEFAULT_PATH = ROOT / "rio" / "v0.3" / "pace.yml"
 ONTOLOGY_VERSION = "rio/v0.3"
 
-_FAMILY_ORDER = ("mv", "spd", "rr", "se", "an", "ap", "thr", "aer")
+# Constant bands, fast to slow. Aerobic power and threshold are lines.
+_FAMILY_ORDER = ("mv", "spd", "rr", "se", "an", "aer")
+_LINE_NAMES = ("aerobic_power", "threshold")
+_LINE_KEYS = ("intercept", "per_second")
 _BAND_FOR = {
     "mv": "max_velocity",
     "spd": "speed",
     "rr": "race",
     "se": "speed_endurance",
     "an": "anaerobic",
-    "ap": "aerobic_power",
-    "thr": "threshold",
     "aer": "easy",
 }
+_BAND_ORDER = (
+    "max_velocity",
+    "speed",
+    "race",
+    "speed_endurance",
+    "anaerobic",
+    "aerobic_power",
+    "threshold",
+    "steady",
+    "easy",
+)
+_LINE_BANDS = {"aerobic_power": "ap", "threshold": "thr"}
 _TOP_KEYS = (
     "ontology_version",
     "anchor",
@@ -38,6 +51,7 @@ _TOP_KEYS = (
     "easy_cutoff",
     "race_rep_floor",
     "lines",
+    "short_reps",
     "bands",
     "support",
     "plausible_800_s",
@@ -58,8 +72,15 @@ _SHARE_KEYS = (
     "tolerance_floor_s",
     "weekly_log_cap",
 )
-_LINE_KEYS = ("aerobic_power", "threshold")
 _STEADY_KEYS = ("item", "slower_than", "faster_than")
+_SHORT_KEYS = ("families", "pace")
+_REQUIRED_REASONS = (
+    "pace_line_aerobic_power",
+    "pace_line_threshold",
+    "pace_easy_cutoff_1_55",
+    "pace_race_rep_floor_0_90",
+    "pace_short_rep_goal",
+)
 _SUPPORT_KEYS = (
     "item",
     "domain",
@@ -96,7 +117,9 @@ class PaceConfig:
     weekly_log_cap: Decimal
     easy_cutoff: Decimal
     race_rep_floor: Decimal
-    lines: dict[str, Decimal]
+    lines: dict[str, dict[str, Decimal]]
+    short_rep_families: tuple[str, ...]
+    short_rep_pace: str
     bands: dict
     support: dict
     plausible_min: int
@@ -349,31 +372,43 @@ def _validate(parsed: dict, path: Path) -> PaceConfig:
     if race_floor >= multipliers["rr"]:
         raise PaceConfigError(f"{path} race_rep_floor is not faster than race pace")
 
-    lines = _decimals(parsed["lines"], _LINE_KEYS, f"{path} lines")
-    if lines["aerobic_power"] != multipliers["ap"]:
-        raise PaceConfigError(f"{path} lines.aerobic_power does not match multipliers.ap")
-    if lines["threshold"] != multipliers["thr"]:
-        raise PaceConfigError(f"{path} lines.threshold does not match multipliers.thr")
-    if lines["threshold"] <= lines["aerobic_power"]:
-        raise PaceConfigError(f"{path} threshold is not slower than aerobic power")
+    line_body = _mapping(parsed["lines"], f"{path} lines")
+    _exact(line_body, _LINE_NAMES, f"{path} lines")
+    lines = {name: _line_formula(line_body[name], f"{path} lines.{name}") for name in _LINE_NAMES}
+
+    short_body = _mapping(parsed["short_reps"], f"{path} short_reps")
+    _exact(short_body, _SHORT_KEYS, f"{path} short_reps")
+    short_pace = short_body["pace"]
+    if short_pace != "goal":
+        raise PaceConfigError(f"{path} short_reps.pace is not goal")
+    short_list = short_body["families"]
+    if not isinstance(short_list, list) or not short_list:
+        raise PaceConfigError(f"{path} short_reps.families is empty")
+    short_families: list[str] = []
+    for item in short_list:
+        if not isinstance(item, str) or item not in multipliers:
+            raise PaceConfigError(f"{path} short_reps.families has {item!r}")
+        if item in short_families:
+            raise PaceConfigError(f"{path} short_reps.families repeats {item}")
+        short_families.append(item)
 
     bands = _mapping(parsed["bands"], f"{path} bands")
-    expected_bands = tuple(_BAND_FOR[key] for key in _FAMILY_ORDER) + ("steady",)
-    _exact(bands, expected_bands, f"{path} bands")
+    _exact(bands, _BAND_ORDER, f"{path} bands")
     for key, band_key in _BAND_FOR.items():
         if bands[band_key] != multipliers[key]:
             raise PaceConfigError(f"{path} bands.{band_key} does not match multipliers.{key}")
+    for band_key in _LINE_BANDS:
+        if bands[band_key] != "line":
+            raise PaceConfigError(f"{path} bands.{band_key} is not the line")
     if bands["easy"] != easy:
         raise PaceConfigError(f"{path} bands.easy does not match easy_cutoff")
     steady = _mapping(bands["steady"], f"{path} bands.steady")
     _exact(steady, _STEADY_KEYS, f"{path} bands.steady")
     _word(steady["item"], f"{path} bands.steady.item")
-    if steady["slower_than"] != lines["threshold"]:
+    if steady["slower_than"] != "threshold":
         raise PaceConfigError(f"{path} bands.steady.slower_than is not the threshold line")
     if steady["faster_than"] != easy:
         raise PaceConfigError(f"{path} bands.steady.faster_than is not the easy cutoff")
-    if steady["faster_than"] <= steady["slower_than"]:
-        raise PaceConfigError(f"{path} steady band is empty")
 
     support = _mapping(parsed["support"], f"{path} support")
     _exact(support, _SUPPORT_KEYS, f"{path} support")
@@ -389,6 +424,7 @@ def _validate(parsed: dict, path: Path) -> PaceConfig:
     high = _positive_int(plausible["max"], f"{path} plausible_800_s.max")
     if low >= high:
         raise PaceConfigError(f"{path} plausible_800_s is empty")
+    _lines_stay_ordered(lines, multipliers, easy, low, high, path)
 
     codes = parsed["reason_codes"]
     if not isinstance(codes, list) or not codes:
@@ -400,6 +436,9 @@ def _validate(parsed: dict, path: Path) -> PaceConfig:
         if code in seen:
             raise PaceConfigError(f"{path} reason code {code} is repeated")
         seen.add(code)
+    for code in _REQUIRED_REASONS:
+        if code not in seen:
+            raise PaceConfigError(f"{path} reason_codes is missing {code}")
 
     return PaceConfig(
         path=path,
@@ -414,6 +453,8 @@ def _validate(parsed: dict, path: Path) -> PaceConfig:
         easy_cutoff=easy,
         race_rep_floor=race_floor,
         lines=lines,
+        short_rep_families=tuple(short_families),
+        short_rep_pace=short_pace,
         bands=bands,
         support=support,
         plausible_min=low,
@@ -421,6 +462,42 @@ def _validate(parsed: dict, path: Path) -> PaceConfig:
         reason_codes=tuple(codes),
         raw=parsed,
     )
+
+
+def _line_formula(value: object, where: str) -> dict[str, Decimal]:
+    body = _mapping(value, where)
+    _exact(body, _LINE_KEYS, where)
+    return {
+        "intercept": _positive_decimal(body["intercept"], f"{where}.intercept"),
+        "per_second": _positive_decimal(body["per_second"], f"{where}.per_second"),
+    }
+
+
+def _line_at(formula: dict[str, Decimal], seconds: int) -> Decimal:
+    return formula["intercept"] - formula["per_second"] * Decimal(seconds)
+
+
+def _lines_stay_ordered(
+    lines: dict[str, dict[str, Decimal]],
+    multipliers: dict[str, Decimal],
+    easy: Decimal,
+    low: int,
+    high: int,
+    path: Path,
+) -> None:
+    """Aerobic power stays faster than threshold on every whole second in range.
+
+    Faster means a smaller fraction. Both lines stay slower than anaerobic
+    and faster than the one easy cutoff.
+    """
+    anaerobic = multipliers["an"]
+    for seconds in range(low, high + 1):
+        aerobic = _line_at(lines["aerobic_power"], seconds)
+        threshold = _line_at(lines["threshold"], seconds)
+        if aerobic <= anaerobic or threshold <= aerobic or threshold >= easy:
+            raise PaceConfigError(
+                f"{path} lines are out of order at {seconds} seconds"
+            )
 
 
 def _reject_banned(node: object, where: str) -> None:

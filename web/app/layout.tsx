@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Script from "next/script";
 import { Suspense, type ReactNode } from "react";
+import { AnalyticsConsent } from "@/components/AnalyticsConsent";
 import { OldHomeNote } from "@/components/OldHomeNote";
 import { ThemeSync } from "@/components/ThemeSync";
 import { AuthProvider } from "@/lib/auth";
@@ -71,6 +72,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
           <ThemeSync />
           {children}
         </AuthProvider>
+        <AnalyticsConsent />
       </body>
     </html>
   );
