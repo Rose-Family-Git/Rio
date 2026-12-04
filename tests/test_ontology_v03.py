@@ -3,7 +3,7 @@
 """PA1a. The v0.3 paper matches v0.1 except the version string.
 
 pace.yml is the PA1b pace table. It is not a copy of a v0.1 file.
-The live ledger still reads rio/v0.1 and still stores v0.1.
+The live ledger still reads rio/v0.1. A fixture classification still stores v0.1.
 """
 
 from __future__ import annotations

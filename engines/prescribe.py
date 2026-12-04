@@ -18,7 +18,7 @@ ROOT = Path(__file__).resolve().parent.parent
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from engines.ledger import ONTOLOGY_VERSION, Ledger
+from engines.ledger import ONTOLOGY_VERSION, Ledger, accepted_versions, is_capacity_deposit
 from engines.pace_config import get_pace_config
 from engines.pace_config import print_ontology_version as print_pace_ontology
 
@@ -192,7 +192,8 @@ def prescribe(ledger: Ledger, on=None) -> dict:
 
     Each row has a menu template_id, the parameters stored on that recipe,
     ontology_version, the day, and the reason codes that fired that day.
-    The caller's ledger is left unchanged.
+    The caller's ledger is left unchanged. An entry may keep v0.1 or the
+    pace-file version. These rows still store the constraints version.
     """
     get_pace_config()
     rules = load_constraints()
@@ -204,11 +205,11 @@ def prescribe(ledger: Ledger, on=None) -> dict:
     capacities = ledger.capacities
 
     scratch = _copy_ledger(ledger)
+    allowed = accepted_versions() | {version}
     for entry in scratch.entries:
-        if entry["ontology_version"] != version:
-            raise ValueError(
-                f"ledger ontology_version {entry['ontology_version']} does not match {version}"
-            )
+        stored = entry["ontology_version"]
+        if stored not in allowed:
+            raise ValueError(f"ledger ontology_version {stored} is not a ledger version")
 
     rows: list[dict] = []
     planned: list[tuple[date, str]] = []
@@ -525,7 +526,7 @@ def _limiting(goal: dict, capacities: dict) -> list[str]:
 def _is_low(capacity: str, entries: list[dict], day: date) -> bool:
     """Low: no deposit of this capacity is still inside its stored decay span."""
     for entry in entries:
-        if entry["capacity"] != capacity:
+        if entry["capacity"] != capacity or not is_capacity_deposit(entry):
             continue
         elapsed = (day - date.fromisoformat(entry["date"])).days
         if elapsed < 0:
@@ -554,7 +555,9 @@ def _yesterday_entries(entries: list[dict], day: date) -> list[dict]:
 
 
 def _yesterday_recovery(entries: list[dict], day: date) -> str | None:
-    yesterday = _yesterday_entries(entries, day)
+    yesterday = [
+        entry for entry in _yesterday_entries(entries, day) if is_capacity_deposit(entry)
+    ]
     if not yesterday:
         return None
     strictest = yesterday[0]["recovery_cost"]
