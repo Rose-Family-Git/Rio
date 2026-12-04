@@ -3755,7 +3755,8 @@ button.rio-text-link:disabled {
    has to use that same inset or it spills past the viewport. */
 @media (max-width: 480px) {
   .page-plan .rio-plan-hero,
-  .page-plan.is-compact .rio-plan-hero {
+  .page-plan.is-compact .rio-plan-hero,
+  .page-plan.page-skeleton .rio-hero {
     margin-left: -0.35rem;
     margin-right: -0.35rem;
     padding-left: 0.35rem;

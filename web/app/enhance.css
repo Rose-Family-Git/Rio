@@ -1006,7 +1006,8 @@
   .rio-v3.page-library .rio-hero { margin-left: 0; margin-right: 0; }
 }
 @media (max-width: 480px) {
-  .rio-v3.page-plan .rio-plan-hero {
+  .rio-v3.page-plan .rio-plan-hero,
+  .rio-v3.page-plan .rio-hero {
     margin-left: -0.35rem;
     margin-right: -0.35rem;
     padding-left: 0.35rem;
