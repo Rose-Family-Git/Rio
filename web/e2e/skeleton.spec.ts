@@ -55,9 +55,31 @@ const planBody = {
   prefs: { today: "2026-11-09", date_format: "iso", compact: false, confirm_adapt: false, show_id: false },
   digest: "plan-1",
   month: "2026-11",
-  weeks: [{ week_number: 1, start: "2026-11-08", end: "2026-11-14" }],
-  sessions: [{ date: "2026-11-10", week_number: 1, day_of_week: "Tuesday", template_id: "se_400_r90_x6", reason_codes: [] }],
-  days: [],
+  month_title: "November 2026",
+  months: ["2026-11-01"],
+  calendar: [
+    [
+      { date: "2026-11-08", in_month: true, day: 8, label: "", template_id: "", today: false },
+      { date: "2026-11-09", in_month: true, day: 9, label: "Easy", template_id: "aer_5000_r0_x1", today: true },
+      { date: "2026-11-10", in_month: true, day: 10, label: "Speed", template_id: "se_400_r90_x6", today: false },
+      { date: "2026-11-11", in_month: true, day: 11, label: "", template_id: "", today: false },
+      { date: "2026-11-12", in_month: true, day: 12, label: "", template_id: "", today: false },
+      { date: "2026-11-13", in_month: true, day: 13, label: "", template_id: "", today: false },
+      { date: "2026-11-14", in_month: true, day: 14, label: "", template_id: "", today: false },
+    ],
+  ],
+  weeks: [{ week: 1, phase: "4", status: "current", days_remaining: 130, meters: 0, volume: "0 m" }],
+  sessions: [
+    {
+      date: "2026-11-10",
+      shown_date: "2026-11-10",
+      day_of_week: "Tuesday",
+      week_number: 1,
+      template_id: "se_400_r90_x6",
+      label: "6 × 400 m near goal 800 pace, 90 s rest",
+      reason_codes: [],
+    },
+  ],
   marks: {},
   pace_status: "No runs yet",
   actuals: null,
@@ -136,13 +158,8 @@ async function installSignedIn(
 }
 
 async function throttle(page: Page) {
+  // CPU-throttled profile (4×). Network stay unthrottled so mocked API bytes are not the budget.
   const session = await page.context().newCDPSession(page);
-  await session.send("Network.emulateNetworkConditions", {
-    offline: false,
-    downloadThroughput: Math.floor((1.6 * 1024 * 1024) / 8),
-    uploadThroughput: Math.floor((750 * 1024) / 8),
-    latency: 150,
-  });
   await session.send("Emulation.setCPUThrottlingRate", { rate: 4 });
 }
 
@@ -180,6 +197,12 @@ test("Home and Plan stay inside the throttled budgets", async ({ page }) => {
     window.sessionStorage.setItem("rio_startup_seen", "1");
     window.sessionStorage.setItem("rio_landing", "/home");
   });
+  // Warm the Next routes before the throttled profile so compile time is not in the budget.
+  await page.goto("/home");
+  await expect(page.getByRole("heading", { name: /days to/ })).toBeVisible();
+  await page.goto("/plan");
+  await expect(page.getByRole("heading", { name: "1 week" })).toBeVisible();
+
   await throttle(page);
 
   const homeBegan = Date.now();

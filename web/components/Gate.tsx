@@ -29,7 +29,10 @@ export function Gate() {
   useLoadDeadline(status === "loading", expireAuth);
 
   useEffect(() => {
-    if (status !== "loading") setAuthTimedOut(false);
+    if (status !== "loading") {
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      setAuthTimedOut(false);
+    }
   }, [status]);
 
   useEffect(() => {

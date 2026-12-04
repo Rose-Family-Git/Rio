@@ -29,7 +29,10 @@ export function RequireUser({
   useLoadDeadline(waiting, expire);
 
   useEffect(() => {
-    if (!waiting) setTimedOut(false);
+    if (!waiting) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      setTimedOut(false);
+    }
   }, [waiting]);
 
   useEffect(() => {
