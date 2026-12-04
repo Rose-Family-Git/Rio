@@ -4,7 +4,7 @@ Ontology `rio/v0.3`. The numbers live in `rio/v0.3/pace.yml`. That file is the o
 
 This page explains the file. It is not a second table. Fractions are seconds relative to the anchor 800. Anchor pace is the race multiplier. A smaller fraction is faster. The same inputs always return the same pace. Nothing here is a model, a score, a probability, or a readiness value. `reject_score` is unchanged.
 
-The rep schedule in `engines/pace.py` still draws a straight line from the current 800 to the goal 800. A log correction still spends the weekly log share in the file. The ceiling, the 21-day hold, and the anchor window are in the file for the replacement of that line. Season rows and ledger entries still store `v0.1`.
+The rep schedule in `engines/pace.py` still draws a straight line from the current 800 to the goal 800. A log correction still spends the weekly log share in the file. The ceiling, the 21-day hold, and the anchor window are in the file for the replacement of that line. Ledger entries still store `v0.1`. Season rows from `sequence()` store `rio/v0.3`.
 
 ## Anchor
 
@@ -86,6 +86,6 @@ Each rule emits a reason code when it decides the pace. A row can carry more tha
 
 ## Version tag
 
-The prescriber, the classifier, and the ledger print `ontology_version` from `rio/v0.3/pace.yml`. That line is the same in all three. `engines/progress.py` stores that same tag on each progress result. Season rows and ledger entries still store `v0.1` from `rio/v0.1`. A classification result still carries that stored version.
+The prescriber, the classifier, and the ledger print `ontology_version` from `rio/v0.3/pace.yml`. That line is the same in all three. `engines/progress.py` stores that same tag on each progress result. Ledger entries still store `v0.1` from `rio/v0.1`. Season rows from `sequence()` store `rio/v0.3`. A classification result still carries that stored version.
 
 The contract does not write `score`, `probability`, or `readiness`.

@@ -81,6 +81,20 @@ def hosted_save_bundle(
         return None
     stored_actuals = actuals if isinstance(actuals, dict) else {}
     stored_marks = marks or {}
+    row = {
+        "current_time": str(inputs[0]),
+        "start_date": str(inputs[1]),
+        "goal_time": str(inputs[2]),
+        "goal_date": str(inputs[3]),
+        "plan": plan,
+        "marks": stored_marks,
+        "actuals": stored_actuals,
+    }
+    # The four season inputs cannot carry this. The column is nullable.
+    # The plan jsonb keeps the same number so a replay does not need the column.
+    weekly_km = plan.get("weekly_km")
+    if isinstance(weekly_km, (int, float)) and not isinstance(weekly_km, bool):
+        row["weekly_km"] = weekly_km
     return {
         "goal": {
             "event": "800m",
@@ -88,17 +102,7 @@ def hosted_save_bundle(
             "goal_time": str(inputs[2]),
             "goal_date": str(inputs[3]),
         },
-        "plans": [
-            {
-                "current_time": str(inputs[0]),
-                "start_date": str(inputs[1]),
-                "goal_time": str(inputs[2]),
-                "goal_date": str(inputs[3]),
-                "plan": plan,
-                "marks": stored_marks,
-                "actuals": stored_actuals,
-            }
-        ],
+        "plans": [row],
         "profile": {"display_name": display_name or ""},
     }
 

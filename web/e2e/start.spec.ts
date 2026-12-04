@@ -119,6 +119,12 @@ test("sunday start, generate errors, a scored plan, and a failed link stay on St
   await expect(page.getByText("The race time you want on your goal date. Same m:ss.cc format, like 1:58.00.")).toBeVisible();
   await expect(page.getByLabel("Goal date")).toHaveValue("2027-04-10");
   await expect(page.getByText("The day of the race.")).toBeVisible();
+  await expect(page.getByLabel("Current weekly distance (mi)")).toBeVisible();
+  await expect(
+    page.getByText(
+      "How far you run in a week right now. Week 1 stays within 10% of this. After that, total weekly distance rises by at most 10%.",
+    ),
+  ).toBeVisible();
   await expect(page.getByRole("button", { name: "Generate season plan" })).toBeVisible();
   await expect(page.getByText("Photo by Bohdan Hyrovych on Pexels")).toBeVisible();
   await expect(page.getByRole("link", { name: "Home" })).toBeVisible();
@@ -184,6 +190,10 @@ test("sunday start, generate errors, a scored plan, and a failed link stay on St
   await expect(page).toHaveURL(/\/start$/);
 
   await page.getByLabel("Your 800 m time today").fill("2:05.0");
+  await page.getByLabel("Current weekly distance (mi)").fill("0");
+  await page.getByRole("button", { name: "Generate season plan" }).click();
+  await expect(page.getByText("Enter a weekly distance between 1 and 124 mi.")).toBeVisible();
+  await page.getByLabel("Current weekly distance (mi)").fill("20");
   await page.getByRole("button", { name: "Generate season plan" }).click();
   await expect(page).toHaveURL(/\/home\?/);
   await expect(page).toHaveURL(/just_generated=true/);
@@ -202,6 +212,7 @@ test("sunday start, generate errors, a scored plan, and a failed link stay on St
   await expect(page.getByText("This account could not be saved.")).toBeVisible();
   await expect(page).toHaveURL(/\/start\?/);
   expect(stored.current_time).toBe("2:05.00");
+  expect((stored as { weekly_km?: number }).weekly_km).toBe(32.2);
 
   failSave = false;
   await page.getByRole("button", { name: "Use this season" }).click();

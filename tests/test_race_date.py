@@ -116,7 +116,7 @@ def _contracts() -> dict:
 
 
 def _assert_race_on_goal(plan: dict, goal: date) -> None:
-    if plan.get("ontology_version") != "v0.1":
+    if plan.get("ontology_version") != "rio/v0.3":
         raise AssertionError(plan.get("ontology_version"))
     if "probability" in plan or "readiness_score" in plan or "readiness" in plan or "score" in plan:
         raise AssertionError("the season stored a score")

@@ -16,7 +16,7 @@
       "1:55.0",
       "2027-03-19"
     ],
-    "ontology_version": "v0.1",
+    "ontology_version": "rio/v0.3",
     "season_length_weeks": 48,
     "start_date": "2026-04-19",
     "sessions": [
@@ -1387,7 +1387,9 @@
         "template_id": "aer_5000_r0_x1",
         "reason_codes": [
           "phase_3",
-          "phase_secondary"
+          "phase_secondary",
+          "ten_percent_easier_template",
+          "weekly_distance_cap"
         ],
         "target_outcome": "Hit: one continuous easy run, talkable the whole way."
       },
@@ -1398,7 +1400,9 @@
         "template_id": "aer_5000_r0_x1",
         "reason_codes": [
           "phase_3",
-          "phase_secondary"
+          "phase_secondary",
+          "ten_percent_easier_template",
+          "weekly_distance_cap"
         ],
         "target_outcome": "Hit: one continuous easy run, talkable the whole way."
       },
@@ -1410,7 +1414,9 @@
         "reason_codes": [
           "phase_3",
           "phase_primary",
-          "capacity_weight"
+          "capacity_weight",
+          "ten_percent_easier_template",
+          "weekly_distance_cap"
         ],
         "target_outcome": "Hit: strong reps, slower than goal 800 pace (1:55.0). Breathing is the limiter."
       },
@@ -1421,7 +1427,9 @@
         "template_id": "aer_5000_r0_x1",
         "reason_codes": [
           "phase_3",
-          "phase_secondary"
+          "phase_secondary",
+          "ten_percent_easier_template",
+          "weekly_distance_cap"
         ],
         "target_outcome": "Hit: one continuous easy run, talkable the whole way."
       },
@@ -1432,7 +1440,9 @@
         "template_id": "thr_1000_r60_x5",
         "reason_codes": [
           "phase_3",
-          "phase_primary"
+          "phase_primary",
+          "ten_percent_easier_template",
+          "weekly_distance_cap"
         ],
         "target_outcome": "Hit: comfortably hard, short phrases possible, not goal 800 pace (1:55.0)."
       },
@@ -1440,13 +1450,15 @@
         "week_number": 21,
         "day_of_week": "Saturday",
         "date": "2026-09-12",
-        "template_id": "aer_19500_r0_x1",
+        "template_id": "aer_15500_r0_x1",
         "reason_codes": [
           "phase_3",
           "phase_secondary",
-          "weekly_aerobic_long_run"
+          "weekly_aerobic_long_run",
+          "ten_percent_easier_template",
+          "weekly_distance_cap"
         ],
-        "target_outcome": "Hit: one continuous easy 19.5 km, still talkable, not a long threshold."
+        "target_outcome": "Hit: one continuous easy 15.5 km, still talkable, not a long threshold."
       },
       {
         "week_number": 22,
@@ -1508,13 +1520,13 @@
         "week_number": 22,
         "day_of_week": "Saturday",
         "date": "2026-09-19",
-        "template_id": "aer_20000_r0_x1",
+        "template_id": "aer_16000_r0_x1",
         "reason_codes": [
           "phase_3",
           "phase_secondary",
           "weekly_aerobic_long_run"
         ],
-        "target_outcome": "Hit: one continuous easy 20 km, still talkable, not a long threshold."
+        "target_outcome": "Hit: one continuous easy 16 km, still talkable, not a long threshold."
       },
       {
         "week_number": 23,
@@ -1576,13 +1588,13 @@
         "week_number": 23,
         "day_of_week": "Saturday",
         "date": "2026-09-26",
-        "template_id": "aer_20000_r0_x1",
+        "template_id": "aer_16500_r0_x1",
         "reason_codes": [
           "phase_3",
           "phase_secondary",
           "weekly_aerobic_long_run"
         ],
-        "target_outcome": "Hit: one continuous easy 20 km, still talkable, not a long threshold."
+        "target_outcome": "Hit: one continuous easy 16.5 km, still talkable, not a long threshold."
       },
       {
         "week_number": 24,
@@ -1644,13 +1656,13 @@
         "week_number": 24,
         "day_of_week": "Saturday",
         "date": "2026-10-03",
-        "template_id": "aer_20000_r0_x1",
+        "template_id": "aer_17000_r0_x1",
         "reason_codes": [
           "phase_3",
           "phase_secondary",
           "weekly_aerobic_long_run"
         ],
-        "target_outcome": "Hit: one continuous easy 20 km, still talkable, not a long threshold."
+        "target_outcome": "Hit: one continuous easy 17 km, still talkable, not a long threshold."
       },
       {
         "week_number": 25,
@@ -1712,13 +1724,13 @@
         "week_number": 25,
         "day_of_week": "Saturday",
         "date": "2026-10-10",
-        "template_id": "aer_20000_r0_x1",
+        "template_id": "aer_17500_r0_x1",
         "reason_codes": [
           "phase_3",
           "phase_secondary",
           "weekly_aerobic_long_run"
         ],
-        "target_outcome": "Hit: one continuous easy 20 km, still talkable, not a long threshold."
+        "target_outcome": "Hit: one continuous easy 17.5 km, still talkable, not a long threshold."
       },
       {
         "week_number": 26,
@@ -1780,13 +1792,13 @@
         "week_number": 26,
         "day_of_week": "Saturday",
         "date": "2026-10-17",
-        "template_id": "aer_20000_r0_x1",
+        "template_id": "aer_18000_r0_x1",
         "reason_codes": [
           "phase_3",
           "phase_secondary",
           "weekly_aerobic_long_run"
         ],
-        "target_outcome": "Hit: one continuous easy 20 km, still talkable, not a long threshold."
+        "target_outcome": "Hit: one continuous easy 18 km, still talkable, not a long threshold."
       },
       {
         "week_number": 27,
@@ -1848,13 +1860,13 @@
         "week_number": 27,
         "day_of_week": "Saturday",
         "date": "2026-10-24",
-        "template_id": "aer_20000_r0_x1",
+        "template_id": "aer_18500_r0_x1",
         "reason_codes": [
           "phase_3",
           "phase_secondary",
           "weekly_aerobic_long_run"
         ],
-        "target_outcome": "Hit: one continuous easy 20 km, still talkable, not a long threshold."
+        "target_outcome": "Hit: one continuous easy 18.5 km, still talkable, not a long threshold."
       },
       {
         "week_number": 28,
@@ -1916,13 +1928,13 @@
         "week_number": 28,
         "day_of_week": "Saturday",
         "date": "2026-10-31",
-        "template_id": "aer_20000_r0_x1",
+        "template_id": "aer_19000_r0_x1",
         "reason_codes": [
           "phase_3",
           "phase_secondary",
           "weekly_aerobic_long_run"
         ],
-        "target_outcome": "Hit: one continuous easy 20 km, still talkable, not a long threshold."
+        "target_outcome": "Hit: one continuous easy 19 km, still talkable, not a long threshold."
       },
       {
         "week_number": 29,
@@ -1984,13 +1996,13 @@
         "week_number": 29,
         "day_of_week": "Saturday",
         "date": "2026-11-07",
-        "template_id": "aer_20000_r0_x1",
+        "template_id": "aer_19500_r0_x1",
         "reason_codes": [
           "phase_3",
           "phase_secondary",
           "weekly_aerobic_long_run"
         ],
-        "target_outcome": "Hit: one continuous easy 20 km, still talkable, not a long threshold."
+        "target_outcome": "Hit: one continuous easy 19.5 km, still talkable, not a long threshold."
       },
       {
         "week_number": 30,
@@ -4580,7 +4592,9 @@
         "template_id": "aer_5000_r0_x1",
         "reason_codes": [
           "phase_3",
-          "phase_secondary"
+          "phase_secondary",
+          "ten_percent_easier_template",
+          "weekly_distance_cap"
         ],
         "target_outcome": "Hit: one continuous easy run, talkable the whole way."
       },
@@ -4591,7 +4605,9 @@
         "template_id": "aer_5000_r0_x1",
         "reason_codes": [
           "phase_3",
-          "phase_secondary"
+          "phase_secondary",
+          "ten_percent_easier_template",
+          "weekly_distance_cap"
         ],
         "target_outcome": "Hit: one continuous easy run, talkable the whole way."
       },
@@ -4603,7 +4619,9 @@
         "reason_codes": [
           "phase_3",
           "phase_primary",
-          "capacity_weight"
+          "capacity_weight",
+          "ten_percent_easier_template",
+          "weekly_distance_cap"
         ],
         "target_outcome": "Hit: strong reps, slower than goal 800 pace (1:55.0). Breathing is the limiter."
       },
@@ -4614,7 +4632,9 @@
         "template_id": "aer_5000_r0_x1",
         "reason_codes": [
           "phase_3",
-          "phase_secondary"
+          "phase_secondary",
+          "ten_percent_easier_template",
+          "weekly_distance_cap"
         ],
         "target_outcome": "Hit: one continuous easy run, talkable the whole way."
       },
@@ -4625,7 +4645,9 @@
         "template_id": "thr_1000_r60_x5",
         "reason_codes": [
           "phase_3",
-          "phase_primary"
+          "phase_primary",
+          "ten_percent_easier_template",
+          "weekly_distance_cap"
         ],
         "target_outcome": "Hit: comfortably hard, short phrases possible, not goal 800 pace (1:55.0)."
       },
@@ -4633,13 +4655,15 @@
         "week_number": 21,
         "day_of_week": "Saturday",
         "date": "2026-09-12",
-        "template_id": "aer_19500_r0_x1",
+        "template_id": "aer_15500_r0_x1",
         "reason_codes": [
           "phase_3",
           "phase_secondary",
-          "weekly_aerobic_long_run"
+          "weekly_aerobic_long_run",
+          "ten_percent_easier_template",
+          "weekly_distance_cap"
         ],
-        "target_outcome": "Hit: one continuous easy 19.5 km, still talkable, not a long threshold."
+        "target_outcome": "Hit: one continuous easy 15.5 km, still talkable, not a long threshold."
       },
       {
         "week_number": 22,
@@ -4701,13 +4725,13 @@
         "week_number": 22,
         "day_of_week": "Saturday",
         "date": "2026-09-19",
-        "template_id": "aer_20000_r0_x1",
+        "template_id": "aer_16000_r0_x1",
         "reason_codes": [
           "phase_3",
           "phase_secondary",
           "weekly_aerobic_long_run"
         ],
-        "target_outcome": "Hit: one continuous easy 20 km, still talkable, not a long threshold."
+        "target_outcome": "Hit: one continuous easy 16 km, still talkable, not a long threshold."
       },
       {
         "week_number": 23,
@@ -4769,13 +4793,13 @@
         "week_number": 23,
         "day_of_week": "Saturday",
         "date": "2026-09-26",
-        "template_id": "aer_20000_r0_x1",
+        "template_id": "aer_16500_r0_x1",
         "reason_codes": [
           "phase_3",
           "phase_secondary",
           "weekly_aerobic_long_run"
         ],
-        "target_outcome": "Hit: one continuous easy 20 km, still talkable, not a long threshold."
+        "target_outcome": "Hit: one continuous easy 16.5 km, still talkable, not a long threshold."
       },
       {
         "week_number": 24,
@@ -4837,13 +4861,13 @@
         "week_number": 24,
         "day_of_week": "Saturday",
         "date": "2026-10-03",
-        "template_id": "aer_20000_r0_x1",
+        "template_id": "aer_17000_r0_x1",
         "reason_codes": [
           "phase_3",
           "phase_secondary",
           "weekly_aerobic_long_run"
         ],
-        "target_outcome": "Hit: one continuous easy 20 km, still talkable, not a long threshold."
+        "target_outcome": "Hit: one continuous easy 17 km, still talkable, not a long threshold."
       },
       {
         "week_number": 25,
@@ -4905,13 +4929,13 @@
         "week_number": 25,
         "day_of_week": "Saturday",
         "date": "2026-10-10",
-        "template_id": "aer_20000_r0_x1",
+        "template_id": "aer_17500_r0_x1",
         "reason_codes": [
           "phase_3",
           "phase_secondary",
           "weekly_aerobic_long_run"
         ],
-        "target_outcome": "Hit: one continuous easy 20 km, still talkable, not a long threshold."
+        "target_outcome": "Hit: one continuous easy 17.5 km, still talkable, not a long threshold."
       },
       {
         "week_number": 26,
@@ -4973,13 +4997,13 @@
         "week_number": 26,
         "day_of_week": "Saturday",
         "date": "2026-10-17",
-        "template_id": "aer_20000_r0_x1",
+        "template_id": "aer_18000_r0_x1",
         "reason_codes": [
           "phase_3",
           "phase_secondary",
           "weekly_aerobic_long_run"
         ],
-        "target_outcome": "Hit: one continuous easy 20 km, still talkable, not a long threshold."
+        "target_outcome": "Hit: one continuous easy 18 km, still talkable, not a long threshold."
       },
       {
         "week_number": 27,
@@ -5041,13 +5065,13 @@
         "week_number": 27,
         "day_of_week": "Saturday",
         "date": "2026-10-24",
-        "template_id": "aer_20000_r0_x1",
+        "template_id": "aer_18500_r0_x1",
         "reason_codes": [
           "phase_3",
           "phase_secondary",
           "weekly_aerobic_long_run"
         ],
-        "target_outcome": "Hit: one continuous easy 20 km, still talkable, not a long threshold."
+        "target_outcome": "Hit: one continuous easy 18.5 km, still talkable, not a long threshold."
       },
       {
         "week_number": 28,
@@ -5109,13 +5133,13 @@
         "week_number": 28,
         "day_of_week": "Saturday",
         "date": "2026-10-31",
-        "template_id": "aer_20000_r0_x1",
+        "template_id": "aer_19000_r0_x1",
         "reason_codes": [
           "phase_3",
           "phase_secondary",
           "weekly_aerobic_long_run"
         ],
-        "target_outcome": "Hit: one continuous easy 20 km, still talkable, not a long threshold."
+        "target_outcome": "Hit: one continuous easy 19 km, still talkable, not a long threshold."
       },
       {
         "week_number": 29,
@@ -5177,13 +5201,13 @@
         "week_number": 29,
         "day_of_week": "Saturday",
         "date": "2026-11-07",
-        "template_id": "aer_20000_r0_x1",
+        "template_id": "aer_19500_r0_x1",
         "reason_codes": [
           "phase_3",
           "phase_secondary",
           "weekly_aerobic_long_run"
         ],
-        "target_outcome": "Hit: one continuous easy 20 km, still talkable, not a long threshold."
+        "target_outcome": "Hit: one continuous easy 19.5 km, still talkable, not a long threshold."
       },
       {
         "week_number": 30,
@@ -7773,7 +7797,9 @@
         "template_id": "aer_5000_r0_x1",
         "reason_codes": [
           "phase_3",
-          "phase_secondary"
+          "phase_secondary",
+          "ten_percent_easier_template",
+          "weekly_distance_cap"
         ],
         "target_outcome": "Hit: one continuous easy run, talkable the whole way."
       },
@@ -7784,7 +7810,9 @@
         "template_id": "aer_5000_r0_x1",
         "reason_codes": [
           "phase_3",
-          "phase_secondary"
+          "phase_secondary",
+          "ten_percent_easier_template",
+          "weekly_distance_cap"
         ],
         "target_outcome": "Hit: one continuous easy run, talkable the whole way."
       },
@@ -7796,7 +7824,9 @@
         "reason_codes": [
           "phase_3",
           "phase_primary",
-          "capacity_weight"
+          "capacity_weight",
+          "ten_percent_easier_template",
+          "weekly_distance_cap"
         ],
         "target_outcome": "Hit: strong reps, slower than goal 800 pace (1:55.0). Breathing is the limiter."
       },
@@ -7807,7 +7837,9 @@
         "template_id": "aer_5000_r0_x1",
         "reason_codes": [
           "phase_3",
-          "phase_secondary"
+          "phase_secondary",
+          "ten_percent_easier_template",
+          "weekly_distance_cap"
         ],
         "target_outcome": "Hit: one continuous easy run, talkable the whole way."
       },
@@ -7818,7 +7850,9 @@
         "template_id": "thr_1000_r60_x5",
         "reason_codes": [
           "phase_3",
-          "phase_primary"
+          "phase_primary",
+          "ten_percent_easier_template",
+          "weekly_distance_cap"
         ],
         "target_outcome": "Hit: comfortably hard, short phrases possible, not goal 800 pace (1:55.0)."
       },
@@ -7826,13 +7860,15 @@
         "week_number": 21,
         "day_of_week": "Saturday",
         "date": "2026-09-12",
-        "template_id": "aer_19500_r0_x1",
+        "template_id": "aer_15500_r0_x1",
         "reason_codes": [
           "phase_3",
           "phase_secondary",
-          "weekly_aerobic_long_run"
+          "weekly_aerobic_long_run",
+          "ten_percent_easier_template",
+          "weekly_distance_cap"
         ],
-        "target_outcome": "Hit: one continuous easy 19.5 km, still talkable, not a long threshold."
+        "target_outcome": "Hit: one continuous easy 15.5 km, still talkable, not a long threshold."
       },
       {
         "week_number": 22,
@@ -7894,13 +7930,13 @@
         "week_number": 22,
         "day_of_week": "Saturday",
         "date": "2026-09-19",
-        "template_id": "aer_20000_r0_x1",
+        "template_id": "aer_16000_r0_x1",
         "reason_codes": [
           "phase_3",
           "phase_secondary",
           "weekly_aerobic_long_run"
         ],
-        "target_outcome": "Hit: one continuous easy 20 km, still talkable, not a long threshold."
+        "target_outcome": "Hit: one continuous easy 16 km, still talkable, not a long threshold."
       },
       {
         "week_number": 23,
@@ -7962,13 +7998,13 @@
         "week_number": 23,
         "day_of_week": "Saturday",
         "date": "2026-09-26",
-        "template_id": "aer_20000_r0_x1",
+        "template_id": "aer_16500_r0_x1",
         "reason_codes": [
           "phase_3",
           "phase_secondary",
           "weekly_aerobic_long_run"
         ],
-        "target_outcome": "Hit: one continuous easy 20 km, still talkable, not a long threshold."
+        "target_outcome": "Hit: one continuous easy 16.5 km, still talkable, not a long threshold."
       },
       {
         "week_number": 24,
@@ -8030,13 +8066,13 @@
         "week_number": 24,
         "day_of_week": "Saturday",
         "date": "2026-10-03",
-        "template_id": "aer_20000_r0_x1",
+        "template_id": "aer_17000_r0_x1",
         "reason_codes": [
           "phase_3",
           "phase_secondary",
           "weekly_aerobic_long_run"
         ],
-        "target_outcome": "Hit: one continuous easy 20 km, still talkable, not a long threshold."
+        "target_outcome": "Hit: one continuous easy 17 km, still talkable, not a long threshold."
       },
       {
         "week_number": 25,
@@ -8098,13 +8134,13 @@
         "week_number": 25,
         "day_of_week": "Saturday",
         "date": "2026-10-10",
-        "template_id": "aer_20000_r0_x1",
+        "template_id": "aer_17500_r0_x1",
         "reason_codes": [
           "phase_3",
           "phase_secondary",
           "weekly_aerobic_long_run"
         ],
-        "target_outcome": "Hit: one continuous easy 20 km, still talkable, not a long threshold."
+        "target_outcome": "Hit: one continuous easy 17.5 km, still talkable, not a long threshold."
       },
       {
         "week_number": 26,
@@ -8166,13 +8202,13 @@
         "week_number": 26,
         "day_of_week": "Saturday",
         "date": "2026-10-17",
-        "template_id": "aer_20000_r0_x1",
+        "template_id": "aer_18000_r0_x1",
         "reason_codes": [
           "phase_3",
           "phase_secondary",
           "weekly_aerobic_long_run"
         ],
-        "target_outcome": "Hit: one continuous easy 20 km, still talkable, not a long threshold."
+        "target_outcome": "Hit: one continuous easy 18 km, still talkable, not a long threshold."
       },
       {
         "week_number": 27,
@@ -8234,13 +8270,13 @@
         "week_number": 27,
         "day_of_week": "Saturday",
         "date": "2026-10-24",
-        "template_id": "aer_20000_r0_x1",
+        "template_id": "aer_18500_r0_x1",
         "reason_codes": [
           "phase_3",
           "phase_secondary",
           "weekly_aerobic_long_run"
         ],
-        "target_outcome": "Hit: one continuous easy 20 km, still talkable, not a long threshold."
+        "target_outcome": "Hit: one continuous easy 18.5 km, still talkable, not a long threshold."
       },
       {
         "week_number": 28,
@@ -8302,13 +8338,13 @@
         "week_number": 28,
         "day_of_week": "Saturday",
         "date": "2026-10-31",
-        "template_id": "aer_20000_r0_x1",
+        "template_id": "aer_19000_r0_x1",
         "reason_codes": [
           "phase_3",
           "phase_secondary",
           "weekly_aerobic_long_run"
         ],
-        "target_outcome": "Hit: one continuous easy 20 km, still talkable, not a long threshold."
+        "target_outcome": "Hit: one continuous easy 19 km, still talkable, not a long threshold."
       },
       {
         "week_number": 29,
@@ -8370,13 +8406,13 @@
         "week_number": 29,
         "day_of_week": "Saturday",
         "date": "2026-11-07",
-        "template_id": "aer_20000_r0_x1",
+        "template_id": "aer_19500_r0_x1",
         "reason_codes": [
           "phase_3",
           "phase_secondary",
           "weekly_aerobic_long_run"
         ],
-        "target_outcome": "Hit: one continuous easy 20 km, still talkable, not a long threshold."
+        "target_outcome": "Hit: one continuous easy 19.5 km, still talkable, not a long threshold."
       },
       {
         "week_number": 30,
@@ -11031,7 +11067,9 @@
         "template_id": "aer_5000_r0_x1",
         "reason_codes": [
           "phase_3",
-          "phase_secondary"
+          "phase_secondary",
+          "ten_percent_easier_template",
+          "weekly_distance_cap"
         ],
         "target_outcome": "Hit: one continuous easy run, talkable the whole way."
       },
@@ -11042,7 +11080,9 @@
         "template_id": "aer_5000_r0_x1",
         "reason_codes": [
           "phase_3",
-          "phase_secondary"
+          "phase_secondary",
+          "ten_percent_easier_template",
+          "weekly_distance_cap"
         ],
         "target_outcome": "Hit: one continuous easy run, talkable the whole way."
       },
@@ -11054,7 +11094,9 @@
         "reason_codes": [
           "phase_3",
           "phase_primary",
-          "capacity_weight"
+          "capacity_weight",
+          "ten_percent_easier_template",
+          "weekly_distance_cap"
         ],
         "target_outcome": "Hit: strong reps, slower than goal 800 pace (1:55.0). Breathing is the limiter."
       },
@@ -11065,7 +11107,9 @@
         "template_id": "aer_5000_r0_x1",
         "reason_codes": [
           "phase_3",
-          "phase_secondary"
+          "phase_secondary",
+          "ten_percent_easier_template",
+          "weekly_distance_cap"
         ],
         "target_outcome": "Hit: one continuous easy run, talkable the whole way."
       },
@@ -11076,7 +11120,9 @@
         "template_id": "thr_1000_r60_x5",
         "reason_codes": [
           "phase_3",
-          "phase_primary"
+          "phase_primary",
+          "ten_percent_easier_template",
+          "weekly_distance_cap"
         ],
         "target_outcome": "Hit: comfortably hard, short phrases possible, not goal 800 pace (1:55.0)."
       },
@@ -11084,13 +11130,15 @@
         "week_number": 21,
         "day_of_week": "Saturday",
         "date": "2026-09-12",
-        "template_id": "aer_19500_r0_x1",
+        "template_id": "aer_15500_r0_x1",
         "reason_codes": [
           "phase_3",
           "phase_secondary",
-          "weekly_aerobic_long_run"
+          "weekly_aerobic_long_run",
+          "ten_percent_easier_template",
+          "weekly_distance_cap"
         ],
-        "target_outcome": "Hit: one continuous easy 19.5 km, still talkable, not a long threshold."
+        "target_outcome": "Hit: one continuous easy 15.5 km, still talkable, not a long threshold."
       },
       {
         "week_number": 22,
@@ -11152,13 +11200,13 @@
         "week_number": 22,
         "day_of_week": "Saturday",
         "date": "2026-09-19",
-        "template_id": "aer_20000_r0_x1",
+        "template_id": "aer_16000_r0_x1",
         "reason_codes": [
           "phase_3",
           "phase_secondary",
           "weekly_aerobic_long_run"
         ],
-        "target_outcome": "Hit: one continuous easy 20 km, still talkable, not a long threshold."
+        "target_outcome": "Hit: one continuous easy 16 km, still talkable, not a long threshold."
       },
       {
         "week_number": 23,
@@ -11220,13 +11268,13 @@
         "week_number": 23,
         "day_of_week": "Saturday",
         "date": "2026-09-26",
-        "template_id": "aer_20000_r0_x1",
+        "template_id": "aer_16500_r0_x1",
         "reason_codes": [
           "phase_3",
           "phase_secondary",
           "weekly_aerobic_long_run"
         ],
-        "target_outcome": "Hit: one continuous easy 20 km, still talkable, not a long threshold."
+        "target_outcome": "Hit: one continuous easy 16.5 km, still talkable, not a long threshold."
       },
       {
         "week_number": 24,
@@ -11288,13 +11336,13 @@
         "week_number": 24,
         "day_of_week": "Saturday",
         "date": "2026-10-03",
-        "template_id": "aer_20000_r0_x1",
+        "template_id": "aer_17000_r0_x1",
         "reason_codes": [
           "phase_3",
           "phase_secondary",
           "weekly_aerobic_long_run"
         ],
-        "target_outcome": "Hit: one continuous easy 20 km, still talkable, not a long threshold."
+        "target_outcome": "Hit: one continuous easy 17 km, still talkable, not a long threshold."
       },
       {
         "week_number": 25,
@@ -11356,13 +11404,13 @@
         "week_number": 25,
         "day_of_week": "Saturday",
         "date": "2026-10-10",
-        "template_id": "aer_20000_r0_x1",
+        "template_id": "aer_17500_r0_x1",
         "reason_codes": [
           "phase_3",
           "phase_secondary",
           "weekly_aerobic_long_run"
         ],
-        "target_outcome": "Hit: one continuous easy 20 km, still talkable, not a long threshold."
+        "target_outcome": "Hit: one continuous easy 17.5 km, still talkable, not a long threshold."
       },
       {
         "week_number": 26,
@@ -11424,13 +11472,13 @@
         "week_number": 26,
         "day_of_week": "Saturday",
         "date": "2026-10-17",
-        "template_id": "aer_20000_r0_x1",
+        "template_id": "aer_18000_r0_x1",
         "reason_codes": [
           "phase_3",
           "phase_secondary",
           "weekly_aerobic_long_run"
         ],
-        "target_outcome": "Hit: one continuous easy 20 km, still talkable, not a long threshold."
+        "target_outcome": "Hit: one continuous easy 18 km, still talkable, not a long threshold."
       },
       {
         "week_number": 27,
@@ -11492,13 +11540,13 @@
         "week_number": 27,
         "day_of_week": "Saturday",
         "date": "2026-10-24",
-        "template_id": "aer_20000_r0_x1",
+        "template_id": "aer_18500_r0_x1",
         "reason_codes": [
           "phase_3",
           "phase_secondary",
           "weekly_aerobic_long_run"
         ],
-        "target_outcome": "Hit: one continuous easy 20 km, still talkable, not a long threshold."
+        "target_outcome": "Hit: one continuous easy 18.5 km, still talkable, not a long threshold."
       },
       {
         "week_number": 28,
@@ -11560,13 +11608,13 @@
         "week_number": 28,
         "day_of_week": "Saturday",
         "date": "2026-10-31",
-        "template_id": "aer_20000_r0_x1",
+        "template_id": "aer_19000_r0_x1",
         "reason_codes": [
           "phase_3",
           "phase_secondary",
           "weekly_aerobic_long_run"
         ],
-        "target_outcome": "Hit: one continuous easy 20 km, still talkable, not a long threshold."
+        "target_outcome": "Hit: one continuous easy 19 km, still talkable, not a long threshold."
       },
       {
         "week_number": 29,
@@ -11635,14 +11683,14 @@
         "week_number": 29,
         "day_of_week": "Saturday",
         "date": "2026-11-07",
-        "template_id": "aer_20000_r0_x1",
+        "template_id": "aer_19500_r0_x1",
         "reason_codes": [
           "phase_4",
           "phase_secondary",
           "weekly_aerobic_long_run",
           "advanced_one_phase"
         ],
-        "target_outcome": "Hit: one continuous easy 20 km, still talkable, not a long threshold."
+        "target_outcome": "Hit: one continuous easy 19.5 km, still talkable, not a long threshold."
       },
       {
         "week_number": 30,

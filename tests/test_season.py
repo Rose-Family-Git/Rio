@@ -71,14 +71,6 @@ def _volume(week: list[dict]) -> int:
     return sum(work_meters(session["template_id"]) for session in week)
 
 
-def _easy_long(week: list[dict], families: dict[str, str]) -> int:
-    return sum(
-        work_meters(session["template_id"])
-        for session in week
-        if families[session["template_id"]] == "aerobic"
-    )
-
-
 def _hard(week: list[dict], families: dict[str, str]) -> int:
     return sum(
         1
@@ -157,8 +149,8 @@ def test_plan_rules() -> None:
         raise AssertionError("current time changed the templates")
     if _ids(slow) != _ids(fast):
         raise AssertionError("goal time changed the templates")
-    if slow["ontology_version"] != "v0.1":
-        raise AssertionError("ontology_version is not v0.1")
+    if slow["ontology_version"] != "rio/v0.3":
+        raise AssertionError("ontology_version is not rio/v0.3")
     if "probability" in slow or "readiness_score" in slow:
         raise AssertionError("the season has a score")
 
@@ -234,12 +226,12 @@ def test_plan_rules() -> None:
         _assert_week_shape(number, week, phase, families)
         if "rr_400_r240_x2" in ids and "se_400_r90_x6" in ids:
             raise AssertionError(f"week {number} pairs the sharpen with 6 × 400")
-        volume = _easy_long(week, families)
+        volume = _volume(week)
         hard = _hard(week, families)
         if previous_volume is not None:
             if volume * 10 > previous_volume * 11:
                 raise AssertionError(
-                    f"week {number} easy and long volume {volume} is more than 10% over {previous_volume}"
+                    f"week {number} total distance {volume} is more than 10% over {previous_volume}"
                 )
             if hard * 10 > previous_hard * 11:
                 raise AssertionError(
@@ -529,7 +521,11 @@ def _saturday(week: list[dict]) -> dict:
 
 
 def test_saturday_long_run_buildup() -> None:
-    """9.5 km, then 500 m a week, hold at 20 km. Phase 8 has no long run."""
+    """9.5 km, then at most 500 m a week, hold at 20 km. Phase 8 has no long run.
+
+    Total weekly distance may hold or step the long run down. A shorter
+    Saturday is only legal when 500 m more would rise more than 10%.
+    """
     menu = {template["id"] for template in load_menu()}
     if not LONG_RUNS <= menu:
         raise AssertionError("a Saturday long run is not on the frozen menu")
@@ -567,17 +563,14 @@ def test_saturday_long_run_buildup() -> None:
     if distances[0][0] != 9500:
         raise AssertionError(f"week 1 Saturday is {distances[0][0]} m")
     for (previous, prev_volume), (current, volume) in zip(distances, distances[1:]):
+        if volume * 10 > prev_volume * 11:
+            raise AssertionError(f"total distance rose from {prev_volume} to {volume}")
         if current - previous > 500:
             raise AssertionError(f"the long run jumped from {previous} to {current}")
-        if current == previous + 500:
+        if current == previous + 500 or (current == previous and current == 20000):
             continue
-        if current == previous:
-            if current != 20000:
-                raise AssertionError(f"held at {current} m before 20 km")
-            continue
-        if current < previous:
-            raise AssertionError(f"the long run dropped from {previous} to {current}")
-        raise AssertionError(f"the long run moved from {previous} to {current}")
+        if (volume + 500) * 10 <= prev_volume * 11:
+            raise AssertionError(f"Saturday stayed at {current} m when 500 m more fit")
     if all(meters != 20000 for meters, _volume in distances):
         raise AssertionError("a full season never reached 20 km")
     if distances[-1][0] != 20000:
@@ -605,13 +598,12 @@ def test_saturday_long_run_buildup() -> None:
 
 
 def test_long_run_stays_or_steps_down_one_rung() -> None:
-    """A blocked easy-and-long step keeps last week. An ease moves 500 m, not back to 8 km."""
+    """A blocked total-distance step keeps last week. An ease moves 500 m, not back to 8 km."""
     menu = _menu()
     quality = ["spd_150_r150_x8", "mv_60_r120_x10"]
     base = work_meters("spd_150_r150_x8") + work_meters("mv_60_r120_x10") + 3 * work_meters(RECOVERY)
-    # Previous easy+long is 23 km. 10.5 km of long (25.5 km with the easy days)
-    # does not fit. 10 km (25 km) does. A longer rung is not chosen.
-    kept = _best(quality, 1, 23000, 2, 0, menu, "aer_10000_r0_x1", base, 0)
+    # Previous total is 24.5 km. 10.5 km of long does not fit. 10 km does.
+    kept = _best(quality, 1, 24500, 2, 0, menu, "aer_10000_r0_x1", base, 0)
     if "aer_10500_r0_x1" in kept or "aer_12000_r0_x1" in kept:
         raise AssertionError(f"a blocked step jumped to {kept}")
     if kept.count("aer_10000_r0_x1") != 1:
@@ -712,7 +704,7 @@ def _assert_ten_percent(plan: dict) -> None:
     previous_volume = None
     previous_hard = None
     for number, week in enumerate(weeks, start=1):
-        volume = _easy_long(week, menu)
+        volume = _volume(week)
         hard = _hard(week, menu)
         if previous_volume is not None and volume * 10 > previous_volume * 11:
             raise AssertionError(f"adapted week {number} broke the volume cap")

@@ -841,10 +841,10 @@ def _reject_link(inputs: tuple[str, str, str, str], message: str) -> None:
     _clear_activity_pull()
 
 
-def _generate_season(current_time, start_date, goal_time, goal_date) -> dict:
+def _generate_season(current_time, start_date, goal_time, goal_date, weekly_km=None) -> dict:
     """sequence() for a submitted start. Replaces any plan adapt() has changed."""
     inputs = _inputs_from_form(current_time, start_date, goal_time, goal_date)
-    plan = sequence(*inputs)
+    plan = sequence(*inputs, weekly_km=weekly_km)
     _store_plan(inputs, plan, loaded=True)
     return plan
 
@@ -1595,6 +1595,8 @@ _REASON_PLAIN = {
     "capacity_weight": "The higher capacity weight won",
     "ten_percent_hold": "Held so the week does not rise more than 10%",
     "ten_percent_easier_template": "An easier session, so the week stays within 10%",
+    "weekly_distance_cap": "Total weekly distance held so the week does not rise more than 10%",
+    "week_1_current_volume": "Week 1 starts from your current weekly distance",
     "extra_easy_day": "An extra easy day",
     "extra_easy_week": "An easy week",
     "harder_template": "A harder session",
@@ -3284,13 +3286,34 @@ def page_start() -> None:
                 help="The day of the race.",
                 **_fresh_value("start_goal_date", goal_day_default),
             )
+        weekly_km = st.text_input(
+            "Current weekly distance (km)",
+            key="start_weekly_km",
+            placeholder="30",
+            help=(
+                "How far you run in a week right now. Week 1 stays within 10% of this. "
+                "After that, total weekly distance rises by at most 10%."
+            ),
+        )
         # st.button("Generate"
         generate = st.button("Generate season plan", type="primary", width="stretch")
     st.markdown(theme.credit_html(theme.START_CREDIT), unsafe_allow_html=True)
     if not generate:
         return
     try:
-        _generate_season(current_time, start_date, goal_time, goal_date)
+        from engines.season import coerce_weekly_km
+
+        raw_weekly = str(weekly_km).strip()
+        parsed_weekly = None
+        if raw_weekly:
+            try:
+                parsed_weekly = coerce_weekly_km(float(raw_weekly))
+            except ValueError as exc:
+                text = str(exc)
+                if "distance" not in text and "weekly_km" not in text:
+                    raise ValueError("Current weekly distance is between 1 and 200 km.") from exc
+                raise
+        _generate_season(current_time, start_date, goal_time, goal_date, parsed_weekly)
     except ValueError as exc:
         st.markdown(
             f'<p class="rio-error">{_esc(exc)}</p>',

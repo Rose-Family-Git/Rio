@@ -239,7 +239,7 @@ def test_engine_outputs_match_the_golden_file() -> None:
         if value != golden[key]:
             raise AssertionError(key)
     season = live["canonical_season"]
-    if season["ontology_version"] != "v0.1" or season["season_length_weeks"] != 48:
+    if season["ontology_version"] != "rio/v0.3" or season["season_length_weeks"] != 48:
         raise AssertionError(season["season_length_weeks"])
     if any("probability" in session or "readiness_score" in session for session in season["sessions"]):
         raise AssertionError("a generated session stored a score")

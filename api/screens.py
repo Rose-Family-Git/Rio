@@ -956,6 +956,8 @@ _REASON_PLAIN = {
     "capacity_weight": "The higher capacity weight won",
     "ten_percent_hold": "Held so the week does not rise more than 10%",
     "ten_percent_easier_template": "An easier session, so the week stays within 10%",
+    "weekly_distance_cap": "Total weekly distance held so the week does not rise more than 10%",
+    "week_1_current_volume": "Week 1 starts from your current weekly distance",
     "extra_easy_day": "An extra easy day",
     "extra_easy_week": "An easy week",
     "harder_template": "A harder session",
