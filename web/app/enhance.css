@@ -157,7 +157,7 @@
   color: #fff;
   background: rgba(10, 9, 8, 0.85);
   border: 1px solid rgba(255, 255, 255, 0.35);
-  border-radius: 14px;
+  border-radius: var(--radius-card);
   padding: 4px 10px;
   min-height: 28px;
   font-size: 13px;
@@ -263,7 +263,7 @@
 }
 .rio-links a:hover, .rio-subnav a:hover,
 .rio-links a.is-active, .rio-subnav a.is-active { color: #fff; }
-.rio-links .rio-logout { margin-left: calc(24px - 1.15rem); }
+.rio-links .rio-logout { margin-left: calc(24px - 18.4px); }
 @media (max-width: 720px) {
   .rio-links .rio-logout { margin-left: 0; }
   .rio-overflow-panel { gap: 24px; }
@@ -355,7 +355,7 @@
   height: 16px;
   border: 2px solid currentColor;
   border-right-color: transparent;
-  border-radius: 50%;
+  border-radius: var(--radius-pill);
   animation: rio-spin 800ms linear infinite;
 }
 @keyframes rio-draw { from { stroke-dashoffset: 20; } }
@@ -398,7 +398,7 @@
 .rio-v3.page-home .rio-stat-tile {
   padding: 12px 16px;
   border: 1px solid rgba(255, 255, 255, 0.16);
-  border-radius: 12px;
+  border-radius: var(--radius);
   background: rgba(18, 17, 16, 0.55);
   backdrop-filter: blur(12px);
 }
@@ -494,7 +494,7 @@
 .rio-v3 .rio-phase {
   flex: 1 1 0;
   min-height: 44px;
-  border-radius: 8px;
+  border-radius: var(--radius-sm);
   background: var(--surface);
   border: 1px solid var(--line);
   color: var(--ink);
@@ -523,7 +523,7 @@
 .rio-v3 .rio-cal-day {
   min-height: 56px;
   padding: 8px;
-  border-radius: 10px;
+  border-radius: var(--radius-sm);
   background: var(--surface);
   border: 1px solid var(--line);
   position: relative;
@@ -573,7 +573,7 @@
 .rio-v3 .rio-library.is-stuck { box-shadow: var(--shadow-2); transition: box-shadow 160ms var(--rio-ease-out); }
 .rio-v3 .rio-library-search { flex: 1 1 180px; }
 .rio-v3 .rio-library input,
-.rio-v3 .rio-library select { min-height: 44px; border-radius: var(--radius-input); font-size: 16px; }
+.rio-v3 .rio-library select { min-height: 44px; border-radius: var(--radius-sm); font-size: 16px; }
 .rio-v3 .rio-library select { min-width: 180px; }
 .rio-v3 .rio-lib-count { margin-left: auto; color: var(--ink-2); font-size: 13px; font-weight: 600; line-height: 18px; font-variant-numeric: tabular-nums; }
 .rio-v3 .rio-lib { display: grid; grid-template-columns: 1fr; gap: 16px; }
@@ -586,22 +586,22 @@
 .rio-lib-focus-backdrop { position: absolute; inset: 0; border: 0; margin: 0; padding: 0; background: rgba(20, 18, 16, 0.45); cursor: pointer; }
 .rio-lib-focus-panel {
   position: relative; z-index: 1; width: min(36rem, 100%); max-height: min(88dvh, 100%); overflow: auto;
-  margin: 0; padding: 1.1rem 1.15rem 1.4rem; background: var(--surface); border: 1px solid var(--line);
-  border-radius: 20px 20px 0 0; box-shadow: 0 -8px 32px rgba(20, 18, 16, 0.18);
+  margin: 0; padding: 17.6px 18.4px 22.4px; background: var(--surface); border: 1px solid var(--line);
+  border-radius: var(--radius-card) var(--radius-card) 0 0; box-shadow: 0 -8px 32px rgba(20, 18, 16, 0.18);
 }
-.rio-lib-focus-toolbar { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.55rem; margin-bottom: 0.85rem; }
+.rio-lib-focus-toolbar { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.55rem; margin-bottom: 13.6px; }
 .rio-lib-focus-nav { display: flex; gap: 0.45rem; }
 .rio-lib-focus-nav [aria-disabled="true"] { opacity: 0.45; cursor: default; }
 .rio-lib-focus-panel h2 { margin: 0; font-family: var(--display); font-weight: 800; font-size: clamp(1.35rem, 3vw, 1.9rem); letter-spacing: -0.03em; line-height: 1.1; }
-.rio-lib-focus-description { margin: 0.55rem 0 0; line-height: 1.45; }
-.rio-lib-focus-sets, .rio-lib-focus-purpose, .rio-lib-focus-pace { margin: 0.95rem 0 0; line-height: 1.4; }
-.rio-lib-focus-sets .rio-eyebrow, .rio-lib-focus-purpose .rio-eyebrow, .rio-lib-focus-pace .rio-eyebrow { display: block; margin-bottom: 0.2rem; }
-.rio-lib-focus-steps { margin: 0.95rem 0 0; }
-.rio-lib-focus-steps h3 { margin: 0 0 0.35rem; font-size: 0.72rem; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: var(--muted); }
-.rio-lib-focus-steps ol { margin: 0; padding-left: 1.15rem; line-height: 1.45; }
+.rio-lib-focus-description { margin: 8.8px 0 0; line-height: 1.45; }
+.rio-lib-focus-sets, .rio-lib-focus-purpose, .rio-lib-focus-pace { margin: 15.2px 0 0; line-height: 1.4; }
+.rio-lib-focus-sets .rio-eyebrow, .rio-lib-focus-purpose .rio-eyebrow, .rio-lib-focus-pace .rio-eyebrow { display: block; margin-bottom: 3.2px; }
+.rio-lib-focus-steps { margin: 15.2px 0 0; }
+.rio-lib-focus-steps h3 { margin: 0 0 5.6px; font-size: 0.72rem; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: var(--muted); }
+.rio-lib-focus-steps ol { margin: 0; padding-left: 18.4px; line-height: 1.45; }
 @media (min-width: 720px) {
   .rio-lib-focus { place-items: center; }
-  .rio-lib-focus-panel { border-radius: 20px; max-height: min(80dvh, 40rem); }
+  .rio-lib-focus-panel { border-radius: var(--radius-card); max-height: min(80dvh, 40rem); }
 }
 .rio-v3 .rio-lib-cap { display: inline-flex; margin-top: 8px; padding: 2px 8px; border-radius: var(--radius-pill); background: var(--tag); color: var(--ink); font-size: 12px; font-weight: 600; line-height: 16px; }
 .rio-v3 .rio-lib-id { font-family: ui-monospace, monospace; font-size: 12px; }
@@ -631,7 +631,7 @@
 .rio-v3 .rio-area-picks button[aria-pressed="true"] { background: var(--button); color: #fff; border-color: var(--button); }
 .rio-v3 .rio-choose {
   border: 1px dashed var(--line);
-  border-radius: 12px;
+  border-radius: var(--radius);
   padding: 24px;
   min-height: 120px;
   color: var(--ink-2);
@@ -678,7 +678,7 @@
 }
 .rio-v3 .rio-activity-preview { display: none; }
 @media (min-width: 768px) { .rio-v3 .rio-activity-preview { display: grid; gap: 8px; } }
-.rio-v3 .rio-activity-preview span { display: block; height: 48px; border-radius: 10px; background: var(--tag); animation: rio-shimmer 1400ms linear infinite; background-image: linear-gradient(90deg, var(--tag) 0%, var(--skel-b) 50%, var(--tag) 100%); background-size: 200% 100%; }
+.rio-v3 .rio-activity-preview span { display: block; height: 48px; border-radius: var(--radius-sm); background: var(--tag); animation: rio-shimmer 1400ms linear infinite; background-image: linear-gradient(90deg, var(--tag) 0%, var(--skel-b) 50%, var(--tag) 100%); background-size: 200% 100%; }
 .rio-v3 .rio-run { min-height: 56px; font-variant-numeric: tabular-nums; }
 
 /* Session */
@@ -695,7 +695,7 @@
 @media (min-width: 768px) {
   .rio-v3 .rio-result-grid { grid-template-columns: repeat(4, 1fr); }
 }
-.rio-v3 .rio-result input { min-height: 48px; border-radius: var(--radius-input); font-size: 18px; font-variant-numeric: tabular-nums; }
+.rio-v3 .rio-result input { min-height: 48px; border-radius: var(--radius-sm); font-size: 18px; font-variant-numeric: tabular-nums; }
 .rio-v3 .rio-hero-chip {
   position: relative;
   z-index: 1;
@@ -929,10 +929,10 @@
 }
 @media (max-width: 480px) {
   .rio-v3.page-plan .rio-plan-hero {
-    margin-left: -0.35rem;
-    margin-right: -0.35rem;
-    padding-left: 0.35rem;
-    padding-right: 0.35rem;
+    margin-left: -5.6px;
+    margin-right: -5.6px;
+    padding-left: 5.6px;
+    padding-right: 5.6px;
   }
 }
 @media (max-width: 767px) {
@@ -1073,7 +1073,7 @@
   top: 50%;
   transform: translate(-50%, -50%);
   border: 1px solid currentColor;
-  border-radius: 99px;
+  border-radius: var(--radius-pill);
   pointer-events: none;
 }
 .rio-v3 .rio-stretch-link a {
@@ -1098,7 +1098,7 @@
   .rio-v3.page-home .rio-home-grid { grid-template-columns: minmax(0, 1fr); position: relative; }
   .rio-v3.page-home .rio-home-grid > .rio-hero-art { position: absolute; top: 0; right: 0; width: 32px; height: auto; }
 }
-.auth-screen .rio-auth-about { margin: 0.75rem 0 0; text-align: center; }
+.auth-screen .rio-auth-about { margin: var(--space-3) 0 0; text-align: center; }
 .auth-screen .rio-auth-about a { color: #f4f1ec; }
 .rio-v3 :is(.rio-stretch-card, .rio-lib-row, .rio-past-item):hover { transform: none; box-shadow: var(--shadow-1); }
 .rio-v3 div.rio-cal-day:hover { translate: none; }
@@ -1108,7 +1108,7 @@
   width: auto;
   min-height: 0;
   margin: 0;
-  padding: 0.2rem 0 0.4rem;
+  padding: 3.2px 0 6.4px;
   background: transparent;
   color: var(--ink);
   view-transition-name: none;
@@ -1247,7 +1247,7 @@
   margin: 0;
   padding: 3px;
   border: 1px solid var(--line-input);
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: var(--paper);
 }
 .rio-appearance label {
@@ -1258,7 +1258,7 @@
   justify-content: center;
   min-width: 96px;
   min-height: 44px;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   color: var(--ink-2);
   font-size: 14px;
   font-weight: 600;
@@ -1296,7 +1296,7 @@
 }
 :root[data-theme="dark"] .rio-bodies {
   background: var(--raised);
-  border-radius: 16px;
+  border-radius: var(--radius-card);
   padding: 8px;
 }
 
