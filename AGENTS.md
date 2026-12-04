@@ -1,6 +1,9 @@
 - Strava is the only activity source.
 - AI writes prose only. Classification is rules, not a model.
-- Every classification stores ontology_version.
+- Every classification stores ontology_version. The pace contract tag is rio/v0.3 (`docs/pace-bands.md`).
+- Pace is one table. The anchor is the fastest rio-owned 800 in 8 weeks, else the Profile mark. A Strava-derived time is not a mark.
+- The pace in use gets faster by at most 0.5% a week, then holds flat for 21 days. Easy cutoff is 1.55. Race-rep floor is 0.90. Threshold line is 1.18. Aerobic-power line is 1.12.
+- Steady (MB1) is a shared band. Support sessions (PA8) are their own domain. Each pace rule emits the reason code named in `docs/pace-bands.md`.
 - No goal probability and no readiness score.
 - 800m is the only scored event in this phase.
 - Never commit .env or API keys.

@@ -4,6 +4,18 @@ This is the code as it stands. RIO is a local running-intelligence layer for one
 
 Strava is the only activity source. When it is not connected, the app shows a connect prompt and does not fetch runs from anywhere else. The product is the season, the menu, and the labels.
 
+## Pace contract (impact note)
+
+The pace contract is ontology `rio/v0.3`, written out in `docs/pace-bands.md` so it matches the page 16–17 `pace.yml`. The engines still store `v0.1`. `engines/pace.py` still draws a straight line from the current 800 to the goal 800 and still caps a log correction at 1 percent of the 800 in an ISO week. A later pace PR implements this contract. This note does not change that code.
+
+The anchor is the fastest rio-owned 800 in eight weeks (56 days, counting the day itself). A rio-owned 800 is a time rio recorded for 800 m, or an 800 m row the runner confirmed. A time derived from Strava does not count. When the window has no qualifying 800, the anchor is the Profile mark, the current 800 time on Profile. The bands multiply that anchor. They do not multiply the goal time.
+
+The pace in use gets faster by at most 0.5 percent across any seven days (`0.005`). After it changes, it holds that same time for 21 days. The weekly step waits out the hold.
+
+The aerobic-power line is `1.12`. The threshold line is `1.18`. Easy has one cutoff, `1.55`. A race-rep target is never faster than `0.90` times the anchor. The eight family fractions already in `engines/pace.py` stay the shared band targets. Steady is band MB1: strictly slower than `1.18` and strictly faster than `1.55`. Support sessions are the PA8 support domain. They do not move the anchor, spend the ceiling, or start the hold.
+
+Each of those rules emits the reason code named in `docs/pace-bands.md`. The rows this contract writes store `ontology_version: rio/v0.3`. They do not store a score, a probability, or a readiness value.
+
 ## Pathways
 
 These are the paths that exist. They do not all meet.
@@ -39,7 +51,7 @@ The two JSON files in `tests/fixtures/intervals/` are synthetic. A file whose na
 
 ## Paper files
 
-`rio/v0.1/` is ontology version `v0.1`. The folder name is the version string the ledger stores.
+`rio/v0.1/` is ontology version `v0.1`. The folder name is the version string the ledger stores. The pace contract in `docs/pace-bands.md` uses the tag `rio/v0.3`. No engine reads that file yet.
 
 `rio/v0.1/capacities.yml` is read by the ledger. Eight capacities: max velocity, speed, speed endurance, anaerobic capacity, aerobic power, threshold, aerobic, race readiness. Each row has a dose, an expression window, a decay window, and a recovery cost. Aerobic dose is 0. The other doses are 1.0. Description text is not copied onto a ledger entry.
 
@@ -75,6 +87,16 @@ The four practice fixtures in `tests/fixtures/` are separate from the menu. Each
 
 ## Engines
 
+### `engines/pace.py`
+
+Builds rep times from the current 800, the goal 800, and the logs. Rules only.
+
+Reads the current mark, the goal mark, the start date, the goal date, the day, and optional logs. A continuous easy run can also read a saved easy pace. The family fractions are max velocity `0.82`, speed `0.96`, race `1.00`, speed endurance `1.03`, anaerobic `1.06`, aerobic power `1.12`, threshold `1.18`, and easy `1.55`.
+
+Writes the scheduled 800, the log-corrected 800, and one time per rep. On the start date the scheduled time is the current mark. On the goal date it is the goal. Between those dates the time moves in a straight line by calendar day. Each ISO week of logs can move the factor by at most 1 percent. The easy fraction is the fallback when no easy pace is saved.
+
+Does not classify a session, build the season, or call a model. Does not store a score. The v0.3 contract in `docs/pace-bands.md` is the replacement for the straight line and for the 1 percent cap: the anchor, the 0.5 percent ceiling, the 21-day flat hold, the shared lines, the race-rep floor, steady (MB1), and the support domain (PA8). This file still runs the schedule above.
+
 ### `engines/season.py`
 
 Builds and adapts the 800 m season. Rules only.
@@ -107,7 +129,7 @@ Does not build a season, call `adapt()`, classify a workout, call a model, call 
 
 Labels one normalized session. If-then rules. No model.
 
-Reads the laps `normalize()` returns, and the `Target 800` line in `docs/goal.md`. Near goal pace is within 5 percent. Strong but slower is slower than that band and at most 1.40 times goal pace. Talkable is at least 1.90 times goal pace.
+Reads the laps `normalize()` returns, and the `Target 800` line in `docs/goal.md`. Near goal pace is within 5 percent. Strong but slower is slower than that band and at most 1.40 times goal pace. Talkable is at least 1.90 times goal pace. The v0.3 contract in `docs/pace-bands.md` replaces those two pace limits with the shared aerobic-power line `1.12`, the threshold line `1.18`, and the single easy cutoff `1.55`, all measured against the anchor. This file still uses `1.40` and `1.90`.
 
 Writes `family`, `reason_codes`, `confidence`, and `ontology_version`. Confidence is `high` when one rule matches and `unsure` when the family is `unsure`.
 
