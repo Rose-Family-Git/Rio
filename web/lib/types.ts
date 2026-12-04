@@ -46,6 +46,7 @@ export type Athlete = {
     compact?: boolean;
     preferred?: string;
     theme?: "light" | "dark" | "system";
+    weekly_email?: boolean;
     units?: string;
     usual_long_m?: number | null;
     usual_long_note?: string;
@@ -162,6 +163,14 @@ export type TestPreview = {
   status: string;
 };
 
+export type RaceDateNotice = {
+  notice?: string | null;
+  taper?: string | null;
+  fix?: boolean;
+  fix_label?: string;
+  fix_detail?: string;
+};
+
 export type HomeResponse = {
   today: string;
   athlete: Athlete;
@@ -172,6 +181,7 @@ export type HomeResponse = {
   next_session?: string | null;
   broken?: boolean;
   preview?: TestPreview;
+  race_date?: RaceDateNotice;
 };
 
 export type CoreState = {
@@ -359,6 +369,8 @@ export type ActivityRow = {
   heart_rate?: number | null;
   extra?: boolean;
   id?: string;
+  /** False when this row is listed but its meters stay out of totals. */
+  counts?: boolean;
 };
 
 export type LoggedActivity = {

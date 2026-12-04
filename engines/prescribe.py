@@ -19,6 +19,8 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 from engines.ledger import ONTOLOGY_VERSION, Ledger
+from engines.pace_config import get_pace_config
+from engines.pace_config import print_ontology_version as print_pace_ontology
 
 PAPER = ROOT / "rio" / "v0.1"
 CONSTRAINTS_PATH = PAPER / "constraints.yml"
@@ -232,6 +234,11 @@ def load_menu(directory: Path | None = None) -> list[dict]:
     return menu
 
 
+def print_ontology_version() -> None:
+    """The pace contract version. The classifier and the ledger print this line."""
+    print_pace_ontology()
+
+
 def prescribe(ledger: Ledger, on=None) -> dict:
     """Return one to three prescription rows starting on `on`.
 
@@ -239,6 +246,7 @@ def prescribe(ledger: Ledger, on=None) -> dict:
     ontology_version, the day, and the reason codes that fired that day.
     The caller's ledger is left unchanged.
     """
+    get_pace_config()
     rules = load_constraints()
     menu = load_menu()
     menu_ids = {template["id"] for template in menu}

@@ -83,7 +83,10 @@ export function InjuryDay({ date, bare = false }: { date: string; bare?: boolean
       {bare ? null : <p className="rio-mark-label">Injury prevention</p>}
       <p className="rio-medical">{INJURY_DISCLAIMER}</p>
       {blocks.length === 0 ? (
-        <p className="rio-note">None today. The weekly strength set is Monday and Thursday. Race day and the day before stay clear.</p>
+        <p className="rio-note">
+          None today. The weekly strength set is Monday and Thursday. Rebuild work and jumps stay off a hard day and the long
+          run. Race day and the day before stay clear.
+        </p>
       ) : (
         blocks.map((block) => (
           <Block
@@ -131,6 +134,7 @@ function Block({
         {block.level ? <span> · {label(block.level)}</span> : null}
       </h3>
       {block.boneMessage ? <p className="rio-medical">{block.boneMessage}</p> : null}
+      {block.note ? <p className="rio-note">{block.note}</p> : null}
       {block.exercises.length ? (
         <>
           <ul className="rio-prep-list">
@@ -156,7 +160,7 @@ function Block({
           <button type="button" className={done ? "rio-secondary" : "rio-primary"} disabled={busy} onClick={onDone}>
             {done ? "Done" : "Mark done"}
           </button>
-          {block.id !== "general" && block.level && block.level !== "easy" ? (
+          {block.id !== "general" && block.id !== "plyo" && block.level && block.level !== "easy" ? (
             <button type="button" className="rio-secondary" disabled={stepBusy} onClick={onStep}>
               It hurt, step back a level
             </button>

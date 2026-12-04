@@ -11,6 +11,7 @@ export const PUBLIC_PATHS = [
   "/confirm",
   "/privacy",
   "/terms",
+  "/unsubscribe",
 ] as const;
 
 export function isPublicPath(pathname: string): boolean {
@@ -45,6 +46,7 @@ export const PRIVATE_PREFIXES = [
   "/session",
   "/settings",
   "/start",
+  "/when-to-start",
   "/strava",
   "/stretch",
 ] as const;

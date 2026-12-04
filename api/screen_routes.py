@@ -55,6 +55,7 @@ class SettingsBody(BaseModel):
     show_ids: bool | None = None
     compact: bool | None = None
     theme: str | None = None
+    weekly_email: bool | None = None
     usual_long_m: int | None = None
 
 
@@ -179,6 +180,7 @@ def plan(
     attach_activities(request.app, who, season)
     from api.heart_rate_store import training_profile
     from api.strava_flow import streams_for
+    from engines.activity_source import counting_rows, stamp_reason, strava_left_out
     from engines.pace_learn import ranges_for_activities
 
     heart = training_profile(who, request.app.state.directory)
@@ -187,7 +189,7 @@ def plan(
     if heart is not None:
         streams = streams_for(request.app, who)
         learned = ranges_for_activities(
-            season.activities,
+            counting_rows(season.activities),
             streams,
             heart.get("zones"),
             resolved.get("easy_pace_unit") or "mi",
@@ -204,7 +206,15 @@ def plan(
     zones = _add_bike_zones(zones, who, request.app.state.directory, season)
     if zones:
         body["zone_weeks"] = zones
-    return body
+    from api.bike_store import load_rows
+
+    bike_rows: list = []
+    try:
+        bike_rows = load_rows(who, request.app.state.directory)
+    except Exception:
+        bike_rows = []
+    activities = season.activities if isinstance(getattr(season, "activities", None), list) else []
+    return stamp_reason(body, strava_left_out(activities) or strava_left_out(bike_rows))
 
 
 def _zone_weeks(season, streams: dict, heart: dict | None) -> dict:
@@ -220,10 +230,12 @@ def _zone_weeks(season, streams: dict, heart: dict | None) -> dict:
     from ui.activities import activity_day
     from engines.zone_time import season_week, sum_zone_reports, zone_report
 
+    from engines.activity_source import counts_toward_number
+
     grouped: dict[int, list] = {}
     activities = season.activities if isinstance(getattr(season, "activities", None), list) else []
     for activity in activities:
-        if not isinstance(activity, dict):
+        if not isinstance(activity, dict) or not counts_toward_number(activity):
             continue
         day_text = activity_day(activity)
         ident = activity.get("id")
@@ -266,8 +278,12 @@ def _add_bike_zones(found: dict, who, directory, season) -> dict:
     length = plan.get("season_length_weeks")
     from engines.zone_time import season_week, sum_zone_reports
 
+    from engines.activity_source import counts_toward_number
+
     grouped: dict[int, list] = {}
     for row in rows:
+        if not counts_toward_number(row):
+            continue
         zones = row.get("zones")
         if not isinstance(zones, list) or len(zones) != 5:
             continue
@@ -380,8 +396,25 @@ def put_goal(body: GoalBody, request: Request) -> dict:
     return _profile(request, who, resolved, again)
 
 
+def attach_zone_reasons(report: dict | None, codes: tuple[str, ...] | list[str]) -> dict | None:
+    """Copy zone-withholding reason codes onto a time-in-zone report.
+
+    A report with no codes is returned as it was. The codes name the rule
+    that left this workout without a target zone.
+    """
+    if not isinstance(report, dict) or not codes:
+        return report
+    stamped = dict(report)
+    stamped["reason_codes"] = [str(code) for code in codes if str(code).strip()]
+    return stamped
+
+
 def _zone_breakdown(request: Request, who, found: dict, heart: dict | None) -> dict | None:
-    """Time in zone for the run matched to this day. No stream means no breakdown."""
+    """Time in zone for the run matched to this day. No stream means no breakdown.
+
+    The target zone is the workout's heart-rate zone. Aerobic power has
+    none, so the report does not treat Zone 3 as its target.
+    """
     if not heart:
         return None
     activity_id = found.get("activity_id")
@@ -389,16 +422,17 @@ def _zone_breakdown(request: Request, who, found: dict, heart: dict | None) -> d
         return None
     session = found.get("session") if isinstance(found.get("session"), dict) else {}
     from api.strava_flow import _backend
-    from engines.heart_targets import zone_for_template
+    from engines.heart_targets import zone_assignment
     from engines.zone_time import zone_report
 
+    zone, codes = zone_assignment(str(session.get("template_id") or ""))
     try:
         store, _key, _nonce = _backend(request.app, who)
         streams = store.get_streams(who.user_id) if hasattr(store, "get_streams") else {}
     except Exception:
         return None
     sample = streams.get(activity_id) if isinstance(streams, dict) else None
-    return zone_report(sample, heart.get("zones"), zone_for_template(str(session.get("template_id") or "")))
+    return attach_zone_reasons(zone_report(sample, heart.get("zones"), zone), codes)
 
 
 @router.get("/sessions/{day}")
@@ -415,17 +449,34 @@ def one_session(day: str, request: Request) -> dict:
     learned = None
     if heart is not None:
         from api.strava_flow import streams_for
+        from engines.activity_source import counting_rows
         from engines.pace_learn import ranges_for_activities
 
         learned = ranges_for_activities(
-            season.activities,
+            counting_rows(season.activities),
             streams_for(request.app, who),
             heart.get("zones"),
             resolved.get("easy_pace_unit") or "mi",
         )
     found = session_view(season, day, resolved, heart, learned)
     if found is not None and preview is None:
-        found["zones"] = _zone_breakdown(request, who, found, heart)
+        from engines.activity_source import counts_toward_number, stamp_reason, strava_left_out
+
+        activities = season.activities if isinstance(getattr(season, "activities", None), list) else []
+        activity_id = found.get("activity_id")
+        match = next(
+            (
+                row
+                for row in activities
+                if isinstance(row, dict) and str(row.get("id") or "") == activity_id
+            ),
+            None,
+        )
+        if isinstance(match, dict) and not counts_toward_number(match):
+            found["zones"] = None
+        else:
+            found["zones"] = _zone_breakdown(request, who, found, heart)
+        stamp_reason(found, strava_left_out(activities))
     if found is None:
         raise ApiError(404, "That day is not in this season.")
     return found

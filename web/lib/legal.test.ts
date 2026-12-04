@@ -80,9 +80,10 @@ test("the privacy draft matches the account, cookie, and Strava read", () => {
 
 test("contents links and the legal wordmark are 44px targets", () => {
   const css = readFileSync(new URL("../app/legal.css", import.meta.url), "utf8");
+  const fonts = readFileSync(new URL("../app/globals.css", import.meta.url), "utf8");
   assert.match(css, /\.rio-legal-contents a[\s\S]*?min-height:\s*44px/);
   assert.match(css, /\.rio-legal-top a[\s\S]*?min-height:\s*44px/);
-  assert.match(css, /size-adjust:/);
+  assert.match(fonts, /font-family:\s*"Manrope Fallback"[\s\S]*?size-adjust:/);
 });
 
 test("the privacy draft states the age line and drops the filled-in open items", () => {

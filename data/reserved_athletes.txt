@@ -1,0 +1,47 @@
+# reserved_athletes.txt — starter impersonation list for review.
+# One public name per line. Blank lines and # lines are ignored.
+# The handle is the folded name: letters and digits, any case.
+# A folded entry of 6 or more characters also matches inside a longer handle.
+# These are public names. The list is a starter, not a complete roster.
+
+Ajee Wilson
+Allyson Felix
+Athing Mu
+Bryce Hoppel
+Caster Semenya
+Chase Rose
+Clayton Murphy
+Cole Hocker
+David Rudisha
+Donavan Brazier
+Eliud Kipchoge
+Elaine Thompson-Herah
+Emmanuel Korir
+Emmanuel Wanyonyi
+Faith Kipyegon
+Femke Bol
+Jakob Ingebrigtsen
+Jay Rose
+Jemma Reekie
+Joaquim Cruz
+Josh Kerr
+Keely Hodgkinson
+Marco Arop
+Mary Moraa
+Mo Farah
+Nijel Amos
+Noah Lyles
+Pierre-Ambroise Bosse
+Raevyn Rogers
+Sebastian Coe
+Sha'Carri Richardson
+Shelly-Ann Fraser-Pryce
+Sifan Hassan
+Steve Ovett
+Sydney McLaughlin
+Sydney McLaughlin-Levrone
+Timothy Cheruiyot
+Usain Bolt
+Wayde van Niekerk
+Wilson Kipketer
+Yared Nuguse

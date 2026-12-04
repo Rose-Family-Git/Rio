@@ -46,6 +46,8 @@ def account_prefs(principal: Principal, directory) -> dict:
             raw["pace_units"] = pace
         if "no_watch" in profile:
             raw["no_watch"] = profile.get("no_watch") is True
+        if "weekly_email" in profile:
+            raw["weekly_email"] = profile.get("weekly_email") is True
         for key in ("date_format", "start_date", "confirm_adapt", "show_ids", "compact", "theme"):
             if key in profile:
                 raw[key] = profile[key]
@@ -141,6 +143,7 @@ def prefs_payload(resolved: dict) -> dict:
         "show_ids": prefs.get("show_ids") is True,
         "compact": prefs.get("compact") is True,
         "theme": prefs.get("theme") if prefs.get("theme") in ("light", "dark", "system") else "system",
+        "weekly_email": prefs.get("weekly_email") is True,
         "usual_long_m": resolved.get("usual_long_m"),
         "usual_long_note": resolved.get("usual_long_note") or "",
     }

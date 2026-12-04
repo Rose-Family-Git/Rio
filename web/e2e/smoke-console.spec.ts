@@ -19,6 +19,7 @@ const SIGNED_IN = [
   "/profile",
   "/settings",
   "/past-seasons",
+  "/when-to-start",
   "/guide",
   "/about",
   "/creators",
@@ -58,7 +59,7 @@ function watch(page: Page) {
   };
 }
 
-async function layout(page: Page, width: number) {
+async function layout(page: Page, width: number, path = "") {
   const box = await page.evaluate(() => ({
     scroll: document.documentElement.scrollWidth,
     client: document.documentElement.clientWidth,
@@ -75,7 +76,24 @@ async function layout(page: Page, width: number) {
     overlay: document.body.innerText.includes("Unhandled Runtime Error") || document.body.innerText.includes("Application error"),
   }));
   expect(box.overlay, "error overlay").toBe(false);
-  expect(box.scroll, "horizontal overflow").toBeLessThanOrEqual(box.client + 1);
+  if (box.scroll > box.client + 1) {
+    const wide = await page.evaluate(() => {
+      let worst = { right: 0, left: 0, tag: "", text: "" };
+      for (const node of document.querySelectorAll<HTMLElement>("body *")) {
+        const rect = node.getBoundingClientRect();
+        if (rect.width < 1 || rect.right <= worst.right) continue;
+        worst = {
+          right: Math.round(rect.right),
+          left: Math.round(rect.left),
+          tag: `${node.tagName}.${String(node.className).slice(0, 80)}`,
+          text: (node.innerText || "").trim().slice(0, 90),
+        };
+      }
+      return worst;
+    });
+    throw new Error(`${width} ${path} overflow ${box.scroll}>${box.client} ${JSON.stringify(wide)}`);
+  }
+  expect(box.scroll, `${width} ${path} horizontal overflow`).toBeLessThanOrEqual(box.client + 1);
   if (box.heroRight > 0) {
     expect(box.heroLeft).toBeGreaterThanOrEqual(-1);
     expect(box.heroRight).toBeLessThanOrEqual(box.client + 1);
@@ -110,7 +128,7 @@ test("signed-out routes stay quiet", async ({ page }) => {
       await page.goto(path, { waitUntil: "domcontentloaded" });
       await page.waitForTimeout(200);
       expect(log.take(path), `${width} ${path}`).toEqual([]);
-      await layout(page, width);
+      await layout(page, width, path);
       await targets(page, path, width);
     }
   }
@@ -153,7 +171,7 @@ test("signed-in routes stay quiet", async ({ page }) => {
       await page.goto(path, { waitUntil: "domcontentloaded" });
       await page.waitForTimeout(200);
       expect(log.take(path), `${width} ${path}`).toEqual([]);
-      await layout(page, width);
+      await layout(page, width, path);
       await targets(page, path, width);
     }
   }

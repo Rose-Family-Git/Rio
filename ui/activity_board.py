@@ -13,6 +13,7 @@ import html
 import re
 from datetime import date, timedelta
 
+from engines.activity_source import counts_toward_number
 from engines.pace import PACE_MILE, format_span, pace_unit, workout_recipe
 from ui.calendar import LONG_IDS
 from ui.progress import week_sunday
@@ -152,6 +153,7 @@ def build_cards(
                 "heart_rate": _heart(run),
                 "continuous": compared.get("continuous") is True,
                 "speed": compared.get("speed") is True,
+                "counts": counts_toward_number(run),
             }
         )
     return cards
@@ -163,7 +165,8 @@ def week_summary(cards: list[dict], today: date, unit: object = PACE_MILE) -> di
     chosen = [card for card in cards if opening <= card["on"] <= closing]
     counts = {label: 0 for label in _STATUSES}
     meters = 0.0
-    for card in chosen:
+    counted = [card for card in chosen if card.get("counts") is not False]
+    for card in counted:
         counts[card["status"]] = counts.get(card["status"], 0) + 1
         meters += float(card.get("meters") or 0)
     return {
@@ -171,7 +174,7 @@ def week_summary(cards: list[dict], today: date, unit: object = PACE_MILE) -> di
         "end": closing,
         "title": _span_title(opening, closing),
         "distance": format_span(meters, unit),
-        "runs": len(chosen),
+        "runs": len(counted),
         "counts": counts,
     }
 
@@ -207,6 +210,8 @@ def weekly_meters(cards: list[dict], start: date, length: int) -> list[int]:
     totals = [0] * length
     found = False
     for card in cards:
+        if card.get("counts") is False:
+            continue
         meters = card.get("meters")
         if isinstance(meters, bool) or not isinstance(meters, (int, float)) or meters < 0:
             continue
@@ -227,6 +232,8 @@ def heart_points(cards: list[dict]) -> list[dict]:
     """One point per run that has an average heart rate, oldest first."""
     points = []
     for card in cards:
+        if card.get("counts") is False:
+            continue
         bpm = card.get("heart_rate")
         if isinstance(bpm, bool) or not isinstance(bpm, (int, float)) or bpm <= 0:
             continue
@@ -557,7 +564,7 @@ def _from_activity(activity: dict) -> dict:
     distance = activity.get("distance")
     if distance is None:
         distance = activity.get("work_m")
-    return {
+    row = {
         "id": activity.get("id"),
         "name": activity.get("name") or "Run",
         "date": activity.get("date"),
@@ -570,6 +577,19 @@ def _from_activity(activity: dict) -> dict:
         "template_id": activity.get("template_id") or "",
         "matched": activity.get("matched") is True,
     }
+    if activity.get("source") in ("strava", "rio", "confirmed"):
+        row["source"] = activity.get("source")
+    if activity.get("confirmed") is True:
+        row["confirmed"] = True
+    codes = activity.get("reason_codes")
+    if isinstance(codes, list) and any(code in ("activity_manual_run", "activity_runner_confirmed") for code in codes):
+        row["reason_codes"] = codes
+    if activity.get("derived_from") == "strava":
+        row["derived_from"] = "strava"
+    ident = activity.get("strava_id")
+    if ident not in (None, "", 0) and not isinstance(ident, bool):
+        row["strava_id"] = ident
+    return row
 
 
 def _sessions_by_date(sessions: object) -> dict[str, dict]:

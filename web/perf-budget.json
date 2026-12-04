@@ -12,6 +12,7 @@
     "/update-password",
     "/confirm",
     "/privacy",
-    "/terms"
+    "/terms",
+    "/unsubscribe"
   ]
 }

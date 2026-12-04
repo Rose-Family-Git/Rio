@@ -1,0 +1,78 @@
+# Pace contract rio/v0.3. This file is the only copy of these numbers.
+# engines/pace_config.py loads it. A bad file fails at startup.
+
+ontology_version: rio/v0.3
+
+anchor:
+  fastest: rio_owned_800
+  window_weeks: 8
+  window_days: 56
+  else: profile_mark
+  counts:
+    - rio_record
+    - runner_confirmed
+  excluded: strava_derived
+
+# Seconds relative to the anchor 800. A smaller multiplier is faster.
+multipliers:
+  mv: 0.82
+  spd: 0.96
+  rr: 1.00
+  se: 1.03
+  an: 1.06
+  ap: 1.12
+  thr: 1.18
+  aer: 1.55
+
+shares:
+  ceiling_per_week: 0.005
+  flat_hold_days: 21
+  tolerance_share: 0.005
+  tolerance_floor_s: 0.2
+  weekly_log_cap: 0.01
+
+easy_cutoff: 1.55
+race_rep_floor: 0.90
+
+lines:
+  aerobic_power: 1.12
+  threshold: 1.18
+
+bands:
+  max_velocity: 0.82
+  speed: 0.96
+  race: 1.00
+  speed_endurance: 1.03
+  anaerobic: 1.06
+  aerobic_power: 1.12
+  threshold: 1.18
+  steady:
+    item: MB1
+    slower_than: 1.18
+    faster_than: 1.55
+  easy: 1.55
+
+support:
+  item: PA8
+  domain: support
+  moves_anchor: false
+  spends_ceiling: false
+  starts_hold: false
+
+# 1:30 through 4:10. An 800 outside this range is not a mark.
+plausible_800_s:
+  min: 90
+  max: 250
+
+reason_codes:
+  - pace_anchor_rio_800
+  - pace_anchor_profile_mark
+  - pace_strava_excluded
+  - pace_ceiling_0_5pct
+  - pace_flat_hold_21d
+  - pace_line_aerobic_power
+  - pace_line_threshold
+  - pace_easy_cutoff_1_55
+  - pace_race_rep_floor_0_90
+  - pace_band_steady
+  - pace_support_domain

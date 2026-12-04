@@ -23,11 +23,9 @@ test("targets, focus, scroll hints, and font preloads stay in place", () => {
   assert.match(auth, /<main className="auth-screen">/);
   assert.match(layout, /return r\.text\(\)/);
   assert.match(layout, /AbortSignal\.timeout/);
-  for (const file of [
-    "inter-latin-500-normal.woff2",
-    "inter-latin-600-normal.woff2",
-    "manrope-latin-800-normal.woff2",
-  ]) {
-    assert.match(layout, new RegExp(file));
-  }
+  const fontPreloads = layout.match(/<link rel="preload" href="\/fonts\/[^"]+" as="font"/g) || [];
+  assert.deepEqual(fontPreloads, [
+    '<link rel="preload" href="/fonts/manrope-latin-400-normal.woff2" as="font"',
+    '<link rel="preload" href="/fonts/manrope-latin-800-normal.woff2" as="font"',
+  ]);
 });
