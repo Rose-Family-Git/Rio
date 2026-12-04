@@ -43,9 +43,13 @@ test("the privacy draft matches the account, cookie, and Strava read", () => {
     "does not send an email that the delete finished",
     "sessionStorage",
     "800",
+    "Google's sign-in script loads only after you tap Continue with Google",
+    "email and name for the account you pick",
+    "g_state cookie",
   ]) {
     assert.match(text, new RegExp(phrase.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")));
   }
+  assert.equal(text.includes("Log in and Create account load Google's sign-in script and fonts"), false);
   assert.equal(text.includes("goal probability"), true);
   assert.equal(/account deletion does not call Strava/i.test(text), false);
   assert.equal(/we sell your data/i.test(text), false);

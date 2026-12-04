@@ -12,6 +12,9 @@ test("privacy and terms are public drafts with footer links", async ({ page }) =
   await expect(page.getByText("riorunning.app@gmail.com")).toBeVisible();
   await expect(page.getByText("The governing law chosen here is the law of the State of California.")).toBeVisible();
   await expect(page.getByText("RIO is not directed to children under 13.")).toBeVisible();
+  await expect(
+    page.getByText("Google's sign-in script loads only after you tap Continue with Google"),
+  ).toBeVisible();
   await expect(page.getByText("mailing address")).toHaveCount(0);
   await expect(page.getByText("activity:read_all").first()).toBeVisible();
   await expect(page.getByText("Photo by")).toHaveCount(0);
