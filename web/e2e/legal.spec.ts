@@ -1,14 +1,18 @@
 import { expect, test } from "@playwright/test";
 import { ONE_MESSAGE } from "../lib/product-message";
 
-test("privacy and terms are public drafts with footer links", async ({ page }) => {
+test("privacy and terms are public pages with footer links", async ({ page }) => {
   await page.goto("/privacy");
-  await expect(page.getByRole("note")).toContainText("DRAFT");
-  await expect(page.getByRole("note")).toContainText("For review. This page is not in effect yet.");
-  await expect(page.getByRole("note")).not.toContainText("[COMPANY NAME]");
-  await expect(page.getByRole("note")).not.toContainText("[CONTACT EMAIL]");
+  await expect(page.getByRole("note")).toHaveCount(0);
+  await expect(page.getByText("DRAFT")).toHaveCount(0);
+  await expect(page.getByText("For review")).toHaveCount(0);
+  await expect(page.getByText("Not in effect")).toHaveCount(0);
+  await expect(page.getByText("[COMPANY NAME]")).toHaveCount(0);
+  await expect(page.getByText("[CONTACT EMAIL]")).toHaveCount(0);
+  await expect(page.getByText("Short notes from a model")).toHaveCount(0);
+  await expect(page.getByText("Jay")).toHaveCount(0);
   await expect(page.getByRole("heading", { name: "Privacy policy" })).toBeVisible();
-  await expect(page.getByText("Not in effect.")).toBeVisible();
+  await expect(page.getByText("Updated December 4, 2026.")).toBeVisible();
   await expect(page.getByText("Chase Rose, an individual")).toBeVisible();
   await expect(page.getByText("riorunning.app@gmail.com")).toBeVisible();
   await expect(page.getByText("The governing law chosen here is the law of the State of California.")).toBeVisible();
@@ -22,10 +26,12 @@ test("privacy and terms are public drafts with footer links", async ({ page }) =
   await expect(page.getByRole("link", { name: "Terms" }).first()).toBeVisible();
 
   await page.goto("/terms");
-  await expect(page.getByRole("note")).toContainText("DRAFT");
-  await expect(page.getByRole("note")).toContainText("For review. This page is not in effect yet.");
+  await expect(page.getByRole("note")).toHaveCount(0);
+  await expect(page.getByText("DRAFT")).toHaveCount(0);
+  await expect(page.getByText("Short notes from a model")).toHaveCount(0);
+  await expect(page.getByText("Jay")).toHaveCount(0);
   await expect(page.getByRole("heading", { name: "Terms" })).toBeVisible();
-  await expect(page.getByText("Not in effect.").first()).toBeVisible();
+  await expect(page.getByText("Updated December 4, 2026.").first()).toBeVisible();
   await expect(page.getByText(ONE_MESSAGE).first()).toBeVisible();
   await expect(page.getByText("Users must be at least 13.")).toBeVisible();
   await expect(page.getByText("Chase Rose, an individual")).toBeVisible();
