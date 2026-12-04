@@ -128,21 +128,26 @@
   --hero-scrim-mobile: linear-gradient(180deg, rgba(18, 17, 16, 0.72) 0%, rgba(18, 17, 16, 0.86) 100%);
 
   /* token table: motion p6
-     Timing. Later motion reads these durations and curves. */
+     Timing. Later motion reads these durations and curves.
+     The spring is the hover and the press release.
+     Page transitions stop at --rio-dur-page, the P9 ceiling. */
   --ease: cubic-bezier(0.22, 1, 0.36, 1);
   --rio-ease-out: cubic-bezier(0.16, 1, 0.3, 1);
   --rio-ease-move: cubic-bezier(0.2, 0, 0, 1);
   --rio-ease-in: cubic-bezier(0.4, 0, 1, 1);
   --rio-ease-press: cubic-bezier(0.3, 0, 0.5, 1);
+  --rio-ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
   --rio-dur-xs: 120ms;
   --rio-dur-s: 180ms;
   --rio-dur-m: 280ms;
   --rio-dur-l: 420ms;
   --rio-dur-xl: 600ms;
+  --rio-dur-page: 250ms;
   --rio-stagger: 50ms;
 
   /* token table: motion p7
-     Travel. Animate opacity and transform only. */
+     Travel. Animate opacity and transform only.
+     Hover lifts by --rio-rise-sm. A press scales to --rio-scale-pop. */
   --rio-rise-sm: 4px;
   --rio-rise: 8px;
   --rio-rise-lg: 12px;
@@ -335,17 +340,30 @@ input:focus-visible, select:focus-visible { outline-offset: 1px; }
   to { transform: scaleX(var(--rio-scale-to)); }
 }
 .rio-primary, .rio-secondary {
-  transition: background-color 280ms var(--ease), color 280ms var(--ease), border-color 280ms var(--ease), transform 280ms var(--ease);
+  transition: background-color var(--rio-dur-s) var(--ease), color var(--rio-dur-s) var(--ease), border-color var(--rio-dur-s) var(--ease), transform var(--rio-dur-s) var(--rio-ease-spring);
 }
-.rio-primary:hover, .rio-secondary:hover { transform: translateY(-1px); }
-.rio-primary:active, .rio-secondary:active { transform: translateY(0); }
+@media (hover: hover) and (pointer: fine) {
+  .rio-primary:hover, .rio-secondary:hover { transform: translate3d(0, calc(-1 * var(--rio-rise-sm)), 0); }
+}
+.rio-primary:active, .rio-secondary:active {
+  transform: scale(var(--rio-scale-pop));
+  transition: background-color var(--rio-dur-xs) var(--ease), color var(--rio-dur-xs) var(--ease), border-color var(--rio-dur-xs) var(--ease), transform var(--rio-dur-xs) var(--rio-ease-press);
+}
 .rio-logout:hover, .rio-logout:active, .rio-text-link:hover { transform: none; }
 .rio-mini, .rio-daycard, .rio-lib-row, .rio-past-row {
-  transition: transform 360ms var(--ease), border-color 360ms var(--ease);
+  transition: transform var(--rio-dur-s) var(--rio-ease-spring);
 }
-a .rio-mini:hover, a.rio-daycard:hover, .rio-hit:hover .rio-mini {
-  transform: translateY(-2px);
-  border-color: var(--ink-2);
+@media (hover: hover) and (pointer: fine) {
+  a .rio-mini:hover, a.rio-daycard:hover, .rio-hit:hover .rio-mini {
+    transform: translate3d(0, calc(-1 * var(--rio-rise-sm)), 0);
+    border-color: var(--ink-2);
+  }
+}
+.rio-mini:active, .rio-daycard:active, .rio-lib-row:active, .rio-past-row:active,
+.rio-hit:active .rio-mini {
+  transform: scale(var(--rio-scale-pop));
+  transition-duration: var(--rio-dur-xs);
+  transition-timing-function: var(--rio-ease-press);
 }
 .rio-links a.is-active, .rio-subnav a.is-active { color: var(--accent); }
 .rio-start-session {
@@ -765,9 +783,16 @@ a .rio-mini:hover, a.rio-daycard:hover, .rio-hit:hover .rio-mini {
 .rio-pace-line { grid-column: 1 / -1; margin: 0.2rem 0 0; color: var(--ink); font-weight: 600; }
 .rio-pace-range, .rio-pace-block { grid-column: 1 / -1; margin: 0; color: var(--muted); font-size: 0.92rem; }
 .rio-hit { display: block; color: inherit; }
-.rio-hit:hover .rio-mini { transform: translateY(-2px); }
+@media (hover: hover) and (pointer: fine) {
+  .rio-hit:hover .rio-mini { transform: translate3d(0, calc(-1 * var(--rio-rise-sm)), 0); }
+}
+.rio-hit:active .rio-mini {
+  transform: scale(var(--rio-scale-pop));
+  transition-duration: var(--rio-dur-xs);
+  transition-timing-function: var(--rio-ease-press);
+}
 .rio-next3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.85rem; }
-.rio-mini { height: 100%; padding: 1rem 1.05rem 0.95rem; transition: transform 200ms var(--ease); }
+.rio-mini { height: 100%; padding: 1rem 1.05rem 0.95rem; transition: transform var(--rio-dur-s) var(--rio-ease-spring); }
 .rio-mini-dow { font-weight: 600; }
 .rio-mini-date { margin-top: 0.2rem; color: var(--muted); font-size: var(--fs-floor); font-variant-numeric: tabular-nums; }
 .rio-mini-work { margin-top: 0.75rem; line-height: 1.4; }
