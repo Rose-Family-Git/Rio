@@ -9,6 +9,7 @@ import { ApiError, api, rememberRead } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { destinationAfterSignIn } from "@/lib/enter";
 import {
+  HEART_RATE_COPY,
   METHOD_SENTENCE,
   SAFETY_NOTE,
   anchorError,
@@ -433,19 +434,10 @@ function HeartRateStepBody() {
   const { athlete } = useAuth();
   const [profile, setProfile] = useState<HeartRateProfile | null>(null);
   const [problem, setProblem] = useState("");
-  const [kicker, setKicker] = useState("");
   const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
     let live = true;
-    void api
-      .currentSeason()
-      .then((season) => {
-        if (live) setKicker(season ? "Your heart rate" : "Start here");
-      })
-      .catch(() => {
-        if (live) setKicker("Start here");
-      });
     api
       .heartRate()
       .then((body) => {
@@ -479,11 +471,7 @@ function HeartRateStepBody() {
           <h1>Heart rate</h1>
         </header>
         <section className="rio-easy">
-          <p className="rio-easy-kicker">{kicker}</p>
-          <p>
-            Resting heart rate is measured lying in bed when you wake up. Max heart rate is the highest you can reach
-            in a hard effort. Both are needed to set your zones. No monitor? Tick the box below.
-          </p>
+          <p>{HEART_RATE_COPY}</p>
         </section>
         {problem ? <LoadError message={problem} onRetry={() => setAttempt((value) => value + 1)} /> : null}
         {!profile && !problem ? <p className="rio-wait">Loading</p> : null}

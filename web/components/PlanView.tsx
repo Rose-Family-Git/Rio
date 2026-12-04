@@ -444,7 +444,7 @@ function PlanReady({
         ))}
       </fieldset>
       <div className="rio-plan-gap" />
-      <Expander className="rio-weeks" title="Weeks">
+      <Expander className="rio-weeks" title={<span className="rio-weeks-label">Weeks</span>}>
         {emptyWeeks ? (
           <p className="rio-note">No runs logged yet. A week shows distance after a workout is saved.</p>
         ) : null}

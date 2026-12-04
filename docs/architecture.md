@@ -91,7 +91,7 @@ A public review shows the account's current username. The private display name, 
 
 One review per account, stored in Supabase. `supabase/migrations/029_reviews.sql` is that table. The row is `id`, a unique `user_id` referencing `profiles(id)`, `body`, `reason_code`, `kept`, and `created_at`. `kept` defaults false. Account delete removes a review that is not kept. A kept review stays, and that delete sets `user_id` null (RV9), so the row has no account. `body` is trimmed text. SQL checks `char_length` from 1 to 500. `supabase/migrations/030_review_pr.sql` adds `pr_text` and `pr_label`. `pr_text` is the clock the runner wrote. `pr_label` is `self-reported`. The LF4 parser in `engines/time_parse.py` reads that clock, and the pace file's 90–250 second range refuses the rest. That time is not a pace mark and it does not change the Profile mark. The row holds the account id, the text, the reason code, the kept flag, the time, and that self-reported 800. Email, display name, Strava fields, the plan, heart rate, the form token, and any captcha payload stay off the row. The log stores a reason code and no body. A reply stores its own text.
 
-A stored `reason_code` is `published` or `held_medical`. `published` is on the public page. `held_medical` stays in the table and stays off the public page. The public read joins the current username and returns that username, the body, and `created_at`. The service role runs the read. The query keeps rows whose `reason_code` is `published` and whose account has a username. A null `user_id` has no username, so a kept review is off that page. `anon` has no grant. `authenticated` has no grant. Another athlete has no table read. The service role is the only role granted the reviews tables.
+A stored `reason_code` is `published`, `held_medical`, or a hold reason from `REASONS` in `ui/reviews.py` (`link`, `personal`, `abuse`, `confidential`, `fake`, `medical`). `published` is on the public page. Every other stored code stays in the table and stays off the public page. The public read joins the current username and returns that username, the body, and `created_at`. The service role runs the read. The query keeps rows whose `reason_code` is `published` and whose account has a username. A null `user_id` has no username, so a kept review is off that page. `anon` has no grant. `authenticated` has no grant. Another athlete has no table read. The service role is the only role granted the reviews tables. A report count is not a column and is not an input to that query.
 
 A published or held review stays until the athlete deletes that review. Deleting the account removes it when `kept` is false. A kept review stays, with `user_id` null. Turning `REVIEWS_ENABLED` off keeps the rows and closes the public page and the form. A refused write stores nothing, including the body. The reviews table is the only copy of that body. The plan, the explain log, SQLite, and fixtures do not receive the text. The row lives here until a delete removes it.
 
@@ -126,10 +126,24 @@ Username saves and review saves share one closed list. A write returns exactly o
 | `held_medical` | The medical switch is on and the medical rule matched. The row is stored and is not public. |
 | `published` | The row is stored and is public. The 800 on it is labeled `self-reported`. |
 | `review_deleted` | This account's review row was removed. The log stores this code and no body. |
+| `reason_refused` | A hold, a report, or a removal named a code outside `REASONS`. Nothing is stored. |
+| `report_noted` | A signed-in account reported a review. The review row stays as it was. |
+| `report_duplicate` | This account already reported that review. Nothing is stored. |
+| `hold_refused` | A medical hold while `REVIEWS_HOLD_MEDICAL` is off. The row stays as it was. |
 
 Username save order is `username_invalid`, `username_reserved`, `username_refused`, `abuse_refused`, `username_taken`, `username_cooldown`, `username_set`.
 
-Review save order is `reviews_disabled`, `form_refused`, `email_unconfirmed`, `not_used_rio`, `username_required`, `review_missing` on an edit, `text_invalid`, `link_refused`, `email_refused`, `phone_refused`, `abuse_refused`, `pr_refused`, `limit_refused`, `held_medical`, `published`. An edit skips `limit_refused`. Delete order is `reviews_disabled`, `form_refused`, `confirm_required`, `review_missing`, `review_deleted`.
+Review save order is `reviews_disabled`, `form_refused`, `email_unconfirmed`, `not_used_rio`, `username_required`, `review_missing` on an edit, `text_invalid`, `link_refused`, `email_refused`, `phone_refused`, `abuse_refused`, `pr_refused`, `limit_refused`, `held_medical`, `published`. An edit skips `limit_refused`. Delete order is `reviews_disabled`, `form_refused`, `confirm_required`, `review_missing`, `review_deleted`. A star count on the write is ignored. The same text at 1 star or 5 stars takes the same code.
+
+### Holds, reports, and removals
+
+`REASONS` in `ui/reviews.py` is the one list for a hold, a report, and a removal: `link`, `personal`, `abuse`, `confidential`, `fake`, `medical`. A code outside that tuple is `reason_refused` and writes nothing.
+
+The hold rule reads the text and does not read the star count. `link` matches the link rule. `personal` matches an email address or a phone number. `abuse` matches the abuse list. `confidential` and `fake` are chosen reasons. The text rule does not infer them. `medical` matches only while `REVIEWS_HOLD_MEDICAL` is on. With the switch off, that text is `published`. A link, an email address, a phone number, or an abuse-list match on a write still stores nothing, under `link_refused`, `email_refused`, `phone_refused`, or `abuse_refused`.
+
+`POST /reviews/{id}/report` is any signed-in account. The body is one code from `REASONS`. The row goes on `review_reports`. The review's `reason_code` stays. One report and many reports leave the same visibility. A second report from the same account is `report_duplicate` and adds no row. `report_noted` is the code when the row is stored.
+
+`POST /reviews/{id}/hold` and `POST /reviews/{id}/remove` are the admin account (`RIO_ADMIN_EMAIL`). `confirm` must be true. A hold stores the reason on the review, or `held_medical` when the reason is `medical`, and writes one log line with the reason and no body. A medical hold while the switch is off is `hold_refused` and leaves the row. A removal deletes the row and writes one log line with the reason and no body. The log does not copy the review text.
 
 These rules call no model. A review body or response that carries `score`, `probability`, or `readiness` is rejected. `reject_score` stays the check on the insight routes. This note changes no template, constraint, or weight, so the ontology version stays `v0.1`. A review row does not store `ontology_version`.
 
@@ -152,7 +166,7 @@ The athlete can delete their own review and keep the account. That delete requir
 
 After a publish, a hold, a review delete, a username replace shown on a published review, or an account delete, the server drops the cached public render with `REVIEWS_REVALIDATE_SECRET`. Retention follows the table. The next public read returns the rows that are still stored.
 
-The public page look is P11 and lands in a later PR. `POST`, `PATCH`, and `DELETE /reviews`, and `GET /reviews/me`, are registered. `GET /reviews` (the public list) is not. The privacy and terms pages do not yet describe a public username or a public review. That wording is a later PR. It does not gate `REVIEWS_ENABLED`.
+The public page look is P11 and lands in a later PR. `POST`, `PATCH`, and `DELETE /reviews`, `GET /reviews/me`, `POST /reviews/{id}/report`, `POST /reviews/{id}/hold`, and `POST /reviews/{id}/remove` are registered. `GET /reviews` (the public list) is not. The public read keeps `published` and does not read a report count. `supabase/migrations/031_review_reasons.sql` allows the hold reasons on `reviews.reason_code`. The privacy and terms pages do not yet describe a public username or a public review. That wording is a later PR. It does not gate `REVIEWS_ENABLED`.
 
 ## TB-02 impact note: marks, grading and adaptation
 
