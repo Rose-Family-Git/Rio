@@ -13,7 +13,7 @@ from datetime import date, datetime
 from pathlib import Path
 
 from db.load import parse_fixture
-from engines.classify import classify
+from engines.classify import RULE_FAMILIES, classify
 from engines.pace_config import get_pace_config
 from engines.pace_config import print_ontology_version as print_pace_ontology
 
@@ -29,10 +29,39 @@ _INT = re.compile(r"^-?\d+$")
 _FLOAT = re.compile(r"^-?\d+\.\d+$")
 _ISO_DAY = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 
+# A rio/v0.3 entry keeps the version the classification named.
+VERSION_KEPT = "ledger_version_kept"
+# A family the rules return is stored even when capacities.yml has no row.
+FAMILY_STORED = "ledger_family_stored"
+# The support domain leaves the anchor, the ceiling, and the hold alone.
+SUPPORT_REASON = "pace_support_domain"
+_BANNED_ENTRY_KEYS = ("score", "probability", "readiness", "readiness_score")
+
 
 def print_ontology_version() -> None:
     """The pace contract version. The prescriber and the classifier print this line."""
     print_pace_ontology()
+
+
+def accepted_versions() -> frozenset[str]:
+    """Versions a ledger entry may keep.
+
+    `v0.1` is the paper folder. `rio/v0.3` is the pace file. A stored
+    entry keeps the one it was recorded with.
+    """
+    return frozenset({ONTOLOGY_VERSION, get_pace_config().ontology_version})
+
+
+def is_capacity_deposit(entry: dict) -> bool:
+    """True when the entry copied a capacity row.
+
+    The support domain and a family with no capacity row are not deposits.
+    They do not emerge, decay, or set a recovery cost.
+    """
+    window = entry.get("expression_window_days")
+    decay = entry.get("decay_days")
+    cost = entry.get("recovery_cost")
+    return window not in (None, "") and decay not in (None, "") and cost not in (None, "")
 
 
 # Fields copied onto an entry. Description is paper text, not an entry field.
@@ -105,7 +134,7 @@ def load_goal(path: Path | None = None) -> dict:
 
 
 class Ledger:
-    """Stored classifications. Each entry keeps the ontology version of the paper."""
+    """Stored classifications. Each entry keeps the version it was recorded with."""
 
     def __init__(
         self,
@@ -120,17 +149,28 @@ class Ledger:
         """Write one entry for a classification result.
 
         The result carries family, reason codes, date, and source.
-        Dose and windows come from the capacity row for that family.
+        A capacity family copies dose and windows from that row.
+        Every family the classifier returns is stored, and so is the
+        support domain, including when capacities.yml has no row.
+        The ontology version on the classification is the version stored.
+        Entries already on the ledger are left as they were.
         """
-        get_pace_config()
+        pace = get_pace_config()
+        for banned in _BANNED_ENTRY_KEYS:
+            if banned in classification:
+                raise ValueError(f"{banned} is not a ledger field")
         family = str(_required(classification, "family")).strip()
-        if family not in self.capacities:
-            raise ValueError(f"no capacity rules for {family}")
-        version = classification.get("ontology_version", ONTOLOGY_VERSION)
-        if version != ONTOLOGY_VERSION:
-            raise ValueError(
-                f"ontology_version {version} does not match {ONTOLOGY_VERSION}"
-            )
+        if not family:
+            raise ValueError("family is empty")
+        support_domain = str(pace.support["domain"]).strip()
+        known = set(self.capacities) | set(RULE_FAMILIES) | {support_domain}
+        if family not in known:
+            raise ValueError(f"family {family} is not one the rules return")
+        version = _version(classification)
+        if version not in accepted_versions():
+            raise ValueError(f"ontology_version {version} is not a ledger version")
+        if SUPPORT_REASON not in pace.reason_codes:
+            raise ValueError(f"{pace.path} is missing {SUPPORT_REASON}")
         source = str(_required(classification, "source")).strip()
         if not source:
             raise ValueError("source is empty")
@@ -138,18 +178,44 @@ class Ledger:
         if not isinstance(reason_codes, (list, tuple)):
             raise ValueError("reason_codes must be a list")
 
-        rules = self.capacities[family]
-        entry = {
-            "capacity": family,
-            "dose": rules["dose"],
-            "expression_window_days": rules["expression_window_days"],
-            "decay_days": rules["decay_days"],
-            "recovery_cost": rules["recovery_cost"],
-            "ontology_version": version,
-            "source": source,
-            "date": _as_date(_required(classification, "date")).isoformat(),
-            "reason_codes": [str(code) for code in reason_codes],
-        }
+        codes = [str(code) for code in reason_codes]
+        if version != ONTOLOGY_VERSION:
+            _append_code(codes, VERSION_KEPT)
+        if family not in self.capacities:
+            _append_code(codes, FAMILY_STORED)
+        if family == support_domain:
+            _append_code(codes, SUPPORT_REASON)
+
+        if family in self.capacities:
+            rules = self.capacities[family]
+            entry = {
+                "capacity": family,
+                "dose": rules["dose"],
+                "expression_window_days": rules["expression_window_days"],
+                "decay_days": rules["decay_days"],
+                "recovery_cost": rules["recovery_cost"],
+                "ontology_version": version,
+                "source": source,
+                "date": _as_date(_required(classification, "date")).isoformat(),
+                "reason_codes": codes,
+            }
+        else:
+            entry = {
+                "capacity": family,
+                "dose": None,
+                "expression_window_days": None,
+                "decay_days": None,
+                "recovery_cost": None,
+                "ontology_version": version,
+                "source": source,
+                "date": _as_date(_required(classification, "date")).isoformat(),
+                "reason_codes": codes,
+            }
+            if family == support_domain:
+                entry["domain"] = support_domain
+                entry["moves_anchor"] = pace.support["moves_anchor"]
+                entry["spends_ceiling"] = pace.support["spends_ceiling"]
+                entry["starts_hold"] = pace.support["starts_hold"]
         self.entries.append(entry)
         return entry
 
@@ -180,11 +246,14 @@ class Ledger:
         Decaying: the day falls inside decay_days.
         Both spans are counted from the entry date. The entry date is day 0.
         The spans in capacities.yml are inclusive.
+        The support domain and any other non-deposit are left out.
         """
         when = _as_date(day)
         emerging: list[dict] = []
         decaying: list[dict] = []
         for entry in self.entries:
+            if not is_capacity_deposit(entry):
+                continue
             elapsed = (when - date.fromisoformat(entry["date"])).days
             if elapsed < 0:
                 continue
@@ -195,6 +264,19 @@ class Ledger:
             if decay_lo <= elapsed <= decay_hi:
                 decaying.append(entry)
         return {"emerging": emerging, "decaying": decaying}
+
+
+def _version(classification: dict) -> str:
+    """The version on the classification, or the paper version when it is omitted."""
+    raw = classification.get("ontology_version", ONTOLOGY_VERSION)
+    if not isinstance(raw, str) or not raw.strip():
+        raise ValueError("ontology_version is empty")
+    return raw.strip()
+
+
+def _append_code(codes: list[str], code: str) -> None:
+    if code not in codes:
+        codes.append(code)
 
 
 def _required(classification: dict, key: str):

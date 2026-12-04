@@ -69,6 +69,7 @@ export function HeartRateForm({ profile, mode }: { profile: HeartRateProfile; mo
   const [paceError, setPaceError] = useState("");
   const savedAnchors = useRef({ resting: profile.resting_hr, max: profile.max_hr });
   const saveGeneration = useRef(0);
+  const zonesRef = useRef(zones);
   const prefilled =
     profile.resting_hr == null &&
     profile.max_hr == null &&
@@ -79,11 +80,14 @@ export function HeartRateForm({ profile, mode }: { profile: HeartRateProfile; mo
     setMax(nextMax);
     const problem = anchorError(parseAnchor(nextResting), parseAnchor(nextMax));
     if (problem) {
+      zonesRef.current = null;
       setZones(null);
       setCustom(false);
       return;
     }
-    setZones(karvonenZones(parseAnchor(nextResting) as number, parseAnchor(nextMax) as number));
+    const drafted = karvonenZones(parseAnchor(nextResting) as number, parseAnchor(nextMax) as number);
+    zonesRef.current = drafted;
+    setZones(drafted);
     setCustom(false);
     setError("");
   }
@@ -99,7 +103,9 @@ export function HeartRateForm({ profile, mode }: { profile: HeartRateProfile; mo
       setNoMonitor(saved.no_monitor);
       if (saved.resting_hr != null) setResting(String(saved.resting_hr));
       if (saved.max_hr != null) setMax(String(saved.max_hr));
-      setZones(draftFrom(saved));
+      const drafted = draftFrom(saved);
+      zonesRef.current = drafted;
+      setZones(drafted);
       setCustom(saved.custom);
       savedAnchors.current = { resting: saved.resting_hr, max: saved.max_hr };
       rememberRead("/heart-rate", saved);
@@ -129,6 +135,7 @@ export function HeartRateForm({ profile, mode }: { profile: HeartRateProfile; mo
   }
 
   async function commitBounds() {
+    const zones = zonesRef.current;
     if (mode !== "settings" || !zones || noMonitor) return;
     const problem = boundsError(zones);
     if (problem) {
@@ -179,6 +186,7 @@ export function HeartRateForm({ profile, mode }: { profile: HeartRateProfile; mo
       return;
     }
     const defaults = karvonenZones(low as number, high as number);
+    zonesRef.current = defaults;
     setZones(defaults);
     setCustom(false);
     setError("");
@@ -311,7 +319,9 @@ export function HeartRateForm({ profile, mode }: { profile: HeartRateProfile; mo
                             if (event.target.value.trim() === "") return;
                             const bpm = Math.round(Number(event.target.value));
                             if (!Number.isFinite(bpm)) return;
-                            setZones((current) => (current ? moveEdge(current, index, "low", bpm) : current));
+                            const next = zonesRef.current ? moveEdge(zonesRef.current, index, "low", bpm) : zonesRef.current;
+                            zonesRef.current = next;
+                            setZones(next);
                             setCustom(true);
                           }}
                           onBlur={(event) => {
@@ -330,7 +340,9 @@ export function HeartRateForm({ profile, mode }: { profile: HeartRateProfile; mo
                             if (event.target.value.trim() === "") return;
                             const bpm = Math.round(Number(event.target.value));
                             if (!Number.isFinite(bpm)) return;
-                            setZones((current) => (current ? moveEdge(current, index, "high", bpm) : current));
+                            const next = zonesRef.current ? moveEdge(zonesRef.current, index, "high", bpm) : zonesRef.current;
+                            zonesRef.current = next;
+                            setZones(next);
                             setCustom(true);
                           }}
                           onBlur={(event) => {
