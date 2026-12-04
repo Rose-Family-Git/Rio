@@ -80,6 +80,13 @@ Athlete easy pace
     Quality families ignore it and keep their fractions. A call that
     does not supply an easy pace still uses the aer fraction. That
     fraction is not the athlete's pace.
+
+Reference 800
+    reference_800(athlete, on) is the 800 the shared bands multiply.
+    It is the fastest rio-owned time trial in the anchor window, else
+    the Profile mark. A Strava-derived time, a typed rep, and a race
+    are not proof. The goal time is not a mark. A support session
+    does not supply the anchor.
 """
 
 from __future__ import annotations
@@ -195,6 +202,209 @@ def parse_mark(mark: object) -> Decimal:
     the pace file's range raises the plain range sentence.
     """
     return require_800(mark, invalid_message="800 time is not a mark").total
+
+
+# Same proof rule as engines/progress.py. A time trial counts. A race does
+# not, until NF-14. A typed rep does not. A Strava row does not.
+_RIO_SOURCES = frozenset({"rio", "runner_confirmed"})
+_STRAVA_SOURCES = frozenset({"strava", "strava_derived"})
+_ANCHOR_RIO = "pace_anchor_rio_800"
+_ANCHOR_PROFILE = "pace_anchor_profile_mark"
+_STRAVA_EXCLUDED = "pace_strava_excluded"
+_TYPED_EXCLUDED = "progress_typed_rep_excluded"
+_RACE_EXCLUDED = "progress_race_reanchor_off"
+
+
+def reference_800(athlete: object, on: object) -> dict:
+    """The 800 the shared bands multiply on this date.
+
+    The fastest rio-owned time trial in the anchor window, else the Profile
+    mark. The window is that day and the days before it in rio/v0.3/pace.yml.
+    A Strava-derived time, a typed rep, and a race are not proof. Race
+    re-anchoring stays off. A longer run is not an 800. A support session
+    does not supply an anchor. The goal time is not read.
+
+    The same athlete and date always return the same seconds. The result
+    carries the reason codes for the choice. It does not carry a score.
+    """
+    config = get_pace_config()
+    day = _as_date(on)
+    window = config.anchor["window_days"]
+    if isinstance(window, bool) or not isinstance(window, int) or window < 1:
+        raise ValueError("anchor window is empty")
+    first = day.fromordinal(day.toordinal() - (window - 1))
+    qualifying: list[tuple[Decimal, date]] = []
+    strava: list[Decimal] = []
+    typed: list[Decimal] = []
+    races: list[Decimal] = []
+    for effort in _reference_efforts(athlete):
+        if effort["on"] < first or effort["on"] > day:
+            continue
+        if effort["support"] or not _is_reference_800(effort["distance_m"]):
+            continue
+        if effort["proof"]:
+            qualifying.append((effort["seconds"], effort["on"]))
+        elif effort["strava"]:
+            strava.append(effort["seconds"])
+        elif effort["typed_rep"]:
+            typed.append(effort["seconds"])
+        elif effort["race"]:
+            races.append(effort["seconds"])
+    if qualifying:
+        seconds, effort_on = min(
+            qualifying, key=lambda item: (item[0], -item[1].toordinal())
+        )
+        codes = [_ANCHOR_RIO]
+    else:
+        seconds = _profile_mark_seconds(athlete)
+        effort_on = None
+        codes = [_ANCHOR_PROFILE]
+    if any(faster < seconds for faster in strava):
+        codes.append(_STRAVA_EXCLUDED)
+    if any(faster < seconds for faster in typed):
+        codes.append(_TYPED_EXCLUDED)
+    if any(faster < seconds for faster in races):
+        codes.append(_RACE_EXCLUDED)
+    return {
+        "seconds": seconds,
+        "effort_on": effort_on,
+        "reason_codes": codes,
+        "ontology_version": config.ontology_version,
+    }
+
+
+def _reference_efforts(athlete: object) -> list[dict]:
+    raw = _athlete_field(athlete, "efforts", "marks")
+    if raw is None:
+        return []
+    if isinstance(raw, (str, bytes)) or not isinstance(raw, (list, tuple)):
+        raise ValueError("efforts are not a list")
+    rows: list[dict] = []
+    for item in raw:
+        if not isinstance(item, dict):
+            raise ValueError("effort is not a record")
+        when = _effort_day(item)
+        seconds = _effort_seconds(item)
+        if when is None or seconds is None:
+            continue
+        kind, source = _effort_kind_source(item)
+        rows.append(
+            {
+                "on": when,
+                "seconds": seconds,
+                "distance_m": _effort_distance(item),
+                "proof": _effort_is_proof(kind, source),
+                "strava": _effort_is_strava(kind, source),
+                "typed_rep": kind == "typed_rep" and source in _RIO_SOURCES,
+                "race": kind == "race" and source in _RIO_SOURCES,
+                "support": _effort_is_support(item, kind),
+            }
+        )
+    return rows
+
+
+def _profile_mark_seconds(athlete: object) -> Decimal:
+    """The Profile mark. The goal time is not this number."""
+    raw = _athlete_field(athlete, "profile_mark", "current_mark", "current_800")
+    if isinstance(raw, str):
+        return parse_mark(raw)
+    number = _decimal(raw)
+    if number is None or number <= 0 or not get_pace_config().plausible(number):
+        raise ValueError("reference 800 is missing")
+    return number
+
+
+def _athlete_field(athlete: object, *names: str):
+    if athlete is None or isinstance(athlete, (str, bytes, int, float, Decimal, list, tuple)):
+        raise ValueError("reference 800 is missing")
+    for name in names:
+        if isinstance(athlete, dict):
+            if name in athlete:
+                return athlete[name]
+            continue
+        if hasattr(athlete, name):
+            return getattr(athlete, name)
+    return None
+
+
+def _effort_day(item: dict) -> date | None:
+    for key in ("on", "date"):
+        if key not in item:
+            continue
+        try:
+            return _as_date(item[key])
+        except ValueError:
+            return None
+    return None
+
+
+def _effort_seconds(item: dict) -> Decimal | None:
+    for key in ("seconds", "mark", "time"):
+        if key not in item:
+            continue
+        raw = item[key]
+        if isinstance(raw, str):
+            try:
+                return parse_mark(raw.strip())
+            except ValueError:
+                return None
+        number = _decimal(raw)
+        if number is None or number <= 0 or not get_pace_config().plausible(number):
+            return None
+        return number
+    return None
+
+
+def _effort_distance(item: dict) -> Decimal | None:
+    for key in ("distance_m", "distance", "meters"):
+        if key not in item:
+            continue
+        return _decimal(item[key])
+    return Decimal(800)
+
+
+def _is_reference_800(distance: Decimal | None) -> bool:
+    if distance is None:
+        return False
+    return abs(distance - Decimal(800)) <= Decimal(1) / Decimal(100)
+
+
+def _token(value: object) -> str:
+    if not isinstance(value, str):
+        return ""
+    return value.strip().lower().replace("-", "_").replace(" ", "_")
+
+
+def _effort_kind_source(item: dict) -> tuple[str, str]:
+    """kind and source, with a confirmed Strava row read as a rio time trial."""
+    kind = _token(item.get("kind"))
+    source = _token(item.get("source"))
+    if source in {"rio_record", "manual", "activity_manual_run"}:
+        source = "rio"
+    if source in {"confirmed"}:
+        source = "runner_confirmed"
+    if item.get("confirmed") is True and source in _STRAVA_SOURCES | {""}:
+        source = "runner_confirmed"
+        if kind in _STRAVA_SOURCES | {""}:
+            kind = "time_trial"
+    return kind, source
+
+
+def _effort_is_proof(kind: str, source: str) -> bool:
+    return kind == "time_trial" and source in _RIO_SOURCES
+
+
+def _effort_is_strava(kind: str, source: str) -> bool:
+    if _effort_is_proof(kind, source):
+        return False
+    return source in _STRAVA_SOURCES or kind in _STRAVA_SOURCES
+
+
+def _effort_is_support(item: dict, kind: str) -> bool:
+    if item.get("support") is True or kind == "support":
+        return True
+    domain = item.get("domain")
+    return isinstance(domain, str) and domain.strip().lower() == "support"
 
 
 def scheduled_seconds(

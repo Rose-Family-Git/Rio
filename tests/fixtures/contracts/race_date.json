@@ -17,10 +17,11 @@
           "phase_primary",
           "phase_8_freshness",
           "phase_8_no_hard_se_or_an",
+          "taper_volume",
           "race_on_goal_date"
         ]
       },
-      "session_count": 57,
+      "session_count": 61,
       "days_from_last_long_run": 8,
       "tail": [
         {
@@ -54,14 +55,34 @@
           "template_id": "aer_13500_r0_x1"
         },
         {
+          "date": "2026-06-21",
+          "day_of_week": "Sunday",
+          "template_id": "aer_5000_r0_x1"
+        },
+        {
+          "date": "2026-06-22",
+          "day_of_week": "Monday",
+          "template_id": "aer_4000_r0_x1"
+        },
+        {
           "date": "2026-06-23",
           "day_of_week": "Tuesday",
           "template_id": "mv_60_r120_x10"
         },
         {
+          "date": "2026-06-24",
+          "day_of_week": "Wednesday",
+          "template_id": "aer_4000_r0_x1"
+        },
+        {
           "date": "2026-06-25",
           "day_of_week": "Thursday",
           "template_id": "rr_300_r180_x3"
+        },
+        {
+          "date": "2026-06-27",
+          "day_of_week": "Saturday",
+          "template_id": "aer_4000_r0_x1"
         },
         {
           "date": "2026-06-28",
@@ -86,10 +107,11 @@
           "phase_primary",
           "phase_8_freshness",
           "phase_8_no_hard_se_or_an",
+          "taper_volume",
           "race_on_goal_date"
         ]
       },
-      "session_count": 57,
+      "session_count": 62,
       "days_from_last_long_run": 9,
       "tail": [
         {
@@ -118,14 +140,39 @@
           "template_id": "aer_13500_r0_x1"
         },
         {
+          "date": "2026-06-21",
+          "day_of_week": "Sunday",
+          "template_id": "aer_5000_r0_x1"
+        },
+        {
+          "date": "2026-06-22",
+          "day_of_week": "Monday",
+          "template_id": "aer_4000_r0_x1"
+        },
+        {
           "date": "2026-06-23",
           "day_of_week": "Tuesday",
           "template_id": "mv_60_r120_x10"
         },
         {
+          "date": "2026-06-24",
+          "day_of_week": "Wednesday",
+          "template_id": "aer_4000_r0_x1"
+        },
+        {
           "date": "2026-06-25",
           "day_of_week": "Thursday",
           "template_id": "rr_300_r180_x3"
+        },
+        {
+          "date": "2026-06-27",
+          "day_of_week": "Saturday",
+          "template_id": "aer_4000_r0_x1"
+        },
+        {
+          "date": "2026-06-28",
+          "day_of_week": "Sunday",
+          "template_id": "aer_4000_r0_x1"
         },
         {
           "date": "2026-06-29",
@@ -150,10 +197,11 @@
           "phase_primary",
           "phase_8_freshness",
           "phase_8_no_hard_se_or_an",
+          "taper_volume",
           "race_on_goal_date"
         ]
       },
-      "session_count": 57,
+      "session_count": 63,
       "days_from_last_long_run": 10,
       "tail": [
         {
@@ -177,14 +225,44 @@
           "template_id": "aer_13500_r0_x1"
         },
         {
+          "date": "2026-06-21",
+          "day_of_week": "Sunday",
+          "template_id": "aer_5000_r0_x1"
+        },
+        {
+          "date": "2026-06-22",
+          "day_of_week": "Monday",
+          "template_id": "aer_4000_r0_x1"
+        },
+        {
           "date": "2026-06-23",
           "day_of_week": "Tuesday",
           "template_id": "mv_60_r120_x10"
         },
         {
+          "date": "2026-06-24",
+          "day_of_week": "Wednesday",
+          "template_id": "aer_4000_r0_x1"
+        },
+        {
           "date": "2026-06-25",
           "day_of_week": "Thursday",
           "template_id": "rr_300_r180_x3"
+        },
+        {
+          "date": "2026-06-27",
+          "day_of_week": "Saturday",
+          "template_id": "aer_4000_r0_x1"
+        },
+        {
+          "date": "2026-06-28",
+          "day_of_week": "Sunday",
+          "template_id": "aer_4000_r0_x1"
+        },
+        {
+          "date": "2026-06-29",
+          "day_of_week": "Monday",
+          "template_id": "aer_4000_r0_x1"
         },
         {
           "date": "2026-06-30",
@@ -209,10 +287,11 @@
           "phase_primary",
           "phase_8_freshness",
           "phase_8_no_hard_se_or_an",
+          "taper_volume",
           "race_on_goal_date"
         ]
       },
-      "session_count": 58,
+      "session_count": 64,
       "days_from_last_long_run": 11,
       "tail": [
         {
@@ -231,14 +310,44 @@
           "template_id": "aer_13500_r0_x1"
         },
         {
+          "date": "2026-06-21",
+          "day_of_week": "Sunday",
+          "template_id": "aer_5000_r0_x1"
+        },
+        {
+          "date": "2026-06-22",
+          "day_of_week": "Monday",
+          "template_id": "aer_4000_r0_x1"
+        },
+        {
           "date": "2026-06-23",
           "day_of_week": "Tuesday",
           "template_id": "mv_60_r120_x10"
         },
         {
+          "date": "2026-06-24",
+          "day_of_week": "Wednesday",
+          "template_id": "aer_4000_r0_x1"
+        },
+        {
           "date": "2026-06-25",
           "day_of_week": "Thursday",
           "template_id": "rr_300_r180_x3"
+        },
+        {
+          "date": "2026-06-27",
+          "day_of_week": "Saturday",
+          "template_id": "aer_4000_r0_x1"
+        },
+        {
+          "date": "2026-06-28",
+          "day_of_week": "Sunday",
+          "template_id": "aer_4000_r0_x1"
+        },
+        {
+          "date": "2026-06-29",
+          "day_of_week": "Monday",
+          "template_id": "aer_4000_r0_x1"
         },
         {
           "date": "2026-06-30",
@@ -268,10 +377,11 @@
           "phase_primary",
           "phase_8_freshness",
           "phase_8_no_hard_se_or_an",
+          "taper_volume",
           "race_on_goal_date"
         ]
       },
-      "session_count": 58,
+      "session_count": 65,
       "days_from_last_long_run": 12,
       "tail": [
         {
@@ -285,9 +395,24 @@
           "template_id": "aer_13500_r0_x1"
         },
         {
+          "date": "2026-06-21",
+          "day_of_week": "Sunday",
+          "template_id": "aer_5000_r0_x1"
+        },
+        {
+          "date": "2026-06-22",
+          "day_of_week": "Monday",
+          "template_id": "aer_4000_r0_x1"
+        },
+        {
           "date": "2026-06-23",
           "day_of_week": "Tuesday",
           "template_id": "mv_60_r120_x10"
+        },
+        {
+          "date": "2026-06-24",
+          "day_of_week": "Wednesday",
+          "template_id": "aer_4000_r0_x1"
         },
         {
           "date": "2026-06-25",
@@ -295,9 +420,29 @@
           "template_id": "rr_300_r180_x3"
         },
         {
+          "date": "2026-06-27",
+          "day_of_week": "Saturday",
+          "template_id": "aer_4000_r0_x1"
+        },
+        {
+          "date": "2026-06-28",
+          "day_of_week": "Sunday",
+          "template_id": "aer_4000_r0_x1"
+        },
+        {
+          "date": "2026-06-29",
+          "day_of_week": "Monday",
+          "template_id": "aer_4000_r0_x1"
+        },
+        {
           "date": "2026-06-30",
           "day_of_week": "Tuesday",
           "template_id": "mv_60_r120_x10"
+        },
+        {
+          "date": "2026-07-01",
+          "day_of_week": "Wednesday",
+          "template_id": "aer_4000_r0_x1"
         },
         {
           "date": "2026-07-02",
@@ -322,10 +467,11 @@
           "phase_primary",
           "phase_8_freshness",
           "phase_8_no_hard_se_or_an",
+          "taper_volume",
           "race_on_goal_date"
         ]
       },
-      "session_count": 58,
+      "session_count": 65,
       "days_from_last_long_run": 13,
       "tail": [
         {
@@ -334,9 +480,24 @@
           "template_id": "aer_13500_r0_x1"
         },
         {
+          "date": "2026-06-21",
+          "day_of_week": "Sunday",
+          "template_id": "aer_5000_r0_x1"
+        },
+        {
+          "date": "2026-06-22",
+          "day_of_week": "Monday",
+          "template_id": "aer_4000_r0_x1"
+        },
+        {
           "date": "2026-06-23",
           "day_of_week": "Tuesday",
           "template_id": "mv_60_r120_x10"
+        },
+        {
+          "date": "2026-06-24",
+          "day_of_week": "Wednesday",
+          "template_id": "aer_4000_r0_x1"
         },
         {
           "date": "2026-06-25",
@@ -344,9 +505,29 @@
           "template_id": "rr_300_r180_x3"
         },
         {
+          "date": "2026-06-27",
+          "day_of_week": "Saturday",
+          "template_id": "aer_4000_r0_x1"
+        },
+        {
+          "date": "2026-06-28",
+          "day_of_week": "Sunday",
+          "template_id": "aer_4000_r0_x1"
+        },
+        {
+          "date": "2026-06-29",
+          "day_of_week": "Monday",
+          "template_id": "aer_4000_r0_x1"
+        },
+        {
           "date": "2026-06-30",
           "day_of_week": "Tuesday",
           "template_id": "mv_60_r120_x10"
+        },
+        {
+          "date": "2026-07-01",
+          "day_of_week": "Wednesday",
+          "template_id": "aer_4000_r0_x1"
         },
         {
           "date": "2026-07-03",
@@ -371,10 +552,11 @@
           "phase_primary",
           "phase_8_freshness",
           "phase_8_no_hard_se_or_an",
+          "taper_volume",
           "race_on_goal_date"
         ]
       },
-      "session_count": 58,
+      "session_count": 65,
       "days_from_last_long_run": 14,
       "tail": [
         {
@@ -383,9 +565,24 @@
           "template_id": "aer_13500_r0_x1"
         },
         {
+          "date": "2026-06-21",
+          "day_of_week": "Sunday",
+          "template_id": "aer_5000_r0_x1"
+        },
+        {
+          "date": "2026-06-22",
+          "day_of_week": "Monday",
+          "template_id": "aer_4000_r0_x1"
+        },
+        {
           "date": "2026-06-23",
           "day_of_week": "Tuesday",
           "template_id": "mv_60_r120_x10"
+        },
+        {
+          "date": "2026-06-24",
+          "day_of_week": "Wednesday",
+          "template_id": "aer_4000_r0_x1"
         },
         {
           "date": "2026-06-25",
@@ -393,9 +590,29 @@
           "template_id": "rr_300_r180_x3"
         },
         {
+          "date": "2026-06-27",
+          "day_of_week": "Saturday",
+          "template_id": "aer_4000_r0_x1"
+        },
+        {
+          "date": "2026-06-28",
+          "day_of_week": "Sunday",
+          "template_id": "aer_4000_r0_x1"
+        },
+        {
+          "date": "2026-06-29",
+          "day_of_week": "Monday",
+          "template_id": "aer_4000_r0_x1"
+        },
+        {
           "date": "2026-06-30",
           "day_of_week": "Tuesday",
           "template_id": "mv_60_r120_x10"
+        },
+        {
+          "date": "2026-07-01",
+          "day_of_week": "Wednesday",
+          "template_id": "aer_4000_r0_x1"
         },
         {
           "date": "2026-07-04",
@@ -420,10 +637,11 @@
           "phase_primary",
           "phase_8_freshness",
           "phase_8_no_hard_se_or_an",
+          "taper_volume",
           "race_on_goal_date"
         ]
       },
-      "session_count": 280,
+      "session_count": 287,
       "days_from_last_long_run": 13,
       "tail": [
         {
@@ -432,9 +650,24 @@
           "template_id": "aer_20000_r0_x1"
         },
         {
+          "date": "2027-03-07",
+          "day_of_week": "Sunday",
+          "template_id": "aer_5000_r0_x1"
+        },
+        {
+          "date": "2027-03-08",
+          "day_of_week": "Monday",
+          "template_id": "aer_5000_r0_x1"
+        },
+        {
           "date": "2027-03-09",
           "day_of_week": "Tuesday",
           "template_id": "mv_60_r120_x10"
+        },
+        {
+          "date": "2027-03-10",
+          "day_of_week": "Wednesday",
+          "template_id": "aer_5000_r0_x1"
         },
         {
           "date": "2027-03-11",
@@ -442,9 +675,29 @@
           "template_id": "rr_300_r180_x3"
         },
         {
+          "date": "2027-03-13",
+          "day_of_week": "Saturday",
+          "template_id": "aer_5500_r0_x1"
+        },
+        {
+          "date": "2027-03-14",
+          "day_of_week": "Sunday",
+          "template_id": "aer_5000_r0_x1"
+        },
+        {
+          "date": "2027-03-15",
+          "day_of_week": "Monday",
+          "template_id": "aer_5000_r0_x1"
+        },
+        {
           "date": "2027-03-16",
           "day_of_week": "Tuesday",
           "template_id": "mv_60_r120_x10"
+        },
+        {
+          "date": "2027-03-17",
+          "day_of_week": "Wednesday",
+          "template_id": "aer_4000_r0_x1"
         },
         {
           "date": "2027-03-19",
@@ -469,6 +722,7 @@
           "phase_primary",
           "phase_8_freshness",
           "phase_8_no_hard_se_or_an",
+          "taper_volume",
           "race_on_goal_date"
         ]
       },

@@ -40,6 +40,7 @@ from ui.strava import (
     stored_strava,
     to_stored_activity,
 )
+from ui.garmin_attribution import keep_garmin_fields
 from ui.strava_store import MemoryStrava
 
 # Ten minutes. A callback after that has to start connect again.
@@ -446,6 +447,7 @@ def attach_activities(app, principal, season) -> None:
         ident = str(row.get("id") or "")
         if not ident:
             continue
+        row = keep_garmin_fields(found.get(ident), row)
         if ident not in found:
             order.append(ident)
         found[ident] = row

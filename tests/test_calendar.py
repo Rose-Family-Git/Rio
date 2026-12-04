@@ -72,7 +72,9 @@ def test_labels_follow_the_stored_session() -> None:
     if session_label("aer_5000_r0_x1", ["weekly_aerobic_long_run"]) != "Long":
         raise AssertionError("a 5 km Saturday was not Long")
     if session_label("aer_5500_r0_x1") != "Long":
-        raise AssertionError("the 5.5 km long run was not Long")
+        raise AssertionError("5.5 km was not Long")
+    if session_label("aer_5500_r0_x1", ["taper_volume"]) != "Easy":
+        raise AssertionError("a short taper Saturday was labeled Long")
     if session_label("spd_150_r150_x8") != "Speed" or session_label("mv_60_r120_x10") != "Speed":
         raise AssertionError("short fast work was not Speed")
     if session_label("thr_1200_r60_x4") != "Threshold":

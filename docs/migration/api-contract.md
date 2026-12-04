@@ -180,6 +180,32 @@ Cookie. `200` `{"username": "", "can_change": true, "next_change_on": null, "nee
 
 Cookie. Body: `{"username": ""}`. `200` `{"username": "", "can_change": false, "next_change_on": "", "reason_code": "username_set", "message": "Username saved."}` when the handle is stored, or when the stored handle is the same one. `400` `{"detail": "", "reason_code": ""}` when the save order refuses it. Nothing is stored on a refusal. A body with `score`, `probability`, `readiness`, or `readiness_score` is `400`. `401` when there is no session. This route stays open when reviews are off.
 
+## Reviews
+
+`REVIEWS_ENABLED` defaults on. Unset means on. `0`, `false`, or `off` is a missing path (`404`, `reason_code` `reviews_disabled`) on these routes. Username routes stay open. `GET /reviews` (the public list) is not registered.
+
+`REVIEWS_FORM_SECRET` signs `form_token`. `GET /reviews/me` returns it. A write while the secret is unset stores nothing and returns `form_refused`. The token is bound to the signed-in account and expires. `REVIEWS_REVALIDATE_SECRET` authorizes a cache drop after a stored change. The browser does not receive either secret.
+
+The 800 is `pr`. The LF4 parser reads it. A time outside 1:30–4:10, and a clock such as `1:75`, is `pr_refused`. A stored 800 is labeled `self-reported`. It is not a pace mark.
+
+A refusal is `400` `{"detail": "", "reason_code": ""}` and stores nothing, including the text. `published` and `held_medical` are the codes that store a row. A body with `score`, `probability`, `readiness`, or `readiness_score` is `400`. An unknown key, including a captcha token, is dropped and is not stored. `401` when there is no session.
+
+### `GET /reviews/me`
+
+Cookie. `200` `{"review": null, "form_token": ""}`. `review` is this account's row when one is stored: `id`, `body`, `pr`, `pr_label` (`self-reported`), `pr_seconds`, `created_at`, `reason_code`, `rule_version`. The account id and the email stay off it.
+
+### `POST /reviews`
+
+Cookie. Body: `{"body": "", "pr": "", "form_token": ""}`. `200` `{"reason_code": "published", "detail": "", "review": {}, "form_token": ""}` when the row is stored. `held_medical` is the other code that stores a row, and that row is not public. One review per account. A second post is `limit_refused`.
+
+### `PATCH /reviews`
+
+Cookie. The same body as POST. Replaces this account's review. `200` is the same shape as POST. An account with no review is `review_missing`.
+
+### `DELETE /reviews`
+
+Cookie. Body: `{"confirm": true, "form_token": ""}`. `confirm` must be true. `200` `{"reason_code": "review_deleted", "detail": "", "review": null, "form_token": ""}`. The account stays.
+
 ## Seasons
 
 All of these need the cookie. Today follows the Settings time zone. Easy pace, pace units, and no-watch are not passed into `sequence()` or `adapt()`.

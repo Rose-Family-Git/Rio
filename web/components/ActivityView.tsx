@@ -22,6 +22,7 @@ import {
   type ChartLabel,
 } from "@/lib/activity";
 import { useAuth } from "@/lib/auth";
+import { chartAttribution } from "@/lib/garmin-chart";
 import { activityNotice, displayDistance, formatDate } from "@/lib/plan";
 import type { ActivitiesResponse, RunCard, StravaStatus } from "@/lib/types";
 import { ErrorText } from "./ErrorText";
@@ -259,8 +260,9 @@ function ActivityBody() {
                   start={body.start_date || ""}
                   length={body.length || 0}
                   today={athlete?.today || body.start_date || ""}
+                  attribution={chartCredit(cards, "meters")}
                 />
-                <Heart points={body.heart || []} />
+                <Heart points={body.heart || []} attribution={chartCredit(cards, "heart")} />
               </>
             ) : connected ? (
               <div className="rio-card rio-card-tight">
@@ -335,6 +337,7 @@ function Run({ card }: { card: RunCard }) {
       <header className="rio-run-head">
         <div>
           <h3 className="rio-run-name">{card.name || "Run"}</h3>
+          {card.attribution ? <p className="rio-run-attribution">{card.attribution}</p> : null}
           <p className="rio-run-date">{card.shown_date}</p>
         </div>
         <span className={`rio-badge rio-badge-${badgeKind(card.status)}`}>{card.status || "Extra"}</span>
@@ -371,18 +374,32 @@ function Run({ card }: { card: RunCard }) {
   );
 }
 
+function chartCredit(cards: RunCard[], kind: "meters" | "heart"): string {
+  return chartAttribution(
+    cards
+      .filter((card) => {
+        if (card.counts === false || !card.attribution) return false;
+        if (kind === "heart") return typeof card.heart_rate === "number" && card.heart_rate > 0;
+        return typeof card.meters === "number" && card.meters > 0;
+      })
+      .map((card) => card.attribution),
+  );
+}
+
 function Volume({
   meters,
   units,
   start,
   length,
   today,
+  attribution,
 }: {
   meters: number[];
   units: string;
   start: string;
   length: number;
   today: string;
+  attribution?: string;
 }) {
   const shown = shownWeeks(meters, start, length, today);
   const captions = shown.values.map((value) => displayDistance(`${value.toLocaleString("en-US")} m`, units));
@@ -391,6 +408,7 @@ function Volume({
   return (
     <div className="rio-volume">
       <p className="rio-mark-label">Volume · {chart.unit}</p>
+      {attribution ? <p className="rio-run-attribution">{attribution}</p> : null}
       <svg className="rio-volume-line" viewBox={`0 0 ${chart.width} ${chart.height}`} role="img" aria-label="Weekly completed distance">
         <title>Weekly completed distance</title>
         {chart.guides.map((guide) => (
@@ -417,12 +435,13 @@ function Volume({
   );
 }
 
-function Heart({ points }: { points: { date: string; bpm: number }[] }) {
+function Heart({ points, attribution }: { points: { date: string; bpm: number }[]; attribution?: string }) {
   const chart = heartChart(points);
   if (!chart) return null;
   return (
     <div className="rio-heart rio-heart-axis">
       <p className="rio-mark-label">Heart rate · bpm</p>
+      {attribution ? <p className="rio-run-attribution">{attribution}</p> : null}
       <svg className="rio-heart-axis-line" viewBox={`0 0 ${chart.width} ${chart.height}`} role="img" aria-label="Average heart rate">
         <title>Average heart rate</title>
         <line x1={chart.left} y1={chart.top} x2={chart.left} y2={chart.plotBottom} stroke="#6B6B6B" strokeWidth="1.25" />

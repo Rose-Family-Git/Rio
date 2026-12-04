@@ -20,7 +20,8 @@ import {
   suggestedSeasonDates,
   type SeasonInputs,
 } from "@/lib/start-form";
-import { commitRaceTime, maskRaceTime, raceTimeError } from "@/lib/time-mask";
+import { commitRaceTime, maskRaceTime } from "@/lib/time-mask";
+import { readStartTime } from "@/lib/time-parse";
 import type { CurrentSeason } from "@/lib/types";
 import {
   USUAL_LONG_HELP,
@@ -109,10 +110,24 @@ function DifferentSeason({ link }: { link: SeasonInputs }) {
   const [busy, setBusy] = useState(false);
 
   async function adopt() {
+    const currentRead = readStartTime(link.current_time, "current_time");
+    const goalRead = readStartTime(link.goal_time, "goal_time");
+    if ("error" in currentRead) {
+      setError(currentRead.error);
+      return;
+    }
+    if ("error" in goalRead) {
+      setError(goalRead.error);
+      return;
+    }
     setBusy(true);
     setError("");
     try {
-      const saved = await api.createSeason(link);
+      const saved = await api.createSeason({
+        ...link,
+        current_time: currentRead.text,
+        goal_time: goalRead.text,
+      });
       if (planHasScore(saved)) {
         setError(SCORE);
         return;
@@ -168,9 +183,14 @@ function StartFields({
     const goal = commitRaceTime(goalTime.trim());
     setCurrentTime(current);
     setGoalTime(goal);
-    const timeProblem = raceTimeError(current) || raceTimeError(goal);
-    if (timeProblem) {
-      setError(timeProblem);
+    const currentRead = readStartTime(current, "current_time");
+    const goalRead = readStartTime(goal, "goal_time");
+    if ("error" in currentRead) {
+      setError(currentRead.error);
+      return;
+    }
+    if ("error" in goalRead) {
+      setError(goalRead.error);
       return;
     }
     const parsedUsual = parseUsualLong(usual, units);
@@ -179,9 +199,9 @@ function StartFields({
       return;
     }
     const submitted: SeasonInputs & { usual_long_m: number | null } = {
-      current_time: current,
+      current_time: currentRead.text,
       start_date: startDate.trim(),
-      goal_time: goal,
+      goal_time: goalRead.text,
       goal_date: goalDate.trim(),
       usual_long_m: parsedUsual,
     };
