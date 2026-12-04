@@ -57,6 +57,10 @@ export const PUBLIC_PAGE = {
     title: "Terms (draft) · RIO",
     description: TERMS.description,
   },
+  "/unsubscribe": {
+    title: "Unsubscribe · RIO",
+    description: "Turn off the RIO weekly email with one click. You can opt in again later in Settings.",
+  },
 } as const satisfies Record<PublicPath, { title: string; description: string }>;
 
 /** Home has no trailing slash. Next emits that form when trailingSlash is off. */

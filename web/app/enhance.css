@@ -281,8 +281,8 @@
   animation-timing-function: var(--rio-ease-move);
 }
 ::view-transition { pointer-events: none; }
-@keyframes rio-vt-out { to { opacity: 0; translate: 0 -4px; } }
-@keyframes rio-vt-in { from { opacity: 0; translate: 0 8px; } to { opacity: 1; translate: 0 0; } }
+@keyframes rio-vt-out { to { opacity: 0; translate: 0 calc(-1 * var(--rio-rise-sm)); } }
+@keyframes rio-vt-in { from { opacity: 0; translate: 0 var(--rio-rise); } to { opacity: 1; translate: 0 0; } }
 
 .rio-v3 .rio-stagger > *:not(.rio-hero) {
   animation-duration: 320ms;
@@ -379,7 +379,7 @@
   display: inline-block;
   animation: rio-digit 600ms var(--rio-ease-out) both;
 }
-@keyframes rio-digit { from { translate: 0 0.6em; opacity: 0; } }
+@keyframes rio-digit { from { translate: 0 var(--rio-digit-rise); opacity: 0; } }
 
 /* Home */
 .rio-v3 .rio-strava-offer,
@@ -552,8 +552,8 @@
 .rio-v3 .rio-plan-view { animation: none; opacity: 1; scroll-margin-top: calc(var(--nav-h) + 12px); }
 .rio-v3 .rio-plan-view.is-next { animation: rio-slide-next 260ms var(--rio-ease-out); }
 .rio-v3 .rio-plan-view.is-prev { animation: rio-slide-prev 260ms var(--rio-ease-out); }
-@keyframes rio-slide-next { from { opacity: 0; translate: 24px 0; } }
-@keyframes rio-slide-prev { from { opacity: 0; translate: -24px 0; } }
+@keyframes rio-slide-next { from { opacity: 0; translate: var(--rio-slide) 0; } }
+@keyframes rio-slide-prev { from { opacity: 0; translate: calc(-1 * var(--rio-slide)) 0; } }
 
 /* Library */
 .rio-v3 .rio-stick-sentinel { height: 1px; margin: 0; }
@@ -613,7 +613,7 @@
 }
 .rio-v3 .rio-help-tip { transform-origin: top left; }
 .rio-v3 .rio-help.is-open .rio-help-tip { animation: rio-pop 160ms var(--rio-ease-out); }
-@keyframes rio-pop { from { opacity: 0; scale: 0.96; } }
+@keyframes rio-pop { from { opacity: 0; scale: var(--rio-scale-pop); } }
 
 /* Stretch, recovery, core, foam.
    The unused .rio-stretch-split / .rio-recover-split / .rio-heart-split wrappers had no markup.
@@ -621,7 +621,7 @@
    The stretching map stays full width (the 7/5 split shrinks the body-map hits). */
 .rio-v3 .rio-week-bar { height: 6px; border-radius: var(--radius-pill); background: var(--track); overflow: hidden; }
 .rio-v3 .rio-week-bar > span { display: block; height: 100%; background: var(--button); transform-origin: left center; animation: rio-fill 400ms var(--rio-ease-out); }
-@keyframes rio-fill { from { scale: 0 1; } }
+@keyframes rio-fill { from { scale: var(--rio-scale-from) var(--rio-scale-to); } }
 .rio-v3 .rio-stretch-routine { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-card); padding: 16px; }
 .rio-v3 .rio-stretch-routine-head { display: flex; justify-content: space-between; gap: 12px; align-items: center; }
 .rio-v3 .rio-area-picks { display: flex; flex-wrap: wrap; gap: 8px; }
@@ -739,8 +739,8 @@
 @media (min-width: 1280px) { .rio-v3 .rio-past-list { grid-template-columns: repeat(3, 1fr); } }
 .rio-v3 .rio-past-feature { grid-column: 1 / -1; border-left: 4px solid var(--button); }
 .rio-v3 .rio-past-earlier { grid-column: 1 / -1; }
-.rio-v3 .rio-guide-layout { display: grid; gap: 24px; }
-.rio-v3 .rio-guide-read { max-width: 680px; font-size: 17px; line-height: 28px; }
+.rio-v3 .rio-guide-layout { display: grid; gap: 24px; min-width: 0; }
+.rio-v3 .rio-guide-read { max-width: 680px; min-width: 0; font-size: 17px; line-height: 28px; overflow-wrap: anywhere; }
 .rio-v3 .rio-guide-read section { scroll-margin-top: calc(var(--nav-h) + 72px); }
 .rio-v3 .rio-quality { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-card); padding: 12px 16px; }
 .rio-v3 .rio-guide-contents { position: sticky; top: var(--nav-h); z-index: 4; background: var(--paper); padding: 8px 0; display: flex; flex-wrap: wrap; gap: 8px; }
@@ -905,7 +905,7 @@
 .rio-splash.is-quiet .rio-splash-strip { animation: rio-fade 200ms linear both; }
 @keyframes rio-mask { from { opacity: 0; clip-path: inset(100% 0 0 0); } to { opacity: 1; clip-path: inset(0); } }
 @keyframes rio-tag { from { opacity: 0; letter-spacing: 0.3em; } to { opacity: 1; letter-spacing: 0.18em; } }
-@keyframes rio-up { from { opacity: 0; translate: 0 12px; } }
+@keyframes rio-up { from { opacity: 0; translate: 0 var(--rio-rise-lg); } }
 @keyframes rio-fade { from { opacity: 0; } }
 
 @media (prefers-reduced-motion: reduce) {
@@ -1029,7 +1029,8 @@
 .rio-splash-copy > :not(.rio-splash-strip) { position: relative; z-index: 1; }
 .rio-splash-strip .rio-contact p { margin: 0; }
 @media (max-width: 767px) {
-  .rio-v3 .rio-guide-contents { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin-inline: calc(-1 * var(--gutter)); padding-inline: var(--gutter); }
+  .page-guide.rio-v3 main { overflow-x: clip; }
+  .rio-v3 .rio-guide-contents { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; min-width: 0; max-width: 100%; margin-inline: calc(-1 * var(--gutter)); padding-inline: var(--gutter); }
   .rio-v3 .rio-guide-contents a { flex: none; white-space: nowrap; }
 }
 

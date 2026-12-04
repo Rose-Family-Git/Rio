@@ -1,23 +1,35 @@
+/* One webfont family: Manrope (SIL OFL). Latin cuts live in /fonts.
+   The metric fallback is a local face, not a second file. */
 @font-face {
-  font-family: Inter;
+  font-family: "Manrope Fallback";
+  font-style: normal;
+  font-weight: 400 800;
+  src: local("Arial"), local("Liberation Sans"), local("Helvetica");
+  size-adjust: 101.45%;
+  ascent-override: 105.08%;
+  descent-override: 29.57%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: Manrope;
   font-style: normal;
   font-weight: 400;
   font-display: swap;
-  src: url("/fonts/inter-latin-400-normal.woff2") format("woff2");
+  src: url("/fonts/manrope-latin-400-normal.woff2") format("woff2");
 }
 @font-face {
-  font-family: Inter;
+  font-family: Manrope;
   font-style: normal;
   font-weight: 500;
   font-display: swap;
-  src: url("/fonts/inter-latin-500-normal.woff2") format("woff2");
+  src: url("/fonts/manrope-latin-500-normal.woff2") format("woff2");
 }
 @font-face {
-  font-family: Inter;
+  font-family: Manrope;
   font-style: normal;
   font-weight: 600;
   font-display: swap;
-  src: url("/fonts/inter-latin-600-normal.woff2") format("woff2");
+  src: url("/fonts/manrope-latin-600-normal.woff2") format("woff2");
 }
 @font-face {
   font-family: Manrope;
@@ -35,6 +47,7 @@
 }
 
 :root {
+  /* token table: color */
   --ink: #121110;
   --paper: #f4f1ec;
   --surface: #fffcf7;
@@ -44,10 +57,6 @@
   --button: #c2461f;
   --button-hover: #a63c1a;
   --button-active: #8c3216;
-  --ease: cubic-bezier(0.22, 1, 0.36, 1);
-  --font: Inter, "Segoe UI", "Helvetica Neue", Helvetica, Arial, sans-serif;
-  --display: Manrope, Inter, "Segoe UI", "Helvetica Neue", Helvetica, Arial, sans-serif;
-  --shade: linear-gradient(180deg, rgba(18, 17, 16, 0.62) 0%, rgba(18, 17, 16, 0.78) 100%);
   --ink-2: #3c3a36;
   --ink-3: #6e6a64;
   --on-dark-muted: #d7d2cb;
@@ -55,6 +64,7 @@
   --raised: #ffffff;
   --line-input: #8f887e;
   --success: #2f6b3a;
+  --danger: #b3261e;
   --nav: #121110;
   --on-nav: #f4f1ec;
   --nav-line: rgba(244, 241, 236, 0.14);
@@ -67,22 +77,24 @@
   --skel-a: #ece6dc;
   --skel-b: #f6f2ec;
   --accent-deep: #9a3412;
-  --radius-sm: 10px;
-  --radius: 12px;
-  --radius-card: 16px;
-  --radius-pill: 999px;
-  --shadow-card: 0 1px 2px rgba(18, 17, 16, 0.04), 0 8px 22px rgba(18, 17, 16, 0.045);
-  --control-h: 2.875rem;
-  --gutter: max(5vw, calc((100vw - 76rem) / 2));
+  --type-easy: #3f7d4a;
+  --type-speed: #c2461f;
+  --type-long: #23395b;
+
+  /* token table: type */
+  --font: Manrope, "Manrope Fallback", "Segoe UI", "Helvetica Neue", Helvetica, Arial, sans-serif;
+  --display: var(--font);
+  --fw-regular: 400;
+  --fw-medium: 500;
+  --fw-semibold: 600;
+  --fw-bold: 700;
+  --fw-extrabold: 800;
   --fs-hero: clamp(2.6rem, 5.6vw, 4.6rem);
   --fs-hero-phone: 2.35rem;
   --fs-xs: 0.75rem;
   --fs-sm: 0.875rem;
-  --danger: #b3261e;
-  --type-easy: #3f7d4a;
-  --type-speed: #c2461f;
-  --type-long: #23395b;
-  --hatch: repeating-linear-gradient(135deg, #f4f1ec 0 6px, #e6dfd3 6px 7px);
+
+  /* token table: space */
   --space-1: 4px;
   --space-2: 8px;
   --space-3: 12px;
@@ -91,11 +103,29 @@
   --space-6: 32px;
   --space-7: 48px;
   --space-8: 64px;
+  --gutter: max(5vw, calc((100vw - 76rem) / 2));
+  --control-h: 2.875rem;
+  --nav-h: 64px;
+
+  /* token table: radius */
+  --radius-sm: 10px;
+  --radius: 12px;
+  --radius-card: 16px;
+  --radius-pill: 999px;
   --radius-input: 10px;
+
+  /* token table: elevation */
+  --shadow-card: 0 1px 2px rgba(18, 17, 16, 0.04), 0 8px 22px rgba(18, 17, 16, 0.045);
   --shadow-1: 0 1px 2px rgba(18, 17, 16, 0.06), 0 1px 1px rgba(18, 17, 16, 0.04);
   --shadow-2: 0 6px 16px rgba(18, 17, 16, 0.1), 0 2px 4px rgba(18, 17, 16, 0.06);
+  --shade: linear-gradient(180deg, rgba(18, 17, 16, 0.62) 0%, rgba(18, 17, 16, 0.78) 100%);
+  --hatch: repeating-linear-gradient(135deg, #f4f1ec 0 6px, #e6dfd3 6px 7px);
   --hero-scrim: linear-gradient(90deg, rgba(18, 17, 16, 0.86) 0%, rgba(18, 17, 16, 0.78) 40%, rgba(18, 17, 16, 0.72) 55%, rgba(18, 17, 16, 0.3) 80%, rgba(18, 17, 16, 0.12) 100%);
   --hero-scrim-mobile: linear-gradient(180deg, rgba(18, 17, 16, 0.72) 0%, rgba(18, 17, 16, 0.86) 100%);
+
+  /* token table: motion p6
+     Timing. Later motion reads these durations and curves. */
+  --ease: cubic-bezier(0.22, 1, 0.36, 1);
   --rio-ease-out: cubic-bezier(0.16, 1, 0.3, 1);
   --rio-ease-move: cubic-bezier(0.2, 0, 0, 1);
   --rio-ease-in: cubic-bezier(0.4, 0, 1, 1);
@@ -106,11 +136,23 @@
   --rio-dur-l: 420ms;
   --rio-dur-xl: 600ms;
   --rio-stagger: 50ms;
-  --nav-h: 64px;
+
+  /* token table: motion p7
+     Travel. Animate opacity and transform only. */
+  --rio-rise-sm: 4px;
+  --rio-rise: 8px;
+  --rio-rise-lg: 12px;
+  --rio-slide: 24px;
+  --rio-digit-rise: 0.6em;
+  --rio-scale-pop: 0.96;
+  --rio-scale-from: 0;
+  --rio-scale-to: 1;
+
   color-scheme: light;
 }
 
 :root[data-theme="dark"] {
+  /* token table: color, dark */
   --paper: #141211;
   --surface: #1e1b19;
   --raised: #282421;
@@ -190,7 +232,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, summary:focus-visibl
 input:focus-visible, select:focus-visible { outline-offset: 1px; }
 
 @keyframes rio-rise {
-  from { opacity: 0; transform: translate3d(0, 8px, 0); }
+  from { opacity: 0; transform: translate3d(0, var(--rio-rise), 0); }
   to { opacity: 1; transform: none; }
 }
 @keyframes rio-page {
@@ -274,8 +316,8 @@ input:focus-visible, select:focus-visible { outline-offset: 1px; }
   animation: rio-underline 200ms var(--ease) both;
 }
 @keyframes rio-underline {
-  from { transform: scaleX(0); }
-  to { transform: scaleX(1); }
+  from { transform: scaleX(var(--rio-scale-from)); }
+  to { transform: scaleX(var(--rio-scale-to)); }
 }
 .rio-primary, .rio-secondary {
   transition: background-color 280ms var(--ease), color 280ms var(--ease), border-color 280ms var(--ease), transform 280ms var(--ease);
@@ -1071,7 +1113,7 @@ button.rio-text-link:disabled {
   animation: rio-fade 220ms var(--ease) 120ms both;
 }
 @keyframes rio-fade {
-  from { opacity: 0; transform: translate3d(0, 8px, 0); }
+  from { opacity: 0; transform: translate3d(0, var(--rio-rise), 0); }
   to { opacity: 1; transform: none; }
 }
 .rio-brand-mark {
@@ -3167,11 +3209,16 @@ button.rio-text-link:disabled {
   font-size: 1rem;
   line-height: 1.45;
 }
-.page-guide section ul {
+.page-guide section ul,
+.page-guide section ol {
   margin: 0.35rem 0 0;
   padding-left: 1.15rem;
 }
-.page-guide section li { margin-top: 0.35rem; }
+.page-guide section li {
+  margin-top: 0.35rem;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
 .page-guide details {
   margin-top: 0.75rem;
   border-top: 1px solid var(--line);

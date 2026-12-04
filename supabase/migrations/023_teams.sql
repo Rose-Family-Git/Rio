@@ -1,6 +1,6 @@
 -- Teams, membership, consent, and coach reads. Safe to run more than once.
 -- Run this in the SQL editor. The app does not apply it.
--- 022 is reserved and is not this file. Run this after 021.
+-- Run this after 022. 024 stays reserved for the rest of coaching.
 --
 -- team_members.share defaults plan and results on, health off (D2).
 -- adult_confirmed_at is required. The coach's confirmation is

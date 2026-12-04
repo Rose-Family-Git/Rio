@@ -183,12 +183,9 @@ def deauthorize_quietly(access_token: object, post) -> None:
 
 def stored_strava(row: object) -> bool:
     """An imported run. The id keeps the mark after a season record drops source."""
-    if not isinstance(row, dict):
-        return False
-    if row.get("source") == "strava":
-        return True
-    ident = row.get("id")
-    return isinstance(ident, str) and ident.startswith("strava-")
+    from engines.activity_source import strava_activity
+
+    return strava_activity(row)
 
 
 class RateGate:
@@ -385,11 +382,18 @@ def to_stored_activity(run: dict) -> dict:
 
 
 def earlier_logs(runs: object, on: date) -> list[PaceLog]:
-    """Logs dated before this day. The run on this day does not correct itself."""
+    """Logs dated before this day. The run on this day does not correct itself.
+
+    A Strava-derived row does not move the pace. A rio record still can.
+    """
+    from engines.activity_source import counts_toward_number
+
     found = []
     if not isinstance(runs, list):
         return found
     for run in runs:
+        if not counts_toward_number(run):
+            continue
         entry = _one_log(run)
         if entry is not None and entry.on < on:
             found.append(entry)

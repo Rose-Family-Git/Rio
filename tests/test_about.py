@@ -84,7 +84,7 @@ def test_eight_phases_follow_the_season() -> None:
     text = _copy()
     if "Friday is off" not in text or "Saturday is the long run" not in text:
         raise AssertionError("the week shape changed")
-    if "800 m race" not in text or "last Saturday" not in text:
+    if "800 m race" not in text or "goal date" not in text:
         raise AssertionError("the taper race changed")
     if phase_lengths(8) != [1, 1, 1, 1, 1, 1, 1, 1]:
         raise AssertionError("eight weeks is no longer one week per phase")

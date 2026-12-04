@@ -58,6 +58,7 @@ def test_blueprint_has_names_and_no_secret_values() -> None:
         "RIO_EXPLAIN_BASE_URL",
         "RIO_EXPLAIN_INPUT_USD_PER_MILLION",
         "RIO_EXPLAIN_OUTPUT_USD_PER_MILLION",
+        "RIO_WEEKLY_EMAIL_SECRET",
         "RIO_FEATURE_TEAMS",
         "RIO_FEATURE_TEAMS_USERS",
     ]

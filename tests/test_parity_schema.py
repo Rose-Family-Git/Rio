@@ -21,7 +21,7 @@ DB = "rio_parity_audit"
 # Columns the hosted writers send. A name that is not in the catalog is a
 # schema drift. Extra catalog columns are allowed; this PR does not drop them.
 WRITES = {
-    "profiles": {"id", "email", "display_name", "role"},
+    "profiles": {"id", "email", "display_name", "role", "weekly_email"},
     "goals": {"user_id", "event", "goal_time", "goal_date", "current_mark"},
     "plans": {"user_id", "current_time", "start_date", "goal_time", "goal_date", "plan", "marks", "actuals"},
     "results": {"user_id", "logged_on", "template_id"},

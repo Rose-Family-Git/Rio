@@ -144,6 +144,8 @@ def _pace_logs(season) -> list[PaceLog]:
     logs: list[PaceLog] = []
     actuals = season.actuals if isinstance(season.actuals, dict) else {}
     activities = season.activities if isinstance(season.activities, list) else []
+    from engines.activity_source import counts_toward_number
+
     by_day: dict[str, dict] = {}
     for row in activities:
         if isinstance(row, dict) and isinstance(row.get("date"), str) and row["date"] not in by_day:
@@ -168,7 +170,7 @@ def _pace_logs(season) -> list[PaceLog]:
             numbers = _positive(saved.get("numbers")) or _positive(saved.get("slots"))
         if not numbers:
             match = by_day.get(text)
-            if isinstance(match, dict):
+            if isinstance(match, dict) and counts_toward_number(match):
                 numbers = _positive(match.get("reps"))
         if not numbers:
             continue
@@ -294,6 +296,11 @@ def _present_session(
     purpose, reason = session_purpose(session)
     shown["purpose"] = purpose
     shown["purpose_reason"] = reason
+    from engines.heart_targets import zone_assignment
+
+    _zone, codes = zone_assignment(template)
+    if codes:
+        shown["heart_zone_reasons"] = list(codes)
     return shown
 
 
@@ -482,9 +489,19 @@ def home_view(
     from engines.heart_targets import training_logs
 
     heart = training_profile(principal, directory)
+    from engines.activity_source import counting_rows, stamp_reason, strava_left_out
     from engines.pace_learn import ranges_for_activities
 
-    learned = ranges_for_activities(season.activities, streams or {}, heart.get("zones") if heart else [], easy_unit) if heart else None
+    learned = (
+        ranges_for_activities(
+            counting_rows(season.activities),
+            streams or {},
+            heart.get("zones") if heart else [],
+            easy_unit,
+        )
+        if heart
+        else None
+    )
     logs = training_logs(_pace_logs(season), heart)
     ready_next = json_ready(shown)
     if isinstance(ready_next, dict):
@@ -554,6 +571,7 @@ def home_view(
         "logging": "done" if prefs["prefs"].get("no_watch") is True else "times",
         "next_session": next_session_day(sessions, today),
     }
+    stamp_reason(body, strava_left_out(season.activities if isinstance(season.activities, list) else []))
     body["next_session"] = body["season"]["next_session"]
     day = body["season"]["next"].get("date") if isinstance(body["season"].get("next"), dict) else None
     actuals = season.actuals if isinstance(season.actuals, dict) else {}
@@ -815,7 +833,9 @@ def activity_view(season, today: date, prefs: dict, easy_pace: str, easy_unit: s
     summary = week_summary(cards, today, unit)
     groups = group_weeks(cards, today)
     matched = session_rows(activities, sessions, date_format=date_format)
-    return {
+    from engines.activity_source import stamp_reason, strava_left_out
+
+    body = {
         "rows": matched,
         "all": all_activities(activities, date_format=date_format),
         "cards": json_ready(cards),
@@ -829,6 +849,7 @@ def activity_view(season, today: date, prefs: dict, easy_pace: str, easy_unit: s
         "start_date": start.isoformat(),
         "goal_date": goal_day.isoformat(),
     }
+    return stamp_reason(body, strava_left_out(activities))
 
 
 def profile_view(season, resolved: dict, override: str | None = None) -> dict:
@@ -1226,7 +1247,7 @@ def session_view(
     if not target:
         raw_target = found.get("target_outcome")
         target = display_training(raw_target, units) if isinstance(raw_target, str) else ""
-    return {
+    payload = {
         "date": day,
         "session": found,
         "actual": actual,
@@ -1255,6 +1276,10 @@ def session_view(
         "targets": _rep_targets(clock, count),
         "rest": False,
     }
+    zone_reasons = presented.get("heart_zone_reasons")
+    if isinstance(zone_reasons, list) and zone_reasons:
+        payload["heart_zone_reasons"] = list(zone_reasons)
+    return payload
 
 
 def _reject_zone(zone: object) -> str:
@@ -1406,6 +1431,7 @@ def apply_settings(principal: Principal, directory, patch: dict) -> dict:
         "show_ids",
         "compact",
         "theme",
+        "weekly_email",
     )
     sent = {key: patch[key] for key in known if key in patch and patch[key] is not None}
     if not sent and usual_write is None:
@@ -1440,6 +1466,8 @@ def apply_settings(principal: Principal, directory, patch: dict) -> dict:
         raise ApiError(400, "That setting could not be saved.")
     if "theme" in sent and sent["theme"] not in ("light", "dark", "system"):
         raise ApiError(400, "That setting could not be saved.")
+    if "weekly_email" in sent and not isinstance(sent["weekly_email"], bool):
+        raise ApiError(400, "That setting could not be saved.")
     easy = None
     if "easy_pace" in sent or "easy_pace_unit" in sent:
         if "easy_pace" not in sent or "easy_pace_unit" not in sent:
@@ -1463,7 +1491,19 @@ def _write_local(principal: Principal, sent: dict, easy) -> None:
     path = principal.accounts_path
     local = read_local(path, principal.email) or {}
     settings = dict(local.get("settings") or {})
-    for key in ("pace_units", "no_watch", "date_format", "start_date", "confirm_adapt", "show_ids", "compact", "intro_seen", "strava_prompt_seen", "theme"):
+    for key in (
+        "pace_units",
+        "no_watch",
+        "date_format",
+        "start_date",
+        "confirm_adapt",
+        "show_ids",
+        "compact",
+        "intro_seen",
+        "strava_prompt_seen",
+        "theme",
+        "weekly_email",
+    ):
         if key in sent:
             settings[key] = sent[key]
     name = sent.get("display_name", local.get("name") or "")
@@ -1496,6 +1536,8 @@ def _write_hosted(principal: Principal, directory, sent: dict, easy, screen: dic
             directory.save_intro_seen(token, sent["intro_seen"])
         if "strava_prompt_seen" in sent:
             directory.save_strava_prompt_seen(token, sent["strava_prompt_seen"])
+        if "weekly_email" in sent:
+            directory.save_weekly_email(token, sent["weekly_email"])
     except CloudAuthError as exc:
         raise ApiError(400, str(exc)) from exc
     if "display_name" in sent:
