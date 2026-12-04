@@ -154,6 +154,7 @@ const REASON_PLAIN: Record<string, string> = {
   advanced_one_phase: "Advanced one phase",
   phase_8_freshness: "The taper stays fresh",
   phase_8_no_hard_se_or_an: "No hard speed endurance or anaerobic work",
+  taper_volume: "Taper volume is cut. Easy days and a short weekend run stay.",
 };
 
 const NEXT_WEEK: [string, string][] = [

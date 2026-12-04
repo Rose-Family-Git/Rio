@@ -1,6 +1,6 @@
 # Load caps and support training
 
-Ontology `rio/v0.3` for the season rows a later code PR writes under this contract. The engines on `main` still store `v0.1`. This note is the contract for taper volume (LF1), the 10% cap on total weekly distance (MB7), the separate hard-session cap (MB9), hold placement (MB4), the weekly strength set (E3), block spacing (MB5), and injury levels that change only after a check-in (MB6).
+Ontology `rio/v0.3` for the season rows a later code PR writes under this contract. The engines still store `v0.1`. This note is the contract for taper volume (LF1), the 10% cap on total weekly distance (MB7), the separate hard-session cap (MB9), hold placement (MB4), the weekly strength set (E3), block spacing (MB5), and injury levels that change only after a check-in (MB6). LF1 placement is in the season engine. The other rules are still ahead of the code.
 
 Source pages 26, 35–38, and 10–11 of the build PDF are not in the repo. The numbers below are the ones the season, injury, and support code already use, with the three changes the item names require: the distance cap counts every planned work meter, a refused step is marked on the day that held, and an injury level moves only when the athlete checks in.
 
@@ -13,18 +13,23 @@ taper: # LF1
   phase: 8
   weeks: 2
   one_week_when_season_weeks: [1, 8]
-  shorter_than_sessions: 6
-  sessions_written: 2
-  long_run: false
+  easy_days: stay
+  weekend_run: short
+  quality_intensity: unchanged
+  keep_percent: # of the last training week's total work
+    first: 58 # a 42% cut
+    race: 40 # a 60% cut
+  any_session_count: true
   banned_families: [speed_endurance, anaerobic_capacity]
   non_final:
-    tuesday: mv_60_r120_x10 # 600 m
-    thursday: rr_300_r180_x3 # 900 m
-    work_m: 1500
+    easy: [Sunday, Monday, Wednesday]
+    tuesday: mv_60_r120_x10 # 600 m, intensity unchanged
+    thursday: rr_300_r180_x3 # 900 m, intensity unchanged
+    saturday: short_aerobic # under the previous long run
   final:
+    easy: [Sunday, Monday, Wednesday]
     tuesday: mv_60_r120_x10 # 600 m
     saturday: rr_800_r0_x1 # 800 m
-    work_m: 1400
   drop_allowed: true
 
 distance_cap: # MB7
@@ -70,11 +75,15 @@ injury_level: # MB6
 
 Phase 8 is the taper. It is the last two weeks when the season has them. It is one week when the season is one week or eight weeks. A two-week season is two taper weeks.
 
-The shape check rejects a taper week of six or more sessions. The weeks this contract writes have two. The non-final taper week is Tuesday `mv_60_r120_x10` (60 m × 10 = 600 m) and Thursday `rr_300_r180_x3` (300 m × 3 = 900 m). Work volume is 1500 m. The final taper week, including the only taper week of a one-week or eight-week season, is Tuesday `mv_60_r120_x10` (600 m) and Saturday `rr_800_r0_x1` (800 m). Work volume is 1400 m. Tuesday records `capacity_weight` because max velocity outweighs race readiness. Thursday does not.
+The taper keeps the easy days and a short weekend run. It does not drop the week down to the two quality sessions. That drop was about 96% of a full training week (a 20 km Saturday week is 38300 m of work and the two quality sessions are 1500 m). The cut is about 42% in the first taper week and about 60% in the race week, both against the last training week's total work. The first week keeps 58%. The race week keeps 40%. A one-week taper is the race week, so it uses the 60% cut.
 
-Those weeks include no long run, no easy run, and no speed-endurance or anaerobic-capacity session. `rr_200_r180_x4` stays on the phase 8 menu. These two week shapes do not place it.
+Quality intensity does not change. Tuesday stays `mv_60_r120_x10` (600 m). The non-final Thursday stays `rr_300_r180_x3` (900 m). The race week Saturday stays `rr_800_r0_x1` (800 m). Those templates are not shortened and not swapped for an easier family. The volume cut is on the easy days and the weekend run. Easy days stay at 5 km until the keep percent needs 4 km. The short weekend run is an aerobic run shorter than the previous long run. On race week the race is the Saturday session.
 
-A drop against the previous week is allowed. Freshness wins, and the cap below is a ceiling on a rise. The second taper week at 1400 m against 1500 m is a drop. Each phase 8 session carries `phase_8`, `phase_8_freshness`, `phase_8_no_hard_se_or_an`, and `taper_volume`.
+The same keep percents apply for any easy-day count. The rule does not assume six sessions and does not delete easy days to reach the percent. Distances are the legal menu rungs (4 km, then 5–20 km by 500 m) closest to the target. When the 4 km floor is already as close as the week can get, that floor is the cut.
+
+Tuesday records `capacity_weight` because max velocity outweighs race readiness. Thursday does not. The weeks include no speed-endurance or anaerobic-capacity session. `rr_200_r180_x4` stays on the phase 8 menu. These weeks do not place it.
+
+A drop against the previous week is allowed. Freshness wins, and the cap below is a ceiling on a rise. Each phase 8 session carries `phase_8`, `phase_8_freshness`, `phase_8_no_hard_se_or_an`, and `taper_volume`.
 
 ## Distance cap (MB7)
 
@@ -140,7 +149,7 @@ Step back is the check-in that lowers the level. `POST /injury/areas/{area_id}/s
 
 | Code | When it fires |
 | --- | --- |
-| `taper_volume` | A phase 8 session, at the 1500 m or 1400 m taper volume (LF1) |
+| `taper_volume` | A phase 8 session in the 42% then 60% taper cut (LF1) |
 | `weekly_distance_cap` | The 10% total-distance cap cut the week (MB7) |
 | `hard_session_cap` | The hard-session count cap cut the week (MB9) |
 | `ten_percent_hold` | Saturday kept the previous long-run rung, or an easy day became `aer_4000_r0_x1`, because of that distance cap (MB4) |

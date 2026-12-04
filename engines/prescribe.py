@@ -64,6 +64,99 @@ _PREFERENCE_IDS = (
     "prefer_variety",
 )
 
+# LF1. The first taper week keeps 58% of the pre-taper week's work (a 42% cut).
+# The race week keeps 40% (a 60% cut). Quality meters are not part of the cut.
+TAPER_KEEP_FIRST = 58
+TAPER_KEEP_RACE = 40
+_TAPER_EASY_STAY_M = 5000
+_TAPER_FLOOR_M = 4000
+
+
+def taper_aerobic_meters() -> tuple[int, ...]:
+    """Distances an easy day or a short weekend run may use.
+
+    4 km, then 5–20 km in 500 m steps. Those ids have a target outcome.
+    """
+    return (_TAPER_FLOOR_M,) + tuple(range(_TAPER_EASY_STAY_M, 20001, 500))
+
+
+def taper_keep_percent(race_week: bool) -> int:
+    """Percent of pre-taper work the taper week keeps."""
+    return TAPER_KEEP_RACE if race_week else TAPER_KEEP_FIRST
+
+
+def plan_taper_volume(
+    *,
+    fixed_meters: int,
+    easy_count: int,
+    weekend_ceiling: int | None,
+    baseline: int,
+    race_week: bool,
+) -> dict:
+    """Cut a week to the taper keep without dropping a session.
+
+    `fixed_meters` is the quality work, including the race. Those templates
+    stay, so intensity stays. `easy_count` easy days stay, each at 4 or 5 km.
+    When `weekend_ceiling` is set, one weekend run stays and is shorter than
+    that ceiling. The same steps work for any easy-day count. The week total
+    is the legal total closest to `baseline` times the keep percent.
+    """
+    if isinstance(fixed_meters, bool) or not isinstance(fixed_meters, int) or fixed_meters < 0:
+        raise ValueError("fixed_meters is not a distance")
+    if isinstance(easy_count, bool) or not isinstance(easy_count, int) or not 0 <= easy_count <= 7:
+        raise ValueError("easy_count is not a session count")
+    if isinstance(baseline, bool) or not isinstance(baseline, int) or baseline < 0:
+        raise ValueError("baseline is not a distance")
+    if weekend_ceiling is not None and (
+        isinstance(weekend_ceiling, bool)
+        or not isinstance(weekend_ceiling, int)
+        or weekend_ceiling <= 0
+    ):
+        raise ValueError("weekend_ceiling is not a distance")
+    legal = taper_aerobic_meters()
+    keep = taper_keep_percent(race_week)
+    target = baseline * keep // 100
+    easy_choices = tuple(meters for meters in legal if meters <= _TAPER_EASY_STAY_M)
+    if weekend_ceiling is None:
+        weekend_choices: tuple[int | None, ...] = (None,)
+    elif weekend_ceiling <= _TAPER_FLOOR_M:
+        weekend_choices = (_TAPER_FLOOR_M,)
+    else:
+        weekend_choices = tuple(meters for meters in legal if meters < weekend_ceiling)
+        if not weekend_choices:
+            weekend_choices = (_TAPER_FLOOR_M,)
+    best: tuple | None = None
+    chosen_easy: tuple[int, ...] = ()
+    chosen_weekend: int | None = None
+    for easy in _easy_assignments(easy_choices, easy_count):
+        for weekend in weekend_choices:
+            total = fixed_meters + sum(easy) + (0 if weekend is None else weekend)
+            error = abs(total - target)
+            easy_cut = sum(_TAPER_EASY_STAY_M - meters for meters in easy)
+            # A tie keeps the easy days longer, shortens the later easy day
+            # first, and then prefers the shorter weekend run.
+            rank = (error, easy_cut, tuple(reversed(easy)), 0 if weekend is None else weekend)
+            if best is None or rank < best:
+                best = rank
+                chosen_easy = easy
+                chosen_weekend = weekend
+    return {
+        "easy_meters": list(chosen_easy),
+        "weekend_meters": chosen_weekend,
+        "target_meters": target,
+        "keep_percent": keep,
+    }
+
+
+def _easy_assignments(choices: tuple[int, ...], count: int) -> tuple[tuple[int, ...], ...]:
+    """Every way to give `count` easy days a distance from `choices`."""
+    if count == 0:
+        return ((),)
+    built: list[tuple[int, ...]] = [()]
+    for _ in range(count):
+        built = [(*prefix, meters) for prefix in built for meters in choices]
+    return tuple(built)
+
 
 def load_constraints(path: Path | None = None) -> dict:
     """Absolute rules, then preferences, as written in constraints.yml."""

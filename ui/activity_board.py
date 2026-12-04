@@ -496,6 +496,8 @@ def _recipe_name(recipe: dict, reason_codes: object) -> str:
 
 
 def _is_long(template_id: str, reason_codes: object) -> bool:
+    if isinstance(reason_codes, list) and "taper_volume" in reason_codes:
+        return False
     if template_id in LONG_IDS:
         return True
     return isinstance(reason_codes, list) and "weekly_aerobic_long_run" in reason_codes

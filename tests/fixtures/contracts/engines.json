@@ -3085,6 +3085,32 @@
       },
       {
         "week_number": 46,
+        "day_of_week": "Sunday",
+        "date": "2027-02-28",
+        "template_id": "aer_5000_r0_x1",
+        "reason_codes": [
+          "phase_8",
+          "phase_8_freshness",
+          "phase_8_no_hard_se_or_an",
+          "taper_volume"
+        ],
+        "target_outcome": "Hit: one continuous easy run, talkable the whole way."
+      },
+      {
+        "week_number": 46,
+        "day_of_week": "Monday",
+        "date": "2027-03-01",
+        "template_id": "aer_5000_r0_x1",
+        "reason_codes": [
+          "phase_8",
+          "phase_8_freshness",
+          "phase_8_no_hard_se_or_an",
+          "taper_volume"
+        ],
+        "target_outcome": "Hit: one continuous easy run, talkable the whole way."
+      },
+      {
+        "week_number": 46,
         "day_of_week": "Tuesday",
         "date": "2027-03-02",
         "template_id": "mv_60_r120_x10",
@@ -3093,9 +3119,23 @@
           "phase_primary",
           "capacity_weight",
           "phase_8_freshness",
-          "phase_8_no_hard_se_or_an"
+          "phase_8_no_hard_se_or_an",
+          "taper_volume"
         ],
         "target_outcome": "Hit: fast reps from a rolling start. Form holds. Stop the set if form breaks."
+      },
+      {
+        "week_number": 46,
+        "day_of_week": "Wednesday",
+        "date": "2027-03-03",
+        "template_id": "aer_5000_r0_x1",
+        "reason_codes": [
+          "phase_8",
+          "phase_8_freshness",
+          "phase_8_no_hard_se_or_an",
+          "taper_volume"
+        ],
+        "target_outcome": "Hit: one continuous easy run, talkable the whole way."
       },
       {
         "week_number": 46,
@@ -3106,9 +3146,49 @@
           "phase_8",
           "phase_primary",
           "phase_8_freshness",
-          "phase_8_no_hard_se_or_an"
+          "phase_8_no_hard_se_or_an",
+          "taper_volume"
         ],
         "target_outcome": "Hit: three reps at goal 800 pace (1:55.0), then stop."
+      },
+      {
+        "week_number": 46,
+        "day_of_week": "Saturday",
+        "date": "2027-03-06",
+        "template_id": "aer_5500_r0_x1",
+        "reason_codes": [
+          "phase_8",
+          "phase_8_freshness",
+          "phase_8_no_hard_se_or_an",
+          "taper_volume"
+        ],
+        "target_outcome": "Hit: one continuous easy 5.5 km, talkable."
+      },
+      {
+        "week_number": 47,
+        "day_of_week": "Sunday",
+        "date": "2027-03-07",
+        "template_id": "aer_5000_r0_x1",
+        "reason_codes": [
+          "phase_8",
+          "phase_8_freshness",
+          "phase_8_no_hard_se_or_an",
+          "taper_volume"
+        ],
+        "target_outcome": "Hit: one continuous easy run, talkable the whole way."
+      },
+      {
+        "week_number": 47,
+        "day_of_week": "Monday",
+        "date": "2027-03-08",
+        "template_id": "aer_5000_r0_x1",
+        "reason_codes": [
+          "phase_8",
+          "phase_8_freshness",
+          "phase_8_no_hard_se_or_an",
+          "taper_volume"
+        ],
+        "target_outcome": "Hit: one continuous easy run, talkable the whole way."
       },
       {
         "week_number": 47,
@@ -3120,9 +3200,23 @@
           "phase_primary",
           "capacity_weight",
           "phase_8_freshness",
-          "phase_8_no_hard_se_or_an"
+          "phase_8_no_hard_se_or_an",
+          "taper_volume"
         ],
         "target_outcome": "Hit: fast reps from a rolling start. Form holds. Stop the set if form breaks."
+      },
+      {
+        "week_number": 47,
+        "day_of_week": "Wednesday",
+        "date": "2027-03-10",
+        "template_id": "aer_4000_r0_x1",
+        "reason_codes": [
+          "phase_8",
+          "phase_8_freshness",
+          "phase_8_no_hard_se_or_an",
+          "taper_volume"
+        ],
+        "target_outcome": "Hit: one continuous very easy run. Truly easy."
       },
       {
         "week_number": 47,
@@ -3133,7 +3227,8 @@
           "phase_8",
           "phase_primary",
           "phase_8_freshness",
-          "phase_8_no_hard_se_or_an"
+          "phase_8_no_hard_se_or_an",
+          "taper_volume"
         ],
         "target_outcome": "Hit: the 800 m race is run on pace for 1:55.0. Next day is easy or off."
       }
@@ -6209,6 +6304,32 @@
       },
       {
         "week_number": 46,
+        "day_of_week": "Sunday",
+        "date": "2027-02-28",
+        "template_id": "aer_5000_r0_x1",
+        "reason_codes": [
+          "phase_8",
+          "phase_8_freshness",
+          "phase_8_no_hard_se_or_an",
+          "taper_volume"
+        ],
+        "target_outcome": "Hit: one continuous easy run, talkable the whole way."
+      },
+      {
+        "week_number": 46,
+        "day_of_week": "Monday",
+        "date": "2027-03-01",
+        "template_id": "aer_5000_r0_x1",
+        "reason_codes": [
+          "phase_8",
+          "phase_8_freshness",
+          "phase_8_no_hard_se_or_an",
+          "taper_volume"
+        ],
+        "target_outcome": "Hit: one continuous easy run, talkable the whole way."
+      },
+      {
+        "week_number": 46,
         "day_of_week": "Tuesday",
         "date": "2027-03-02",
         "template_id": "mv_60_r120_x10",
@@ -6217,9 +6338,23 @@
           "phase_primary",
           "capacity_weight",
           "phase_8_freshness",
-          "phase_8_no_hard_se_or_an"
+          "phase_8_no_hard_se_or_an",
+          "taper_volume"
         ],
         "target_outcome": "Hit: fast reps from a rolling start. Form holds. Stop the set if form breaks."
+      },
+      {
+        "week_number": 46,
+        "day_of_week": "Wednesday",
+        "date": "2027-03-03",
+        "template_id": "aer_5000_r0_x1",
+        "reason_codes": [
+          "phase_8",
+          "phase_8_freshness",
+          "phase_8_no_hard_se_or_an",
+          "taper_volume"
+        ],
+        "target_outcome": "Hit: one continuous easy run, talkable the whole way."
       },
       {
         "week_number": 46,
@@ -6230,9 +6365,49 @@
           "phase_8",
           "phase_primary",
           "phase_8_freshness",
-          "phase_8_no_hard_se_or_an"
+          "phase_8_no_hard_se_or_an",
+          "taper_volume"
         ],
         "target_outcome": "Hit: three reps at goal 800 pace (1:55.0), then stop."
+      },
+      {
+        "week_number": 46,
+        "day_of_week": "Saturday",
+        "date": "2027-03-06",
+        "template_id": "aer_5500_r0_x1",
+        "reason_codes": [
+          "phase_8",
+          "phase_8_freshness",
+          "phase_8_no_hard_se_or_an",
+          "taper_volume"
+        ],
+        "target_outcome": "Hit: one continuous easy 5.5 km, talkable."
+      },
+      {
+        "week_number": 47,
+        "day_of_week": "Sunday",
+        "date": "2027-03-07",
+        "template_id": "aer_5000_r0_x1",
+        "reason_codes": [
+          "phase_8",
+          "phase_8_freshness",
+          "phase_8_no_hard_se_or_an",
+          "taper_volume"
+        ],
+        "target_outcome": "Hit: one continuous easy run, talkable the whole way."
+      },
+      {
+        "week_number": 47,
+        "day_of_week": "Monday",
+        "date": "2027-03-08",
+        "template_id": "aer_5000_r0_x1",
+        "reason_codes": [
+          "phase_8",
+          "phase_8_freshness",
+          "phase_8_no_hard_se_or_an",
+          "taper_volume"
+        ],
+        "target_outcome": "Hit: one continuous easy run, talkable the whole way."
       },
       {
         "week_number": 47,
@@ -6244,9 +6419,23 @@
           "phase_primary",
           "capacity_weight",
           "phase_8_freshness",
-          "phase_8_no_hard_se_or_an"
+          "phase_8_no_hard_se_or_an",
+          "taper_volume"
         ],
         "target_outcome": "Hit: fast reps from a rolling start. Form holds. Stop the set if form breaks."
+      },
+      {
+        "week_number": 47,
+        "day_of_week": "Wednesday",
+        "date": "2027-03-10",
+        "template_id": "aer_4000_r0_x1",
+        "reason_codes": [
+          "phase_8",
+          "phase_8_freshness",
+          "phase_8_no_hard_se_or_an",
+          "taper_volume"
+        ],
+        "target_outcome": "Hit: one continuous very easy run. Truly easy."
       },
       {
         "week_number": 47,
@@ -6257,7 +6446,8 @@
           "phase_8",
           "phase_primary",
           "phase_8_freshness",
-          "phase_8_no_hard_se_or_an"
+          "phase_8_no_hard_se_or_an",
+          "taper_volume"
         ],
         "target_outcome": "Hit: the 800 m race is run on pace for 1:55.0. Next day is easy or off."
       }
@@ -9394,6 +9584,32 @@
       },
       {
         "week_number": 46,
+        "day_of_week": "Sunday",
+        "date": "2027-02-28",
+        "template_id": "aer_5000_r0_x1",
+        "reason_codes": [
+          "phase_8",
+          "phase_8_freshness",
+          "phase_8_no_hard_se_or_an",
+          "taper_volume"
+        ],
+        "target_outcome": "Hit: one continuous easy run, talkable the whole way."
+      },
+      {
+        "week_number": 46,
+        "day_of_week": "Monday",
+        "date": "2027-03-01",
+        "template_id": "aer_5000_r0_x1",
+        "reason_codes": [
+          "phase_8",
+          "phase_8_freshness",
+          "phase_8_no_hard_se_or_an",
+          "taper_volume"
+        ],
+        "target_outcome": "Hit: one continuous easy run, talkable the whole way."
+      },
+      {
+        "week_number": 46,
         "day_of_week": "Tuesday",
         "date": "2027-03-02",
         "template_id": "mv_60_r120_x10",
@@ -9402,9 +9618,23 @@
           "phase_primary",
           "capacity_weight",
           "phase_8_freshness",
-          "phase_8_no_hard_se_or_an"
+          "phase_8_no_hard_se_or_an",
+          "taper_volume"
         ],
         "target_outcome": "Hit: fast reps from a rolling start. Form holds. Stop the set if form breaks."
+      },
+      {
+        "week_number": 46,
+        "day_of_week": "Wednesday",
+        "date": "2027-03-03",
+        "template_id": "aer_5000_r0_x1",
+        "reason_codes": [
+          "phase_8",
+          "phase_8_freshness",
+          "phase_8_no_hard_se_or_an",
+          "taper_volume"
+        ],
+        "target_outcome": "Hit: one continuous easy run, talkable the whole way."
       },
       {
         "week_number": 46,
@@ -9415,9 +9645,49 @@
           "phase_8",
           "phase_primary",
           "phase_8_freshness",
-          "phase_8_no_hard_se_or_an"
+          "phase_8_no_hard_se_or_an",
+          "taper_volume"
         ],
         "target_outcome": "Hit: three reps at goal 800 pace (1:55.0), then stop."
+      },
+      {
+        "week_number": 46,
+        "day_of_week": "Saturday",
+        "date": "2027-03-06",
+        "template_id": "aer_6000_r0_x1",
+        "reason_codes": [
+          "phase_8",
+          "phase_8_freshness",
+          "phase_8_no_hard_se_or_an",
+          "taper_volume"
+        ],
+        "target_outcome": "Hit: one continuous easy 6 km, talkable."
+      },
+      {
+        "week_number": 47,
+        "day_of_week": "Sunday",
+        "date": "2027-03-07",
+        "template_id": "aer_5000_r0_x1",
+        "reason_codes": [
+          "phase_8",
+          "phase_8_freshness",
+          "phase_8_no_hard_se_or_an",
+          "taper_volume"
+        ],
+        "target_outcome": "Hit: one continuous easy run, talkable the whole way."
+      },
+      {
+        "week_number": 47,
+        "day_of_week": "Monday",
+        "date": "2027-03-08",
+        "template_id": "aer_5000_r0_x1",
+        "reason_codes": [
+          "phase_8",
+          "phase_8_freshness",
+          "phase_8_no_hard_se_or_an",
+          "taper_volume"
+        ],
+        "target_outcome": "Hit: one continuous easy run, talkable the whole way."
       },
       {
         "week_number": 47,
@@ -9429,9 +9699,23 @@
           "phase_primary",
           "capacity_weight",
           "phase_8_freshness",
-          "phase_8_no_hard_se_or_an"
+          "phase_8_no_hard_se_or_an",
+          "taper_volume"
         ],
         "target_outcome": "Hit: fast reps from a rolling start. Form holds. Stop the set if form breaks."
+      },
+      {
+        "week_number": 47,
+        "day_of_week": "Wednesday",
+        "date": "2027-03-10",
+        "template_id": "aer_4000_r0_x1",
+        "reason_codes": [
+          "phase_8",
+          "phase_8_freshness",
+          "phase_8_no_hard_se_or_an",
+          "taper_volume"
+        ],
+        "target_outcome": "Hit: one continuous very easy run. Truly easy."
       },
       {
         "week_number": 47,
@@ -9442,7 +9726,8 @@
           "phase_8",
           "phase_primary",
           "phase_8_freshness",
-          "phase_8_no_hard_se_or_an"
+          "phase_8_no_hard_se_or_an",
+          "taper_volume"
         ],
         "target_outcome": "Hit: the 800 m race is run on pace for 1:55.0. Next day is easy or off."
       }
@@ -12569,6 +12854,32 @@
       },
       {
         "week_number": 46,
+        "day_of_week": "Sunday",
+        "date": "2027-02-28",
+        "template_id": "aer_5000_r0_x1",
+        "reason_codes": [
+          "phase_8",
+          "phase_8_freshness",
+          "phase_8_no_hard_se_or_an",
+          "taper_volume"
+        ],
+        "target_outcome": "Hit: one continuous easy run, talkable the whole way."
+      },
+      {
+        "week_number": 46,
+        "day_of_week": "Monday",
+        "date": "2027-03-01",
+        "template_id": "aer_5000_r0_x1",
+        "reason_codes": [
+          "phase_8",
+          "phase_8_freshness",
+          "phase_8_no_hard_se_or_an",
+          "taper_volume"
+        ],
+        "target_outcome": "Hit: one continuous easy run, talkable the whole way."
+      },
+      {
+        "week_number": 46,
         "day_of_week": "Tuesday",
         "date": "2027-03-02",
         "template_id": "mv_60_r120_x10",
@@ -12577,9 +12888,23 @@
           "phase_primary",
           "capacity_weight",
           "phase_8_freshness",
-          "phase_8_no_hard_se_or_an"
+          "phase_8_no_hard_se_or_an",
+          "taper_volume"
         ],
         "target_outcome": "Hit: fast reps from a rolling start. Form holds. Stop the set if form breaks."
+      },
+      {
+        "week_number": 46,
+        "day_of_week": "Wednesday",
+        "date": "2027-03-03",
+        "template_id": "aer_5000_r0_x1",
+        "reason_codes": [
+          "phase_8",
+          "phase_8_freshness",
+          "phase_8_no_hard_se_or_an",
+          "taper_volume"
+        ],
+        "target_outcome": "Hit: one continuous easy run, talkable the whole way."
       },
       {
         "week_number": 46,
@@ -12590,9 +12915,49 @@
           "phase_8",
           "phase_primary",
           "phase_8_freshness",
-          "phase_8_no_hard_se_or_an"
+          "phase_8_no_hard_se_or_an",
+          "taper_volume"
         ],
         "target_outcome": "Hit: three reps at goal 800 pace (1:55.0), then stop."
+      },
+      {
+        "week_number": 46,
+        "day_of_week": "Saturday",
+        "date": "2027-03-06",
+        "template_id": "aer_5500_r0_x1",
+        "reason_codes": [
+          "phase_8",
+          "phase_8_freshness",
+          "phase_8_no_hard_se_or_an",
+          "taper_volume"
+        ],
+        "target_outcome": "Hit: one continuous easy 5.5 km, talkable."
+      },
+      {
+        "week_number": 47,
+        "day_of_week": "Sunday",
+        "date": "2027-03-07",
+        "template_id": "aer_5000_r0_x1",
+        "reason_codes": [
+          "phase_8",
+          "phase_8_freshness",
+          "phase_8_no_hard_se_or_an",
+          "taper_volume"
+        ],
+        "target_outcome": "Hit: one continuous easy run, talkable the whole way."
+      },
+      {
+        "week_number": 47,
+        "day_of_week": "Monday",
+        "date": "2027-03-08",
+        "template_id": "aer_5000_r0_x1",
+        "reason_codes": [
+          "phase_8",
+          "phase_8_freshness",
+          "phase_8_no_hard_se_or_an",
+          "taper_volume"
+        ],
+        "target_outcome": "Hit: one continuous easy run, talkable the whole way."
       },
       {
         "week_number": 47,
@@ -12604,9 +12969,23 @@
           "phase_primary",
           "capacity_weight",
           "phase_8_freshness",
-          "phase_8_no_hard_se_or_an"
+          "phase_8_no_hard_se_or_an",
+          "taper_volume"
         ],
         "target_outcome": "Hit: fast reps from a rolling start. Form holds. Stop the set if form breaks."
+      },
+      {
+        "week_number": 47,
+        "day_of_week": "Wednesday",
+        "date": "2027-03-10",
+        "template_id": "aer_4000_r0_x1",
+        "reason_codes": [
+          "phase_8",
+          "phase_8_freshness",
+          "phase_8_no_hard_se_or_an",
+          "taper_volume"
+        ],
+        "target_outcome": "Hit: one continuous very easy run. Truly easy."
       },
       {
         "week_number": 47,
@@ -12617,7 +12996,8 @@
           "phase_8",
           "phase_primary",
           "phase_8_freshness",
-          "phase_8_no_hard_se_or_an"
+          "phase_8_no_hard_se_or_an",
+          "taper_volume"
         ],
         "target_outcome": "Hit: the 800 m race is run on pace for 1:55.0. Next day is easy or off."
       }
