@@ -55,9 +55,15 @@ strength: # E3
 
 blocks: # MB5
   week_start: Sunday
-  general_even: [Monday, Wednesday, Friday]
-  general_odd: [Monday, Thursday]
-  rebuilding: [Tuesday, Thursday, Saturday]
+  strength_set: [Monday, Thursday] # E3. This spacing rule does not move it.
+  rebuild_count: 3
+  prefer_when_open: [Sunday, Wednesday, Friday]
+  off: [hard_day, long_run]
+  hard_day: plan_quality # not the weekday
+  long_run: weekly_aerobic_long_run # any weekday; a Saturday long-ladder day too
+  pre_race_days: 14 # the 14 days before rr_800_r0_x1, not the race day
+  pre_race_dose: easy
+  pre_race_plyo: false
   clear_template: rr_800_r0_x1 # that day and the day before
 
 injury_level: # MB6
@@ -106,7 +112,7 @@ The 20 km end of the ladder is `weekly_aerobic_long_run` without `ten_percent_ho
 
 ## Weekly strength set (E3)
 
-The weekly strength set is the general-prevention four in `web/lib/injury-content.ts`: four ids from `GENERAL_IDS`, easy doses, rotating with the week (`weekIndex * 3 + slot * 4`). The set is shown on the general-prevention days in the block spacing below. A day that shows it carries `weekly_strength_set`.
+The weekly strength set is the general-prevention four in `web/lib/injury-content.ts`: four ids from `GENERAL_IDS`, easy doses, the same four every week. The set is Monday and Thursday. A day that shows it carries `weekly_strength_set`.
 
 A rebuilding area keeps its own easy, medium, and hard doses on rebuilding days. Bone stress is the walk-run message and is not this set. The daily core circuit in `web/lib/core-content.ts` and the three-round core note in `engines/warmup.py` stay as they are. They are not this set.
 
@@ -114,11 +120,15 @@ The set contributes 0 m to total weekly distance and 0 to the hard-session count
 
 ## Block spacing (MB5)
 
-The week starts on Sunday. The week index is the count of those Sundays since the Unix epoch, `floor(days / 7)` of that Sunday.
+The week starts on Sunday. Rebuild blocks and the plyo block land on days the plan leaves open. A hard day is a quality session on the plan. A Tuesday or Thursday that the plan marks easy is not a hard day. A Wednesday the plan marks quality is a hard day. The long run is a session that carries `weekly_aerobic_long_run`, on any weekday, and a Saturday whose template is on the long ladder.
 
-Even week index: general prevention on Monday, Wednesday, and Friday. Odd week index: general prevention on Monday and Thursday. Rebuilding blocks are Tuesday, Thursday, and Saturday, every week. An odd-week Thursday can carry the general set and the rebuilding blocks. A general exercise whose area is being rebuilt that day is left off the general block.
+No rebuild block and no plyo block lands on a hard day or the long run. The week takes up to three of the days that remain. Sunday, Wednesday, and Friday are used first, and only when they are open. If one of those is hard, long, or a race, the next open day in the week fills the slot. A week with fewer than three open days keeps fewer blocks. The weekly strength set stays on Monday and Thursday. It is not a rebuild block and not a plyo block, and this rule does not move it. A general exercise whose area is being rebuilt that day is left off the general block.
 
-A day is clear when that day’s template is `rr_800_r0_x1`, or the next day’s template is `rr_800_r0_x1`. Other race-readiness reps stay on the calendar. A clear day has no general set and no rebuilding block, and it carries `block_race_clear`. A day that shows a block on its spaced day carries `block_spacing`.
+The plyo block is the jumps, hops, bounds, skips, and pogos for the areas being rebuilt. It shares the rebuild days. Outside the pre-race window it is its own block.
+
+The 14 days before the next `rr_800_r0_x1` are capped and plyo-free. The dose shown is easy, whatever level is stored. The plyo block is omitted. The race day itself is not one of those 14. A day in that window that is also a hard day or the long run still has no block.
+
+A day is clear when that day’s template is `rr_800_r0_x1`, or the next day’s template is `rr_800_r0_x1`. Other race-readiness reps stay on the calendar. A clear day has no general set, no rebuild block, and no plyo block, and it carries `block_race_clear`. A day that shows a rebuild or plyo block carries `block_spacing`. A hard day with neither carries `block_off_hard`. The long run carries `block_off_long`. A capped day carries `block_pre_race_cap` and `block_plyo_free`.
 
 The spacing does not move a run. It does not spend the distance cap or the hard-session cap.
 
@@ -145,8 +155,12 @@ Step back is the check-in that lowers the level. `POST /injury/areas/{area_id}/s
 | `hard_session_cap` | The hard-session count cap cut the week (MB9) |
 | `ten_percent_hold` | Saturday kept the previous long-run rung, or an easy day became `aer_4000_r0_x1`, because of that distance cap (MB4) |
 | `weekly_strength_set` | The general-prevention four are on this day (E3) |
-| `block_spacing` | A general or rebuilding block is on its spaced day (MB5) |
+| `block_spacing` | A rebuild or plyo block is on a day the plan left open (MB5) |
+| `block_off_hard` | The plan's hard day has no rebuild block and no plyo block |
+| `block_off_long` | The long run has no rebuild block and no plyo block |
 | `block_race_clear` | The 800 race, or the day before it, cleared the blocks |
+| `block_pre_race_cap` | One of the 14 days before the 800, and the dose is easy |
+| `block_plyo_free` | One of the 14 days before the 800, and the plyo block is omitted |
 | `injury_level_check_in` | A check-in raised the stored level by one step (MB6) |
 | `injury_level_waiting` | 14 days have passed and the stored level is still the old one |
 | `injury_step_back` | A step back stored one level lower and restarted the 14 days |
