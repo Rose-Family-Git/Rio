@@ -96,6 +96,11 @@ _STANDARD_DAYS = (
 # weeks is one week in every phase, so the second taper week would skip one.
 _PHASE_8_WEEKS = 2
 
+# The start page offers these three lengths. Each Sunday opens that many
+# Sunday–Saturday weeks through the week that contains the race.
+SEASON_START_WEEKS = (24, 16, 8)
+SEASON_START_REASON = "season_start_sunday"
+
 # Caps before extra weeks rotate through phases 1–4. From eight weeks up,
 # phases 1–4 take leftover weeks before phases 5–7. A shorter season fills
 # 7, then 6, then 5, and compresses phases 1–4 first.
@@ -401,6 +406,48 @@ def phase_lengths(weeks: int) -> list[int]:
     rest = _fill_caps(lengths, rest, _EARLY_CAPS)
     _rotate_early(lengths, rest)
     return lengths
+
+
+def season_start_sundays(race_date) -> list[dict]:
+    """Three Sunday starts for one race date.
+
+    The lengths are 24, 16, and 8 weeks. Each start is the Sunday that
+    opens that many Sunday–Saturday weeks, through the week that contains
+    the race. ``season_length_weeks`` of that pair is the length, and
+    ``phase_lengths`` of that length is the phase table. The reason code
+    is ``season_start_sunday``. A date that cannot hold those Sundays
+    raises ValueError. This does not build a plan.
+    """
+    goal = _as_date(race_date, "goal_date")
+    try:
+        goal_week = _sunday_on_or_before(goal)
+    except OverflowError as exc:
+        raise ValueError("start_date is not a calendar date") from exc
+    options = []
+    for weeks in SEASON_START_WEEKS:
+        try:
+            start = goal_week - timedelta(days=(weeks - 1) * 7)
+        except OverflowError as exc:
+            raise ValueError("start_date is not a calendar date") from exc
+        counted = season_length_weeks(start, goal)
+        lengths = phase_lengths(counted)
+        if (
+            _weekday_name(start) != "Sunday"
+            or counted != weeks
+            or lengths != phase_lengths(weeks)
+            or sum(lengths) != weeks
+        ):
+            raise ValueError("start week does not match phase_lengths")
+        options.append(
+            {
+                "weeks": weeks,
+                "start_date": start.isoformat(),
+                "goal_date": goal.isoformat(),
+                "phase_lengths": list(lengths),
+                "reason_code": SEASON_START_REASON,
+            }
+        )
+    return options
 
 
 def _fill_caps(lengths: list[int], rest: int, caps: tuple[tuple[int, int], ...]) -> int:
