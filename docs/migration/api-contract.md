@@ -616,6 +616,40 @@ Admin. `200` `{"rows": [{"name": "", "template_id": "", "parameters": {}, "param
 
 `200` the four `goal.yml` fields: `current_mark`, `target_time`, `target_date`, `limiting_capacities`. `unknown` stays `unknown`.
 
+## Support sessions
+
+Migration 027. The signed-in athlete only. A missing table reads as an empty list. A save while the table is missing is `503`.
+
+`result` on the response is the per-exercise log. The stored jsonb also carries `reason_code` `pace_support_domain` and `ontology_version` `rio/v0.3`. Those two fields are on the response as well. A body that carries `score`, `probability`, `readiness`, or `readiness_score` is `400`. The log does not move the pace anchor and does not call a model.
+
+### `GET /support`
+
+Optional `day` as `YYYY-MM-DD`. `200`:
+
+```json
+{"today": "2026-12-04", "sessions": []}
+```
+
+Each session is `day`, `part`, `items` (`[{"id": "gm-clamshell"}]`), `result` (one object per exercise), `reason_code`, `ontology_version`, and `created_at`. An exercise log has `id`, `sets`, `load`, and either `reps` or `seconds`. A bad `day` is `400`.
+
+### `POST /support`
+
+Body:
+
+```json
+{
+  "part": "strength",
+  "day": "2026-12-04",
+  "items": [{"id": "gm-clamshell"}, {"id": "ac-iso"}],
+  "result": [
+    {"id": "gm-clamshell", "sets": 3, "reps": 12, "load": 0},
+    {"id": "ac-iso", "sets": 3, "seconds": 30, "load": 12.5}
+  ]
+}
+```
+
+`day` may be omitted. The omitted day is today in the Settings time zone. `200` is the same shape as `GET /support` with no day filter. The same day and part replaces the log and keeps `created_at`. `400` when the part or an exercise id is not a lowercase id, when an exercise lacks sets or load, or when reps and seconds are both present or both missing. The item ids and the result ids are the same list, in the same order, with no duplicate.
+
 ## Explain spend
 
 `RIO_EXPLAIN_SPEND_PATH` still selects the JSON file. Tests set it. Leave it unset in production.

@@ -61,7 +61,7 @@ The anchor is the fastest rio-owned 800 in eight weeks (56 days, counting the da
 
 The pace in use gets faster by at most 0.5 percent across any seven days (`0.005`). After it changes, it holds that same time for 21 days. The weekly step waits out the hold.
 
-The aerobic-power line is `1.12`. The threshold line is `1.18`. Easy has one cutoff, `1.55`. A race-rep target is never faster than `0.90` times the anchor. The eight family fractions already in `engines/pace.py` stay the shared band targets. Steady is band MB1: strictly slower than `1.18` and strictly faster than `1.55`. Support sessions are the PA8 support domain. They do not move the anchor, spend the ceiling, or start the hold.
+The aerobic-power line is `1.12`. The threshold line is `1.18`. Easy has one cutoff, `1.55`. A race-rep target is never faster than `0.90` times the anchor. The eight family fractions already in `engines/pace.py` stay the shared band targets. Steady is band MB1: strictly slower than `1.18` and strictly faster than `1.55`. Support sessions are the PA8 support domain. They do not move the anchor, spend the ceiling, or start the hold. A logged support session is `public.support_sessions` (migration 027). `GET /support` and `POST /support` store the day, the part, the exercise ids, and a result with sets, reps or seconds, and load for each exercise. The reason code is `pace_support_domain`. The result stores `ontology_version` `rio/v0.3`. A missing table reads as empty. The log does not call a model.
 
 Each of those rules emits the reason code named in `docs/pace-bands.md`. The rows this contract writes store `ontology_version: rio/v0.3`. They do not store a score, a probability, or a readiness value.
 
