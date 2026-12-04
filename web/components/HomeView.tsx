@@ -24,6 +24,7 @@ import { homeGreeting, homePlanTitle } from "@/lib/home-name";
 import { shownName } from "@/lib/settings";
 import type { HomeResponse, WorkoutCard } from "@/lib/types";
 import { ErrorText, LoadError } from "./ErrorText";
+import { PurposeTag } from "./PurposeTag";
 
 const MARKS: Record<string, string> = {
   on_track: "On track",
@@ -101,6 +102,7 @@ function WorkoutFacts({ card, title, showId }: { card: WorkoutCard; title: strin
           {card.day_of_week || "—"}
           <span className="rio-track-sub">{card.shown_date || card.date || ""}</span>
         </p>
+        <PurposeTag purpose={card.purpose} />
       </div>
       <Fact label="Distance" value={facts?.distance || "—"} />
       <Fact label="Pace" value={facts?.pace || "—"} />
@@ -464,6 +466,7 @@ function DayCard({ card }: { card: WorkoutCard }) {
   const body = (
     <div className={`rio-mini ${edgeClass(work)}`}>
       <div className="rio-mini-dow">{card.day_of_week || "—"}</div>
+      <PurposeTag purpose={card.purpose} />
       <div className="rio-mini-date">{card.shown_date || card.date}</div>
       <div className="rio-mini-work">{work}</div>
       {card.prescription?.line ? <p className="rio-pace-line">{card.prescription.line}</p> : null}

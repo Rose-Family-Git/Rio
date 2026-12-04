@@ -90,6 +90,7 @@ export type WorkoutCard = {
   day_of_week?: string;
   template_id?: string;
   label?: string;
+  purpose?: string;
   facts?: WorkoutFacts | null;
   prescription?: Prescription | null;
   actual?: {
@@ -247,6 +248,7 @@ export type PlanSession = {
   week_number?: number;
   template_id?: string;
   label?: string;
+  purpose?: string;
   target?: string;
   reason_codes?: string[];
   prescription?: Prescription | null;
@@ -510,6 +512,7 @@ export type SessionResponse = {
   viewed: boolean | null;
   digest: string;
   label: string;
+  purpose?: string;
   structure: string;
   target: string;
   reasons: string[];

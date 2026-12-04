@@ -7,6 +7,20 @@ Easy-day warm-up matches engines/warmup.py. The same session always gets the sam
 
 export type SessionKind = "easy" | "long" | "race" | "quality" | "rest";
 
+export type SessionPurpose = "build" | "recover" | "sharpen";
+
+const PURPOSE_WORD: Record<SessionPurpose, string> = {
+  build: "Build",
+  recover: "Recover",
+  sharpen: "Sharpen",
+};
+
+/** The word the server already chose. This file does not pick a purpose. */
+export function purposeWord(purpose: string | null | undefined): string {
+  if (purpose === "build" || purpose === "recover" || purpose === "sharpen") return PURPOSE_WORD[purpose];
+  return "";
+}
+
 export type PrepBlock = {
   title: string;
   lines?: readonly string[];

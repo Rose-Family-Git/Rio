@@ -32,6 +32,7 @@ import {
   type PrepBlock,
 } from "@/lib/session";
 import type { BikeOffer, LoggedActivity, SessionResponse } from "@/lib/types";
+import { PurposeTag } from "./PurposeTag";
 import { ErrorText, LoadError } from "./ErrorText";
 import { SaveFlash } from "./present/SaveLabel";
 
@@ -153,6 +154,7 @@ function SessionBody({ initialDate }: { initialDate: string }) {
       <main className={rise ? "rio-stagger" : undefined}>
         <header className="rio-hero">
           <h1>{heading}</h1>
+          {mode === "ready" && session ? <PurposeTag purpose={session.purpose} /> : null}
           {range ? <p className="rio-range">{range}</p> : null}
           {mode === "ready" && session ? (
             <>

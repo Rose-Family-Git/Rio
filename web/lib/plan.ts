@@ -174,6 +174,7 @@ export type PlanSession = {
   week_number?: number;
   template_id?: string;
   label?: string;
+  purpose?: string;
   target?: string;
   reason_codes?: string[];
   prescription?: { line?: string; tolerance?: string; block?: string } | null;

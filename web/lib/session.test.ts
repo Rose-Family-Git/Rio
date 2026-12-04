@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { prepFor, acceptTimeKey, confirmCopy, filledTimes, nextSessionDate, sessionDateHeading, sessionHref, sessionKind, timeFormatLine, watchlessSummary } from "./session.ts";
+import { prepFor, acceptTimeKey, confirmCopy, filledTimes, nextSessionDate, purposeWord, sessionDateHeading, sessionHref, sessionKind, timeFormatLine, watchlessSummary } from "./session.ts";
 
 test("the session date heading is known before the session loads", () => {
   assert.deepEqual(sessionDateHeading("2026-11-10"), { title: "Tuesday", range: "2026-11-10" });
@@ -34,6 +34,15 @@ test("rep boxes ignore a keystroke that is not a time", () => {
   assert.equal(acceptTimeKey("71", "71a"), "71");
   assert.equal(acceptTimeKey("", "71.2"), "71.2");
   assert.equal(filledTimes(["71.2", "", "70"]), "71.2, 70");
+});
+
+test("a purpose tag is the word the server sent", () => {
+  assert.equal(purposeWord("build"), "Build");
+  assert.equal(purposeWord("recover"), "Recover");
+  assert.equal(purposeWord("sharpen"), "Sharpen");
+  assert.equal(purposeWord("hard"), "");
+  assert.equal(purposeWord(""), "");
+  assert.equal(purposeWord(null), "");
 });
 
 test("confirm copy matches the dialog", () => {
