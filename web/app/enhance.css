@@ -293,11 +293,13 @@ html[data-rio-vt] .rio-stagger > * { animation: none; }
   animation-duration: var(--rio-dur-page);
   animation-timing-function: var(--rio-ease-move);
 }
+::view-transition-old(root),
 ::view-transition-old(.rio-exit) {
   animation: rio-vt-out var(--rio-dur-xs) var(--rio-ease-in) both;
 }
 ::view-transition-new(.rio-exit),
 ::view-transition-old(.rio-enter) { animation: none; }
+::view-transition-new(root),
 ::view-transition-new(.rio-enter) {
   animation: rio-vt-in var(--rio-dur-page) var(--rio-ease-out) both;
 }
