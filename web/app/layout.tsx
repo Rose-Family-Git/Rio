@@ -7,6 +7,7 @@ import { AuthProvider } from "@/lib/auth";
 import { LIVE_ORIGIN } from "@/lib/old-host";
 import { SITE_DESCRIPTION } from "@/lib/product-message";
 import { SITE_TITLE } from "@/lib/public-meta";
+import { VISIT_BOOT } from "@/lib/sign-in-loading";
 import { THEME_BOOT } from "@/lib/theme";
 import "./globals.css";
 import "./enhance.css";
@@ -53,6 +54,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
     <html lang="en" suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: THEME_BOOT }} />
+        <script dangerouslySetInnerHTML={{ __html: VISIT_BOOT }} />
         <link rel="preload" href="/fonts/inter-latin-400-normal.woff2" as="font" type="font/woff2" crossOrigin="anonymous" />
         <link rel="preload" href="/fonts/inter-latin-500-normal.woff2" as="font" type="font/woff2" crossOrigin="anonymous" />
         <link rel="preload" href="/fonts/inter-latin-600-normal.woff2" as="font" type="font/woff2" crossOrigin="anonymous" />

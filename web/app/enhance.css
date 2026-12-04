@@ -779,8 +779,12 @@
     background-image: linear-gradient(90deg, rgba(18, 17, 16, 0.86) 0%, rgba(18, 17, 16, 0.74) 45%, rgba(18, 17, 16, 0.2) 75%, rgba(18, 17, 16, 0) 100%), image-set(url("/photos/startup-track-1200.webp") type("image/webp"), url("/photos/startup-track.jpg") type("image/jpeg"));
   }
 }
-/* In the HTML for crawlers. Hidden until the visit is signed out, so a returning runner still sees the skeleton first. */
+/* In the HTML for crawlers. Hidden while a signed-in or returning visit chooses the next page. A first load stays visible. */
 .rio-splash.is-held {
+  display: none;
+}
+/* A returning visit skips the splash before paint. The first load does not. */
+html[data-rio-visit="returning"] .rio-splash {
   display: none;
 }
 .rio-splash-copy {
