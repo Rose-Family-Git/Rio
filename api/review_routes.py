@@ -3,11 +3,14 @@
 """Cookie required. The form token comes from GET /reviews/me.
 
 REVIEWS_ENABLED off is a missing path. A write while the form secret is
-unset stores nothing. Unknown keys are dropped. A captcha key is one of
-those. The self-reported 800 is not a pace mark.
+unset stores nothing. The hidden field stays empty. A post under 4 seconds
+is refused. Unknown keys are dropped. A captcha key is one of those. The
+self-reported 800 is not a pace mark. The client address is not read.
 """
 
 from __future__ import annotations
+
+import time
 
 from fastapi import APIRouter, Request
 from pydantic import BaseModel, ConfigDict
@@ -15,6 +18,13 @@ from pydantic import BaseModel, ConfigDict
 from api.errors import ApiError
 from api.routes import _principal
 from api.username_flow import reject_banned
+from ui.review_limits import (
+    FILL_REFUSED,
+    HIDDEN_FIELD,
+    HIDDEN_REFUSED,
+    fill_too_fast,
+    hidden_filled,
+)
 from ui.reviews import (
     CONFIRM_REQUIRED,
     FORM_REFUSED,
@@ -38,12 +48,14 @@ class ReviewBody(BaseModel):
     body: str = ""
     pr: str = ""
     form_token: str = ""
+    website: str = ""
 
 
 class DeleteBody(BaseModel):
     model_config = ConfigDict(extra="allow")
     confirm: bool = False
     form_token: str = ""
+    website: str = ""
 
 
 def _open(request: Request):
@@ -56,6 +68,7 @@ def _open(request: Request):
 def _payload(who, **fields) -> dict:
     body = dict(fields)
     body["form_token"] = issue_form_token(who.user_id)
+    body["hidden_field"] = HIDDEN_FIELD
     return body
 
 
@@ -86,8 +99,7 @@ def patch_review(body: ReviewBody, request: Request) -> dict:
 def remove_review(body: DeleteBody, request: Request) -> dict:
     """Delete this account's review when confirm is true."""
     who = _open(request)
-    if not form_token_ok(who.user_id, body.form_token):
-        _refused(FORM_REFUSED)
+    _form(who.user_id, body.form_token, body.website)
     reject_banned(_sent(body))
     if body.confirm is not True:
         _refused(CONFIRM_REQUIRED)
@@ -102,8 +114,7 @@ def remove_review(body: DeleteBody, request: Request) -> dict:
 
 def _write(body: ReviewBody, request: Request, *, editing: bool) -> dict:
     who = _open(request)
-    if not form_token_ok(who.user_id, body.form_token):
-        _refused(FORM_REFUSED)
+    _form(who.user_id, body.form_token, body.website)
     reject_banned(_sent(body))
     facts = account_facts(who, request.app.state.directory)
     decision = evaluate(
@@ -133,6 +144,17 @@ def _write(body: ReviewBody, request: Request, *, editing: bool) -> dict:
         detail=decision.message,
         review=review,
     )
+
+
+def _form(user_id: str, token: str, website: str) -> None:
+    """The token, then the hidden field, then the 4 second fill."""
+    moment = int(time.time())
+    if not form_token_ok(user_id, token, now=moment):
+        _refused(FORM_REFUSED)
+    if hidden_filled(website):
+        _refused(HIDDEN_REFUSED)
+    if fill_too_fast(token, now=moment):
+        _refused(FILL_REFUSED)
 
 
 def _sent(body: ReviewBody | DeleteBody) -> dict:

@@ -20,6 +20,7 @@ from api.username_flow import read_state
 from ui.accounts import AccountError, last_key, read_record, record_keys, write_record
 from ui.cloud_store import CloudAuthError, MemoryDirectory
 from ui.past_seasons import KEY_PREFIX
+from ui.review_limits import claim_post, release_post
 from ui.reviews import (
     LIMIT_REFUSED,
     PR_LABEL,
@@ -85,8 +86,15 @@ def save_review(
         if current is None and editing:
             raise ApiError(400, "You do not have a review to edit.", reason_code=REVIEW_MISSING)
         if current is None:
+            counted = claim_post(principal, directory)
+            if counted != 1:
+                raise ApiError(400, message_for(LIMIT_REFUSED), reason_code=LIMIT_REFUSED)
             row = _new_row(principal.user_id, body, pr, pr_seconds, reason_code)
-            _insert(principal, directory, row)
+            try:
+                _insert(principal, directory, row)
+            except ApiError:
+                _release_unwritten(principal, directory)
+                raise
             _log(principal, directory, row["id"], reason_code)
         else:
             row = dict(current)
@@ -116,6 +124,7 @@ def delete_review(principal: Principal, directory) -> None:
         current = load_row(principal, directory)
         if current is None:
             raise ApiError(400, "You do not have a review to delete.", reason_code=REVIEW_MISSING)
+        release_post(principal, directory)
         review_id = str(current.get("id") or "")
         _log(principal, directory, review_id, REVIEW_DELETED)
         _remove(principal, directory)
@@ -126,6 +135,16 @@ def delete_review(principal: Principal, directory) -> None:
         raise ApiError(401, str(exc)) from exc
     except AccountError as exc:
         raise ApiError(401, str(exc)) from exc
+
+
+def _release_unwritten(principal: Principal, directory) -> None:
+    """Give the count back when the insert did not leave a row."""
+    try:
+        if load_row(principal, directory) is not None:
+            return
+        release_post(principal, directory)
+    except ApiError:
+        return
 
 
 def note_revalidate(directory) -> None:
