@@ -138,12 +138,20 @@ def test_menu_has_the_expanded_eighty_two() -> None:
         raise AssertionError("a file name does not match its id")
 
 
+def _field_names(path: Path) -> list[str]:
+    """The seven recipe fields. A ladder or pyramid adds distances last."""
+    fields = list(PARAMETER_KEYS)
+    if re.search(r"_(?:up|dn|py)_", path.stem):
+        fields.append("distances")
+    return fields
+
+
 def test_new_recipes_match_the_existing_schema() -> None:
-    """Same fields, same family words, and a pace recipe for every new id."""
+    """Same recipe fields, plus distances on a ladder or pyramid."""
     menu = {template["id"]: template for template in load_menu()}
     allowed = set(FAMILIES.values())
     for path in sorted(MENU_DIR.glob("*.yml")):
-        if _keys(path) != list(PARAMETER_KEYS):
+        if _keys(path) != _field_names(path):
             raise AssertionError(f"{path.name} fields are {_keys(path)}")
         template = menu[path.stem]
         if template["id"] != path.stem or _ID.fullmatch(template["id"]) is None:
