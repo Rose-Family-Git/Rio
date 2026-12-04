@@ -5,3 +5,10 @@
 - 800m is the only scored event in this phase.
 - Never commit .env or API keys.
 - One Pilot Agent at a time on this Cursor Ultra account.
+- Coach mode is 18+ on both sides. A team link exists only when the coach and the athlete are both 18 or older.
+- Chase sets the coach role by hand. Signup stays athlete. Admin is a separate gate.
+- Coach reads are the plan, typed results, rules marks, and what the coach wrote. Coach writes are prescribed exercises, races and events, coach-picked workouts, and removing an athlete from the team.
+- Marks stay rules. A coach exercise never changes a mark. No score, probability, or readiness key.
+- `adapt()` leaves a locked day, a race day, and a typed-result day as written.
+- No Strava row reaches a coach (D1 option a), and nothing built from a Strava row does either. See `docs/strava-terms.md`.
+- Coach mode stays behind `RIO_FEATURE_TEAMS`, optional `RIO_FEATURE_TEAMS_USERS`, and `NEXT_PUBLIC_RIO_TEAMS_ENABLED`.

@@ -4,6 +4,33 @@ This is the code as it stands. RIO is a local running-intelligence layer for one
 
 Strava is the only activity source. When it is not connected, the app shows a connect prompt and does not fetch runs from anywhere else. The product is the season, the menu, and the labels.
 
+## Coach mode impact note
+
+This section is the contract for the coach-mode code PRs. It is not a description of the running app. This change adds no route, no table, no flag check, and no branch in `adapt()`. The pathways below still describe the code as it runs. `profiles.role` may already be `athlete`, `coach`, or `admin`, and migration 002 keeps a signed-in user from changing that column. Nothing in the API treats `coach` as a caller with another athlete's plan.
+
+Coach mode is adults only. A team link exists only when the coach and the athlete are both 18 or older, and both accounts have that confirmation stored. The draft terms still describe the product as 13 and up. An athlete who is not on a team follows those terms. The app does not collect a birth date today. The age confirmation lands with the team tables. Those tables are reserved for migrations 023 and 024. This note adds no migration.
+
+The pilot flag is the rollout control. Coach routes and coach screens exist only when `RIO_FEATURE_TEAMS` is on, `NEXT_PUBLIC_RIO_TEAMS_ENABLED` is on, and, if `RIO_FEATURE_TEAMS_USERS` is set, the account is on that list. The list is the server allowlist for the first coach and one or two adult athletes. With any of those gates closed, a coach path is missing: the same response as an unknown path, and no coach fields on an athlete payload. Layout C is the decided coach screen (D3). This note does not draw it.
+
+Chase sets `profiles.role` to `coach` by hand, with the service role (D4). Signup leaves the role `athlete`. There is no screen that grants the coach role. `RIO_ADMIN_EMAIL` stays a separate gate from the coach role.
+
+The coach read set, for a linked athlete, is the display name, the team link, the plan sessions (date, weekday, template id, reason codes, target outcome, `ontology_version`), a result the athlete typed (the numbers and the rules mark on that day), a week mark that came from those typed results or from the week buttons, the exercises, races, events, and workouts this coach wrote, and a pending main-race proposal with its accept state.
+
+The coach write set is four operations:
+
+1. Place a prescribed exercise on a day, taken from the frozen menu, with a reason code and the plan's `ontology_version`.
+2. Place a race or an event. A change to the main race is stored as a proposal. The plan keeps the current main race until the athlete accepts (D7/D8). Any other race or event is written when the coach places it.
+3. Place a coach-picked workout. The template id has to already be on the menu.
+4. Remove the athlete from the team (D5). That drops the link. The account, the plan, and the Strava rows stay.
+
+A coach payload omits health rows while the health toggles are off, which is the default (D2): `heart_rate`, `injury_areas`, `injury_completions`, and `sore_spots`. A later change can turn one toggle on. This note leaves them off.
+
+Marks stay rules. `judge()` and the week buttons still choose `on_track`, `not_hitting`, or `smashing`. A coach exercise, a coach-picked workout, and a coach-placed race do not change a mark (D9). The coach path does not call a model. A coach body or response that carries `score`, `probability`, or `readiness` is rejected. `reject_score` remains the check that already does that. Classification stays if-then rules and still stores `ontology_version`. This note changes no template, constraint, or weight, so it does not bump the ontology version. A later PR that does change one of those bumps the version.
+
+`adapt()` already keeps the judged week and every earlier week as written, then rebuilds the weeks after it. Coach mode adds a day check inside those rebuilt weeks. The day stays as written when it is locked, when it is a race day, or when it has a typed result. A locked day is a session the plan has marked locked. That flag is not on a session today. A race day is `rr_800_r0_x1`, or a race or event the coach placed. A race-readiness workout that is not the race stays eligible for a rebuild. A typed result is a time or a distance the athlete entered and saved on that day. A Strava import is not a typed result, including an import that filled the session boxes. A watchless Done is not a typed result. A week mark is not a typed result. The skip is a rule, so the day it leaves in place carries a reason code naming which of the three checks held. The 10 percent rule still applies to the days that do change. The caller's plan is still copied, not edited.
+
+No Strava row reaches a coach (D1 option a). The rows are `strava_tokens`, `strava_oauth`, `strava_activities`, and `run_hr_streams`, plus `bike_sessions.strava_id` and the minutes, distance, heart rate, and zone seconds on a bike row that a Strava ride filled. The same ban covers the activity id, name, sport, start, distance, times, pace, heart rate, laps, streams, and GPS, and any completion, recap, chart, or total built from a Strava row. A row the athlete confirmed is still a Strava row on a coach view. The athlete's own screens are unchanged by this note, including the Strava import that can still apply a mark for that athlete. `docs/strava-terms.md` records which Strava agreement points were checked and which are unsettled. The product rule does not depend on the unsettled ones.
+
 ## Pathways
 
 These are the paths that exist. They do not all meet.
@@ -87,7 +114,7 @@ Week 1 is the Sunday–Saturday week that contains the start date. Days before t
 
 Quality days take the higher primary-capacity weight when more than one template is eligible. A tie is not recorded as `capacity_weight`. Same-weight templates rotate by week index. Volume and hard-session count may not rise more than 10 percent from the previous week (`new * 10 <= previous * 11`). The current time and the goal time do not pick the template. The goal time is written into target outcomes that mention goal pace.
 
-`adapt()` takes `on_track`, `not_hitting`, or `smashing`. A list uses the same order: not hitting wins, then smashing, otherwise on track. On track leaves the plan. Not hitting moves later weeks back one phase, or marks the next week `extra_easy_week` when the phase cannot move back. Smashing moves later weeks forward one phase, stopping at phase 7, or marks later weeks `harder_template` when they cannot advance. Phase 8 stays the taper. The judged week stays as written. The 10 percent rule still applies.
+`adapt()` takes `on_track`, `not_hitting`, or `smashing`. A list uses the same order: not hitting wins, then smashing, otherwise on track. On track leaves the plan. Not hitting moves later weeks back one phase, or marks the next week `extra_easy_week` when the phase cannot move back. Smashing moves later weeks forward one phase, stopping at phase 7, or marks later weeks `harder_template` when they cannot advance. Phase 8 stays the taper. The judged week stays as written. The 10 percent rule still applies. The coach mode impact note adds a further rule for the weeks that are rebuilt: a locked day, a race day, and a day with a typed result stay as written. The code does not do that yet.
 
 Does not call prescribe, classify, explain, or Intervals. Does not write a file, the exam file, the ledger, or SQLite. Does not read `docs/goal.md`, `goal.yml`, `events.yml`, or `adaptations.yml`. Does not place a score on the plan.
 
