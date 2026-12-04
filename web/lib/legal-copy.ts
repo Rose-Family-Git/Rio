@@ -5,7 +5,7 @@
  * Do not add a company, a mailing address, or a named court.
  */
 
-import { GOOGLE_PRIVACY_SENTENCE } from "./google-auth";
+import { GOOGLE_PRIVACY_SENTENCE } from "./google-auth.ts";
 
 export const DRAFT_NOTE = "For review. This page is not in effect yet.";
 
