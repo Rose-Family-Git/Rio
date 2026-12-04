@@ -112,7 +112,7 @@ test("recovery lists every exercise, saves a rebuilding area, and the day shows 
   await expect(page.getByRole("heading", { name: "What's bothering you?" })).toBeVisible();
   await expect(page.getByText(MEDICAL_NOTE).first()).toBeVisible();
   await expect(page.getByText(INJURY_DISCLAIMER).first()).toBeVisible();
-  await expect(page.getByRole("navigation", { name: "Training" }).getByRole("link", { name: "Recovery" })).toHaveAttribute(
+  await expect(page.getByRole("navigation", { name: "Library" }).getByRole("link", { name: "Recovery" })).toHaveAttribute(
     "aria-current",
     "page",
   );

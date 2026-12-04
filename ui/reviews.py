@@ -49,6 +49,27 @@ PUBLISHED = "published"
 REVIEW_MISSING = "review_missing"
 CONFIRM_REQUIRED = "confirm_required"
 REVIEW_DELETED = "review_deleted"
+REPORT_NOTED = "report_noted"
+REPORT_DUPLICATE = "report_duplicate"
+REASON_REFUSED = "reason_refused"
+HOLD_REFUSED = "hold_refused"
+
+# One list for a hold, a report, and a removal. Written here only.
+LINK = "link"
+PERSONAL = "personal"
+ABUSE = "abuse"
+CONFIDENTIAL = "confidential"
+FAKE = "fake"
+MEDICAL = "medical"
+
+REASONS = (
+    LINK,
+    PERSONAL,
+    ABUSE,
+    CONFIDENTIAL,
+    FAKE,
+    MEDICAL,
+)
 
 STORE_CODES = frozenset({PUBLISHED, HELD_MEDICAL})
 
@@ -69,6 +90,16 @@ _MESSAGES = {
     REVIEW_MISSING: "You do not have a review to change.",
     CONFIRM_REQUIRED: "Confirm that you want to delete this review.",
     REVIEW_DELETED: "Your review was deleted.",
+    REPORT_NOTED: "The report was saved. The review stays as it is.",
+    REPORT_DUPLICATE: "You already reported this review.",
+    REASON_REFUSED: "That reason is not one of the review reasons.",
+    HOLD_REFUSED: "Medical holds are off.",
+    LINK: "This review is held and is not on the public page.",
+    PERSONAL: "This review is held and is not on the public page.",
+    ABUSE: "This review is held and is not on the public page.",
+    CONFIDENTIAL: "This review is held and is not on the public page.",
+    FAKE: "This review is held and is not on the public page.",
+    MEDICAL: "This review is held and is not on the public page.",
 }
 
 _MAX = 500
@@ -127,6 +158,65 @@ def hold_medical(raw: object | None = None) -> bool:
     if not isinstance(raw, str):
         return False
     return raw.strip().casefold() in {"1", "true", "on"}
+
+
+def reason_ok(code: object) -> bool:
+    """True when code is one entry of REASONS."""
+    return isinstance(code, str) and code in REASONS
+
+
+def review_visible(reason_code: object, report_count: object = 0) -> bool:
+    """True only when the row is published.
+
+    report_count is accepted so a caller can pass a tally. The tally is
+    not read. A published row stays public at any tally. Any other stored
+    code stays off the public page at any tally.
+    """
+    del report_count
+    return reason_code == PUBLISHED
+
+
+def visibility_code(reason: str) -> str:
+    """The code stored on the row for this hold reason.
+
+    Medical stores held_medical, the code the write rule already uses.
+    The other reasons store themselves. Each of those is off the public page.
+    """
+    if reason == MEDICAL:
+        return HELD_MEDICAL
+    return reason
+
+
+def hold_for_text(
+    text: object,
+    stars: object = None,
+    *,
+    medical_on: bool = False,
+    medical_words: tuple[str, ...] | None = None,
+) -> str | None:
+    """The first hold reason for this text, or None.
+
+    stars is accepted so a 1-star review and a 5-star review share this
+    call. The value is not read. confidential and fake are on REASONS for
+    a report, a hold, and a removal. They are not inferred from the text.
+    Medical is returned only when the switch is on and the medical rule matches.
+    """
+    del stars
+    cleaned = clean_text(text)
+    if cleaned is None:
+        return None
+    # Email before the link rule. example.com inside an address is personal.
+    if _EMAIL.search(cleaned):
+        return PERSONAL
+    if _LINK.search(cleaned):
+        return LINK
+    if _PHONE.search(cleaned) or _LONG_DIGITS.search(cleaned):
+        return PERSONAL
+    if _abuse(cleaned):
+        return ABUSE
+    if medical_on and _medical(cleaned, medical_words):
+        return MEDICAL
+    return None
 
 
 def form_secret() -> str:
@@ -248,8 +338,13 @@ def evaluate(
     editing: bool = False,
     hold_medical_on: bool = False,
     medical_words: tuple[str, ...] | None = None,
+    stars: object = None,
 ) -> ReviewDecision:
-    """The first review rule that matches. A refusal carries no text to store."""
+    """The first review rule that matches. A refusal carries no text to store.
+
+    stars is passed through to the hold rule and is not read. The same text
+    at 1 star or 5 stars takes the same code.
+    """
     gate = eligible(
         email_confirmed=email_confirmed,
         used_rio=used_rio,
@@ -275,7 +370,12 @@ def evaluate(
         return _refuse(PR_REFUSED, str(exc))
     if has_review and not editing:
         return _refuse(LIMIT_REFUSED)
-    if hold_medical_on and _medical(cleaned, medical_words):
+    if hold_for_text(
+        cleaned,
+        stars,
+        medical_on=hold_medical_on,
+        medical_words=medical_words,
+    ) == MEDICAL:
         return _keep(HELD_MEDICAL, cleaned, pr_text, pr_seconds)
     return _keep(PUBLISHED, cleaned, pr_text, pr_seconds)
 

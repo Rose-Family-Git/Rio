@@ -11,6 +11,7 @@ The log stores a reason code and no body.
 from __future__ import annotations
 
 import json
+import re
 import uuid
 from datetime import datetime, timezone
 
@@ -21,16 +22,26 @@ from ui.accounts import AccountError, last_key, read_record, record_keys, write_
 from ui.cloud_store import CloudAuthError, MemoryDirectory
 from ui.past_seasons import KEY_PREFIX
 from ui.reviews import (
+    HOLD_REFUSED,
     LIMIT_REFUSED,
+    MEDICAL,
     PR_LABEL,
     PUBLISHED,
+    REASONS,
+    REASON_REFUSED,
+    REPORT_DUPLICATE,
+    REPORT_NOTED,
     REVIEW_DELETED,
     REVIEW_MISSING,
     RULE_VERSION,
     STORE_CODES,
+    hold_medical,
     message_for,
     parse_pr,
+    reason_ok,
+    review_visible,
     revalidate_secret,
+    visibility_code,
 )
 
 REVIEW_RECORD = "rio.api.reviews.v1"
@@ -40,6 +51,9 @@ _UNAVAILABLE = "Reviews could not be saved. Run migration 030."
 _PUBLIC_UNAVAILABLE = "Reviews could not be loaded. Run migration 030."
 PUBLIC_PAGE_SIZE = 20
 PUBLIC_SORTS = ("newest", "oldest", "fastest", "slowest")
+_REVIEW_ID = re.compile(
+    r"^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+)
 
 
 def account_facts(principal: Principal, directory) -> dict:
@@ -154,6 +168,68 @@ def delete_review(principal: Principal, directory) -> None:
         raise ApiError(401, str(exc)) from exc
 
 
+def report_review(principal: Principal, directory, review_id: object, reason_code: object) -> str:
+    """Store one report from this signed-in account.
+
+    The review row is not changed. A second report from the same account
+    adds nothing. The report count is not a visibility input.
+    """
+    code = _chosen(reason_code)
+    found = _require_review(directory, review_id)
+    try:
+        if _report_exists(directory, str(found["id"]), principal.user_id):
+            return REPORT_DUPLICATE
+        inserted = _insert_report(directory, str(found["id"]), principal.user_id, code)
+        return REPORT_NOTED if inserted else REPORT_DUPLICATE
+    except ApiError:
+        raise
+    except CloudAuthError as exc:
+        raise ApiError(401, str(exc)) from exc
+    except AccountError as exc:
+        raise ApiError(401, str(exc)) from exc
+
+
+def hold_review(principal: Principal, directory, review_id: object, reason_code: object) -> str:
+    """Hold this review for a reason on REASONS. One log line, no body.
+
+    Medical applies only while REVIEWS_HOLD_MEDICAL is on. A report count
+    is not read. The stored code is not published, so the row is not public.
+    """
+    code = _chosen(reason_code)
+    found = _require_review(directory, review_id)
+    if code == MEDICAL and not hold_medical():
+        raise ApiError(400, message_for(HOLD_REFUSED), reason_code=HOLD_REFUSED)
+    stored = visibility_code(code)
+    try:
+        _set_reason(directory, found, stored)
+        _log(principal, directory, str(found["id"]), code)
+        note_revalidate(directory)
+        return code
+    except ApiError:
+        raise
+    except CloudAuthError as exc:
+        raise ApiError(401, str(exc)) from exc
+    except AccountError as exc:
+        raise ApiError(401, str(exc)) from exc
+
+
+def remove_review_for_reason(principal: Principal, directory, review_id: object, reason_code: object) -> str:
+    """Remove this review and write one log line with the reason. No body."""
+    code = _chosen(reason_code)
+    found = _require_review(directory, review_id)
+    try:
+        _log(principal, directory, str(found["id"]), code)
+        _remove_found(directory, found)
+        note_revalidate(directory)
+        return code
+    except ApiError:
+        raise
+    except CloudAuthError as exc:
+        raise ApiError(401, str(exc)) from exc
+    except AccountError as exc:
+        raise ApiError(401, str(exc)) from exc
+
+
 def note_revalidate(directory) -> None:
     """Count a cache drop when the revalidate secret is set.
 
@@ -214,7 +290,7 @@ def _memory_public(directory) -> list[dict]:
         names = {}
     rows: list[dict] = []
     for key, row in bag.items():
-        if not isinstance(row, dict) or str(row.get("reason_code") or "") != PUBLISHED:
+        if not isinstance(row, dict) or not review_visible(row.get("reason_code")):
             continue
         if "user_id" in row and not row.get("user_id"):
             continue
@@ -234,7 +310,7 @@ def _hosted_public(directory) -> list[dict]:
     stored = []
     ids: list[str] = []
     for row in _rows(found):
-        if str(row.get("reason_code") or "") != PUBLISHED:
+        if not review_visible(row.get("reason_code")):
             continue
         user_id = row.get("user_id")
         if not user_id:
@@ -518,9 +594,157 @@ def _hosted_row(directory, user_id: str) -> dict | None:
     return row
 
 
+def _chosen(reason_code: object) -> str:
+    """A reason from REASONS, or a refusal. Nothing is written on a refusal."""
+    if isinstance(reason_code, str):
+        reason_code = reason_code.strip()
+    if not reason_ok(reason_code):
+        raise ApiError(400, message_for(REASON_REFUSED), reason_code=REASON_REFUSED)
+    return str(reason_code)
+
+
+def _require_review(directory, review_id: object) -> dict:
+    if directory is None or (not _memory(directory) and not _hosted_ready(directory)):
+        raise ApiError(503, _UNAVAILABLE)
+    found = find_review(directory, review_id)
+    if found is None:
+        raise ApiError(400, "You do not have a review to change.", reason_code=REVIEW_MISSING)
+    return found
+
+
+def find_review(directory, review_id: object) -> dict | None:
+    """The row for this id, or None. The lookup does not change the row."""
+    if not isinstance(review_id, str) or not _REVIEW_ID.match(review_id):
+        return None
+    if directory is None:
+        return None
+    if _memory(directory):
+        for row in _memory_bag(directory).values():
+            if isinstance(row, dict) and str(row.get("id") or "") == review_id:
+                return dict(row)
+        return None
+    if not _hosted_ready(directory):
+        return None
+    try:
+        found = (
+            _service(directory)
+            .table("reviews")
+            .select(_SELECT)
+            .eq("id", review_id)
+            .limit(1)
+            .execute()
+        )
+    except Exception as exc:
+        raise ApiError(503, _UNAVAILABLE) from exc
+    rows = _rows(found)
+    if not rows:
+        return None
+    row = dict(rows[0])
+    return row
+
+
+def _set_reason(directory, row: dict, reason_code: str) -> None:
+    """Store the visibility code. The body is left as it was."""
+    if reason_code not in STORE_CODES and reason_code not in REASONS:
+        raise ApiError(400, message_for(reason_code), reason_code=reason_code)
+    user_id = str(row.get("user_id") or "")
+    review_id = str(row.get("id") or "")
+    if _memory(directory):
+        current = _memory_bag(directory).get(user_id)
+        if not isinstance(current, dict) or str(current.get("id") or "") != review_id:
+            raise ApiError(400, "You do not have a review to change.", reason_code=REVIEW_MISSING)
+        updated = dict(current)
+        updated["reason_code"] = reason_code
+        _memory_bag(directory)[user_id] = updated
+        return
+    try:
+        _service(directory).table("reviews").update({"reason_code": reason_code}).eq("id", review_id).execute()
+    except Exception as exc:
+        raise ApiError(503, _UNAVAILABLE) from exc
+
+
+def _remove_found(directory, row: dict) -> None:
+    user_id = str(row.get("user_id") or "")
+    review_id = str(row.get("id") or "")
+    if _memory(directory):
+        current = _memory_bag(directory).get(user_id)
+        if isinstance(current, dict) and str(current.get("id") or "") == review_id:
+            _memory_bag(directory).pop(user_id, None)
+        return
+    try:
+        _service(directory).table("reviews").delete().eq("id", review_id).execute()
+    except Exception as exc:
+        raise ApiError(503, _UNAVAILABLE) from exc
+
+
+def _report_exists(directory, review_id: str, reporter_id: str) -> bool:
+    if _memory(directory):
+        for item in _memory_reports(directory):
+            if item.get("review_id") == review_id and item.get("reporter_id") == reporter_id:
+                return True
+        return False
+    try:
+        found = (
+            _service(directory)
+            .table("review_reports")
+            .select("id")
+            .eq("review_id", review_id)
+            .eq("reporter_id", reporter_id)
+            .limit(1)
+            .execute()
+        )
+    except Exception as exc:
+        raise ApiError(503, _UNAVAILABLE) from exc
+    return bool(_rows(found))
+
+
+def _insert_report(directory, review_id: str, reporter_id: str, reason_code: str) -> bool:
+    """A reason code only. The review text is not copied onto the report.
+
+    False when this account already reported this review.
+    """
+    if _memory(directory):
+        _memory_reports(directory).append(
+            {
+                "id": str(uuid.uuid4()),
+                "review_id": review_id,
+                "reporter_id": reporter_id,
+                "reason_code": reason_code,
+                "created_at": datetime.now(timezone.utc).isoformat(),
+            }
+        )
+        return True
+    try:
+        _service(directory).table("review_reports").insert(
+            {
+                "review_id": review_id,
+                "reporter_id": reporter_id,
+                "reason_code": reason_code,
+            }
+        ).execute()
+    except Exception as exc:
+        if _unique(exc):
+            return False
+        raise ApiError(503, _UNAVAILABLE) from exc
+    return True
+
+
+def _memory_reports(directory) -> list:
+    found = getattr(directory, "api_review_reports", None)
+    if not isinstance(found, list):
+        found = []
+        setattr(directory, "api_review_reports", found)
+    return found
+
+
+def _hosted_ready(directory) -> bool:
+    key = getattr(directory, "service_key", "")
+    return isinstance(key, str) and bool(key.strip()) and hasattr(directory, "_client")
+
+
 def _log(principal: Principal, directory, review_id: str, reason_code: str) -> None:
     """A reason code only. The review text is not copied here."""
-    if reason_code not in STORE_CODES and reason_code != REVIEW_DELETED:
+    if reason_code not in STORE_CODES and reason_code != REVIEW_DELETED and reason_code not in REASONS:
         return
     entry = {"review_id": review_id, "actor_id": principal.user_id, "reason_code": reason_code}
     if principal.kind == "local" or directory is None or _memory(directory):

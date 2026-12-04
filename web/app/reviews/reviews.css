@@ -10,7 +10,7 @@
 }
 
 .page-reviews main {
-  padding: 1.4rem var(--gutter) 3.5rem;
+  padding: 22.4px var(--gutter) 56px;
   max-width: 52rem;
 }
 
@@ -24,7 +24,7 @@
 }
 
 .rio-reviews-lede {
-  margin: 0.85rem 0 0;
+  margin: 13.6px 0 0;
   max-width: 36rem;
   color: var(--ink-2);
   font-size: 1.05rem;
@@ -32,7 +32,7 @@
 }
 
 .rio-reviews-summary {
-  margin-top: 1.4rem;
+  margin-top: 22.4px;
 }
 
 .rio-reviews-count {
@@ -48,7 +48,7 @@
   flex-wrap: wrap;
   gap: 0.45rem;
   align-items: center;
-  margin-top: 0.75rem;
+  margin-top: var(--space-3);
 }
 
 .rio-reviews-summary a,
@@ -57,7 +57,7 @@
   display: inline-flex;
   align-items: center;
   min-height: 44px;
-  padding: 0 0.85rem;
+  padding: 0 13.6px;
   border: var(--hairline);
   border-radius: var(--radius-pill);
   background: var(--surface);
@@ -74,12 +74,12 @@
 }
 
 .rio-reviews-list {
-  margin-top: 0.4rem;
+  margin-top: 6.4px;
 }
 
 .rio-review-card {
   margin: 0;
-  padding: 1.15rem 0 1.2rem;
+  padding: 18.4px 0 19.2px;
   border-top: 1px solid var(--line);
 }
 
@@ -104,20 +104,20 @@
 }
 
 .rio-review-pr {
-  margin: 0.45rem 0 0;
+  margin: 7.2px 0 0;
   font-weight: 700;
   font-size: 1.05rem;
 }
 
 .rio-review-pr span {
-  margin-left: 0.35rem;
+  margin-left: 5.6px;
   color: var(--muted);
   font-weight: 600;
   font-size: 0.85rem;
 }
 
 .rio-review-body {
-  margin: 0.45rem 0 0;
+  margin: 7.2px 0 0;
   color: var(--ink);
   font-size: 1.02rem;
   line-height: 1.55;
@@ -125,14 +125,14 @@
 }
 
 .rio-reviews-empty {
-  margin: 1.2rem 0 0;
+  margin: 19.2px 0 0;
   color: var(--ink-2);
   font-size: 1.02rem;
   line-height: 1.5;
 }
 
 .rio-reviews-pages {
-  margin-top: 1rem;
+  margin-top: var(--space-4);
 }
 
 .rio-reviews-pages p {
@@ -142,6 +142,6 @@
 }
 
 .page-reviews .rio-contact {
-  margin-top: 2rem;
+  margin-top: var(--space-6);
   color: var(--ink-2);
 }

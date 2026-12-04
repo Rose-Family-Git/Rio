@@ -112,12 +112,12 @@ test("foam rolling renders before the session is known", async ({ page }) => {
   await expect(page.locator(".is-compact")).toHaveCount(0);
   await expect(page.getByText(athlete.email)).toHaveCount(0);
   await expect(page.getByText(athlete.display_name)).toHaveCount(0);
-  await expect(page.getByRole("navigation", { name: "Training" })).toHaveCount(0);
+  await expect(page.getByRole("navigation", { name: "Library" })).toHaveCount(0);
   await expect(page.getByRole("navigation", { name: "Pages" })).toHaveCount(0);
   expect(hits.filter((path) => path !== "/auth/session" && path !== "/auth/me")).toEqual([]);
   release();
   await expect(page.locator(".page-foam.is-compact")).toBeVisible();
-  await expect(page.getByRole("navigation", { name: "Training" }).getByRole("link", { name: "Foam rolling" })).toHaveAttribute(
+  await expect(page.getByRole("navigation", { name: "Library" }).getByRole("link", { name: "Foam rolling" })).toHaveAttribute(
     "aria-current",
     "page",
   );
@@ -148,7 +148,7 @@ test("foam rolling follows a hard day and lists every area", async ({ page }) =>
   await expect(page.getByRole("heading", { name: "Foam rolling", exact: true })).toBeVisible();
   await expect(page.getByText(MEDICAL_NOTE).first()).toBeVisible();
   await expect(page.getByText(FOAM_DISCLAIMER).first()).toBeVisible();
-  await expect(page.getByRole("navigation", { name: "Training" }).getByRole("link", { name: "Foam rolling" })).toHaveAttribute(
+  await expect(page.getByRole("navigation", { name: "Library" }).getByRole("link", { name: "Foam rolling" })).toHaveAttribute(
     "aria-current",
     "page",
   );

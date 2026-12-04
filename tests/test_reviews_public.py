@@ -70,6 +70,7 @@ def test_signed_out_list_drops_held_removed_and_nameless() -> None:
         "beta": {"username": "beta", "updated_at": "2026-01-01T00:00:00+00:00"},
         "gamma": {"username": "gamma", "updated_at": "2026-01-01T00:00:00+00:00"},
         "delta": {"username": "delta", "updated_at": "2026-01-01T00:00:00+00:00"},
+        "held": {"username": "held", "updated_at": "2026-01-01T00:00:00+00:00"},
         "kept": {"username": "kept", "updated_at": "2026-01-01T00:00:00+00:00"},
     }
     directory.api_reviews = {
@@ -77,6 +78,7 @@ def test_signed_out_list_drops_held_removed_and_nameless() -> None:
         "beta": _row("Beta ran the season.", "2:00", "120", "2026-06-02T00:00:00+00:00"),
         "gamma": _row("Gamma ran the season.", "2:20", "140", "2026-03-02T00:00:00+00:00"),
         "delta": _row("Delta is held.", "1:40", "100", "2026-12-02T00:00:00+00:00", reason="held_medical"),
+        "held": _row("A fake hold stays off the page.", "1:50", "110", "2026-11-02T00:00:00+00:00", reason="fake"),
         "gone": _row("This review was removed.", "2:05", "125", "2026-07-02T00:00:00+00:00"),
         "kept": _row("A kept review has no account.", "2:08", "128", "2026-08-02T00:00:00+00:00", user_id=None),
         "quiet": _row("No username on this row.", "2:04", "124", "2026-05-02T00:00:00+00:00"),
@@ -96,7 +98,7 @@ def test_signed_out_list_drops_held_removed_and_nameless() -> None:
     if names != ["beta", "gamma", "alpha"]:
         raise AssertionError(names)
     text = listed.text
-    for hidden in ("Delta is held.", "This review was removed.", "A kept review has no account.", "No username"):
+    for hidden in ("Delta is held.", "A fake hold stays off the page.", "This review was removed.", "A kept review has no account.", "No username"):
         if hidden in text:
             raise AssertionError(hidden)
     for row in body["reviews"]:
