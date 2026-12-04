@@ -9,8 +9,10 @@ from __future__ import annotations
 import json
 import os
 import sys
+import time
 from contextlib import contextmanager
 from pathlib import Path
+from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parent.parent
 if str(ROOT) not in sys.path:
@@ -91,10 +93,34 @@ def _token(client: TestClient) -> str:
     return opened.json()["form_token"]
 
 
-def _post(client: TestClient, token: str, body: str = BODY, pr: str = PR, **extra) -> object:
+@contextmanager
+def _after_fill():
+    """The form has to stay open for 4 seconds. Tests move the clock."""
+    real = time.time
+    with patch("time.time", lambda: real() + 5):
+        yield
+
+
+def _post(
+    client: TestClient,
+    token: str,
+    body: str = BODY,
+    pr: str = PR,
+    *,
+    fresh: bool = False,
+    **extra,
+) -> object:
     payload = {"body": body, "pr": pr, "form_token": token}
     payload.update(extra)
-    return client.post("/reviews", json=payload)
+    if fresh:
+        return client.post("/reviews", json=payload)
+    with _after_fill():
+        return client.post("/reviews", json=payload)
+
+
+def _open_write(client: TestClient, method: str, payload: dict) -> object:
+    with _after_fill():
+        return client.request(method, "/reviews", json=payload)
 
 
 def _stored(directory: MemoryDirectory, user_id: str) -> dict | None:
@@ -238,9 +264,10 @@ def test_an_eligible_runner_posts_edits_and_deletes_one_review() -> None:
             raise AssertionError(again.text)
         if _stored(directory, user_id)["body"] != BODY or directory.reviews_revalidate_n != 1:
             raise AssertionError("a second review was stored")
-        edited = client.patch(
-            "/reviews",
-            json={"body": "A clearer sentence about the season.", "pr": "2:01", "form_token": token},
+        edited = _open_write(
+            client,
+            "PATCH",
+            {"body": "A clearer sentence about the season.", "pr": "2:01", "form_token": token},
         )
         if edited.status_code != 200 or edited.json()["review"]["pr_label"] != PR_LABEL:
             raise AssertionError(edited.text)
@@ -248,10 +275,10 @@ def test_an_eligible_runner_posts_edits_and_deletes_one_review() -> None:
             raise AssertionError(edited.text)
         if len(directory.api_reviews) != 1:
             raise AssertionError(directory.api_reviews)
-        quiet = client.request("DELETE", "/reviews", json={"confirm": False, "form_token": token})
+        quiet = _open_write(client, "DELETE", {"confirm": False, "form_token": token})
         if quiet.status_code != 400 or _stored(directory, user_id) is None:
             raise AssertionError(quiet.text)
-        removed = client.request("DELETE", "/reviews", json={"confirm": True, "form_token": token})
+        removed = _open_write(client, "DELETE", {"confirm": True, "form_token": token})
         if removed.status_code != 200 or removed.json().get("reason_code") != "review_deleted":
             raise AssertionError(removed.text)
         if _stored(directory, user_id) is not None:
@@ -308,13 +335,10 @@ def test_eligibility_and_text_and_clocks_are_refused_clearly() -> None:
                 raise AssertionError((body, pr, refused.text))
             if words not in refused.json()["detail"] or _stored(directory, user_id) is not None:
                 raise AssertionError(refused.text)
-        missing = client.patch(
-            "/reviews",
-            json={"body": BODY, "pr": PR, "form_token": token},
-        )
+        missing = _open_write(client, "PATCH", {"body": BODY, "pr": PR, "form_token": token})
         if missing.status_code != 400 or missing.json().get("reason_code") != "review_missing":
             raise AssertionError(missing.text)
-        gone = client.request("DELETE", "/reviews", json={"confirm": True, "form_token": token})
+        gone = _open_write(client, "DELETE", {"confirm": True, "form_token": token})
         if gone.status_code != 400 or gone.json().get("reason_code") != "review_missing":
             raise AssertionError(gone.text)
         if _stored(directory, user_id) is not None:

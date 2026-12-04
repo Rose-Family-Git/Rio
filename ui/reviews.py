@@ -76,6 +76,8 @@ STORE_CODES = frozenset({PUBLISHED, HELD_MEDICAL})
 _MESSAGES = {
     REVIEWS_DISABLED: "Not found.",
     FORM_REFUSED: "The form token is not valid.",
+    "hidden_refused": "The form could not be accepted.",
+    "fill_refused": "The form was sent too quickly. Wait a moment and try again.",
     EMAIL_UNCONFIRMED: "Confirm your email before you post a review.",
     NOT_USED_RIO: "Use Rio before you post a review.",
     USERNAME_REQUIRED: "Set a username before you post a review.",
@@ -103,7 +105,7 @@ _MESSAGES = {
 }
 
 _MAX = 500
-_TOKEN_TTL = 2 * 60 * 60
+TOKEN_TTL = 2 * 60 * 60
 _PURPOSE = "review-form"
 _CONTAINS_AT = 4
 _DATA = Path(__file__).resolve().parent.parent / "data"
@@ -241,7 +243,7 @@ def issue_form_token(user_id: object, *, now: int | None = None) -> str:
     if not secret or not isinstance(user_id, str) or not user_id:
         return ""
     moment = int(time.time()) if now is None else int(now)
-    expiry = moment + _TOKEN_TTL
+    expiry = moment + TOKEN_TTL
     return f"{expiry}.{_sign(secret, user_id, expiry)}"
 
 
@@ -257,7 +259,7 @@ def form_token_ok(user_id: object, token: object, *, now: int | None = None) -> 
         return False
     expiry = int(expiry_text)
     moment = int(time.time()) if now is None else int(now)
-    if expiry < moment or expiry > moment + _TOKEN_TTL:
+    if expiry < moment or expiry > moment + TOKEN_TTL:
         return False
     expected = _sign(secret, user_id, expiry)
     return hmac.compare_digest(expected, digest)

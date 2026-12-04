@@ -111,6 +111,8 @@ Username saves and review saves share one closed list. A write returns exactly o
 | `username_set` | The username row is saved. |
 | `reviews_disabled` | `REVIEWS_ENABLED` is off. Nothing is stored. |
 | `form_refused` | The form token is missing or bad, or the form secret is unset. Nothing is stored. |
+| `hidden_refused` | The hidden field `website` was filled. Nothing is stored. |
+| `fill_refused` | The post arrived less than 4 seconds after the form token was issued. Nothing is stored. |
 | `email_unconfirmed` | The account email is not confirmed. Nothing is stored. |
 | `not_used_rio` | The account has no stored season and no logged result. Nothing is stored. |
 | `username_required` | A review write, and the account has no username. Nothing is stored. |
@@ -133,7 +135,7 @@ Username saves and review saves share one closed list. A write returns exactly o
 
 Username save order is `username_invalid`, `username_reserved`, `username_refused`, `abuse_refused`, `username_taken`, `username_cooldown`, `username_set`.
 
-Review save order is `reviews_disabled`, `form_refused`, `email_unconfirmed`, `not_used_rio`, `username_required`, `review_missing` on an edit, `text_invalid`, `link_refused`, `email_refused`, `phone_refused`, `abuse_refused`, `pr_refused`, `limit_refused`, `held_medical`, `published`. An edit skips `limit_refused`. Delete order is `reviews_disabled`, `form_refused`, `confirm_required`, `review_missing`, `review_deleted`. A star count on the write is ignored. The same text at 1 star or 5 stars takes the same code.
+Review save order is `reviews_disabled`, `form_refused`, `hidden_refused`, `fill_refused`, `email_unconfirmed`, `not_used_rio`, `username_required`, `review_missing` on an edit, `text_invalid`, `link_refused`, `email_refused`, `phone_refused`, `abuse_refused`, `pr_refused`, `limit_refused`, `held_medical`, `published`. An edit skips `limit_refused`. Delete order is `reviews_disabled`, `form_refused`, `hidden_refused`, `fill_refused`, `confirm_required`, `review_missing`, `review_deleted`. A star count on the write is ignored. The same text at 1 star or 5 stars takes the same code.
 
 ### Holds, reports, and removals
 
@@ -143,7 +145,7 @@ The hold rule reads the text and does not read the star count. `link` matches th
 
 `POST /reviews/{id}/report` is any signed-in account. The body is one code from `REASONS`. The row goes on `review_reports`. The review's `reason_code` stays. One report and many reports leave the same visibility. A second report from the same account is `report_duplicate` and adds no row. `report_noted` is the code when the row is stored.
 
-`POST /reviews/{id}/hold` and `POST /reviews/{id}/remove` are the admin account (`RIO_ADMIN_EMAIL`). `confirm` must be true. A hold stores the reason on the review, or `held_medical` when the reason is `medical`, and writes one log line with the reason and no body. A medical hold while the switch is off is `hold_refused` and leaves the row. A removal deletes the row and writes one log line with the reason and no body. The log does not copy the review text.
+`POST /reviews/{id}/hold` and `POST /reviews/{id}/remove` are the admin account (`RIO_ADMIN_EMAIL`). `confirm` must be true. A hold stores the reason on the review, or `held_medical` when the reason is `medical`, and writes one log line with the reason and no body. A medical hold while the switch is off is `hold_refused` and leaves the row. A removal deletes the row and writes one log line with the reason and no body. The log does not copy the review text. An admin removal also clears that account's `posts` counter, so the account can post again.
 
 These rules call no model. A review body or response that carries `score`, `probability`, or `readiness` is rejected. `reject_score` stays the check on the insight routes. This note changes no template, constraint, or weight, so the ontology version stays `v0.1`. A review row does not store `ontology_version`.
 
@@ -155,6 +157,10 @@ Supabase is the counter. The caps are constraints on that account's rows in migr
 - One review row per account (`user_id` unique). A second insert returns `limit_refused` and writes nothing. The unique constraint still rejects the insert when the API check is skipped.
 - A body of 1 to 500 characters, checked on the column.
 - `review_counters` and `bump_counter` count for that account (RV5). They are not a second review row. Deleting the account removes the counter rows.
+
+The post counter is `posts`. `bump_counter` adds one when a new review is about to be stored. A result other than 1 returns `limit_refused` and writes no review. Deleting that review clears the counter, so the account can post again. The count is the Supabase row. A restart and a second instance read that same row. The process does not keep its own copy.
+
+The form has one hidden field, `website`. `GET /reviews/me` returns that name as `hidden_field`. The athlete leaves the field empty. A post, edit, or delete that fills it returns `hidden_refused` and stores nothing. The form token is signed with `REVIEWS_FORM_SECRET`, read from the server environment. The signature covers the time the token was issued. A write that arrives less than 4 seconds later returns `fill_refused` and stores nothing. A write at 4 seconds is accepted. The counter key is the account id. The server does not read the client address. The form loads no captcha and no third-party script.
 
 A unique-username failure returns `username_taken`. A unique-review failure returns `limit_refused`.
 
