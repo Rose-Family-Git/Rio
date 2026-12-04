@@ -2,3 +2,6 @@ fastapi==0.162.2
 starlette==1.10.0
 uvicorn==0.54.0
 httpx==0.28.1
+# FastAPI 0.162 passes positional args to opentelemetry get_logger.
+# 1.46 makes those keyword-only and breaks /health.
+opentelemetry-api==1.45.3
