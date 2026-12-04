@@ -40,6 +40,7 @@ if str(ROOT) not in sys.path:
 
 from engines.ledger import ONTOLOGY_VERSION, load_paper
 from engines.prescribe import load_menu
+from engines.time_parse import require_800
 
 # new * 10 <= previous * 11  is a rise of at most 10%.
 _RISE_NUM = 11
@@ -345,7 +346,6 @@ for _meters in range(15500, _LONG_MAX + 1, _LONG_STEP):
     )
 del _meters, _km, _label
 
-_TIME = re.compile(r"^(\d+):(\d{2})(\.\d+)?$")
 _ISO_DAY = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 _WORK = re.compile(r"_(\d+)_r\d+_x(\d+)$")
 _PHASE_CODE = re.compile(r"^phase_([1-8])$")
@@ -1898,18 +1898,8 @@ def _menu() -> dict:
 
 
 def _parse_time(value, name: str) -> str:
-    if not isinstance(value, str):
-        raise ValueError(f"{name} is not an 800 time")
-    text = value.strip()
-    match = _TIME.fullmatch(text)
-    if match is None:
-        raise ValueError(f"{name} is not an 800 time")
-    seconds = int(match.group(1)) * 60 + int(match.group(2))
-    if match.group(3):
-        seconds += float(match.group(3))
-    if seconds <= 0:
-        raise ValueError(f"{name} is not an 800 time")
-    return text
+    """The 800 text Start wrote. `1:75` is refused. The range uses a plain sentence."""
+    return require_800(value, invalid_message=f"{name} is not an 800 time").text
 
 
 def _as_date(value, name: str) -> date:
