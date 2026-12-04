@@ -30,8 +30,7 @@ test("the guide states the week, the paces, and the lines from the season rules"
   const words = text.trim().split(/\s+/).filter(Boolean).length;
   // The guide before the About rules moved here was capped at 1,100 words.
   // Those sections are included as written, so the cap moved with them.
-  // When to start and the recovery line put the guide just over 1,800.
-  assert.ok(words <= 1850, `guide is ${words} words`);
+  assert.ok(words <= 1800, `guide is ${words} words`);
   assert.ok(words >= 700, `guide is ${words} words`);
   assert.match(text, /9\.5 km/);
   assert.match(text, /Strava runs stay listed to you/);
