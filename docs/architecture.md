@@ -4,6 +4,81 @@ This is the code as it stands. RIO is a local running-intelligence layer for one
 
 Strava is the only activity source. When it is not connected, the app shows a connect prompt and does not fetch runs from anywhere else. The product is the season, the menu, and the labels.
 
+## Reviews and usernames (impact note)
+
+This section is the contract for the reviews and usernames code PRs. It is not a description of the running app. This change adds no route, no table, no flag check, and no word list. The pathways below still describe the code as it runs. `profiles.display_name` stays the private name Settings already saves. `normalizeName` accepts that name trimmed, from 1 to 40 characters. A username is a separate public handle.
+
+`REVIEWS_ENABLED` defaults on. Unset in the server environment means on. `0`, `false`, or `off` turns it off. It is a kill switch. With it off, review reads and review writes are closed, and the stored rows stay. Username reads and writes stay available. `REVIEWS_HOLD_MEDICAL` defaults off. Unset means off. `1`, `true`, or `on` turns it on. The lawyer review gates nothing in this feature. Both flags ship on the defaults above.
+
+Reviews use no captcha (D-RV5). The form loads no captcha script, and the API reads no captcha token. A captcha key on the body is an unknown key. Unknown keys are dropped and are not stored.
+
+`REVIEWS_FORM_SECRET` and `REVIEWS_REVALIDATE_SECRET` are server environment variables. A later PR adds the empty names to `.env.example`. This process does not read them yet. The values stay out of git. The form secret signs the token a signed-in review post sends. The revalidate secret authorizes a cache drop of the public page after a stored review changes or a public username changes. The browser does not receive either secret. A review write while the form secret is unset stores nothing.
+
+### Public usernames
+
+One username per account, stored in Supabase. Migration 028 is reserved for that table. This note adds no SQL. The row is `user_id` referencing `profiles(id)` with `on delete cascade`, plus the username text. `user_id` is the primary key. A unique index on `lower(username)` keeps one handle for the whole site. Row level security is on. The signed-in role can read and write only its own row. `anon` has no grant. The public page reads through the service role.
+
+The athlete sets the username while signed in. That save works while `REVIEWS_ENABLED` is off. The save replaces the account's row. The previous handle is not kept as history. The format rule trims, lowercases, and accepts 1 to 40 characters of letters and digits, including at least one letter. Forty characters is the same bound `normalizeName` already uses for the private name.
+
+Three word lists are rules on that save: the username list, the reserved-athlete list, and the abuse list. The source PDFs contain no word list, so this note writes none. REV-02 adds the lists as drafted. A list with no entries matches nothing. An abuse-list match on the handle returns `abuse_refused`.
+
+A public review shows the account's current username. The private display name, the email, and the account id stay off that page.
+
+### Review data and retention
+
+One review per account, stored in Supabase. Migration 029 is reserved for that table. This note adds no SQL. The row is a unique `user_id` referencing `profiles(id)` with `on delete cascade`, a `body`, a `reason_code`, and `created_at`. `body` is trimmed text. SQL checks `char_length` from 1 to 500. The row holds the account id, the text, the reason code, and the time. Email, display name, Strava fields, the plan, heart rate, the form token, and any captcha payload stay off the row.
+
+A stored `reason_code` is `published` or `held_medical`. `published` is on the public page. `held_medical` stays in the table and stays off the public page. The public read joins the current username and returns that username, the body, and `created_at`. The service role runs the read. The query keeps rows whose `reason_code` is `published` and whose account has a username. `anon` has no grant. Another athlete has no table read.
+
+A published or held review stays until the athlete deletes that review or deletes the account. Turning `REVIEWS_ENABLED` off keeps the rows and closes the public page and the form. A refused write stores nothing, including the body. The table is the only copy. The plan, the explain log, SQLite, and fixtures do not receive the text. The row lives here until a delete removes it.
+
+The medical rule runs only while `REVIEWS_HOLD_MEDICAL` is on. A match then stores `held_medical`. With the switch off, a review that meets the other rules stores `published`. The medical match list is not in this note.
+
+### One reason-code list
+
+Username saves and review saves share one closed list. A write returns exactly one code, the first rule that matches. A code outside this list is a bug in the handler.
+
+| Code | Rule |
+| --- | --- |
+| `username_invalid` | The format rule failed. Nothing is stored. |
+| `username_reserved` | The reserved-athlete list matched. Nothing is stored. |
+| `username_refused` | The username list matched. Nothing is stored. |
+| `username_taken` | Another account holds that handle. Nothing is stored. |
+| `username_set` | The username row is saved. |
+| `reviews_disabled` | `REVIEWS_ENABLED` is off. Nothing is stored. |
+| `form_refused` | The form token is missing or bad. Nothing is stored. |
+| `username_required` | A review write, and the account has no username. Nothing is stored. |
+| `abuse_refused` | The abuse list matched the handle or the review body. Nothing is stored. |
+| `limit_refused` | This account already has a review row. Nothing is stored. |
+| `held_medical` | The medical switch is on and the medical rule matched. The row is stored and is not public. |
+| `published` | The row is stored and is public. |
+
+Username save order is `username_invalid`, `username_reserved`, `username_refused`, `abuse_refused`, `username_taken`, `username_set`.
+
+Review save order is `reviews_disabled`, `form_refused`, `username_required`, `abuse_refused`, `limit_refused`, `held_medical`, `published`.
+
+These rules call no model. A review body or response that carries `score`, `probability`, or `readiness` is rejected. `reject_score` stays the check on the insight routes. This note changes no template, constraint, or weight, so the ontology version stays `v0.1`. A review row does not store `ontology_version`.
+
+### Limits per account in Supabase
+
+Supabase is the counter. The caps are constraints on that account's rows in migrations 028 and 029.
+
+- One username row per account (`user_id` primary key) and one handle on the site (unique on `lower(username)`).
+- One review row per account (`user_id` unique). A second insert returns `limit_refused` and writes nothing. The unique constraint still rejects the insert when the API check is skipped.
+- A body of 1 to 500 characters, checked on the column.
+
+A unique-username failure returns `username_taken`. A unique-review failure returns `limit_refused`.
+
+### Deletion
+
+`POST /auth/delete` with `confirm: true` deletes the profile and the rows that reference it, then deletes the Supabase Auth user. The username row and the review row reference `profiles(id)` with `on delete cascade`, so that same delete removes both. The handle is free for another account after that. The delete leaves no tombstone. The app has no undelete, and it sends no mail that the delete finished.
+
+The athlete can delete their own review and keep the account. That delete requires `confirm: true`. It removes that one row, so the public page loses it. Deleting one season, and reset plan, leave the username and the review in place. Clear local data leaves the server rows in place.
+
+After a publish, a hold, a review delete, a username replace shown on a published review, or an account delete, the server drops the cached public render with `REVIEWS_REVALIDATE_SECRET`. Retention follows the table. The next public read returns the rows that are still stored.
+
+The public page look is P11 and lands in a later PR. The route names are in `api/README.md`. They are not registered. The draft privacy and terms pages do not yet describe a public username or a public review. That wording is a later PR. It does not gate `REVIEWS_ENABLED`.
+
 ## Pathways
 
 These are the paths that exist. They do not all meet.
