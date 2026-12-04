@@ -2,6 +2,6 @@ fastapi==0.162.2
 starlette==1.10.0
 uvicorn==0.54.0
 httpx==0.28.1
-# FastAPI 0.162.2 calls opentelemetry._logs.get_logger with the 1.45 arguments.
-# 1.46 accepts only the logger name and makes every request fail.
+# 1.46 moves opentelemetry._logs and makes get_logger keyword-only.
+# FastAPI 0.162 still calls the 1.45 signature, so every request 500s.
 opentelemetry-api==1.45.3

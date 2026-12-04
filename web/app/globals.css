@@ -3752,11 +3752,12 @@ button.rio-text-link:disabled {
   }
 }
 /* The phone calendar uses a tighter inset than the shared gutter. The title band
-   has to use that same inset or it spills past the viewport. */
+   has to use that same inset or it spills past the viewport. The loading header
+   is the same band before the plan arrives. */
 @media (max-width: 480px) {
   .page-plan .rio-plan-hero,
   .page-plan.is-compact .rio-plan-hero,
-  .page-plan.page-skeleton .rio-hero {
+  .page-skeleton.page-plan .rio-hero {
     margin-left: -0.35rem;
     margin-right: -0.35rem;
     padding-left: 0.35rem;
