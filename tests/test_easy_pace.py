@@ -60,11 +60,13 @@ def test_the_family_table_is_unchanged() -> None:
     from engines.pace_config import get_pace_config
 
     cfg = get_pace_config()
-    if set(FAMILY_FRACTION) != set(cfg.multipliers):
+    if set(FAMILY_FRACTION) != {"mv", "spd", "rr", "se", "an", "ap", "thr", "aer"}:
         raise AssertionError(set(FAMILY_FRACTION))
     for key, fraction in cfg.multipliers.items():
         if FAMILY_FRACTION[key] != fraction:
             raise AssertionError(key)
+    if FAMILY_FRACTION["ap"] >= FAMILY_FRACTION["thr"]:
+        raise AssertionError("aerobic power is not faster than threshold")
 
 
 def test_a_saved_easy_pace_replaces_only_continuous_aer() -> None:
@@ -141,7 +143,7 @@ def test_a_saved_easy_pace_replaces_only_continuous_aer() -> None:
         {"template_id": "spd_150_r150_x8"},
         "mi",
     )
-    if "21.6 s" not in speed["detail"] or "/mi" in speed["detail"] or "7:25" in speed["detail"]:
+    if "19.8 s" not in speed["detail"] or "/mi" in speed["detail"] or "7:25" in speed["detail"]:
         raise AssertionError(speed["detail"])
 
 
@@ -155,10 +157,11 @@ def test_an_easy_log_at_that_pace_does_not_move_quality() -> None:
     plain = _workout("spd_150_r150_x8", MID)
     if held is None or plain is None or held["factor"] != 1 or held["reps"] != plain["reps"]:
         raise AssertionError(held)
-    shifted = _workout("spd_150_r150_x8", MID, logs=[log])
-    if shifted is None or shifted["factor"] != Decimal("1.01"):
+    shifted = _workout("se_400_r90_x6", MID, logs=[log])
+    plain_se = _workout("se_400_r90_x6", MID)
+    if shifted is None or plain_se is None or shifted["factor"] != Decimal("1.01"):
         raise AssertionError(shifted)
-    if shifted["reps"] == plain["reps"]:
+    if shifted["reps"] == plain_se["reps"]:
         raise AssertionError("the aerobic target did not treat the easy run as slow")
 
 

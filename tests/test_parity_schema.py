@@ -181,7 +181,7 @@ def test_local_catalog_has_every_column_the_app_writes() -> None:
     policies = _psql(
         "-tA",
         "-c",
-        "select polname from pg_policies where schemaname = 'public' order by polname",
+        "select policyname from pg_policies where schemaname = 'public' order by policyname",
     )
     policy_names = {line.strip() for line in policies.splitlines() if line.strip()}
     if "heart_rate_own" not in policy_names or "run_hr_streams_own" not in policy_names:

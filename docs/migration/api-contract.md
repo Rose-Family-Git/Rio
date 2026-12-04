@@ -204,7 +204,19 @@ Cookie. The same body as POST. Replaces this account's review. `200` is the same
 
 ### `DELETE /reviews`
 
-Cookie. Body: `{"confirm": true, "form_token": ""}`. `confirm` must be true. `200` `{"reason_code": "review_deleted", "detail": "", "review": null, "form_token": ""}`. The account stays.
+Cookie. Body: `{"confirm": true, "form_token": ""}`. `confirm` must be true. `200` `{"reason_code": "review_deleted", "detail": "", "review": null, "form_token": ""}`. The account stays. The log stores `review_deleted` and no body.
+
+### `POST /reviews/{id}/report`
+
+Cookie. Any signed-in account. A username, a confirmed email, and a stored season are not required. Body: `{"reason_code": "fake"}`. `reason_code` is one of `link`, `personal`, `abuse`, `confidential`, `fake`, `medical` (`REASONS` in `ui/reviews.py`). `200` `{"reason_code": "report_noted", "detail": ""}`. The review row is unchanged. A second report from the same account is `report_duplicate` and adds no row. A code outside the list is `400` `reason_refused`. `401` when there is no session. A star count on the body is ignored and is not stored. The response has no review body.
+
+### `POST /reviews/{id}/hold`
+
+Admin cookie (`RIO_ADMIN_EMAIL`). Any other account is `403`. Body: `{"reason_code": "fake", "confirm": true}`. `confirm` must be true. `200` `{"reason_code": "fake", "detail": ""}`. The row's `reason_code` becomes that hold reason, so it is not public. `medical` stores `held_medical` and only while `REVIEWS_HOLD_MEDICAL` is on. The switch off is `400` `hold_refused` and the row stays. The log stores the reason from `REASONS` and no body. A star count on the body is ignored.
+
+### `POST /reviews/{id}/remove`
+
+Admin cookie. Body: `{"reason_code": "fake", "confirm": true}`. `confirm` must be true. `200` `{"reason_code": "fake", "detail": "The review was removed."}`. The row is deleted. The log gains one line with that reason and no body. A code outside `REASONS` is `reason_refused` and the row stays.
 
 ## Seasons
 

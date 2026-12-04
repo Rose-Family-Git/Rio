@@ -24,27 +24,27 @@ The day the pace in use changes is the start of a flat hold. For 21 days after t
 
 ## Lines, the easy cutoff, and the race-rep floor
 
-The aerobic-power line is `1.12`. The threshold line is `1.18`. Easy has one cutoff, `1.55`. A ratio at the line carries that line's label. A ratio at `1.55` is easy. A ratio faster than `1.55` is not easy.
+The aerobic-power line and the threshold line are the `lines` in the pace file. Each fraction is `intercept − per_second × s`, where `s` is the 800 time in seconds. Aerobic power is a smaller fraction than threshold for every whole second from the file's minimum through its maximum, so aerobic power is faster. Easy has one cutoff, the `easy_cutoff`, at every `s`. A ratio at the line carries that line's label. A ratio at the easy cutoff is easy. A ratio faster than the easy cutoff is not easy.
 
-Those three numbers are the pace boundaries for aerobic power, threshold, and easy. Prescription reads them from the pace file. Classification reads the race band and the easy cutoff from that file and multiplies them by the runner's reference 800 (`reference_800` in `engines/pace.py`), the same time trial anchor `engines/progress.py` uses. A ratio at the easy cutoff is easy. The private limits `1.40` (strong but slower) and `1.90` (talkable) still name those two labels. They are not in the pace file.
+Prescription reads those lines and that cutoff from the pace file. Classification reads the race band and the easy cutoff from that file and multiplies them by the runner's reference 800 (`reference_800` in `engines/pace.py`), the same time trial anchor `engines/progress.py` uses. A ratio at the easy cutoff is easy. The private limits `1.40` (strong but slower) and `1.90` (talkable) still name those two labels. They are not in the pace file.
 
-The race-rep floor is `0.90`. A race-rep target (`rr`, the race band at `1.00`) is never written faster than `0.90` times the anchor. A correction that would go faster is raised to `0.90`. Max velocity at `0.82` and speed at `0.96` stay on their own bands. The floor is the race-rep rule.
+The race-rep floor is `0.90`. A race-rep target (`rr`, the race band at `1.00`) is never written faster than `0.90` times the anchor. A correction that would go faster is raised to `0.90`. Max velocity and speed are the short-rep families. Their target is the goal 800 times the family multiplier, on every date, including the first. That is the short-rep goal-pace table. It does not wait for the scheduled 800 to reach the goal. The floor is the race-rep rule.
 
 ## Bands
 
-One list, fast to slow. The eight family targets are the fractions `engines/pace.py` already prescribes. This contract keeps them and does not add a second fraction for the same family.
+One list, fast to slow. Constant families keep one multiplier. Aerobic power and threshold are the lines, one fraction for each `s`. Short reps use the goal 800. This contract does not add a second fraction for the same family.
 
 | Band | Fraction of the anchor | Role |
 | --- | --- | --- |
-| Max velocity | 0.82 | Short fast reps |
-| Speed | 0.96 | Faster than anchor pace |
+| Max velocity | 0.82 of the goal 800 | Short fast reps, from the first day |
+| Speed | 0.96 of the goal 800 | Faster than goal pace, from the first day |
 | Race | 1.00 | Race reps, floor 0.90 |
 | Speed endurance | 1.03 | Near anchor pace |
 | Anaerobic | 1.06 | Hard, a little slower than race pace |
-| Aerobic power | 1.12 | The aerobic-power line |
-| Threshold | 1.18 | The threshold line |
-| Steady (MB1) | slower than 1.18 and faster than 1.55 | The span between those lines |
-| Easy | 1.55 | The single easy cutoff |
+| Aerobic power | the aerobic-power line | `intercept − per_second × s` |
+| Threshold | the threshold line | `intercept − per_second × s` |
+| Steady (MB1) | slower than the threshold line and faster than the easy cutoff | The span between those lines |
+| Easy | the easy cutoff | The single easy cutoff, at every `s` |
 
 Steady is band MB1. It has no target fraction of its own. A ratio strictly slower than the threshold line and strictly faster than the easy cutoff is steady. A steady session is prescribed inside that span. It is one row of this table, not a private mechanics table.
 
@@ -63,12 +63,13 @@ Each rule emits a reason code when it decides the pace. A row can carry more tha
 | `pace_strava_excluded` | A faster Strava-derived 800 was in the window and was not used |
 | `pace_ceiling_0_5pct` | The 0.5 percent weekly ceiling cut a faster candidate |
 | `pace_flat_hold_21d` | The 21-day flat hold kept the pace in use unchanged |
-| `pace_line_aerobic_power` | The aerobic-power line, 1.12, labeled or set the pace |
-| `pace_line_threshold` | The threshold line, 1.18, labeled or set the pace |
-| `pace_easy_cutoff_1_55` | The easy cutoff, 1.55, labeled or set the pace |
-| `pace_race_rep_floor_0_90` | A race-rep target was held at 0.90 |
+| `pace_line_aerobic_power` | The aerobic-power line labeled or set the pace |
+| `pace_line_threshold` | The threshold line labeled or set the pace |
+| `pace_easy_cutoff_1_55` | The easy cutoff labeled or set the pace |
+| `pace_race_rep_floor_0_90` | A race-rep target was held at 0.90 times the anchor |
 | `pace_band_steady` | The ratio fell in the steady band (MB1) |
 | `pace_support_domain` | The session is support (PA8) and left the anchor, the ceiling, and the hold alone |
+| `pace_short_rep_goal` | A short rep used the goal-pace table |
 
 `engines/progress.py` also emits these when the progression rule is the one that decided the day. They sit in one closed list with the codes above.
 

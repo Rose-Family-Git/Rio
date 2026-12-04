@@ -177,26 +177,36 @@ def test_rep_splits_tolerance_and_block() -> None:
     speed = _workout("spd_150_r150_x8", START)
     if speed is None:
         raise AssertionError("150s were not a workout")
-    if speed["line"] != "8 × 150 m @ 21.6 s, 150 s rest":
+    if speed["line"] != "8 × 150 m @ 19.8 s, 150 s rest":
         raise AssertionError(speed["line"])
-    if speed["tolerance"] != "21.4-21.8 s":
+    if speed["tolerance"] != "19.6-20.0 s":
         raise AssertionError(speed["tolerance"])
-    if speed["block"] != "20:22.8" or speed["block_seconds"] != Decimal("1222.8"):
+    if speed["block"] != "20:08.4" or speed["block_seconds"] != Decimal("1208.4"):
         raise AssertionError((speed["block"], speed["block_seconds"]))
+    if speed["reason_codes"] != ["pace_short_rep_goal"]:
+        raise AssertionError(speed["reason_codes"])
     if speed["status"] != "on track":
         raise AssertionError(speed["status"])
     again = _workout("spd_150_r150_x8", START)
     if again != speed:
         raise AssertionError("the rep times were not stable")
     tightened = _workout(
+        "se_400_r90_x6",
+        MID,
+        [PaceLog(date(2026, 1, 3), 10, target_seconds=20)],
+    )
+    plain = _workout("se_400_r90_x6", MID)
+    if tightened is None or plain is None or tightened["status"] != "ahead":
+        raise AssertionError(tightened)
+    if Decimal(tightened["reps"][0]["seconds"]) >= Decimal(plain["reps"][0]["seconds"]):
+        raise AssertionError("a fast log did not tighten the rep")
+    held = _workout(
         "spd_150_r150_x8",
         MID,
         [PaceLog(date(2026, 1, 3), 10, target_seconds=20)],
     )
-    if tightened is None or tightened["status"] != "ahead":
-        raise AssertionError(tightened)
-    if Decimal(tightened["reps"][0]["seconds"]) >= Decimal(speed["reps"][0]["seconds"]):
-        raise AssertionError("a fast log did not tighten the rep")
+    if held is None or held["reps"][0]["seconds"] != speed["reps"][0]["seconds"]:
+        raise AssertionError("a short rep left the goal-pace table")
     pyramid = _workout("se_py_200to400_r90_x5", START)
     if pyramid is None:
         raise AssertionError("the pyramid was dropped")
@@ -224,12 +234,97 @@ def test_rep_splits_tolerance_and_block() -> None:
         raise AssertionError("an unknown id grew a time")
 
 
+# Page 16 worked table. Rep tenths at that 800, with the goal equal to it.
+_WORKED = {
+    "1:45": {"thr1000": "175.5", "ap800": "129.3", "spd150": "18.9", "mv60": "6.5", "rr200": "26.3"},
+    "1:55": {"thr1000": "190.9", "ap800": "140.6", "spd150": "20.7", "mv60": "7.1", "rr200": "28.8"},
+    "2:03": {"thr1000": "203.1", "ap800": "149.5", "spd150": "22.1", "mv60": "7.6", "rr200": "30.8"},
+    "2:15": {"thr1000": "221.1", "ap800": "162.7", "spd150": "24.3", "mv60": "8.3", "rr200": "33.8"},
+    "2:30": {"thr1000": "243.1", "ap800": "178.8", "spd150": "27.0", "mv60": "9.2", "rr200": "37.5"},
+    "3:00": {"thr1000": "285.6", "ap800": "209.8", "spd150": "32.4", "mv60": "11.1", "rr200": "45.0"},
+    "4:00": {"thr1000": "364.6", "ap800": "267.1", "spd150": "43.2", "mv60": "14.8", "rr200": "60.0"},
+}
+_WORKED_IDS = {
+    "thr1000": "thr_1000_r60_x5",
+    "ap800": "ap_800_r90_x5",
+    "spd150": "spd_150_r150_x8",
+    "mv60": "mv_60_r120_x10",
+    "rr200": "rr_200_r180_x4",
+}
+
+
+def _at_mark(template: str, mark: str):
+    day = date(2026, 6, 1)
+    return workout_times(
+        template,
+        current_mark=mark,
+        goal_mark=mark,
+        start=day,
+        goal_date=day,
+        on=day,
+    )
+
+
+def test_the_worked_table_and_the_line_order() -> None:
+    """The page 16 times, easy at one cutoff, and aerobic power faster throughout."""
+    from engines.pace import family_fraction
+    from engines.pace_config import get_pace_config
+
+    pace = get_pace_config()
+    for mark, row in _WORKED.items():
+        for key, template in _WORKED_IDS.items():
+            found = _at_mark(template, mark)
+            if found is None:
+                raise AssertionError((mark, template))
+            if found["reps"][0]["seconds"] != Decimal(row[key]):
+                raise AssertionError((mark, key, found["reps"][0]["seconds"], row[key]))
+        if family_fraction("aer", parse_mark(mark)) != pace.easy_cutoff:
+            raise AssertionError(mark)
+        threshold = _at_mark("thr_1000_r60_x5", mark)
+        power = _at_mark("ap_1000_r120_x4", mark)
+        if power["reps"][0]["seconds"] >= threshold["reps"][0]["seconds"]:
+            raise AssertionError(mark)
+        if threshold["reason_codes"] != ["pace_line_threshold"]:
+            raise AssertionError(threshold["reason_codes"])
+        if power["reason_codes"] != ["pace_line_aerobic_power"]:
+            raise AssertionError(power["reason_codes"])
+    for seconds in range(pace.plausible_min, pace.plausible_max + 1):
+        if family_fraction("ap", seconds) >= family_fraction("thr", seconds):
+            raise AssertionError(seconds)
+        if family_fraction("aer", seconds) != pace.easy_cutoff:
+            raise AssertionError(seconds)
+    early = workout_times(
+        "spd_150_r150_x8",
+        current_mark="2:30",
+        goal_mark="1:55",
+        start=date(2026, 1, 1),
+        goal_date=date(2026, 6, 1),
+        on=date(2026, 1, 1),
+    )
+    if early is None or format(early["reps"][0]["seconds"], "f") != _WORKED["1:55"]["spd150"]:
+        raise AssertionError(early["reps"][0]["seconds"] if early else None)
+    held = workout_times(
+        "rr_800_r0_x1",
+        current_mark="2:00.0",
+        goal_mark="2:00.0",
+        start=date(2026, 1, 1),
+        goal_date=date(2026, 1, 1),
+        on=date(2026, 1, 1),
+        anchor_seconds=Decimal(200),
+    )
+    if held is None or held["reps"][0]["seconds"] != Decimal("180.0"):
+        raise AssertionError(held)
+    if held["reason_codes"] != ["pace_race_rep_floor_0_90"]:
+        raise AssertionError(held["reason_codes"])
+
+
 def main() -> None:
     test_marks_and_a_straight_line_with_no_logs()
     test_the_goal_date_and_after_it_stay_on_the_goal()
     test_a_faster_log_tightens_and_a_slower_log_eases()
     test_a_fast_log_still_applies_after_the_goal_date()
     test_rep_splits_tolerance_and_block()
+    test_the_worked_table_and_the_line_order()
     print("pace ok")
 
 

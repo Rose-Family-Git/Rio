@@ -13,15 +13,14 @@ anchor:
     - runner_confirmed
   excluded: strava_derived
 
-# Seconds relative to the anchor 800. A smaller multiplier is faster.
+# Seconds relative to the 800. A smaller multiplier is faster.
+# Aerobic power and threshold are the lines below, not a second pair of constants.
 multipliers:
   mv: 0.82
   spd: 0.96
   rr: 1.00
   se: 1.03
   an: 1.06
-  ap: 1.12
-  thr: 1.18
   aer: 1.55
 
 shares:
@@ -34,9 +33,21 @@ shares:
 easy_cutoff: 1.55
 race_rep_floor: 0.90
 
+# fraction = intercept - per_second * s, where s is the 800 time in seconds.
 lines:
-  aerobic_power: 1.12
-  threshold: 1.18
+  aerobic_power:
+    intercept: 1.3231
+    per_second: 0.000875
+  threshold:
+    intercept: 1.4317
+    per_second: 0.000901
+
+# Short reps use the goal 800 from the first day. The family multiplier stays.
+short_reps:
+  families:
+    - mv
+    - spd
+  pace: goal
 
 bands:
   max_velocity: 0.82
@@ -44,11 +55,11 @@ bands:
   race: 1.00
   speed_endurance: 1.03
   anaerobic: 1.06
-  aerobic_power: 1.12
-  threshold: 1.18
+  aerobic_power: line
+  threshold: line
   steady:
     item: MB1
-    slower_than: 1.18
+    slower_than: threshold
     faster_than: 1.55
   easy: 1.55
 
@@ -76,3 +87,4 @@ reason_codes:
   - pace_race_rep_floor_0_90
   - pace_band_steady
   - pace_support_domain
+  - pace_short_rep_goal

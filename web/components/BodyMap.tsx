@@ -3,6 +3,7 @@
 import { useEffect, useId, useRef, useState, type KeyboardEvent, type RefObject } from "react";
 import { REGIONS, regionById } from "@/lib/stretch-content";
 import { BACK_EXTRAS, FRONT_EXTRAS, REGION_OF } from "@/lib/body-regions";
+import { diagramLabelUnits, diagramRoom } from "@/lib/body-diagram";
 import { expandDrawn, midlineOf, type Drawn } from "@/lib/body-symmetry";
 import { backMuscles, backOutline, frontMuscles, frontOutline, type MusclePaths } from "./body-map/paths";
 
@@ -119,8 +120,12 @@ function columnYs(ys: number[], gap: number) {
   return placed;
 }
 
-/** CSS pixels on this SVG scale with the viewBox, so 14px of type needs a larger user-unit size. */
-function useLabelUnits(svg: RefObject<SVGSVGElement | null>, viewBoxWidth: number) {
+/** CSS pixels on this SVG scale with the viewBox, then stop so a leader stays inside the frame. */
+function useLabelUnits(
+  svg: RefObject<SVGSVGElement | null>,
+  viewBox: string,
+  columns: { left: number; right: number },
+) {
   const [units, setUnits] = useState(28);
   useEffect(() => {
     const element = svg.current;
@@ -128,13 +133,22 @@ function useLabelUnits(svg: RefObject<SVGSVGElement | null>, viewBoxWidth: numbe
     const apply = () => {
       const width = element.getBoundingClientRect().width;
       if (width < 8) return;
-      setUnits((20 * viewBoxWidth) / width);
+      const viewBoxWidth = Number(viewBox.trim().split(/[\s,]+/)[2]) || 1;
+      setUnits(
+        diagramLabelUnits(
+          20,
+          viewBoxWidth,
+          width,
+          diagramRoom(viewBox, columns.left, "left"),
+          diagramRoom(viewBox, columns.right, "right"),
+        ),
+      );
     };
     apply();
     const observer = new ResizeObserver(apply);
     observer.observe(element);
     return () => observer.disconnect();
-  }, [svg, viewBoxWidth]);
+  }, [svg, viewBox, columns]);
   return units;
 }
 
@@ -222,7 +236,6 @@ function Figure({
   anchors,
   columns,
   viewBox,
-  viewBoxWidth,
   selected,
   onPick,
 }: {
@@ -233,12 +246,11 @@ function Figure({
   anchors: Anchor[];
   columns: { left: number; right: number };
   viewBox: string;
-  viewBoxWidth: number;
   selected: string | null;
   onPick: (id: string) => void;
 }) {
   const svg = useRef<SVGSVGElement>(null);
-  const fontSize = useLabelUnits(svg, viewBoxWidth);
+  const fontSize = useLabelUnits(svg, viewBox, columns);
   const clip = useId().replace(/:/g, "");
   const leftClip = `url(#${clip}l)`;
   const rightClip = `url(#${clip}r)`;
@@ -349,7 +361,6 @@ export function BodyMap({ selected, onPick }: { selected: string | null; onPick:
           anchors={FRONT_ANCHORS}
           columns={FRONT_COLUMN}
           viewBox={narrow ? "150 110 430 1260" : "-280 80 1400 1300"}
-          viewBoxWidth={narrow ? 430 : 1400}
           selected={selected}
           onPick={onPick}
         />
@@ -364,7 +375,6 @@ export function BodyMap({ selected, onPick }: { selected: string | null; onPick:
           anchors={BACK_ANCHORS}
           columns={BACK_COLUMN}
           viewBox={narrow ? "860 110 460 1260" : "430 80 1420 1300"}
-          viewBoxWidth={narrow ? 460 : 1420}
           selected={selected}
           onPick={onPick}
         />

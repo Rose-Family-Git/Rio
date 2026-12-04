@@ -5,8 +5,8 @@
     "rr": "1.00",
     "se": "1.03",
     "an": "1.06",
-    "ap": "1.12",
-    "thr": "1.18",
+    "ap": "1.244350",
+    "thr": "1.350610",
     "aer": "1.55"
   },
   "canonical_season": {
@@ -52,7 +52,7 @@
           "phase_secondary",
           "capacity_weight"
         ],
-        "target_outcome": "Hit: reps at or faster than goal 800 pace (1:55.0) and rest stays long."
+        "target_outcome": "Hit: reps at 20.7 s or faster, the short-rep goal pace for 1:55.0, and rest stays long."
       },
       {
         "week_number": 1,
@@ -74,7 +74,7 @@
           "phase_1",
           "phase_secondary"
         ],
-        "target_outcome": "Hit: fast reps from a rolling start. Form holds. Stop the set if form breaks."
+        "target_outcome": "Hit: fast reps at 7.1 s, the short-rep goal pace for 1:55.0, from a rolling start. Form holds. Stop the set if form breaks."
       },
       {
         "week_number": 1,
@@ -120,7 +120,7 @@
           "phase_secondary",
           "capacity_weight"
         ],
-        "target_outcome": "Hit: reps at or faster than goal 800 pace (1:55.0) and rest stays long."
+        "target_outcome": "Hit: reps at 20.7 s or faster, the short-rep goal pace for 1:55.0, and rest stays long."
       },
       {
         "week_number": 2,
@@ -142,7 +142,7 @@
           "phase_1",
           "phase_secondary"
         ],
-        "target_outcome": "Hit: fast reps from a rolling start. Form holds. Stop the set if form breaks."
+        "target_outcome": "Hit: fast reps at 7.1 s, the short-rep goal pace for 1:55.0, from a rolling start. Form holds. Stop the set if form breaks."
       },
       {
         "week_number": 2,
@@ -188,7 +188,7 @@
           "phase_secondary",
           "capacity_weight"
         ],
-        "target_outcome": "Hit: reps at or faster than goal 800 pace (1:55.0) and rest stays long."
+        "target_outcome": "Hit: reps at 20.7 s or faster, the short-rep goal pace for 1:55.0, and rest stays long."
       },
       {
         "week_number": 3,
@@ -210,7 +210,7 @@
           "phase_1",
           "phase_secondary"
         ],
-        "target_outcome": "Hit: fast reps from a rolling start. Form holds. Stop the set if form breaks."
+        "target_outcome": "Hit: fast reps at 7.1 s, the short-rep goal pace for 1:55.0, from a rolling start. Form holds. Stop the set if form breaks."
       },
       {
         "week_number": 3,
@@ -256,7 +256,7 @@
           "phase_secondary",
           "capacity_weight"
         ],
-        "target_outcome": "Hit: reps at or faster than goal 800 pace (1:55.0) and rest stays long."
+        "target_outcome": "Hit: reps at 20.7 s or faster, the short-rep goal pace for 1:55.0, and rest stays long."
       },
       {
         "week_number": 4,
@@ -278,7 +278,7 @@
           "phase_1",
           "phase_secondary"
         ],
-        "target_outcome": "Hit: fast reps from a rolling start. Form holds. Stop the set if form breaks."
+        "target_outcome": "Hit: fast reps at 7.1 s, the short-rep goal pace for 1:55.0, from a rolling start. Form holds. Stop the set if form breaks."
       },
       {
         "week_number": 4,
@@ -324,7 +324,7 @@
           "phase_secondary",
           "capacity_weight"
         ],
-        "target_outcome": "Hit: reps at or faster than goal 800 pace (1:55.0) and rest stays long."
+        "target_outcome": "Hit: reps at 20.7 s or faster, the short-rep goal pace for 1:55.0, and rest stays long."
       },
       {
         "week_number": 5,
@@ -346,7 +346,7 @@
           "phase_1",
           "phase_secondary"
         ],
-        "target_outcome": "Hit: fast reps from a rolling start. Form holds. Stop the set if form breaks."
+        "target_outcome": "Hit: fast reps at 7.1 s, the short-rep goal pace for 1:55.0, from a rolling start. Form holds. Stop the set if form breaks."
       },
       {
         "week_number": 5,
@@ -392,7 +392,7 @@
           "phase_secondary",
           "capacity_weight"
         ],
-        "target_outcome": "Hit: reps at or faster than goal 800 pace (1:55.0) and rest stays long."
+        "target_outcome": "Hit: reps at 20.7 s or faster, the short-rep goal pace for 1:55.0, and rest stays long."
       },
       {
         "week_number": 6,
@@ -414,7 +414,7 @@
           "phase_1",
           "phase_secondary"
         ],
-        "target_outcome": "Hit: fast reps from a rolling start. Form holds. Stop the set if form breaks."
+        "target_outcome": "Hit: fast reps at 7.1 s, the short-rep goal pace for 1:55.0, from a rolling start. Form holds. Stop the set if form breaks."
       },
       {
         "week_number": 6,
@@ -460,7 +460,7 @@
           "phase_secondary",
           "capacity_weight"
         ],
-        "target_outcome": "Hit: reps at or faster than goal 800 pace (1:55.0) and rest stays long."
+        "target_outcome": "Hit: reps at 20.7 s or faster, the short-rep goal pace for 1:55.0, and rest stays long."
       },
       {
         "week_number": 7,
@@ -482,7 +482,7 @@
           "phase_1",
           "phase_secondary"
         ],
-        "target_outcome": "Hit: fast reps from a rolling start. Form holds. Stop the set if form breaks."
+        "target_outcome": "Hit: fast reps at 7.1 s, the short-rep goal pace for 1:55.0, from a rolling start. Form holds. Stop the set if form breaks."
       },
       {
         "week_number": 7,
@@ -528,7 +528,7 @@
           "phase_secondary",
           "capacity_weight"
         ],
-        "target_outcome": "Hit: reps at or faster than goal 800 pace (1:55.0) and rest stays long."
+        "target_outcome": "Hit: reps at 20.7 s or faster, the short-rep goal pace for 1:55.0, and rest stays long."
       },
       {
         "week_number": 8,
@@ -550,7 +550,7 @@
           "phase_1",
           "phase_secondary"
         ],
-        "target_outcome": "Hit: fast reps from a rolling start. Form holds. Stop the set if form breaks."
+        "target_outcome": "Hit: fast reps at 7.1 s, the short-rep goal pace for 1:55.0, from a rolling start. Form holds. Stop the set if form breaks."
       },
       {
         "week_number": 8,
@@ -596,7 +596,7 @@
           "phase_secondary",
           "capacity_weight"
         ],
-        "target_outcome": "Hit: reps at or faster than goal 800 pace (1:55.0) and rest stays long."
+        "target_outcome": "Hit: reps at 20.7 s or faster, the short-rep goal pace for 1:55.0, and rest stays long."
       },
       {
         "week_number": 9,
@@ -618,7 +618,7 @@
           "phase_1",
           "phase_secondary"
         ],
-        "target_outcome": "Hit: fast reps from a rolling start. Form holds. Stop the set if form breaks."
+        "target_outcome": "Hit: fast reps at 7.1 s, the short-rep goal pace for 1:55.0, from a rolling start. Form holds. Stop the set if form breaks."
       },
       {
         "week_number": 9,
@@ -664,7 +664,7 @@
           "phase_secondary",
           "capacity_weight"
         ],
-        "target_outcome": "Hit: reps at or faster than goal 800 pace (1:55.0) and rest stays long."
+        "target_outcome": "Hit: reps at 20.7 s or faster, the short-rep goal pace for 1:55.0, and rest stays long."
       },
       {
         "week_number": 10,
@@ -686,7 +686,7 @@
           "phase_1",
           "phase_secondary"
         ],
-        "target_outcome": "Hit: fast reps from a rolling start. Form holds. Stop the set if form breaks."
+        "target_outcome": "Hit: fast reps at 7.1 s, the short-rep goal pace for 1:55.0, from a rolling start. Form holds. Stop the set if form breaks."
       },
       {
         "week_number": 10,
@@ -732,7 +732,7 @@
           "phase_secondary",
           "capacity_weight"
         ],
-        "target_outcome": "Hit: reps at or faster than goal 800 pace (1:55.0) and rest stays long."
+        "target_outcome": "Hit: reps at 20.7 s or faster, the short-rep goal pace for 1:55.0, and rest stays long."
       },
       {
         "week_number": 11,
@@ -754,7 +754,7 @@
           "phase_1",
           "phase_secondary"
         ],
-        "target_outcome": "Hit: fast reps from a rolling start. Form holds. Stop the set if form breaks."
+        "target_outcome": "Hit: fast reps at 7.1 s, the short-rep goal pace for 1:55.0, from a rolling start. Form holds. Stop the set if form breaks."
       },
       {
         "week_number": 11,
@@ -800,7 +800,7 @@
           "phase_secondary",
           "capacity_weight"
         ],
-        "target_outcome": "Hit: reps at or faster than goal 800 pace (1:55.0) and rest stays long."
+        "target_outcome": "Hit: reps at 20.7 s or faster, the short-rep goal pace for 1:55.0, and rest stays long."
       },
       {
         "week_number": 12,
@@ -822,7 +822,7 @@
           "phase_2",
           "phase_secondary"
         ],
-        "target_outcome": "Hit: short fast reps with full recovery. Form holds."
+        "target_outcome": "Hit: short fast reps at 9.4 s, the short-rep goal pace for 1:55.0, with full recovery. Form holds."
       },
       {
         "week_number": 12,
@@ -868,7 +868,7 @@
           "phase_secondary",
           "capacity_weight"
         ],
-        "target_outcome": "Hit: reps at or faster than goal 800 pace (1:55.0) and rest stays long."
+        "target_outcome": "Hit: reps at 20.7 s or faster, the short-rep goal pace for 1:55.0, and rest stays long."
       },
       {
         "week_number": 13,
@@ -890,7 +890,7 @@
           "phase_2",
           "phase_secondary"
         ],
-        "target_outcome": "Hit: short fast reps with full recovery. Form holds."
+        "target_outcome": "Hit: short fast reps at 9.4 s, the short-rep goal pace for 1:55.0, with full recovery. Form holds."
       },
       {
         "week_number": 13,
@@ -936,7 +936,7 @@
           "phase_secondary",
           "capacity_weight"
         ],
-        "target_outcome": "Hit: reps at or faster than goal 800 pace (1:55.0) and rest stays long."
+        "target_outcome": "Hit: reps at 20.7 s or faster, the short-rep goal pace for 1:55.0, and rest stays long."
       },
       {
         "week_number": 14,
@@ -958,7 +958,7 @@
           "phase_2",
           "phase_secondary"
         ],
-        "target_outcome": "Hit: short fast reps with full recovery. Form holds."
+        "target_outcome": "Hit: short fast reps at 9.4 s, the short-rep goal pace for 1:55.0, with full recovery. Form holds."
       },
       {
         "week_number": 14,
@@ -1004,7 +1004,7 @@
           "phase_secondary",
           "capacity_weight"
         ],
-        "target_outcome": "Hit: reps at or faster than goal 800 pace (1:55.0) and rest stays long."
+        "target_outcome": "Hit: reps at 20.7 s or faster, the short-rep goal pace for 1:55.0, and rest stays long."
       },
       {
         "week_number": 15,
@@ -1026,7 +1026,7 @@
           "phase_2",
           "phase_secondary"
         ],
-        "target_outcome": "Hit: short fast reps with full recovery. Form holds."
+        "target_outcome": "Hit: short fast reps at 9.4 s, the short-rep goal pace for 1:55.0, with full recovery. Form holds."
       },
       {
         "week_number": 15,
@@ -1072,7 +1072,7 @@
           "phase_secondary",
           "capacity_weight"
         ],
-        "target_outcome": "Hit: reps at or faster than goal 800 pace (1:55.0) and rest stays long."
+        "target_outcome": "Hit: reps at 20.7 s or faster, the short-rep goal pace for 1:55.0, and rest stays long."
       },
       {
         "week_number": 16,
@@ -1094,7 +1094,7 @@
           "phase_2",
           "phase_secondary"
         ],
-        "target_outcome": "Hit: short fast reps with full recovery. Form holds."
+        "target_outcome": "Hit: short fast reps at 9.4 s, the short-rep goal pace for 1:55.0, with full recovery. Form holds."
       },
       {
         "week_number": 16,
@@ -1140,7 +1140,7 @@
           "phase_secondary",
           "capacity_weight"
         ],
-        "target_outcome": "Hit: reps at or faster than goal 800 pace (1:55.0) and rest stays long."
+        "target_outcome": "Hit: reps at 20.7 s or faster, the short-rep goal pace for 1:55.0, and rest stays long."
       },
       {
         "week_number": 17,
@@ -1162,7 +1162,7 @@
           "phase_2",
           "phase_secondary"
         ],
-        "target_outcome": "Hit: short fast reps with full recovery. Form holds."
+        "target_outcome": "Hit: short fast reps at 9.4 s, the short-rep goal pace for 1:55.0, with full recovery. Form holds."
       },
       {
         "week_number": 17,
@@ -1208,7 +1208,7 @@
           "phase_secondary",
           "capacity_weight"
         ],
-        "target_outcome": "Hit: reps at or faster than goal 800 pace (1:55.0) and rest stays long."
+        "target_outcome": "Hit: reps at 20.7 s or faster, the short-rep goal pace for 1:55.0, and rest stays long."
       },
       {
         "week_number": 18,
@@ -1230,7 +1230,7 @@
           "phase_2",
           "phase_secondary"
         ],
-        "target_outcome": "Hit: short fast reps with full recovery. Form holds."
+        "target_outcome": "Hit: short fast reps at 9.4 s, the short-rep goal pace for 1:55.0, with full recovery. Form holds."
       },
       {
         "week_number": 18,
@@ -1276,7 +1276,7 @@
           "phase_secondary",
           "capacity_weight"
         ],
-        "target_outcome": "Hit: reps at or faster than goal 800 pace (1:55.0) and rest stays long."
+        "target_outcome": "Hit: reps at 20.7 s or faster, the short-rep goal pace for 1:55.0, and rest stays long."
       },
       {
         "week_number": 19,
@@ -1298,7 +1298,7 @@
           "phase_2",
           "phase_secondary"
         ],
-        "target_outcome": "Hit: short fast reps with full recovery. Form holds."
+        "target_outcome": "Hit: short fast reps at 9.4 s, the short-rep goal pace for 1:55.0, with full recovery. Form holds."
       },
       {
         "week_number": 19,
@@ -1344,7 +1344,7 @@
           "phase_secondary",
           "capacity_weight"
         ],
-        "target_outcome": "Hit: reps at or faster than goal 800 pace (1:55.0) and rest stays long."
+        "target_outcome": "Hit: reps at 20.7 s or faster, the short-rep goal pace for 1:55.0, and rest stays long."
       },
       {
         "week_number": 20,
@@ -1366,7 +1366,7 @@
           "phase_2",
           "phase_secondary"
         ],
-        "target_outcome": "Hit: short fast reps with full recovery. Form holds."
+        "target_outcome": "Hit: short fast reps at 9.4 s, the short-rep goal pace for 1:55.0, with full recovery. Form holds."
       },
       {
         "week_number": 20,
@@ -1412,7 +1412,7 @@
           "phase_primary",
           "capacity_weight"
         ],
-        "target_outcome": "Hit: strong reps, slower than goal 800 pace (1:55.0). Breathing is the limiter."
+        "target_outcome": "Hit: strong reps on the aerobic-power line, slower than goal 800 pace (1:55.0). Breathing is the limiter."
       },
       {
         "week_number": 21,
@@ -1434,7 +1434,7 @@
           "phase_3",
           "phase_primary"
         ],
-        "target_outcome": "Hit: comfortably hard, short phrases possible, not goal 800 pace (1:55.0)."
+        "target_outcome": "Hit: comfortably hard, on the threshold line, not goal 800 pace (1:55.0)."
       },
       {
         "week_number": 21,
@@ -1480,7 +1480,7 @@
           "phase_primary",
           "capacity_weight"
         ],
-        "target_outcome": "Hit: strong reps, slower than goal 800 pace (1:55.0). Breathing is the limiter."
+        "target_outcome": "Hit: strong reps on the aerobic-power line, slower than goal 800 pace (1:55.0). Breathing is the limiter."
       },
       {
         "week_number": 22,
@@ -1502,7 +1502,7 @@
           "phase_3",
           "phase_primary"
         ],
-        "target_outcome": "Hit: comfortably hard cruise reps, not a quality 800 day."
+        "target_outcome": "Hit: comfortably hard cruise reps on the threshold line, not a quality 800 day."
       },
       {
         "week_number": 22,
@@ -1548,7 +1548,7 @@
           "phase_primary",
           "capacity_weight"
         ],
-        "target_outcome": "Hit: strong reps, slower than goal 800 pace (1:55.0). Breathing is the limiter."
+        "target_outcome": "Hit: strong reps on the aerobic-power line, slower than goal 800 pace (1:55.0). Breathing is the limiter."
       },
       {
         "week_number": 23,
@@ -1570,7 +1570,7 @@
           "phase_3",
           "phase_primary"
         ],
-        "target_outcome": "Hit: comfortably hard, short phrases possible, not goal 800 pace (1:55.0)."
+        "target_outcome": "Hit: comfortably hard, on the threshold line, not goal 800 pace (1:55.0)."
       },
       {
         "week_number": 23,
@@ -1616,7 +1616,7 @@
           "phase_primary",
           "capacity_weight"
         ],
-        "target_outcome": "Hit: strong reps, slower than goal 800 pace (1:55.0). Breathing is the limiter."
+        "target_outcome": "Hit: strong reps on the aerobic-power line, slower than goal 800 pace (1:55.0). Breathing is the limiter."
       },
       {
         "week_number": 24,
@@ -1638,7 +1638,7 @@
           "phase_3",
           "phase_primary"
         ],
-        "target_outcome": "Hit: comfortably hard cruise reps, not a quality 800 day."
+        "target_outcome": "Hit: comfortably hard cruise reps on the threshold line, not a quality 800 day."
       },
       {
         "week_number": 24,
@@ -1684,7 +1684,7 @@
           "phase_primary",
           "capacity_weight"
         ],
-        "target_outcome": "Hit: strong reps, slower than goal 800 pace (1:55.0). Breathing is the limiter."
+        "target_outcome": "Hit: strong reps on the aerobic-power line, slower than goal 800 pace (1:55.0). Breathing is the limiter."
       },
       {
         "week_number": 25,
@@ -1706,7 +1706,7 @@
           "phase_3",
           "phase_primary"
         ],
-        "target_outcome": "Hit: comfortably hard, short phrases possible, not goal 800 pace (1:55.0)."
+        "target_outcome": "Hit: comfortably hard, on the threshold line, not goal 800 pace (1:55.0)."
       },
       {
         "week_number": 25,
@@ -1752,7 +1752,7 @@
           "phase_primary",
           "capacity_weight"
         ],
-        "target_outcome": "Hit: strong reps, slower than goal 800 pace (1:55.0). Breathing is the limiter."
+        "target_outcome": "Hit: strong reps on the aerobic-power line, slower than goal 800 pace (1:55.0). Breathing is the limiter."
       },
       {
         "week_number": 26,
@@ -1774,7 +1774,7 @@
           "phase_3",
           "phase_primary"
         ],
-        "target_outcome": "Hit: comfortably hard cruise reps, not a quality 800 day."
+        "target_outcome": "Hit: comfortably hard cruise reps on the threshold line, not a quality 800 day."
       },
       {
         "week_number": 26,
@@ -1820,7 +1820,7 @@
           "phase_primary",
           "capacity_weight"
         ],
-        "target_outcome": "Hit: strong reps, slower than goal 800 pace (1:55.0). Breathing is the limiter."
+        "target_outcome": "Hit: strong reps on the aerobic-power line, slower than goal 800 pace (1:55.0). Breathing is the limiter."
       },
       {
         "week_number": 27,
@@ -1842,7 +1842,7 @@
           "phase_3",
           "phase_primary"
         ],
-        "target_outcome": "Hit: comfortably hard, short phrases possible, not goal 800 pace (1:55.0)."
+        "target_outcome": "Hit: comfortably hard, on the threshold line, not goal 800 pace (1:55.0)."
       },
       {
         "week_number": 27,
@@ -1888,7 +1888,7 @@
           "phase_primary",
           "capacity_weight"
         ],
-        "target_outcome": "Hit: strong reps, slower than goal 800 pace (1:55.0). Breathing is the limiter."
+        "target_outcome": "Hit: strong reps on the aerobic-power line, slower than goal 800 pace (1:55.0). Breathing is the limiter."
       },
       {
         "week_number": 28,
@@ -1910,7 +1910,7 @@
           "phase_3",
           "phase_primary"
         ],
-        "target_outcome": "Hit: comfortably hard cruise reps, not a quality 800 day."
+        "target_outcome": "Hit: comfortably hard cruise reps on the threshold line, not a quality 800 day."
       },
       {
         "week_number": 28,
@@ -1956,7 +1956,7 @@
           "phase_primary",
           "capacity_weight"
         ],
-        "target_outcome": "Hit: strong reps, slower than goal 800 pace (1:55.0). Breathing is the limiter."
+        "target_outcome": "Hit: strong reps on the aerobic-power line, slower than goal 800 pace (1:55.0). Breathing is the limiter."
       },
       {
         "week_number": 29,
@@ -1978,7 +1978,7 @@
           "phase_3",
           "phase_primary"
         ],
-        "target_outcome": "Hit: comfortably hard, short phrases possible, not goal 800 pace (1:55.0)."
+        "target_outcome": "Hit: comfortably hard, on the threshold line, not goal 800 pace (1:55.0)."
       },
       {
         "week_number": 29,
@@ -2048,7 +2048,7 @@
           "phase_primary",
           "priority_aerobic_power"
         ],
-        "target_outcome": "Hit: strong reps, slower than goal 800 pace (1:55.0). Breathing is the limiter."
+        "target_outcome": "Hit: strong reps on the aerobic-power line, slower than goal 800 pace (1:55.0). Breathing is the limiter."
       },
       {
         "week_number": 30,
@@ -2118,7 +2118,7 @@
           "phase_primary",
           "priority_aerobic_power"
         ],
-        "target_outcome": "Hit: strong reps, slower than goal 800 pace (1:55.0). Breathing is the limiter."
+        "target_outcome": "Hit: strong reps on the aerobic-power line, slower than goal 800 pace (1:55.0). Breathing is the limiter."
       },
       {
         "week_number": 31,
@@ -2188,7 +2188,7 @@
           "phase_primary",
           "priority_aerobic_power"
         ],
-        "target_outcome": "Hit: strong reps, slower than goal 800 pace (1:55.0). Breathing is the limiter."
+        "target_outcome": "Hit: strong reps on the aerobic-power line, slower than goal 800 pace (1:55.0). Breathing is the limiter."
       },
       {
         "week_number": 32,
@@ -2258,7 +2258,7 @@
           "phase_primary",
           "priority_aerobic_power"
         ],
-        "target_outcome": "Hit: strong reps, slower than goal 800 pace (1:55.0). Breathing is the limiter."
+        "target_outcome": "Hit: strong reps on the aerobic-power line, slower than goal 800 pace (1:55.0). Breathing is the limiter."
       },
       {
         "week_number": 33,
@@ -2328,7 +2328,7 @@
           "phase_primary",
           "priority_aerobic_power"
         ],
-        "target_outcome": "Hit: strong reps, slower than goal 800 pace (1:55.0). Breathing is the limiter."
+        "target_outcome": "Hit: strong reps on the aerobic-power line, slower than goal 800 pace (1:55.0). Breathing is the limiter."
       },
       {
         "week_number": 34,
@@ -2398,7 +2398,7 @@
           "phase_primary",
           "priority_aerobic_power"
         ],
-        "target_outcome": "Hit: strong reps, slower than goal 800 pace (1:55.0). Breathing is the limiter."
+        "target_outcome": "Hit: strong reps on the aerobic-power line, slower than goal 800 pace (1:55.0). Breathing is the limiter."
       },
       {
         "week_number": 35,
@@ -2468,7 +2468,7 @@
           "phase_primary",
           "priority_aerobic_power"
         ],
-        "target_outcome": "Hit: strong reps, slower than goal 800 pace (1:55.0). Breathing is the limiter."
+        "target_outcome": "Hit: strong reps on the aerobic-power line, slower than goal 800 pace (1:55.0). Breathing is the limiter."
       },
       {
         "week_number": 36,
@@ -2538,7 +2538,7 @@
           "phase_primary",
           "priority_aerobic_power"
         ],
-        "target_outcome": "Hit: strong reps, slower than goal 800 pace (1:55.0). Breathing is the limiter."
+        "target_outcome": "Hit: strong reps on the aerobic-power line, slower than goal 800 pace (1:55.0). Breathing is the limiter."
       },
       {
         "week_number": 37,
@@ -2608,7 +2608,7 @@
           "phase_primary",
           "priority_aerobic_power"
         ],
-        "target_outcome": "Hit: strong reps, slower than goal 800 pace (1:55.0). Breathing is the limiter."
+        "target_outcome": "Hit: strong reps on the aerobic-power line, slower than goal 800 pace (1:55.0). Breathing is the limiter."
       },
       {
         "week_number": 38,
@@ -2675,7 +2675,7 @@
           "phase_primary",
           "priority_aerobic_power"
         ],
-        "target_outcome": "Hit: strong reps, clearly slower than goal 800 pace (1:55.0). Not a race."
+        "target_outcome": "Hit: strong reps on the aerobic-power line, clearly slower than goal 800 pace (1:55.0). Not a race."
       },
       {
         "week_number": 39,
@@ -2741,7 +2741,7 @@
           "phase_primary",
           "priority_aerobic_power"
         ],
-        "target_outcome": "Hit: strong aerobic reps, not goal 800 pace (1:55.0)."
+        "target_outcome": "Hit: strong aerobic reps on the aerobic-power line, not goal 800 pace (1:55.0)."
       },
       {
         "week_number": 40,
@@ -2807,7 +2807,7 @@
           "phase_primary",
           "priority_aerobic_power"
         ],
-        "target_outcome": "Hit: strong aerobic reps, not goal 800 pace (1:55.0)."
+        "target_outcome": "Hit: strong aerobic reps on the aerobic-power line, not goal 800 pace (1:55.0)."
       },
       {
         "week_number": 41,
@@ -3190,7 +3190,7 @@
           "phase_8_no_hard_se_or_an",
           "taper_volume"
         ],
-        "target_outcome": "Hit: fast reps from a rolling start. Form holds. Stop the set if form breaks."
+        "target_outcome": "Hit: fast reps at 7.1 s, the short-rep goal pace for 1:55.0, from a rolling start. Form holds. Stop the set if form breaks."
       },
       {
         "week_number": 47,
@@ -3271,7 +3271,7 @@
           "phase_8_no_hard_se_or_an",
           "taper_volume"
         ],
-        "target_outcome": "Hit: fast reps from a rolling start. Form holds. Stop the set if form breaks."
+        "target_outcome": "Hit: fast reps at 7.1 s, the short-rep goal pace for 1:55.0, from a rolling start. Form holds. Stop the set if form breaks."
       },
       {
         "week_number": 48,
@@ -3340,7 +3340,7 @@
           "phase_secondary",
           "capacity_weight"
         ],
-        "target_outcome": "Hit: reps at or faster than goal 800 pace (1:55.0) and rest stays long."
+        "target_outcome": "Hit: reps at 20.7 s or faster, the short-rep goal pace for 1:55.0, and rest stays long."
       },
       {
         "week_number": 1,
@@ -3362,7 +3362,7 @@
           "phase_1",
           "phase_secondary"
         ],
-        "target_outcome": "Hit: fast reps from a rolling start. Form holds. Stop the set if form breaks."
+        "target_outcome": "Hit: fast reps at 7.1 s, the short-rep goal pace for 1:55.0, from a rolling start. Form holds. Stop the set if form breaks."
       },
       {
         "week_number": 1,
@@ -3408,7 +3408,7 @@
           "phase_secondary",
           "capacity_weight"
         ],
-        "target_outcome": "Hit: reps at or faster than goal 800 pace (1:55.0) and rest stays long."
+        "target_outcome": "Hit: reps at 20.7 s or faster, the short-rep goal pace for 1:55.0, and rest stays long."
       },
       {
         "week_number": 2,
@@ -3430,7 +3430,7 @@
           "phase_1",
           "phase_secondary"
         ],
-        "target_outcome": "Hit: fast reps from a rolling start. Form holds. Stop the set if form breaks."
+        "target_outcome": "Hit: fast reps at 7.1 s, the short-rep goal pace for 1:55.0, from a rolling start. Form holds. Stop the set if form breaks."
       },
       {
         "week_number": 2,
@@ -3476,7 +3476,7 @@
           "phase_secondary",
           "capacity_weight"
         ],
-        "target_outcome": "Hit: reps at or faster than goal 800 pace (1:55.0) and rest stays long."
+        "target_outcome": "Hit: reps at 20.7 s or faster, the short-rep goal pace for 1:55.0, and rest stays long."
       },
       {
         "week_number": 3,
@@ -3498,7 +3498,7 @@
           "phase_1",
           "phase_secondary"
         ],
-        "target_outcome": "Hit: fast reps from a rolling start. Form holds. Stop the set if form breaks."
+        "target_outcome": "Hit: fast reps at 7.1 s, the short-rep goal pace for 1:55.0, from a rolling start. Form holds. Stop the set if form breaks."
       },
       {
         "week_number": 3,
@@ -3544,7 +3544,7 @@
           "phase_secondary",
           "capacity_weight"
         ],
-        "target_outcome": "Hit: reps at or faster than goal 800 pace (1:55.0) and rest stays long."
+        "target_outcome": "Hit: reps at 20.7 s or faster, the short-rep goal pace for 1:55.0, and rest stays long."
       },
       {
         "week_number": 4,
@@ -3566,7 +3566,7 @@
           "phase_1",
           "phase_secondary"
         ],
-        "target_outcome": "Hit: fast reps from a rolling start. Form holds. Stop the set if form breaks."
+        "target_outcome": "Hit: fast reps at 7.1 s, the short-rep goal pace for 1:55.0, from a rolling start. Form holds. Stop the set if form breaks."
       },
       {
         "week_number": 4,
@@ -3612,7 +3612,7 @@
           "phase_secondary",
           "capacity_weight"
         ],
-        "target_outcome": "Hit: reps at or faster than goal 800 pace (1:55.0) and rest stays long."
+        "target_outcome": "Hit: reps at 20.7 s or faster, the short-rep goal pace for 1:55.0, and rest stays long."
       },
       {
         "week_number": 5,
@@ -3634,7 +3634,7 @@
           "phase_1",
           "phase_secondary"
         ],
-        "target_outcome": "Hit: fast reps from a rolling start. Form holds. Stop the set if form breaks."
+        "target_outcome": "Hit: fast reps at 7.1 s, the short-rep goal pace for 1:55.0, from a rolling start. Form holds. Stop the set if form breaks."
       },
       {
         "week_number": 5,
@@ -3680,7 +3680,7 @@
           "phase_secondary",
           "capacity_weight"
         ],
-        "target_outcome": "Hit: reps at or faster than goal 800 pace (1:55.0) and rest stays long."
+        "target_outcome": "Hit: reps at 20.7 s or faster, the short-rep goal pace for 1:55.0, and rest stays long."
       },
       {
         "week_number": 6,
@@ -3702,7 +3702,7 @@
           "phase_1",
           "phase_secondary"
         ],
-        "target_outcome": "Hit: fast reps from a rolling start. Form holds. Stop the set if form breaks."
+        "target_outcome": "Hit: fast reps at 7.1 s, the short-rep goal pace for 1:55.0, from a rolling start. Form holds. Stop the set if form breaks."
       },
       {
         "week_number": 6,
@@ -3748,7 +3748,7 @@
           "phase_secondary",
           "capacity_weight"
         ],
-        "target_outcome": "Hit: reps at or faster than goal 800 pace (1:55.0) and rest stays long."
+        "target_outcome": "Hit: reps at 20.7 s or faster, the short-rep goal pace for 1:55.0, and rest stays long."
       },
       {
         "week_number": 7,
@@ -3770,7 +3770,7 @@
           "phase_1",
           "phase_secondary"
         ],
-        "target_outcome": "Hit: fast reps from a rolling start. Form holds. Stop the set if form breaks."
+        "target_outcome": "Hit: fast reps at 7.1 s, the short-rep goal pace for 1:55.0, from a rolling start. Form holds. Stop the set if form breaks."
       },
       {
         "week_number": 7,
@@ -3816,7 +3816,7 @@
           "phase_secondary",
           "capacity_weight"
         ],
-        "target_outcome": "Hit: reps at or faster than goal 800 pace (1:55.0) and rest stays long."
+        "target_outcome": "Hit: reps at 20.7 s or faster, the short-rep goal pace for 1:55.0, and rest stays long."
       },
       {
         "week_number": 8,
@@ -3838,7 +3838,7 @@
           "phase_1",
           "phase_secondary"
         ],
-        "target_outcome": "Hit: fast reps from a rolling start. Form holds. Stop the set if form breaks."
+        "target_outcome": "Hit: fast reps at 7.1 s, the short-rep goal pace for 1:55.0, from a rolling start. Form holds. Stop the set if form breaks."
       },
       {
         "week_number": 8,
@@ -3884,7 +3884,7 @@
           "phase_secondary",
           "capacity_weight"
         ],
-        "target_outcome": "Hit: reps at or faster than goal 800 pace (1:55.0) and rest stays long."
+        "target_outcome": "Hit: reps at 20.7 s or faster, the short-rep goal pace for 1:55.0, and rest stays long."
       },
       {
         "week_number": 9,
@@ -3906,7 +3906,7 @@
           "phase_1",
           "phase_secondary"
         ],
-        "target_outcome": "Hit: fast reps from a rolling start. Form holds. Stop the set if form breaks."
+        "target_outcome": "Hit: fast reps at 7.1 s, the short-rep goal pace for 1:55.0, from a rolling start. Form holds. Stop the set if form breaks."
       },
       {
         "week_number": 9,
@@ -3952,7 +3952,7 @@
           "phase_secondary",
           "capacity_weight"
         ],
-        "target_outcome": "Hit: reps at or faster than goal 800 pace (1:55.0) and rest stays long."
+        "target_outcome": "Hit: reps at 20.7 s or faster, the short-rep goal pace for 1:55.0, and rest stays long."
       },
       {
         "week_number": 10,
@@ -3974,7 +3974,7 @@
           "phase_1",
           "phase_secondary"
         ],
-        "target_outcome": "Hit: fast reps from a rolling start. Form holds. Stop the set if form breaks."
+        "target_outcome": "Hit: fast reps at 7.1 s, the short-rep goal pace for 1:55.0, from a rolling start. Form holds. Stop the set if form breaks."
       },
       {
         "week_number": 10,
@@ -4020,7 +4020,7 @@
           "phase_secondary",
           "capacity_weight"
         ],
-        "target_outcome": "Hit: reps at or faster than goal 800 pace (1:55.0) and rest stays long."
+        "target_outcome": "Hit: reps at 20.7 s or faster, the short-rep goal pace for 1:55.0, and rest stays long."
       },
       {
         "week_number": 11,
@@ -4042,7 +4042,7 @@
           "phase_1",
           "phase_secondary"
         ],
-        "target_outcome": "Hit: fast reps from a rolling start. Form holds. Stop the set if form breaks."
+        "target_outcome": "Hit: fast reps at 7.1 s, the short-rep goal pace for 1:55.0, from a rolling start. Form holds. Stop the set if form breaks."
       },
       {
         "week_number": 11,
@@ -4088,7 +4088,7 @@
           "phase_secondary",
           "capacity_weight"
         ],
-        "target_outcome": "Hit: reps at or faster than goal 800 pace (1:55.0) and rest stays long."
+        "target_outcome": "Hit: reps at 20.7 s or faster, the short-rep goal pace for 1:55.0, and rest stays long."
       },
       {
         "week_number": 12,
@@ -4110,7 +4110,7 @@
           "phase_2",
           "phase_secondary"
         ],
-        "target_outcome": "Hit: short fast reps with full recovery. Form holds."
+        "target_outcome": "Hit: short fast reps at 9.4 s, the short-rep goal pace for 1:55.0, with full recovery. Form holds."
       },
       {
         "week_number": 12,
@@ -4156,7 +4156,7 @@
           "phase_secondary",
           "capacity_weight"
         ],
-        "target_outcome": "Hit: reps at or faster than goal 800 pace (1:55.0) and rest stays long."
+        "target_outcome": "Hit: reps at 20.7 s or faster, the short-rep goal pace for 1:55.0, and rest stays long."
       },
       {
         "week_number": 13,
@@ -4178,7 +4178,7 @@
           "phase_2",
           "phase_secondary"
         ],
-        "target_outcome": "Hit: short fast reps with full recovery. Form holds."
+        "target_outcome": "Hit: short fast reps at 9.4 s, the short-rep goal pace for 1:55.0, with full recovery. Form holds."
       },
       {
         "week_number": 13,
@@ -4224,7 +4224,7 @@
           "phase_secondary",
           "capacity_weight"
         ],
-        "target_outcome": "Hit: reps at or faster than goal 800 pace (1:55.0) and rest stays long."
+        "target_outcome": "Hit: reps at 20.7 s or faster, the short-rep goal pace for 1:55.0, and rest stays long."
       },
       {
         "week_number": 14,
@@ -4246,7 +4246,7 @@
           "phase_2",
           "phase_secondary"
         ],
-        "target_outcome": "Hit: short fast reps with full recovery. Form holds."
+        "target_outcome": "Hit: short fast reps at 9.4 s, the short-rep goal pace for 1:55.0, with full recovery. Form holds."
       },
       {
         "week_number": 14,
@@ -4292,7 +4292,7 @@
           "phase_secondary",
           "capacity_weight"
         ],
-        "target_outcome": "Hit: reps at or faster than goal 800 pace (1:55.0) and rest stays long."
+        "target_outcome": "Hit: reps at 20.7 s or faster, the short-rep goal pace for 1:55.0, and rest stays long."
       },
       {
         "week_number": 15,
@@ -4314,7 +4314,7 @@
           "phase_2",
           "phase_secondary"
         ],
-        "target_outcome": "Hit: short fast reps with full recovery. Form holds."
+        "target_outcome": "Hit: short fast reps at 9.4 s, the short-rep goal pace for 1:55.0, with full recovery. Form holds."
       },
       {
         "week_number": 15,
@@ -4360,7 +4360,7 @@
           "phase_secondary",
           "capacity_weight"
         ],
-        "target_outcome": "Hit: reps at or faster than goal 800 pace (1:55.0) and rest stays long."
+        "target_outcome": "Hit: reps at 20.7 s or faster, the short-rep goal pace for 1:55.0, and rest stays long."
       },
       {
         "week_number": 16,
@@ -4382,7 +4382,7 @@
           "phase_2",
           "phase_secondary"
         ],
-        "target_outcome": "Hit: short fast reps with full recovery. Form holds."
+        "target_outcome": "Hit: short fast reps at 9.4 s, the short-rep goal pace for 1:55.0, with full recovery. Form holds."
       },
       {
         "week_number": 16,
@@ -4428,7 +4428,7 @@
           "phase_secondary",
           "capacity_weight"
         ],
-        "target_outcome": "Hit: reps at or faster than goal 800 pace (1:55.0) and rest stays long."
+        "target_outcome": "Hit: reps at 20.7 s or faster, the short-rep goal pace for 1:55.0, and rest stays long."
       },
       {
         "week_number": 17,
@@ -4450,7 +4450,7 @@
           "phase_2",
           "phase_secondary"
         ],
-        "target_outcome": "Hit: short fast reps with full recovery. Form holds."
+        "target_outcome": "Hit: short fast reps at 9.4 s, the short-rep goal pace for 1:55.0, with full recovery. Form holds."
       },
       {
         "week_number": 17,
@@ -4496,7 +4496,7 @@
           "phase_secondary",
           "capacity_weight"
         ],
-        "target_outcome": "Hit: reps at or faster than goal 800 pace (1:55.0) and rest stays long."
+        "target_outcome": "Hit: reps at 20.7 s or faster, the short-rep goal pace for 1:55.0, and rest stays long."
       },
       {
         "week_number": 18,
@@ -4518,7 +4518,7 @@
           "phase_2",
           "phase_secondary"
         ],
-        "target_outcome": "Hit: short fast reps with full recovery. Form holds."
+        "target_outcome": "Hit: short fast reps at 9.4 s, the short-rep goal pace for 1:55.0, with full recovery. Form holds."
       },
       {
         "week_number": 18,
@@ -4564,7 +4564,7 @@
           "phase_secondary",
           "capacity_weight"
         ],
-        "target_outcome": "Hit: reps at or faster than goal 800 pace (1:55.0) and rest stays long."
+        "target_outcome": "Hit: reps at 20.7 s or faster, the short-rep goal pace for 1:55.0, and rest stays long."
       },
       {
         "week_number": 19,
@@ -4586,7 +4586,7 @@
           "phase_2",
           "phase_secondary"
         ],
-        "target_outcome": "Hit: short fast reps with full recovery. Form holds."
+        "target_outcome": "Hit: short fast reps at 9.4 s, the short-rep goal pace for 1:55.0, with full recovery. Form holds."
       },
       {
         "week_number": 19,
@@ -4632,7 +4632,7 @@
           "phase_secondary",
           "capacity_weight"
         ],
-        "target_outcome": "Hit: reps at or faster than goal 800 pace (1:55.0) and rest stays long."
+        "target_outcome": "Hit: reps at 20.7 s or faster, the short-rep goal pace for 1:55.0, and rest stays long."
       },
       {
         "week_number": 20,
@@ -4654,7 +4654,7 @@
           "phase_2",
           "phase_secondary"
         ],
-        "target_outcome": "Hit: short fast reps with full recovery. Form holds."
+        "target_outcome": "Hit: short fast reps at 9.4 s, the short-rep goal pace for 1:55.0, with full recovery. Form holds."
       },
       {
         "week_number": 20,
@@ -4700,7 +4700,7 @@
           "phase_primary",
           "capacity_weight"
         ],
-        "target_outcome": "Hit: strong reps, slower than goal 800 pace (1:55.0). Breathing is the limiter."
+        "target_outcome": "Hit: strong reps on the aerobic-power line, slower than goal 800 pace (1:55.0). Breathing is the limiter."
       },
       {
         "week_number": 21,
@@ -4722,7 +4722,7 @@
           "phase_3",
           "phase_primary"
         ],
-        "target_outcome": "Hit: comfortably hard, short phrases possible, not goal 800 pace (1:55.0)."
+        "target_outcome": "Hit: comfortably hard, on the threshold line, not goal 800 pace (1:55.0)."
       },
       {
         "week_number": 21,
@@ -4768,7 +4768,7 @@
           "phase_primary",
           "capacity_weight"
         ],
-        "target_outcome": "Hit: strong reps, slower than goal 800 pace (1:55.0). Breathing is the limiter."
+        "target_outcome": "Hit: strong reps on the aerobic-power line, slower than goal 800 pace (1:55.0). Breathing is the limiter."
       },
       {
         "week_number": 22,
@@ -4790,7 +4790,7 @@
           "phase_3",
           "phase_primary"
         ],
-        "target_outcome": "Hit: comfortably hard cruise reps, not a quality 800 day."
+        "target_outcome": "Hit: comfortably hard cruise reps on the threshold line, not a quality 800 day."
       },
       {
         "week_number": 22,
@@ -4836,7 +4836,7 @@
           "phase_primary",
           "capacity_weight"
         ],
-        "target_outcome": "Hit: strong reps, slower than goal 800 pace (1:55.0). Breathing is the limiter."
+        "target_outcome": "Hit: strong reps on the aerobic-power line, slower than goal 800 pace (1:55.0). Breathing is the limiter."
       },
       {
         "week_number": 23,
@@ -4858,7 +4858,7 @@
           "phase_3",
           "phase_primary"
         ],
-        "target_outcome": "Hit: comfortably hard, short phrases possible, not goal 800 pace (1:55.0)."
+        "target_outcome": "Hit: comfortably hard, on the threshold line, not goal 800 pace (1:55.0)."
       },
       {
         "week_number": 23,
@@ -4904,7 +4904,7 @@
           "phase_primary",
           "capacity_weight"
         ],
-        "target_outcome": "Hit: strong reps, slower than goal 800 pace (1:55.0). Breathing is the limiter."
+        "target_outcome": "Hit: strong reps on the aerobic-power line, slower than goal 800 pace (1:55.0). Breathing is the limiter."
       },
       {
         "week_number": 24,
@@ -4926,7 +4926,7 @@
           "phase_3",
           "phase_primary"
         ],
-        "target_outcome": "Hit: comfortably hard cruise reps, not a quality 800 day."
+        "target_outcome": "Hit: comfortably hard cruise reps on the threshold line, not a quality 800 day."
       },
       {
         "week_number": 24,
@@ -4972,7 +4972,7 @@
           "phase_primary",
           "capacity_weight"
         ],
-        "target_outcome": "Hit: strong reps, slower than goal 800 pace (1:55.0). Breathing is the limiter."
+        "target_outcome": "Hit: strong reps on the aerobic-power line, slower than goal 800 pace (1:55.0). Breathing is the limiter."
       },
       {
         "week_number": 25,
@@ -4994,7 +4994,7 @@
           "phase_3",
           "phase_primary"
         ],
-        "target_outcome": "Hit: comfortably hard, short phrases possible, not goal 800 pace (1:55.0)."
+        "target_outcome": "Hit: comfortably hard, on the threshold line, not goal 800 pace (1:55.0)."
       },
       {
         "week_number": 25,
@@ -5040,7 +5040,7 @@
           "phase_primary",
           "capacity_weight"
         ],
-        "target_outcome": "Hit: strong reps, slower than goal 800 pace (1:55.0). Breathing is the limiter."
+        "target_outcome": "Hit: strong reps on the aerobic-power line, slower than goal 800 pace (1:55.0). Breathing is the limiter."
       },
       {
         "week_number": 26,
@@ -5062,7 +5062,7 @@
           "phase_3",
           "phase_primary"
         ],
-        "target_outcome": "Hit: comfortably hard cruise reps, not a quality 800 day."
+        "target_outcome": "Hit: comfortably hard cruise reps on the threshold line, not a quality 800 day."
       },
       {
         "week_number": 26,
@@ -5108,7 +5108,7 @@
           "phase_primary",
           "capacity_weight"
         ],
-        "target_outcome": "Hit: strong reps, slower than goal 800 pace (1:55.0). Breathing is the limiter."
+        "target_outcome": "Hit: strong reps on the aerobic-power line, slower than goal 800 pace (1:55.0). Breathing is the limiter."
       },
       {
         "week_number": 27,
@@ -5130,7 +5130,7 @@
           "phase_3",
           "phase_primary"
         ],
-        "target_outcome": "Hit: comfortably hard, short phrases possible, not goal 800 pace (1:55.0)."
+        "target_outcome": "Hit: comfortably hard, on the threshold line, not goal 800 pace (1:55.0)."
       },
       {
         "week_number": 27,
@@ -5176,7 +5176,7 @@
           "phase_primary",
           "capacity_weight"
         ],
-        "target_outcome": "Hit: strong reps, slower than goal 800 pace (1:55.0). Breathing is the limiter."
+        "target_outcome": "Hit: strong reps on the aerobic-power line, slower than goal 800 pace (1:55.0). Breathing is the limiter."
       },
       {
         "week_number": 28,
@@ -5198,7 +5198,7 @@
           "phase_3",
           "phase_primary"
         ],
-        "target_outcome": "Hit: comfortably hard cruise reps, not a quality 800 day."
+        "target_outcome": "Hit: comfortably hard cruise reps on the threshold line, not a quality 800 day."
       },
       {
         "week_number": 28,
@@ -5244,7 +5244,7 @@
           "phase_primary",
           "capacity_weight"
         ],
-        "target_outcome": "Hit: strong reps, slower than goal 800 pace (1:55.0). Breathing is the limiter."
+        "target_outcome": "Hit: strong reps on the aerobic-power line, slower than goal 800 pace (1:55.0). Breathing is the limiter."
       },
       {
         "week_number": 29,
@@ -5266,7 +5266,7 @@
           "phase_3",
           "phase_primary"
         ],
-        "target_outcome": "Hit: comfortably hard, short phrases possible, not goal 800 pace (1:55.0)."
+        "target_outcome": "Hit: comfortably hard, on the threshold line, not goal 800 pace (1:55.0)."
       },
       {
         "week_number": 29,
@@ -5336,7 +5336,7 @@
           "phase_primary",
           "priority_aerobic_power"
         ],
-        "target_outcome": "Hit: strong reps, slower than goal 800 pace (1:55.0). Breathing is the limiter."
+        "target_outcome": "Hit: strong reps on the aerobic-power line, slower than goal 800 pace (1:55.0). Breathing is the limiter."
       },
       {
         "week_number": 30,
@@ -5406,7 +5406,7 @@
           "phase_primary",
           "priority_aerobic_power"
         ],
-        "target_outcome": "Hit: strong reps, slower than goal 800 pace (1:55.0). Breathing is the limiter."
+        "target_outcome": "Hit: strong reps on the aerobic-power line, slower than goal 800 pace (1:55.0). Breathing is the limiter."
       },
       {
         "week_number": 31,
@@ -5476,7 +5476,7 @@
           "phase_primary",
           "priority_aerobic_power"
         ],
-        "target_outcome": "Hit: strong reps, slower than goal 800 pace (1:55.0). Breathing is the limiter."
+        "target_outcome": "Hit: strong reps on the aerobic-power line, slower than goal 800 pace (1:55.0). Breathing is the limiter."
       },
       {
         "week_number": 32,
@@ -5546,7 +5546,7 @@
           "phase_primary",
           "priority_aerobic_power"
         ],
-        "target_outcome": "Hit: strong reps, slower than goal 800 pace (1:55.0). Breathing is the limiter."
+        "target_outcome": "Hit: strong reps on the aerobic-power line, slower than goal 800 pace (1:55.0). Breathing is the limiter."
       },
       {
         "week_number": 33,
@@ -5616,7 +5616,7 @@
           "phase_primary",
           "priority_aerobic_power"
         ],
-        "target_outcome": "Hit: strong reps, slower than goal 800 pace (1:55.0). Breathing is the limiter."
+        "target_outcome": "Hit: strong reps on the aerobic-power line, slower than goal 800 pace (1:55.0). Breathing is the limiter."
       },
       {
         "week_number": 34,
@@ -5686,7 +5686,7 @@
           "phase_primary",
           "priority_aerobic_power"
         ],
-        "target_outcome": "Hit: strong reps, slower than goal 800 pace (1:55.0). Breathing is the limiter."
+        "target_outcome": "Hit: strong reps on the aerobic-power line, slower than goal 800 pace (1:55.0). Breathing is the limiter."
       },
       {
         "week_number": 35,
@@ -5756,7 +5756,7 @@
           "phase_primary",
           "priority_aerobic_power"
         ],
-        "target_outcome": "Hit: strong reps, slower than goal 800 pace (1:55.0). Breathing is the limiter."
+        "target_outcome": "Hit: strong reps on the aerobic-power line, slower than goal 800 pace (1:55.0). Breathing is the limiter."
       },
       {
         "week_number": 36,
@@ -5826,7 +5826,7 @@
           "phase_primary",
           "priority_aerobic_power"
         ],
-        "target_outcome": "Hit: strong reps, slower than goal 800 pace (1:55.0). Breathing is the limiter."
+        "target_outcome": "Hit: strong reps on the aerobic-power line, slower than goal 800 pace (1:55.0). Breathing is the limiter."
       },
       {
         "week_number": 37,
@@ -5896,7 +5896,7 @@
           "phase_primary",
           "priority_aerobic_power"
         ],
-        "target_outcome": "Hit: strong reps, slower than goal 800 pace (1:55.0). Breathing is the limiter."
+        "target_outcome": "Hit: strong reps on the aerobic-power line, slower than goal 800 pace (1:55.0). Breathing is the limiter."
       },
       {
         "week_number": 38,
@@ -5963,7 +5963,7 @@
           "phase_primary",
           "priority_aerobic_power"
         ],
-        "target_outcome": "Hit: strong reps, clearly slower than goal 800 pace (1:55.0). Not a race."
+        "target_outcome": "Hit: strong reps on the aerobic-power line, clearly slower than goal 800 pace (1:55.0). Not a race."
       },
       {
         "week_number": 39,
@@ -6029,7 +6029,7 @@
           "phase_primary",
           "priority_aerobic_power"
         ],
-        "target_outcome": "Hit: strong aerobic reps, not goal 800 pace (1:55.0)."
+        "target_outcome": "Hit: strong aerobic reps on the aerobic-power line, not goal 800 pace (1:55.0)."
       },
       {
         "week_number": 40,
@@ -6095,7 +6095,7 @@
           "phase_primary",
           "priority_aerobic_power"
         ],
-        "target_outcome": "Hit: strong aerobic reps, not goal 800 pace (1:55.0)."
+        "target_outcome": "Hit: strong aerobic reps on the aerobic-power line, not goal 800 pace (1:55.0)."
       },
       {
         "week_number": 41,
@@ -6478,7 +6478,7 @@
           "phase_8_no_hard_se_or_an",
           "taper_volume"
         ],
-        "target_outcome": "Hit: fast reps from a rolling start. Form holds. Stop the set if form breaks."
+        "target_outcome": "Hit: fast reps at 7.1 s, the short-rep goal pace for 1:55.0, from a rolling start. Form holds. Stop the set if form breaks."
       },
       {
         "week_number": 47,
@@ -6559,7 +6559,7 @@
           "phase_8_no_hard_se_or_an",
           "taper_volume"
         ],
-        "target_outcome": "Hit: fast reps from a rolling start. Form holds. Stop the set if form breaks."
+        "target_outcome": "Hit: fast reps at 7.1 s, the short-rep goal pace for 1:55.0, from a rolling start. Form holds. Stop the set if form breaks."
       },
       {
         "week_number": 48,
@@ -6628,7 +6628,7 @@
           "phase_secondary",
           "capacity_weight"
         ],
-        "target_outcome": "Hit: reps at or faster than goal 800 pace (1:55.0) and rest stays long."
+        "target_outcome": "Hit: reps at 20.7 s or faster, the short-rep goal pace for 1:55.0, and rest stays long."
       },
       {
         "week_number": 1,
@@ -6650,7 +6650,7 @@
           "phase_1",
           "phase_secondary"
         ],
-        "target_outcome": "Hit: fast reps from a rolling start. Form holds. Stop the set if form breaks."
+        "target_outcome": "Hit: fast reps at 7.1 s, the short-rep goal pace for 1:55.0, from a rolling start. Form holds. Stop the set if form breaks."
       },
       {
         "week_number": 1,
@@ -6696,7 +6696,7 @@
           "phase_secondary",
           "capacity_weight"
         ],
-        "target_outcome": "Hit: reps at or faster than goal 800 pace (1:55.0) and rest stays long."
+        "target_outcome": "Hit: reps at 20.7 s or faster, the short-rep goal pace for 1:55.0, and rest stays long."
       },
       {
         "week_number": 2,
@@ -6718,7 +6718,7 @@
           "phase_1",
           "phase_secondary"
         ],
-        "target_outcome": "Hit: fast reps from a rolling start. Form holds. Stop the set if form breaks."
+        "target_outcome": "Hit: fast reps at 7.1 s, the short-rep goal pace for 1:55.0, from a rolling start. Form holds. Stop the set if form breaks."
       },
       {
         "week_number": 2,
@@ -6764,7 +6764,7 @@
           "phase_secondary",
           "capacity_weight"
         ],
-        "target_outcome": "Hit: reps at or faster than goal 800 pace (1:55.0) and rest stays long."
+        "target_outcome": "Hit: reps at 20.7 s or faster, the short-rep goal pace for 1:55.0, and rest stays long."
       },
       {
         "week_number": 3,
@@ -6786,7 +6786,7 @@
           "phase_1",
           "phase_secondary"
         ],
-        "target_outcome": "Hit: fast reps from a rolling start. Form holds. Stop the set if form breaks."
+        "target_outcome": "Hit: fast reps at 7.1 s, the short-rep goal pace for 1:55.0, from a rolling start. Form holds. Stop the set if form breaks."
       },
       {
         "week_number": 3,
@@ -6832,7 +6832,7 @@
           "phase_secondary",
           "capacity_weight"
         ],
-        "target_outcome": "Hit: reps at or faster than goal 800 pace (1:55.0) and rest stays long."
+        "target_outcome": "Hit: reps at 20.7 s or faster, the short-rep goal pace for 1:55.0, and rest stays long."
       },
       {
         "week_number": 4,
@@ -6854,7 +6854,7 @@
           "phase_1",
           "phase_secondary"
         ],
-        "target_outcome": "Hit: fast reps from a rolling start. Form holds. Stop the set if form breaks."
+        "target_outcome": "Hit: fast reps at 7.1 s, the short-rep goal pace for 1:55.0, from a rolling start. Form holds. Stop the set if form breaks."
       },
       {
         "week_number": 4,
@@ -6900,7 +6900,7 @@
           "phase_secondary",
           "capacity_weight"
         ],
-        "target_outcome": "Hit: reps at or faster than goal 800 pace (1:55.0) and rest stays long."
+        "target_outcome": "Hit: reps at 20.7 s or faster, the short-rep goal pace for 1:55.0, and rest stays long."
       },
       {
         "week_number": 5,
@@ -6922,7 +6922,7 @@
           "phase_1",
           "phase_secondary"
         ],
-        "target_outcome": "Hit: fast reps from a rolling start. Form holds. Stop the set if form breaks."
+        "target_outcome": "Hit: fast reps at 7.1 s, the short-rep goal pace for 1:55.0, from a rolling start. Form holds. Stop the set if form breaks."
       },
       {
         "week_number": 5,
@@ -6968,7 +6968,7 @@
           "phase_secondary",
           "capacity_weight"
         ],
-        "target_outcome": "Hit: reps at or faster than goal 800 pace (1:55.0) and rest stays long."
+        "target_outcome": "Hit: reps at 20.7 s or faster, the short-rep goal pace for 1:55.0, and rest stays long."
       },
       {
         "week_number": 6,
@@ -6990,7 +6990,7 @@
           "phase_1",
           "phase_secondary"
         ],
-        "target_outcome": "Hit: fast reps from a rolling start. Form holds. Stop the set if form breaks."
+        "target_outcome": "Hit: fast reps at 7.1 s, the short-rep goal pace for 1:55.0, from a rolling start. Form holds. Stop the set if form breaks."
       },
       {
         "week_number": 6,
@@ -7036,7 +7036,7 @@
           "phase_secondary",
           "capacity_weight"
         ],
-        "target_outcome": "Hit: reps at or faster than goal 800 pace (1:55.0) and rest stays long."
+        "target_outcome": "Hit: reps at 20.7 s or faster, the short-rep goal pace for 1:55.0, and rest stays long."
       },
       {
         "week_number": 7,
@@ -7058,7 +7058,7 @@
           "phase_1",
           "phase_secondary"
         ],
-        "target_outcome": "Hit: fast reps from a rolling start. Form holds. Stop the set if form breaks."
+        "target_outcome": "Hit: fast reps at 7.1 s, the short-rep goal pace for 1:55.0, from a rolling start. Form holds. Stop the set if form breaks."
       },
       {
         "week_number": 7,
@@ -7104,7 +7104,7 @@
           "phase_secondary",
           "capacity_weight"
         ],
-        "target_outcome": "Hit: reps at or faster than goal 800 pace (1:55.0) and rest stays long."
+        "target_outcome": "Hit: reps at 20.7 s or faster, the short-rep goal pace for 1:55.0, and rest stays long."
       },
       {
         "week_number": 8,
@@ -7126,7 +7126,7 @@
           "phase_1",
           "phase_secondary"
         ],
-        "target_outcome": "Hit: fast reps from a rolling start. Form holds. Stop the set if form breaks."
+        "target_outcome": "Hit: fast reps at 7.1 s, the short-rep goal pace for 1:55.0, from a rolling start. Form holds. Stop the set if form breaks."
       },
       {
         "week_number": 8,
@@ -7172,7 +7172,7 @@
           "phase_secondary",
           "capacity_weight"
         ],
-        "target_outcome": "Hit: reps at or faster than goal 800 pace (1:55.0) and rest stays long."
+        "target_outcome": "Hit: reps at 20.7 s or faster, the short-rep goal pace for 1:55.0, and rest stays long."
       },
       {
         "week_number": 9,
@@ -7194,7 +7194,7 @@
           "phase_1",
           "phase_secondary"
         ],
-        "target_outcome": "Hit: fast reps from a rolling start. Form holds. Stop the set if form breaks."
+        "target_outcome": "Hit: fast reps at 7.1 s, the short-rep goal pace for 1:55.0, from a rolling start. Form holds. Stop the set if form breaks."
       },
       {
         "week_number": 9,
@@ -7240,7 +7240,7 @@
           "phase_secondary",
           "capacity_weight"
         ],
-        "target_outcome": "Hit: reps at or faster than goal 800 pace (1:55.0) and rest stays long."
+        "target_outcome": "Hit: reps at 20.7 s or faster, the short-rep goal pace for 1:55.0, and rest stays long."
       },
       {
         "week_number": 10,
@@ -7262,7 +7262,7 @@
           "phase_1",
           "phase_secondary"
         ],
-        "target_outcome": "Hit: fast reps from a rolling start. Form holds. Stop the set if form breaks."
+        "target_outcome": "Hit: fast reps at 7.1 s, the short-rep goal pace for 1:55.0, from a rolling start. Form holds. Stop the set if form breaks."
       },
       {
         "week_number": 10,
@@ -7308,7 +7308,7 @@
           "phase_secondary",
           "capacity_weight"
         ],
-        "target_outcome": "Hit: reps at or faster than goal 800 pace (1:55.0) and rest stays long."
+        "target_outcome": "Hit: reps at 20.7 s or faster, the short-rep goal pace for 1:55.0, and rest stays long."
       },
       {
         "week_number": 11,
@@ -7330,7 +7330,7 @@
           "phase_1",
           "phase_secondary"
         ],
-        "target_outcome": "Hit: fast reps from a rolling start. Form holds. Stop the set if form breaks."
+        "target_outcome": "Hit: fast reps at 7.1 s, the short-rep goal pace for 1:55.0, from a rolling start. Form holds. Stop the set if form breaks."
       },
       {
         "week_number": 11,
@@ -7376,7 +7376,7 @@
           "phase_secondary",
           "capacity_weight"
         ],
-        "target_outcome": "Hit: reps at or faster than goal 800 pace (1:55.0) and rest stays long."
+        "target_outcome": "Hit: reps at 20.7 s or faster, the short-rep goal pace for 1:55.0, and rest stays long."
       },
       {
         "week_number": 12,
@@ -7398,7 +7398,7 @@
           "phase_2",
           "phase_secondary"
         ],
-        "target_outcome": "Hit: short fast reps with full recovery. Form holds."
+        "target_outcome": "Hit: short fast reps at 9.4 s, the short-rep goal pace for 1:55.0, with full recovery. Form holds."
       },
       {
         "week_number": 12,
@@ -7444,7 +7444,7 @@
           "phase_secondary",
           "capacity_weight"
         ],
-        "target_outcome": "Hit: reps at or faster than goal 800 pace (1:55.0) and rest stays long."
+        "target_outcome": "Hit: reps at 20.7 s or faster, the short-rep goal pace for 1:55.0, and rest stays long."
       },
       {
         "week_number": 13,
@@ -7466,7 +7466,7 @@
           "phase_2",
           "phase_secondary"
         ],
-        "target_outcome": "Hit: short fast reps with full recovery. Form holds."
+        "target_outcome": "Hit: short fast reps at 9.4 s, the short-rep goal pace for 1:55.0, with full recovery. Form holds."
       },
       {
         "week_number": 13,
@@ -7512,7 +7512,7 @@
           "phase_secondary",
           "capacity_weight"
         ],
-        "target_outcome": "Hit: reps at or faster than goal 800 pace (1:55.0) and rest stays long."
+        "target_outcome": "Hit: reps at 20.7 s or faster, the short-rep goal pace for 1:55.0, and rest stays long."
       },
       {
         "week_number": 14,
@@ -7534,7 +7534,7 @@
           "phase_2",
           "phase_secondary"
         ],
-        "target_outcome": "Hit: short fast reps with full recovery. Form holds."
+        "target_outcome": "Hit: short fast reps at 9.4 s, the short-rep goal pace for 1:55.0, with full recovery. Form holds."
       },
       {
         "week_number": 14,
@@ -7580,7 +7580,7 @@
           "phase_secondary",
           "capacity_weight"
         ],
-        "target_outcome": "Hit: reps at or faster than goal 800 pace (1:55.0) and rest stays long."
+        "target_outcome": "Hit: reps at 20.7 s or faster, the short-rep goal pace for 1:55.0, and rest stays long."
       },
       {
         "week_number": 15,
@@ -7602,7 +7602,7 @@
           "phase_2",
           "phase_secondary"
         ],
-        "target_outcome": "Hit: short fast reps with full recovery. Form holds."
+        "target_outcome": "Hit: short fast reps at 9.4 s, the short-rep goal pace for 1:55.0, with full recovery. Form holds."
       },
       {
         "week_number": 15,
@@ -7648,7 +7648,7 @@
           "phase_secondary",
           "capacity_weight"
         ],
-        "target_outcome": "Hit: reps at or faster than goal 800 pace (1:55.0) and rest stays long."
+        "target_outcome": "Hit: reps at 20.7 s or faster, the short-rep goal pace for 1:55.0, and rest stays long."
       },
       {
         "week_number": 16,
@@ -7670,7 +7670,7 @@
           "phase_2",
           "phase_secondary"
         ],
-        "target_outcome": "Hit: short fast reps with full recovery. Form holds."
+        "target_outcome": "Hit: short fast reps at 9.4 s, the short-rep goal pace for 1:55.0, with full recovery. Form holds."
       },
       {
         "week_number": 16,
@@ -7716,7 +7716,7 @@
           "phase_secondary",
           "capacity_weight"
         ],
-        "target_outcome": "Hit: reps at or faster than goal 800 pace (1:55.0) and rest stays long."
+        "target_outcome": "Hit: reps at 20.7 s or faster, the short-rep goal pace for 1:55.0, and rest stays long."
       },
       {
         "week_number": 17,
@@ -7738,7 +7738,7 @@
           "phase_2",
           "phase_secondary"
         ],
-        "target_outcome": "Hit: short fast reps with full recovery. Form holds."
+        "target_outcome": "Hit: short fast reps at 9.4 s, the short-rep goal pace for 1:55.0, with full recovery. Form holds."
       },
       {
         "week_number": 17,
@@ -7784,7 +7784,7 @@
           "phase_secondary",
           "capacity_weight"
         ],
-        "target_outcome": "Hit: reps at or faster than goal 800 pace (1:55.0) and rest stays long."
+        "target_outcome": "Hit: reps at 20.7 s or faster, the short-rep goal pace for 1:55.0, and rest stays long."
       },
       {
         "week_number": 18,
@@ -7806,7 +7806,7 @@
           "phase_2",
           "phase_secondary"
         ],
-        "target_outcome": "Hit: short fast reps with full recovery. Form holds."
+        "target_outcome": "Hit: short fast reps at 9.4 s, the short-rep goal pace for 1:55.0, with full recovery. Form holds."
       },
       {
         "week_number": 18,
@@ -7852,7 +7852,7 @@
           "phase_secondary",
           "capacity_weight"
         ],
-        "target_outcome": "Hit: reps at or faster than goal 800 pace (1:55.0) and rest stays long."
+        "target_outcome": "Hit: reps at 20.7 s or faster, the short-rep goal pace for 1:55.0, and rest stays long."
       },
       {
         "week_number": 19,
@@ -7874,7 +7874,7 @@
           "phase_2",
           "phase_secondary"
         ],
-        "target_outcome": "Hit: short fast reps with full recovery. Form holds."
+        "target_outcome": "Hit: short fast reps at 9.4 s, the short-rep goal pace for 1:55.0, with full recovery. Form holds."
       },
       {
         "week_number": 19,
@@ -7920,7 +7920,7 @@
           "phase_secondary",
           "capacity_weight"
         ],
-        "target_outcome": "Hit: reps at or faster than goal 800 pace (1:55.0) and rest stays long."
+        "target_outcome": "Hit: reps at 20.7 s or faster, the short-rep goal pace for 1:55.0, and rest stays long."
       },
       {
         "week_number": 20,
@@ -7942,7 +7942,7 @@
           "phase_2",
           "phase_secondary"
         ],
-        "target_outcome": "Hit: short fast reps with full recovery. Form holds."
+        "target_outcome": "Hit: short fast reps at 9.4 s, the short-rep goal pace for 1:55.0, with full recovery. Form holds."
       },
       {
         "week_number": 20,
@@ -7988,7 +7988,7 @@
           "phase_primary",
           "capacity_weight"
         ],
-        "target_outcome": "Hit: strong reps, slower than goal 800 pace (1:55.0). Breathing is the limiter."
+        "target_outcome": "Hit: strong reps on the aerobic-power line, slower than goal 800 pace (1:55.0). Breathing is the limiter."
       },
       {
         "week_number": 21,
@@ -8010,7 +8010,7 @@
           "phase_3",
           "phase_primary"
         ],
-        "target_outcome": "Hit: comfortably hard, short phrases possible, not goal 800 pace (1:55.0)."
+        "target_outcome": "Hit: comfortably hard, on the threshold line, not goal 800 pace (1:55.0)."
       },
       {
         "week_number": 21,
@@ -8056,7 +8056,7 @@
           "phase_primary",
           "capacity_weight"
         ],
-        "target_outcome": "Hit: strong reps, slower than goal 800 pace (1:55.0). Breathing is the limiter."
+        "target_outcome": "Hit: strong reps on the aerobic-power line, slower than goal 800 pace (1:55.0). Breathing is the limiter."
       },
       {
         "week_number": 22,
@@ -8078,7 +8078,7 @@
           "phase_3",
           "phase_primary"
         ],
-        "target_outcome": "Hit: comfortably hard cruise reps, not a quality 800 day."
+        "target_outcome": "Hit: comfortably hard cruise reps on the threshold line, not a quality 800 day."
       },
       {
         "week_number": 22,
@@ -8124,7 +8124,7 @@
           "phase_primary",
           "capacity_weight"
         ],
-        "target_outcome": "Hit: strong reps, slower than goal 800 pace (1:55.0). Breathing is the limiter."
+        "target_outcome": "Hit: strong reps on the aerobic-power line, slower than goal 800 pace (1:55.0). Breathing is the limiter."
       },
       {
         "week_number": 23,
@@ -8146,7 +8146,7 @@
           "phase_3",
           "phase_primary"
         ],
-        "target_outcome": "Hit: comfortably hard, short phrases possible, not goal 800 pace (1:55.0)."
+        "target_outcome": "Hit: comfortably hard, on the threshold line, not goal 800 pace (1:55.0)."
       },
       {
         "week_number": 23,
@@ -8192,7 +8192,7 @@
           "phase_primary",
           "capacity_weight"
         ],
-        "target_outcome": "Hit: strong reps, slower than goal 800 pace (1:55.0). Breathing is the limiter."
+        "target_outcome": "Hit: strong reps on the aerobic-power line, slower than goal 800 pace (1:55.0). Breathing is the limiter."
       },
       {
         "week_number": 24,
@@ -8214,7 +8214,7 @@
           "phase_3",
           "phase_primary"
         ],
-        "target_outcome": "Hit: comfortably hard cruise reps, not a quality 800 day."
+        "target_outcome": "Hit: comfortably hard cruise reps on the threshold line, not a quality 800 day."
       },
       {
         "week_number": 24,
@@ -8260,7 +8260,7 @@
           "phase_primary",
           "capacity_weight"
         ],
-        "target_outcome": "Hit: strong reps, slower than goal 800 pace (1:55.0). Breathing is the limiter."
+        "target_outcome": "Hit: strong reps on the aerobic-power line, slower than goal 800 pace (1:55.0). Breathing is the limiter."
       },
       {
         "week_number": 25,
@@ -8282,7 +8282,7 @@
           "phase_3",
           "phase_primary"
         ],
-        "target_outcome": "Hit: comfortably hard, short phrases possible, not goal 800 pace (1:55.0)."
+        "target_outcome": "Hit: comfortably hard, on the threshold line, not goal 800 pace (1:55.0)."
       },
       {
         "week_number": 25,
@@ -8328,7 +8328,7 @@
           "phase_primary",
           "capacity_weight"
         ],
-        "target_outcome": "Hit: strong reps, slower than goal 800 pace (1:55.0). Breathing is the limiter."
+        "target_outcome": "Hit: strong reps on the aerobic-power line, slower than goal 800 pace (1:55.0). Breathing is the limiter."
       },
       {
         "week_number": 26,
@@ -8350,7 +8350,7 @@
           "phase_3",
           "phase_primary"
         ],
-        "target_outcome": "Hit: comfortably hard cruise reps, not a quality 800 day."
+        "target_outcome": "Hit: comfortably hard cruise reps on the threshold line, not a quality 800 day."
       },
       {
         "week_number": 26,
@@ -8396,7 +8396,7 @@
           "phase_primary",
           "capacity_weight"
         ],
-        "target_outcome": "Hit: strong reps, slower than goal 800 pace (1:55.0). Breathing is the limiter."
+        "target_outcome": "Hit: strong reps on the aerobic-power line, slower than goal 800 pace (1:55.0). Breathing is the limiter."
       },
       {
         "week_number": 27,
@@ -8418,7 +8418,7 @@
           "phase_3",
           "phase_primary"
         ],
-        "target_outcome": "Hit: comfortably hard, short phrases possible, not goal 800 pace (1:55.0)."
+        "target_outcome": "Hit: comfortably hard, on the threshold line, not goal 800 pace (1:55.0)."
       },
       {
         "week_number": 27,
@@ -8464,7 +8464,7 @@
           "phase_primary",
           "capacity_weight"
         ],
-        "target_outcome": "Hit: strong reps, slower than goal 800 pace (1:55.0). Breathing is the limiter."
+        "target_outcome": "Hit: strong reps on the aerobic-power line, slower than goal 800 pace (1:55.0). Breathing is the limiter."
       },
       {
         "week_number": 28,
@@ -8486,7 +8486,7 @@
           "phase_3",
           "phase_primary"
         ],
-        "target_outcome": "Hit: comfortably hard cruise reps, not a quality 800 day."
+        "target_outcome": "Hit: comfortably hard cruise reps on the threshold line, not a quality 800 day."
       },
       {
         "week_number": 28,
@@ -8532,7 +8532,7 @@
           "phase_primary",
           "capacity_weight"
         ],
-        "target_outcome": "Hit: strong reps, slower than goal 800 pace (1:55.0). Breathing is the limiter."
+        "target_outcome": "Hit: strong reps on the aerobic-power line, slower than goal 800 pace (1:55.0). Breathing is the limiter."
       },
       {
         "week_number": 29,
@@ -8554,7 +8554,7 @@
           "phase_3",
           "phase_primary"
         ],
-        "target_outcome": "Hit: comfortably hard, short phrases possible, not goal 800 pace (1:55.0)."
+        "target_outcome": "Hit: comfortably hard, on the threshold line, not goal 800 pace (1:55.0)."
       },
       {
         "week_number": 29,
@@ -8624,7 +8624,7 @@
           "phase_primary",
           "priority_aerobic_power"
         ],
-        "target_outcome": "Hit: strong reps, slower than goal 800 pace (1:55.0). Breathing is the limiter."
+        "target_outcome": "Hit: strong reps on the aerobic-power line, slower than goal 800 pace (1:55.0). Breathing is the limiter."
       },
       {
         "week_number": 30,
@@ -8694,7 +8694,7 @@
           "phase_primary",
           "priority_aerobic_power"
         ],
-        "target_outcome": "Hit: strong reps, slower than goal 800 pace (1:55.0). Breathing is the limiter."
+        "target_outcome": "Hit: strong reps on the aerobic-power line, slower than goal 800 pace (1:55.0). Breathing is the limiter."
       },
       {
         "week_number": 31,
@@ -8764,7 +8764,7 @@
           "phase_primary",
           "priority_aerobic_power"
         ],
-        "target_outcome": "Hit: strong reps, slower than goal 800 pace (1:55.0). Breathing is the limiter."
+        "target_outcome": "Hit: strong reps on the aerobic-power line, slower than goal 800 pace (1:55.0). Breathing is the limiter."
       },
       {
         "week_number": 32,
@@ -8834,7 +8834,7 @@
           "phase_primary",
           "priority_aerobic_power"
         ],
-        "target_outcome": "Hit: strong reps, slower than goal 800 pace (1:55.0). Breathing is the limiter."
+        "target_outcome": "Hit: strong reps on the aerobic-power line, slower than goal 800 pace (1:55.0). Breathing is the limiter."
       },
       {
         "week_number": 33,
@@ -8904,7 +8904,7 @@
           "phase_primary",
           "priority_aerobic_power"
         ],
-        "target_outcome": "Hit: strong reps, slower than goal 800 pace (1:55.0). Breathing is the limiter."
+        "target_outcome": "Hit: strong reps on the aerobic-power line, slower than goal 800 pace (1:55.0). Breathing is the limiter."
       },
       {
         "week_number": 34,
@@ -8974,7 +8974,7 @@
           "phase_primary",
           "priority_aerobic_power"
         ],
-        "target_outcome": "Hit: strong reps, slower than goal 800 pace (1:55.0). Breathing is the limiter."
+        "target_outcome": "Hit: strong reps on the aerobic-power line, slower than goal 800 pace (1:55.0). Breathing is the limiter."
       },
       {
         "week_number": 35,
@@ -9044,7 +9044,7 @@
           "phase_primary",
           "priority_aerobic_power"
         ],
-        "target_outcome": "Hit: strong reps, slower than goal 800 pace (1:55.0). Breathing is the limiter."
+        "target_outcome": "Hit: strong reps on the aerobic-power line, slower than goal 800 pace (1:55.0). Breathing is the limiter."
       },
       {
         "week_number": 36,
@@ -9114,7 +9114,7 @@
           "phase_primary",
           "priority_aerobic_power"
         ],
-        "target_outcome": "Hit: strong reps, slower than goal 800 pace (1:55.0). Breathing is the limiter."
+        "target_outcome": "Hit: strong reps on the aerobic-power line, slower than goal 800 pace (1:55.0). Breathing is the limiter."
       },
       {
         "week_number": 37,
@@ -9163,7 +9163,7 @@
           "capacity_weight",
           "moved_back_one_phase"
         ],
-        "target_outcome": "Hit: strong reps, slower than goal 800 pace (1:55.0). Breathing is the limiter."
+        "target_outcome": "Hit: strong reps on the aerobic-power line, slower than goal 800 pace (1:55.0). Breathing is the limiter."
       },
       {
         "week_number": 38,
@@ -9187,7 +9187,7 @@
           "phase_primary",
           "moved_back_one_phase"
         ],
-        "target_outcome": "Hit: comfortably hard cruise reps, not a quality 800 day."
+        "target_outcome": "Hit: comfortably hard cruise reps on the threshold line, not a quality 800 day."
       },
       {
         "week_number": 38,
@@ -9263,7 +9263,7 @@
           "priority_aerobic_power",
           "moved_back_one_phase"
         ],
-        "target_outcome": "Hit: strong reps, slower than goal 800 pace (1:55.0). Breathing is the limiter."
+        "target_outcome": "Hit: strong reps on the aerobic-power line, slower than goal 800 pace (1:55.0). Breathing is the limiter."
       },
       {
         "week_number": 39,
@@ -9339,7 +9339,7 @@
           "priority_aerobic_power",
           "moved_back_one_phase"
         ],
-        "target_outcome": "Hit: strong reps, slower than goal 800 pace (1:55.0). Breathing is the limiter."
+        "target_outcome": "Hit: strong reps on the aerobic-power line, slower than goal 800 pace (1:55.0). Breathing is the limiter."
       },
       {
         "week_number": 40,
@@ -9415,7 +9415,7 @@
           "priority_aerobic_power",
           "moved_back_one_phase"
         ],
-        "target_outcome": "Hit: strong reps, slower than goal 800 pace (1:55.0). Breathing is the limiter."
+        "target_outcome": "Hit: strong reps on the aerobic-power line, slower than goal 800 pace (1:55.0). Breathing is the limiter."
       },
       {
         "week_number": 41,
@@ -9488,7 +9488,7 @@
           "priority_aerobic_power",
           "moved_back_one_phase"
         ],
-        "target_outcome": "Hit: strong reps, clearly slower than goal 800 pace (1:55.0). Not a race."
+        "target_outcome": "Hit: strong reps on the aerobic-power line, clearly slower than goal 800 pace (1:55.0). Not a race."
       },
       {
         "week_number": 42,
@@ -9560,7 +9560,7 @@
           "priority_aerobic_power",
           "moved_back_one_phase"
         ],
-        "target_outcome": "Hit: strong aerobic reps, not goal 800 pace (1:55.0)."
+        "target_outcome": "Hit: strong aerobic reps on the aerobic-power line, not goal 800 pace (1:55.0)."
       },
       {
         "week_number": 43,
@@ -9632,7 +9632,7 @@
           "priority_aerobic_power",
           "moved_back_one_phase"
         ],
-        "target_outcome": "Hit: strong aerobic reps, not goal 800 pace (1:55.0)."
+        "target_outcome": "Hit: strong aerobic reps on the aerobic-power line, not goal 800 pace (1:55.0)."
       },
       {
         "week_number": 44,
@@ -9831,7 +9831,7 @@
           "phase_8_no_hard_se_or_an",
           "taper_volume"
         ],
-        "target_outcome": "Hit: fast reps from a rolling start. Form holds. Stop the set if form breaks."
+        "target_outcome": "Hit: fast reps at 7.1 s, the short-rep goal pace for 1:55.0, from a rolling start. Form holds. Stop the set if form breaks."
       },
       {
         "week_number": 47,
@@ -9912,7 +9912,7 @@
           "phase_8_no_hard_se_or_an",
           "taper_volume"
         ],
-        "target_outcome": "Hit: fast reps from a rolling start. Form holds. Stop the set if form breaks."
+        "target_outcome": "Hit: fast reps at 7.1 s, the short-rep goal pace for 1:55.0, from a rolling start. Form holds. Stop the set if form breaks."
       },
       {
         "week_number": 48,
@@ -9981,7 +9981,7 @@
           "phase_secondary",
           "capacity_weight"
         ],
-        "target_outcome": "Hit: reps at or faster than goal 800 pace (1:55.0) and rest stays long."
+        "target_outcome": "Hit: reps at 20.7 s or faster, the short-rep goal pace for 1:55.0, and rest stays long."
       },
       {
         "week_number": 1,
@@ -10003,7 +10003,7 @@
           "phase_1",
           "phase_secondary"
         ],
-        "target_outcome": "Hit: fast reps from a rolling start. Form holds. Stop the set if form breaks."
+        "target_outcome": "Hit: fast reps at 7.1 s, the short-rep goal pace for 1:55.0, from a rolling start. Form holds. Stop the set if form breaks."
       },
       {
         "week_number": 1,
@@ -10049,7 +10049,7 @@
           "phase_secondary",
           "capacity_weight"
         ],
-        "target_outcome": "Hit: reps at or faster than goal 800 pace (1:55.0) and rest stays long."
+        "target_outcome": "Hit: reps at 20.7 s or faster, the short-rep goal pace for 1:55.0, and rest stays long."
       },
       {
         "week_number": 2,
@@ -10071,7 +10071,7 @@
           "phase_1",
           "phase_secondary"
         ],
-        "target_outcome": "Hit: fast reps from a rolling start. Form holds. Stop the set if form breaks."
+        "target_outcome": "Hit: fast reps at 7.1 s, the short-rep goal pace for 1:55.0, from a rolling start. Form holds. Stop the set if form breaks."
       },
       {
         "week_number": 2,
@@ -10117,7 +10117,7 @@
           "phase_secondary",
           "capacity_weight"
         ],
-        "target_outcome": "Hit: reps at or faster than goal 800 pace (1:55.0) and rest stays long."
+        "target_outcome": "Hit: reps at 20.7 s or faster, the short-rep goal pace for 1:55.0, and rest stays long."
       },
       {
         "week_number": 3,
@@ -10139,7 +10139,7 @@
           "phase_1",
           "phase_secondary"
         ],
-        "target_outcome": "Hit: fast reps from a rolling start. Form holds. Stop the set if form breaks."
+        "target_outcome": "Hit: fast reps at 7.1 s, the short-rep goal pace for 1:55.0, from a rolling start. Form holds. Stop the set if form breaks."
       },
       {
         "week_number": 3,
@@ -10185,7 +10185,7 @@
           "phase_secondary",
           "capacity_weight"
         ],
-        "target_outcome": "Hit: reps at or faster than goal 800 pace (1:55.0) and rest stays long."
+        "target_outcome": "Hit: reps at 20.7 s or faster, the short-rep goal pace for 1:55.0, and rest stays long."
       },
       {
         "week_number": 4,
@@ -10207,7 +10207,7 @@
           "phase_1",
           "phase_secondary"
         ],
-        "target_outcome": "Hit: fast reps from a rolling start. Form holds. Stop the set if form breaks."
+        "target_outcome": "Hit: fast reps at 7.1 s, the short-rep goal pace for 1:55.0, from a rolling start. Form holds. Stop the set if form breaks."
       },
       {
         "week_number": 4,
@@ -10253,7 +10253,7 @@
           "phase_secondary",
           "capacity_weight"
         ],
-        "target_outcome": "Hit: reps at or faster than goal 800 pace (1:55.0) and rest stays long."
+        "target_outcome": "Hit: reps at 20.7 s or faster, the short-rep goal pace for 1:55.0, and rest stays long."
       },
       {
         "week_number": 5,
@@ -10275,7 +10275,7 @@
           "phase_1",
           "phase_secondary"
         ],
-        "target_outcome": "Hit: fast reps from a rolling start. Form holds. Stop the set if form breaks."
+        "target_outcome": "Hit: fast reps at 7.1 s, the short-rep goal pace for 1:55.0, from a rolling start. Form holds. Stop the set if form breaks."
       },
       {
         "week_number": 5,
@@ -10321,7 +10321,7 @@
           "phase_secondary",
           "capacity_weight"
         ],
-        "target_outcome": "Hit: reps at or faster than goal 800 pace (1:55.0) and rest stays long."
+        "target_outcome": "Hit: reps at 20.7 s or faster, the short-rep goal pace for 1:55.0, and rest stays long."
       },
       {
         "week_number": 6,
@@ -10343,7 +10343,7 @@
           "phase_1",
           "phase_secondary"
         ],
-        "target_outcome": "Hit: fast reps from a rolling start. Form holds. Stop the set if form breaks."
+        "target_outcome": "Hit: fast reps at 7.1 s, the short-rep goal pace for 1:55.0, from a rolling start. Form holds. Stop the set if form breaks."
       },
       {
         "week_number": 6,
@@ -10389,7 +10389,7 @@
           "phase_secondary",
           "capacity_weight"
         ],
-        "target_outcome": "Hit: reps at or faster than goal 800 pace (1:55.0) and rest stays long."
+        "target_outcome": "Hit: reps at 20.7 s or faster, the short-rep goal pace for 1:55.0, and rest stays long."
       },
       {
         "week_number": 7,
@@ -10411,7 +10411,7 @@
           "phase_1",
           "phase_secondary"
         ],
-        "target_outcome": "Hit: fast reps from a rolling start. Form holds. Stop the set if form breaks."
+        "target_outcome": "Hit: fast reps at 7.1 s, the short-rep goal pace for 1:55.0, from a rolling start. Form holds. Stop the set if form breaks."
       },
       {
         "week_number": 7,
@@ -10457,7 +10457,7 @@
           "phase_secondary",
           "capacity_weight"
         ],
-        "target_outcome": "Hit: reps at or faster than goal 800 pace (1:55.0) and rest stays long."
+        "target_outcome": "Hit: reps at 20.7 s or faster, the short-rep goal pace for 1:55.0, and rest stays long."
       },
       {
         "week_number": 8,
@@ -10479,7 +10479,7 @@
           "phase_1",
           "phase_secondary"
         ],
-        "target_outcome": "Hit: fast reps from a rolling start. Form holds. Stop the set if form breaks."
+        "target_outcome": "Hit: fast reps at 7.1 s, the short-rep goal pace for 1:55.0, from a rolling start. Form holds. Stop the set if form breaks."
       },
       {
         "week_number": 8,
@@ -10525,7 +10525,7 @@
           "phase_secondary",
           "capacity_weight"
         ],
-        "target_outcome": "Hit: reps at or faster than goal 800 pace (1:55.0) and rest stays long."
+        "target_outcome": "Hit: reps at 20.7 s or faster, the short-rep goal pace for 1:55.0, and rest stays long."
       },
       {
         "week_number": 9,
@@ -10547,7 +10547,7 @@
           "phase_1",
           "phase_secondary"
         ],
-        "target_outcome": "Hit: fast reps from a rolling start. Form holds. Stop the set if form breaks."
+        "target_outcome": "Hit: fast reps at 7.1 s, the short-rep goal pace for 1:55.0, from a rolling start. Form holds. Stop the set if form breaks."
       },
       {
         "week_number": 9,
@@ -10593,7 +10593,7 @@
           "phase_secondary",
           "capacity_weight"
         ],
-        "target_outcome": "Hit: reps at or faster than goal 800 pace (1:55.0) and rest stays long."
+        "target_outcome": "Hit: reps at 20.7 s or faster, the short-rep goal pace for 1:55.0, and rest stays long."
       },
       {
         "week_number": 10,
@@ -10615,7 +10615,7 @@
           "phase_1",
           "phase_secondary"
         ],
-        "target_outcome": "Hit: fast reps from a rolling start. Form holds. Stop the set if form breaks."
+        "target_outcome": "Hit: fast reps at 7.1 s, the short-rep goal pace for 1:55.0, from a rolling start. Form holds. Stop the set if form breaks."
       },
       {
         "week_number": 10,
@@ -10661,7 +10661,7 @@
           "phase_secondary",
           "capacity_weight"
         ],
-        "target_outcome": "Hit: reps at or faster than goal 800 pace (1:55.0) and rest stays long."
+        "target_outcome": "Hit: reps at 20.7 s or faster, the short-rep goal pace for 1:55.0, and rest stays long."
       },
       {
         "week_number": 11,
@@ -10683,7 +10683,7 @@
           "phase_1",
           "phase_secondary"
         ],
-        "target_outcome": "Hit: fast reps from a rolling start. Form holds. Stop the set if form breaks."
+        "target_outcome": "Hit: fast reps at 7.1 s, the short-rep goal pace for 1:55.0, from a rolling start. Form holds. Stop the set if form breaks."
       },
       {
         "week_number": 11,
@@ -10729,7 +10729,7 @@
           "phase_secondary",
           "capacity_weight"
         ],
-        "target_outcome": "Hit: reps at or faster than goal 800 pace (1:55.0) and rest stays long."
+        "target_outcome": "Hit: reps at 20.7 s or faster, the short-rep goal pace for 1:55.0, and rest stays long."
       },
       {
         "week_number": 12,
@@ -10751,7 +10751,7 @@
           "phase_2",
           "phase_secondary"
         ],
-        "target_outcome": "Hit: short fast reps with full recovery. Form holds."
+        "target_outcome": "Hit: short fast reps at 9.4 s, the short-rep goal pace for 1:55.0, with full recovery. Form holds."
       },
       {
         "week_number": 12,
@@ -10797,7 +10797,7 @@
           "phase_secondary",
           "capacity_weight"
         ],
-        "target_outcome": "Hit: reps at or faster than goal 800 pace (1:55.0) and rest stays long."
+        "target_outcome": "Hit: reps at 20.7 s or faster, the short-rep goal pace for 1:55.0, and rest stays long."
       },
       {
         "week_number": 13,
@@ -10819,7 +10819,7 @@
           "phase_2",
           "phase_secondary"
         ],
-        "target_outcome": "Hit: short fast reps with full recovery. Form holds."
+        "target_outcome": "Hit: short fast reps at 9.4 s, the short-rep goal pace for 1:55.0, with full recovery. Form holds."
       },
       {
         "week_number": 13,
@@ -10865,7 +10865,7 @@
           "phase_secondary",
           "capacity_weight"
         ],
-        "target_outcome": "Hit: reps at or faster than goal 800 pace (1:55.0) and rest stays long."
+        "target_outcome": "Hit: reps at 20.7 s or faster, the short-rep goal pace for 1:55.0, and rest stays long."
       },
       {
         "week_number": 14,
@@ -10887,7 +10887,7 @@
           "phase_2",
           "phase_secondary"
         ],
-        "target_outcome": "Hit: short fast reps with full recovery. Form holds."
+        "target_outcome": "Hit: short fast reps at 9.4 s, the short-rep goal pace for 1:55.0, with full recovery. Form holds."
       },
       {
         "week_number": 14,
@@ -10933,7 +10933,7 @@
           "phase_secondary",
           "capacity_weight"
         ],
-        "target_outcome": "Hit: reps at or faster than goal 800 pace (1:55.0) and rest stays long."
+        "target_outcome": "Hit: reps at 20.7 s or faster, the short-rep goal pace for 1:55.0, and rest stays long."
       },
       {
         "week_number": 15,
@@ -10955,7 +10955,7 @@
           "phase_2",
           "phase_secondary"
         ],
-        "target_outcome": "Hit: short fast reps with full recovery. Form holds."
+        "target_outcome": "Hit: short fast reps at 9.4 s, the short-rep goal pace for 1:55.0, with full recovery. Form holds."
       },
       {
         "week_number": 15,
@@ -11001,7 +11001,7 @@
           "phase_secondary",
           "capacity_weight"
         ],
-        "target_outcome": "Hit: reps at or faster than goal 800 pace (1:55.0) and rest stays long."
+        "target_outcome": "Hit: reps at 20.7 s or faster, the short-rep goal pace for 1:55.0, and rest stays long."
       },
       {
         "week_number": 16,
@@ -11023,7 +11023,7 @@
           "phase_2",
           "phase_secondary"
         ],
-        "target_outcome": "Hit: short fast reps with full recovery. Form holds."
+        "target_outcome": "Hit: short fast reps at 9.4 s, the short-rep goal pace for 1:55.0, with full recovery. Form holds."
       },
       {
         "week_number": 16,
@@ -11069,7 +11069,7 @@
           "phase_secondary",
           "capacity_weight"
         ],
-        "target_outcome": "Hit: reps at or faster than goal 800 pace (1:55.0) and rest stays long."
+        "target_outcome": "Hit: reps at 20.7 s or faster, the short-rep goal pace for 1:55.0, and rest stays long."
       },
       {
         "week_number": 17,
@@ -11091,7 +11091,7 @@
           "phase_2",
           "phase_secondary"
         ],
-        "target_outcome": "Hit: short fast reps with full recovery. Form holds."
+        "target_outcome": "Hit: short fast reps at 9.4 s, the short-rep goal pace for 1:55.0, with full recovery. Form holds."
       },
       {
         "week_number": 17,
@@ -11137,7 +11137,7 @@
           "phase_secondary",
           "capacity_weight"
         ],
-        "target_outcome": "Hit: reps at or faster than goal 800 pace (1:55.0) and rest stays long."
+        "target_outcome": "Hit: reps at 20.7 s or faster, the short-rep goal pace for 1:55.0, and rest stays long."
       },
       {
         "week_number": 18,
@@ -11159,7 +11159,7 @@
           "phase_2",
           "phase_secondary"
         ],
-        "target_outcome": "Hit: short fast reps with full recovery. Form holds."
+        "target_outcome": "Hit: short fast reps at 9.4 s, the short-rep goal pace for 1:55.0, with full recovery. Form holds."
       },
       {
         "week_number": 18,
@@ -11205,7 +11205,7 @@
           "phase_secondary",
           "capacity_weight"
         ],
-        "target_outcome": "Hit: reps at or faster than goal 800 pace (1:55.0) and rest stays long."
+        "target_outcome": "Hit: reps at 20.7 s or faster, the short-rep goal pace for 1:55.0, and rest stays long."
       },
       {
         "week_number": 19,
@@ -11227,7 +11227,7 @@
           "phase_2",
           "phase_secondary"
         ],
-        "target_outcome": "Hit: short fast reps with full recovery. Form holds."
+        "target_outcome": "Hit: short fast reps at 9.4 s, the short-rep goal pace for 1:55.0, with full recovery. Form holds."
       },
       {
         "week_number": 19,
@@ -11273,7 +11273,7 @@
           "phase_secondary",
           "capacity_weight"
         ],
-        "target_outcome": "Hit: reps at or faster than goal 800 pace (1:55.0) and rest stays long."
+        "target_outcome": "Hit: reps at 20.7 s or faster, the short-rep goal pace for 1:55.0, and rest stays long."
       },
       {
         "week_number": 20,
@@ -11295,7 +11295,7 @@
           "phase_2",
           "phase_secondary"
         ],
-        "target_outcome": "Hit: short fast reps with full recovery. Form holds."
+        "target_outcome": "Hit: short fast reps at 9.4 s, the short-rep goal pace for 1:55.0, with full recovery. Form holds."
       },
       {
         "week_number": 20,
@@ -11341,7 +11341,7 @@
           "phase_primary",
           "capacity_weight"
         ],
-        "target_outcome": "Hit: strong reps, slower than goal 800 pace (1:55.0). Breathing is the limiter."
+        "target_outcome": "Hit: strong reps on the aerobic-power line, slower than goal 800 pace (1:55.0). Breathing is the limiter."
       },
       {
         "week_number": 21,
@@ -11363,7 +11363,7 @@
           "phase_3",
           "phase_primary"
         ],
-        "target_outcome": "Hit: comfortably hard, short phrases possible, not goal 800 pace (1:55.0)."
+        "target_outcome": "Hit: comfortably hard, on the threshold line, not goal 800 pace (1:55.0)."
       },
       {
         "week_number": 21,
@@ -11409,7 +11409,7 @@
           "phase_primary",
           "capacity_weight"
         ],
-        "target_outcome": "Hit: strong reps, slower than goal 800 pace (1:55.0). Breathing is the limiter."
+        "target_outcome": "Hit: strong reps on the aerobic-power line, slower than goal 800 pace (1:55.0). Breathing is the limiter."
       },
       {
         "week_number": 22,
@@ -11431,7 +11431,7 @@
           "phase_3",
           "phase_primary"
         ],
-        "target_outcome": "Hit: comfortably hard cruise reps, not a quality 800 day."
+        "target_outcome": "Hit: comfortably hard cruise reps on the threshold line, not a quality 800 day."
       },
       {
         "week_number": 22,
@@ -11477,7 +11477,7 @@
           "phase_primary",
           "capacity_weight"
         ],
-        "target_outcome": "Hit: strong reps, slower than goal 800 pace (1:55.0). Breathing is the limiter."
+        "target_outcome": "Hit: strong reps on the aerobic-power line, slower than goal 800 pace (1:55.0). Breathing is the limiter."
       },
       {
         "week_number": 23,
@@ -11499,7 +11499,7 @@
           "phase_3",
           "phase_primary"
         ],
-        "target_outcome": "Hit: comfortably hard, short phrases possible, not goal 800 pace (1:55.0)."
+        "target_outcome": "Hit: comfortably hard, on the threshold line, not goal 800 pace (1:55.0)."
       },
       {
         "week_number": 23,
@@ -11545,7 +11545,7 @@
           "phase_primary",
           "capacity_weight"
         ],
-        "target_outcome": "Hit: strong reps, slower than goal 800 pace (1:55.0). Breathing is the limiter."
+        "target_outcome": "Hit: strong reps on the aerobic-power line, slower than goal 800 pace (1:55.0). Breathing is the limiter."
       },
       {
         "week_number": 24,
@@ -11567,7 +11567,7 @@
           "phase_3",
           "phase_primary"
         ],
-        "target_outcome": "Hit: comfortably hard cruise reps, not a quality 800 day."
+        "target_outcome": "Hit: comfortably hard cruise reps on the threshold line, not a quality 800 day."
       },
       {
         "week_number": 24,
@@ -11613,7 +11613,7 @@
           "phase_primary",
           "capacity_weight"
         ],
-        "target_outcome": "Hit: strong reps, slower than goal 800 pace (1:55.0). Breathing is the limiter."
+        "target_outcome": "Hit: strong reps on the aerobic-power line, slower than goal 800 pace (1:55.0). Breathing is the limiter."
       },
       {
         "week_number": 25,
@@ -11635,7 +11635,7 @@
           "phase_3",
           "phase_primary"
         ],
-        "target_outcome": "Hit: comfortably hard, short phrases possible, not goal 800 pace (1:55.0)."
+        "target_outcome": "Hit: comfortably hard, on the threshold line, not goal 800 pace (1:55.0)."
       },
       {
         "week_number": 25,
@@ -11681,7 +11681,7 @@
           "phase_primary",
           "capacity_weight"
         ],
-        "target_outcome": "Hit: strong reps, slower than goal 800 pace (1:55.0). Breathing is the limiter."
+        "target_outcome": "Hit: strong reps on the aerobic-power line, slower than goal 800 pace (1:55.0). Breathing is the limiter."
       },
       {
         "week_number": 26,
@@ -11703,7 +11703,7 @@
           "phase_3",
           "phase_primary"
         ],
-        "target_outcome": "Hit: comfortably hard cruise reps, not a quality 800 day."
+        "target_outcome": "Hit: comfortably hard cruise reps on the threshold line, not a quality 800 day."
       },
       {
         "week_number": 26,
@@ -11749,7 +11749,7 @@
           "phase_primary",
           "capacity_weight"
         ],
-        "target_outcome": "Hit: strong reps, slower than goal 800 pace (1:55.0). Breathing is the limiter."
+        "target_outcome": "Hit: strong reps on the aerobic-power line, slower than goal 800 pace (1:55.0). Breathing is the limiter."
       },
       {
         "week_number": 27,
@@ -11771,7 +11771,7 @@
           "phase_3",
           "phase_primary"
         ],
-        "target_outcome": "Hit: comfortably hard, short phrases possible, not goal 800 pace (1:55.0)."
+        "target_outcome": "Hit: comfortably hard, on the threshold line, not goal 800 pace (1:55.0)."
       },
       {
         "week_number": 27,
@@ -11817,7 +11817,7 @@
           "phase_primary",
           "capacity_weight"
         ],
-        "target_outcome": "Hit: strong reps, slower than goal 800 pace (1:55.0). Breathing is the limiter."
+        "target_outcome": "Hit: strong reps on the aerobic-power line, slower than goal 800 pace (1:55.0). Breathing is the limiter."
       },
       {
         "week_number": 28,
@@ -11839,7 +11839,7 @@
           "phase_3",
           "phase_primary"
         ],
-        "target_outcome": "Hit: comfortably hard cruise reps, not a quality 800 day."
+        "target_outcome": "Hit: comfortably hard cruise reps on the threshold line, not a quality 800 day."
       },
       {
         "week_number": 28,
@@ -11914,7 +11914,7 @@
           "priority_aerobic_power",
           "advanced_one_phase"
         ],
-        "target_outcome": "Hit: strong reps, slower than goal 800 pace (1:55.0). Breathing is the limiter."
+        "target_outcome": "Hit: strong reps on the aerobic-power line, slower than goal 800 pace (1:55.0). Breathing is the limiter."
       },
       {
         "week_number": 29,
@@ -11987,7 +11987,7 @@
           "priority_aerobic_power",
           "advanced_one_phase"
         ],
-        "target_outcome": "Hit: strong reps, clearly slower than goal 800 pace (1:55.0). Not a race."
+        "target_outcome": "Hit: strong reps on the aerobic-power line, clearly slower than goal 800 pace (1:55.0). Not a race."
       },
       {
         "week_number": 30,
@@ -12059,7 +12059,7 @@
           "priority_aerobic_power",
           "advanced_one_phase"
         ],
-        "target_outcome": "Hit: strong aerobic reps, not goal 800 pace (1:55.0)."
+        "target_outcome": "Hit: strong aerobic reps on the aerobic-power line, not goal 800 pace (1:55.0)."
       },
       {
         "week_number": 31,
@@ -12131,7 +12131,7 @@
           "priority_aerobic_power",
           "advanced_one_phase"
         ],
-        "target_outcome": "Hit: strong aerobic reps, not goal 800 pace (1:55.0)."
+        "target_outcome": "Hit: strong aerobic reps on the aerobic-power line, not goal 800 pace (1:55.0)."
       },
       {
         "week_number": 32,
@@ -12203,7 +12203,7 @@
           "priority_aerobic_power",
           "advanced_one_phase"
         ],
-        "target_outcome": "Hit: strong reps, clearly slower than goal 800 pace (1:55.0). Not a race."
+        "target_outcome": "Hit: strong reps on the aerobic-power line, clearly slower than goal 800 pace (1:55.0). Not a race."
       },
       {
         "week_number": 33,
@@ -12275,7 +12275,7 @@
           "priority_aerobic_power",
           "advanced_one_phase"
         ],
-        "target_outcome": "Hit: strong reps, clearly slower than goal 800 pace (1:55.0). Not a race."
+        "target_outcome": "Hit: strong reps on the aerobic-power line, clearly slower than goal 800 pace (1:55.0). Not a race."
       },
       {
         "week_number": 34,
@@ -12347,7 +12347,7 @@
           "priority_aerobic_power",
           "advanced_one_phase"
         ],
-        "target_outcome": "Hit: strong aerobic reps, not goal 800 pace (1:55.0)."
+        "target_outcome": "Hit: strong aerobic reps on the aerobic-power line, not goal 800 pace (1:55.0)."
       },
       {
         "week_number": 35,
@@ -12419,7 +12419,7 @@
           "priority_aerobic_power",
           "advanced_one_phase"
         ],
-        "target_outcome": "Hit: strong aerobic reps, not goal 800 pace (1:55.0)."
+        "target_outcome": "Hit: strong aerobic reps on the aerobic-power line, not goal 800 pace (1:55.0)."
       },
       {
         "week_number": 36,
@@ -12491,7 +12491,7 @@
           "priority_aerobic_power",
           "advanced_one_phase"
         ],
-        "target_outcome": "Hit: strong reps, clearly slower than goal 800 pace (1:55.0). Not a race."
+        "target_outcome": "Hit: strong reps on the aerobic-power line, clearly slower than goal 800 pace (1:55.0). Not a race."
       },
       {
         "week_number": 37,
@@ -12563,7 +12563,7 @@
           "priority_aerobic_power",
           "advanced_one_phase"
         ],
-        "target_outcome": "Hit: strong reps, clearly slower than goal 800 pace (1:55.0). Not a race."
+        "target_outcome": "Hit: strong reps on the aerobic-power line, clearly slower than goal 800 pace (1:55.0). Not a race."
       },
       {
         "week_number": 38,
@@ -13178,7 +13178,7 @@
           "phase_8_no_hard_se_or_an",
           "taper_volume"
         ],
-        "target_outcome": "Hit: fast reps from a rolling start. Form holds. Stop the set if form breaks."
+        "target_outcome": "Hit: fast reps at 7.1 s, the short-rep goal pace for 1:55.0, from a rolling start. Form holds. Stop the set if form breaks."
       },
       {
         "week_number": 47,
@@ -13259,7 +13259,7 @@
           "phase_8_no_hard_se_or_an",
           "taper_volume"
         ],
-        "target_outcome": "Hit: fast reps from a rolling start. Form holds. Stop the set if form breaks."
+        "target_outcome": "Hit: fast reps at 7.1 s, the short-rep goal pace for 1:55.0, from a rolling start. Form holds. Stop the set if form breaks."
       },
       {
         "week_number": 48,
@@ -13296,130 +13296,140 @@
       "template_id": "mv_60_r120_x10",
       "on": "2026-06-01",
       "result": {
-        "line": "10 \u00d7 60 m @ 7.5 s, 120 s rest",
-        "tolerance": "7.3-7.7 s",
-        "block": "19:15.0",
-        "block_seconds": "1155.0",
+        "line": "10 \u00d7 60 m @ 7.1 s, 120 s rest",
+        "tolerance": "6.9-7.3 s",
+        "block": "19:11.0",
+        "block_seconds": "1151.0",
         "rest_seconds": 120,
         "reps": [
           {
             "meters": 60,
-            "seconds": "7.5",
-            "low": "7.3",
-            "high": "7.7"
+            "seconds": "7.1",
+            "low": "6.9",
+            "high": "7.3"
           },
           {
             "meters": 60,
-            "seconds": "7.5",
-            "low": "7.3",
-            "high": "7.7"
+            "seconds": "7.1",
+            "low": "6.9",
+            "high": "7.3"
           },
           {
             "meters": 60,
-            "seconds": "7.5",
-            "low": "7.3",
-            "high": "7.7"
+            "seconds": "7.1",
+            "low": "6.9",
+            "high": "7.3"
           },
           {
             "meters": 60,
-            "seconds": "7.5",
-            "low": "7.3",
-            "high": "7.7"
+            "seconds": "7.1",
+            "low": "6.9",
+            "high": "7.3"
           },
           {
             "meters": 60,
-            "seconds": "7.5",
-            "low": "7.3",
-            "high": "7.7"
+            "seconds": "7.1",
+            "low": "6.9",
+            "high": "7.3"
           },
           {
             "meters": 60,
-            "seconds": "7.5",
-            "low": "7.3",
-            "high": "7.7"
+            "seconds": "7.1",
+            "low": "6.9",
+            "high": "7.3"
           },
           {
             "meters": 60,
-            "seconds": "7.5",
-            "low": "7.3",
-            "high": "7.7"
+            "seconds": "7.1",
+            "low": "6.9",
+            "high": "7.3"
           },
           {
             "meters": 60,
-            "seconds": "7.5",
-            "low": "7.3",
-            "high": "7.7"
+            "seconds": "7.1",
+            "low": "6.9",
+            "high": "7.3"
           },
           {
             "meters": 60,
-            "seconds": "7.5",
-            "low": "7.3",
-            "high": "7.7"
+            "seconds": "7.1",
+            "low": "6.9",
+            "high": "7.3"
           },
           {
             "meters": 60,
-            "seconds": "7.5",
-            "low": "7.3",
-            "high": "7.7"
+            "seconds": "7.1",
+            "low": "6.9",
+            "high": "7.3"
           }
         ],
         "scheduled_seconds": "121.8829341317365269461077844",
         "effective_seconds": "121.8829341317365269461077844",
         "factor": "1",
-        "status": "on track"
+        "status": "on track",
+        "reason_codes": [
+          "pace_short_rep_goal"
+        ],
+        "ontology_version": "rio/v0.3",
+        "fraction": "0.82"
       }
     },
     {
       "template_id": "spd_200_r180_x6",
       "on": "2026-06-01",
       "result": {
-        "line": "6 \u00d7 200 m @ 29.3 s, 180 s rest",
-        "tolerance": "29.1-29.5 s",
-        "block": "17:55.8",
-        "block_seconds": "1075.8",
+        "line": "6 \u00d7 200 m @ 27.6 s, 180 s rest",
+        "tolerance": "27.4-27.8 s",
+        "block": "17:45.6",
+        "block_seconds": "1065.6",
         "rest_seconds": 180,
         "reps": [
           {
             "meters": 200,
-            "seconds": "29.3",
-            "low": "29.1",
-            "high": "29.5"
+            "seconds": "27.6",
+            "low": "27.4",
+            "high": "27.8"
           },
           {
             "meters": 200,
-            "seconds": "29.3",
-            "low": "29.1",
-            "high": "29.5"
+            "seconds": "27.6",
+            "low": "27.4",
+            "high": "27.8"
           },
           {
             "meters": 200,
-            "seconds": "29.3",
-            "low": "29.1",
-            "high": "29.5"
+            "seconds": "27.6",
+            "low": "27.4",
+            "high": "27.8"
           },
           {
             "meters": 200,
-            "seconds": "29.3",
-            "low": "29.1",
-            "high": "29.5"
+            "seconds": "27.6",
+            "low": "27.4",
+            "high": "27.8"
           },
           {
             "meters": 200,
-            "seconds": "29.3",
-            "low": "29.1",
-            "high": "29.5"
+            "seconds": "27.6",
+            "low": "27.4",
+            "high": "27.8"
           },
           {
             "meters": 200,
-            "seconds": "29.3",
-            "low": "29.1",
-            "high": "29.5"
+            "seconds": "27.6",
+            "low": "27.4",
+            "high": "27.8"
           }
         ],
         "scheduled_seconds": "121.8829341317365269461077844",
         "effective_seconds": "121.8829341317365269461077844",
         "factor": "1",
-        "status": "on track"
+        "status": "on track",
+        "reason_codes": [
+          "pace_short_rep_goal"
+        ],
+        "ontology_version": "rio/v0.3",
+        "fraction": "0.96"
       }
     },
     {
@@ -13442,7 +13452,9 @@
         "scheduled_seconds": "121.8829341317365269461077844",
         "effective_seconds": "121.8829341317365269461077844",
         "factor": "1",
-        "status": "on track"
+        "status": "on track",
+        "reason_codes": [],
+        "ontology_version": "rio/v0.3"
       }
     },
     {
@@ -13495,7 +13507,9 @@
         "scheduled_seconds": "121.8829341317365269461077844",
         "effective_seconds": "121.8829341317365269461077844",
         "factor": "1",
-        "status": "on track"
+        "status": "on track",
+        "reason_codes": [],
+        "ontology_version": "rio/v0.3"
       }
     },
     {
@@ -13536,83 +13550,95 @@
         "scheduled_seconds": "121.8829341317365269461077844",
         "effective_seconds": "121.8829341317365269461077844",
         "factor": "1",
-        "status": "on track"
+        "status": "on track",
+        "reason_codes": [],
+        "ontology_version": "rio/v0.3"
       }
     },
     {
       "template_id": "ap_800_r90_x4",
       "on": "2026-06-01",
       "result": {
-        "line": "4 \u00d7 800 m @ 2:16.5, 90 s rest",
-        "tolerance": "135.8-137.2 s",
-        "block": "13:36.0",
-        "block_seconds": "816.0",
+        "line": "4 \u00d7 800 m @ 2:28.3, 90 s rest",
+        "tolerance": "147.6-149.0 s",
+        "block": "14:23.2",
+        "block_seconds": "863.2",
         "rest_seconds": 90,
         "reps": [
           {
             "meters": 800,
-            "seconds": "136.5",
-            "low": "135.8",
-            "high": "137.2"
+            "seconds": "148.3",
+            "low": "147.6",
+            "high": "149.0"
           },
           {
             "meters": 800,
-            "seconds": "136.5",
-            "low": "135.8",
-            "high": "137.2"
+            "seconds": "148.3",
+            "low": "147.6",
+            "high": "149.0"
           },
           {
             "meters": 800,
-            "seconds": "136.5",
-            "low": "135.8",
-            "high": "137.2"
+            "seconds": "148.3",
+            "low": "147.6",
+            "high": "149.0"
           },
           {
             "meters": 800,
-            "seconds": "136.5",
-            "low": "135.8",
-            "high": "137.2"
+            "seconds": "148.3",
+            "low": "147.6",
+            "high": "149.0"
           }
         ],
         "scheduled_seconds": "121.8829341317365269461077844",
         "effective_seconds": "121.8829341317365269461077844",
         "factor": "1",
-        "status": "on track"
+        "status": "on track",
+        "reason_codes": [
+          "pace_line_aerobic_power"
+        ],
+        "ontology_version": "rio/v0.3",
+        "fraction": "1.216452432634730538922155689"
       }
     },
     {
       "template_id": "thr_1600_r90_x3",
       "on": "2026-06-01",
       "result": {
-        "line": "3 \u00d7 1600 m @ 4:47.6, 90 s rest",
-        "tolerance": "286.2-289.0 s",
-        "block": "17:22.8",
-        "block_seconds": "1042.8",
+        "line": "3 \u00d7 1600 m @ 5:22.2, 90 s rest",
+        "tolerance": "320.6-323.8 s",
+        "block": "19:06.6",
+        "block_seconds": "1146.6",
         "rest_seconds": 90,
         "reps": [
           {
             "meters": 1600,
-            "seconds": "287.6",
-            "low": "286.2",
-            "high": "289.0"
+            "seconds": "322.2",
+            "low": "320.6",
+            "high": "323.8"
           },
           {
             "meters": 1600,
-            "seconds": "287.6",
-            "low": "286.2",
-            "high": "289.0"
+            "seconds": "322.2",
+            "low": "320.6",
+            "high": "323.8"
           },
           {
             "meters": 1600,
-            "seconds": "287.6",
-            "low": "286.2",
-            "high": "289.0"
+            "seconds": "322.2",
+            "low": "320.6",
+            "high": "323.8"
           }
         ],
         "scheduled_seconds": "121.8829341317365269461077844",
         "effective_seconds": "121.8829341317365269461077844",
         "factor": "1",
-        "status": "on track"
+        "status": "on track",
+        "reason_codes": [
+          "pace_line_threshold"
+        ],
+        "ontology_version": "rio/v0.3",
+        "fraction": "1.321883476347305389221556886"
       }
     },
     {
@@ -13635,7 +13661,12 @@
         "scheduled_seconds": "121.8829341317365269461077844",
         "effective_seconds": "121.8829341317365269461077844",
         "factor": "1",
-        "status": "on track"
+        "status": "on track",
+        "reason_codes": [
+          "pace_easy_cutoff_1_55"
+        ],
+        "ontology_version": "rio/v0.3",
+        "fraction": "1.55"
       }
     }
   ],
@@ -13825,7 +13856,7 @@
     "session_date": "2026-04-21",
     "session_family": "speed",
     "session_label": "Tuesday",
-    "planned_summary": "Hit: reps at or faster than goal 800 pace (1:55.0) and rest stays long.",
+    "planned_summary": "Hit: reps at 20.7 s or faster, the short-rep goal pace for 1:55.0, and rest stays long.",
     "result_band": "on_track",
     "result_detail": "57.5",
     "pace_factor_before": null,
