@@ -836,6 +836,28 @@
 .rio-splash.is-held {
   display: none;
 }
+/* Public top bar. 48px is three steps of the 16px rhythm. The signed-in nav stays 64px. */
+.rio-nav.rio-nav-signed-out {
+  --nav-h: 48px;
+  min-height: 48px;
+  height: 48px;
+  padding: 0 var(--gutter);
+}
+.rio-nav.rio-nav-signed-out .rio-nav-row { gap: 16px; }
+.rio-nav.rio-nav-signed-out .rio-brand,
+.rio-nav.rio-nav-signed-out .rio-signed-out-login {
+  font-size: var(--fs-16);
+  letter-spacing: 0;
+  text-transform: none;
+}
+.rio-splash .rio-splash-bar {
+  position: relative;
+  z-index: 3;
+  flex: 0 0 48px;
+  background: transparent;
+  border-bottom: 0;
+  color: #fff;
+}
 .rio-splash-copy {
   position: relative;
   z-index: 1;
@@ -843,28 +865,39 @@
   display: flex;
   flex-direction: column;
   justify-content: center;
+  gap: 16px;
   width: 100%;
   max-width: calc(46ch + (2 * var(--gutter)));
   min-height: 0;
-  padding: 16px var(--gutter) 72px;
+  padding: 16px var(--gutter) 128px;
 }
-.rio-splash .rio-brand-mark { margin: 0; font-size: clamp(36px, 4vw, 56px); line-height: 1; letter-spacing: -0.03em; }
-.rio-splash .rio-brand-owned { margin: 4px 0 8px; font-size: 13px; font-weight: 600; letter-spacing: 0.18em; line-height: 18px; }
-.rio-splash h1 { max-width: 16ch; margin: 0 0 6px; font-size: clamp(32px, 3.4vw, 48px); line-height: 1.02; font-weight: 800; }
-.rio-splash .rio-reason-line { margin: 0 0 4px; font-size: 18px; line-height: 24px; }
-.rio-splash-copy p { font-size: 16px; line-height: 22px; max-width: 46ch; }
-.rio-splash-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin-top: 16px; }
-.rio-splash-go { width: auto; min-width: 10rem; margin: 0; }
-.rio-splash-login {
-  display: inline-flex;
-  align-items: center;
-  min-height: 44px;
-  color: rgba(255, 255, 255, 0.9);
-  font-size: 15px;
-  font-weight: 500;
-  text-decoration: underline;
-  text-underline-offset: 3px;
+.rio-splash .rio-brand-owned {
+  margin: 0;
+  color: #fff;
+  font-size: var(--fs-16);
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  line-height: 24px;
 }
+.rio-splash h1 {
+  max-width: 16ch;
+  margin: 0;
+  font-size: var(--fs-32);
+  line-height: 32px;
+  font-weight: 800;
+}
+@media (min-width: 768px) {
+  .rio-splash h1 { font-size: var(--fs-48); line-height: 48px; }
+}
+.rio-splash-copy .rio-splash-support {
+  margin: 0;
+  max-width: 46ch;
+  font-size: var(--fs-24);
+  font-weight: 400;
+  line-height: 32px;
+}
+.rio-splash-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 16px; margin: 0; }
+.rio-splash-go { width: auto; min-width: 10rem; margin: 0; font-size: var(--fs-16); }
 .rio-splash-strip {
   position: absolute;
   left: 0;
@@ -876,10 +909,10 @@
   flex-direction: column;
   align-items: flex-start;
   justify-content: center;
-  gap: 2px;
+  gap: 16px;
   width: 100%;
   margin: 0;
-  padding: 8px var(--gutter) calc(8px + env(safe-area-inset-bottom));
+  padding: 16px var(--gutter) calc(16px + env(safe-area-inset-bottom));
   background: rgba(18, 17, 16, 0.42);
   border: 0;
   border-radius: 0;
@@ -902,9 +935,9 @@
   border-radius: 0;
   box-shadow: none;
   color: rgba(255, 255, 255, 0.92);
-  font-size: 13px;
+  font-size: var(--fs-16);
   font-weight: 500;
-  line-height: 18px;
+  line-height: 24px;
   text-align: left;
   white-space: nowrap;
 }
@@ -913,9 +946,9 @@
   flex-wrap: nowrap;
   justify-content: flex-start;
   margin: 0;
-  font-size: 13px;
+  font-size: var(--fs-16);
   font-weight: 500;
-  line-height: 18px;
+  line-height: 24px;
   white-space: nowrap;
 }
 .rio-splash-strip .rio-legal-links a { min-height: 44px; }
@@ -924,11 +957,12 @@
     flex-direction: row;
     align-items: center;
     justify-content: space-between;
-    gap: 24px;
+    gap: 16px;
     text-align: left;
   }
   .rio-splash-strip .rio-photo-credit { order: 1; text-align: left; }
   .rio-splash-strip .rio-legal-links { order: 2; justify-content: flex-end; }
+  .rio-splash-copy { padding-bottom: 80px; }
 }
 .rio-old-home {
   display: block;
@@ -947,18 +981,12 @@
   text-underline-offset: 3px;
   text-decoration-thickness: 2px;
 }
-.rio-splash.is-entering .rio-brand-mark { animation: rio-mask 600ms var(--rio-ease-out) 300ms both; }
-.rio-splash.is-entering .rio-brand-owned { animation: rio-tag 500ms var(--rio-ease-out) 300ms both; }
-.rio-splash.is-entering h1 { animation: rio-mask 560ms var(--rio-ease-out) 650ms both; }
-.rio-splash.is-entering .rio-reason-line { animation: rio-up 400ms var(--rio-ease-out) 740ms both; }
-.rio-splash.is-entering .rio-splash-copy > p { animation: rio-up 400ms var(--rio-ease-out) 820ms both; }
-.rio-splash.is-entering .rio-splash-go { animation: rio-pop 240ms var(--rio-ease-out) 1300ms both; }
-.rio-splash.is-entering .rio-splash-strip { animation: rio-fade 320ms var(--rio-ease-out) 1300ms both; }
-.rio-splash.is-quiet .rio-splash-copy,
-.rio-splash.is-quiet .rio-splash-strip { animation: rio-fade 200ms linear both; }
-@keyframes rio-mask { from { opacity: 0; clip-path: inset(100% 0 0 0); } to { opacity: 1; clip-path: inset(0); } }
-@keyframes rio-tag { from { opacity: 0; letter-spacing: 0.3em; } to { opacity: 1; letter-spacing: 0.18em; } }
-@keyframes rio-up { from { opacity: 0; translate: 0 var(--rio-rise-lg); } }
+/* Entrance fade. Opacity only, 200ms. The bar, the copy, and the strip share it. */
+.rio-splash-bar,
+.rio-splash-copy,
+.rio-splash-strip {
+  animation: rio-splash-fade var(--rio-dur-fade) linear both;
+}
 @keyframes rio-fade { from { opacity: 0; } }
 
 @media (prefers-reduced-motion: reduce) {
