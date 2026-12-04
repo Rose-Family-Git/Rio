@@ -254,7 +254,14 @@ body { min-height: 100dvh; }
 a { color: inherit; text-decoration: none; }
 button, input { font-family: inherit; }
 button, a, input { transition: background-color 200ms var(--ease), color 200ms var(--ease), border-color 200ms var(--ease), transform 200ms var(--ease); }
-button:focus-visible, a:focus-visible, input:focus-visible, summary:focus-visible {
+/* SV18. One focus ring: 2px accent, 3px outside the control. */
+button:focus-visible,
+a:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible,
+summary:focus-visible,
+[role="button"]:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 3px;
 }
@@ -262,9 +269,17 @@ button:focus-visible, a:focus-visible, input:focus-visible, summary:focus-visibl
   outline: 2px solid var(--accent);
   outline-offset: 3px;
 }
-:is(.rio-phase-details, .rio-expander) > summary:focus-visible { outline: none; }
-.rio-nav :focus-visible, .rio-start-session:focus-visible { outline-color: var(--on-nav); }
-input:focus-visible, select:focus-visible { outline-offset: 1px; }
+:is(.rio-phase-details, .rio-expander, .rio-soft-card):has(> summary:focus-visible) > summary:focus-visible,
+:is(.rio-phase-details, .rio-expander, .rio-soft-card):has(> .rio-disclosure > button:focus-visible) > .rio-disclosure > button:focus-visible {
+  outline: none;
+}
+:is(.rio-appearance, .rio-segments) label:has(input:focus-visible) {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+:is(.rio-appearance, .rio-segments) input:focus-visible {
+  outline: none;
+}
 
 @keyframes rio-rise {
   from { opacity: 0; transform: translate3d(0, var(--rio-rise), 0); }
@@ -353,11 +368,25 @@ input:focus-visible, select:focus-visible { outline-offset: 1px; }
   from { transform: scaleX(var(--rio-scale-from)); }
   to { transform: scaleX(var(--rio-scale-to)); }
 }
-.rio-primary, .rio-secondary {
+/* SV17. Shared hover: one 4px spring lift, on a fine pointer. */
+.rio-primary, .rio-secondary, .rio-phase, a.rio-cal-day {
   transition: background-color var(--rio-dur-s) var(--ease), color var(--rio-dur-s) var(--ease), border-color var(--rio-dur-s) var(--ease), transform var(--rio-dur-s) var(--rio-ease-spring);
 }
 @media (hover: hover) and (pointer: fine) {
-  .rio-primary:hover, .rio-secondary:hover { transform: translate3d(0, calc(-1 * var(--rio-rise-sm)), 0); }
+  .rio-primary:hover,
+  .rio-secondary:hover,
+  .rio-phase:hover,
+  a.rio-cal-day:hover,
+  a.rio-card:hover,
+  .rio-lib-row:hover,
+  .rio-stretch-card:hover,
+  .rio-past-item:hover,
+  a .rio-mini:hover,
+  a.rio-daycard:hover,
+  .rio-hit:hover .rio-mini,
+  .rio-hit:hover .rio-daycard {
+    transform: translate3d(0, calc(-1 * var(--rio-rise-sm)), 0);
+  }
 }
 .rio-primary:active, .rio-secondary:active {
   transform: scale(var(--rio-scale-pop));
@@ -369,7 +398,6 @@ input:focus-visible, select:focus-visible { outline-offset: 1px; }
 }
 @media (hover: hover) and (pointer: fine) {
   a .rio-mini:hover, a.rio-daycard:hover, .rio-hit:hover .rio-mini {
-    transform: translate3d(0, calc(-1 * var(--rio-rise-sm)), 0);
     border-color: var(--ink-2);
   }
 }
@@ -844,9 +872,6 @@ input:focus-visible, select:focus-visible { outline-offset: 1px; }
 .rio-pace-line { grid-column: 1 / -1; margin: 0.2rem 0 0; color: var(--ink); font-weight: 600; }
 .rio-pace-range, .rio-pace-block { grid-column: 1 / -1; margin: 0; color: var(--muted); font-size: 0.92rem; }
 .rio-hit { display: block; color: inherit; }
-@media (hover: hover) and (pointer: fine) {
-  .rio-hit:hover .rio-mini { transform: translate3d(0, calc(-1 * var(--rio-rise-sm)), 0); }
-}
 .rio-hit:active .rio-mini {
   transform: scale(var(--rio-scale-pop));
   transition-duration: var(--rio-dur-xs);
@@ -1037,10 +1062,9 @@ html[data-rio-visit="returning"] .rio-opening-screen:not(.is-off),
   font-size: 1rem;
 }
 .rio-auth-card .rio-password { padding: 0; border: 0; background: transparent; min-height: 0; }
-.rio-auth-card input:focus { border-color: #c94a25; }
 .rio-auth-card input:focus-visible {
   outline: 2px solid var(--accent);
-  outline-offset: 2px;
+  outline-offset: 3px;
 }
 .rio-field-hint {
   margin: 0.35rem 0 0;
@@ -1626,10 +1650,9 @@ button.rio-text-link:disabled {
   padding: 0.45rem 0.75rem;
   font-size: 1rem;
 }
-.rio-start-field input:focus { border-color: #c94a25; }
 .rio-start-field input:focus-visible {
   outline: 2px solid var(--accent);
-  outline-offset: 2px;
+  outline-offset: 3px;
 }
 .rio-field-help { margin: 0.35rem 0 0; color: var(--muted); font-size: var(--fs-floor); line-height: 1.4; }
 .rio-goal-card .rio-primary { width: 100%; }
@@ -2096,7 +2119,8 @@ button.rio-text-link:disabled {
     transition: none !important;
   }
   .rio-splash-copy, .rio-stagger > *,
-  .rio-primary, .rio-secondary, .rio-mini, .rio-daycard, .rio-lib-row, .rio-past-row {
+  .rio-primary, .rio-secondary, .rio-phase, a.rio-cal-day, a.rio-card,
+  .rio-mini, .rio-daycard, .rio-lib-row, .rio-stretch-card, .rio-past-item, .rio-past-row {
     animation: none !important;
     opacity: 1 !important;
     transform: none !important;
@@ -3570,14 +3594,17 @@ button.rio-text-link:disabled {
 }
 .rio-region { cursor: pointer; }
 .rio-region path { pointer-events: visiblePainted; }
-.rio-region:focus { outline: none; }
+.rio-region:focus:not(:focus-visible) { outline: none; }
+.rio-region:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
 .rio-region path {
   stroke: #2a2a2a;
   stroke-width: 1.15px;
   vector-effect: non-scaling-stroke;
 }
 .rio-region:hover path,
-.rio-region:focus-visible path,
 .rio-region.is-selected path {
   stroke: #c2461f;
   stroke-width: 2.8px;

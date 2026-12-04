@@ -213,11 +213,16 @@
 @media (hover: hover) and (pointer: fine) {
   .rio-v3 a.rio-card:hover,
   .rio-v3 .rio-hit:hover .rio-mini,
+  .rio-v3 .rio-hit:hover .rio-daycard,
   .rio-v3 .rio-lib-row:hover,
   .rio-v3 .rio-stretch-card:hover,
   .rio-v3 .rio-past-item:hover {
     transform: translate3d(0, calc(-1 * var(--rio-rise-sm)), 0);
     box-shadow: none;
+  }
+  .rio-v3 .rio-phase:hover,
+  .rio-v3 a.rio-cal-day:hover {
+    transform: translate3d(0, calc(-1 * var(--rio-rise-sm)), 0);
   }
 }
 .rio-v3 .rio-primary:active,
@@ -541,7 +546,6 @@ html[data-rio-vt] .rio-stagger > * { animation: none; }
 .rio-v3 .rio-phase.is-past { background: var(--phase-past); color: var(--ink-2); border-color: transparent; }
 .rio-v3 .rio-phase.rio-phase-now,
 .rio-v3 .rio-phase.is-now { background: var(--button); color: #fff; border-color: var(--button); }
-.rio-v3 .rio-phase:hover { outline: 1px solid var(--ink); }
 .rio-v3 .rio-plan-split { display: grid; gap: 24px; }
 @media (min-width: 1280px) {
   .rio-v3 .rio-plan-split { grid-template-columns: 4fr 8fr; }
@@ -621,7 +625,6 @@ html[data-rio-vt] .rio-stagger > * { animation: none; }
 .rio-v3 .rio-cal-label { font-size: 13px; font-weight: 600; line-height: 18px; color: var(--ink); }
 .rio-v3 .rio-cal-today { box-shadow: inset 0 0 0 2px var(--accent); animation: rio-ring 400ms var(--rio-ease-out); }
 @keyframes rio-ring { from { box-shadow: inset 0 0 0 0 var(--accent); } }
-.rio-v3 .rio-cal-day:hover { translate: 0 -2px; }
 @media (min-width: 768px) {
   .rio-v3 .rio-cal-day { min-height: 72px; }
 }
@@ -1075,7 +1078,9 @@ html[data-rio-visit="returning"] .rio-splash {
   .rio-v3 .rio-hit:hover .rio-mini, .rio-v3 .rio-hit:active .rio-mini,
   .rio-v3 .rio-lib-row:hover, .rio-v3 .rio-lib-row:active,
   .rio-v3 .rio-stretch-card:hover, .rio-v3 .rio-stretch-card:active,
-  .rio-v3 .rio-past-item:hover, .rio-v3 .rio-past-item:active {
+  .rio-v3 .rio-past-item:hover, .rio-v3 .rio-past-item:active,
+  .rio-v3 .rio-phase:hover, .rio-v3 .rio-phase:active,
+  .rio-v3 a.rio-cal-day:hover, .rio-v3 a.rio-cal-day:active {
     transform: none !important;
     animation: none !important;
   }
@@ -1278,9 +1283,6 @@ html[data-rio-visit="returning"] .rio-splash {
 }
 .auth-screen .rio-auth-about { margin: 0.75rem 0 0; text-align: left; }
 .auth-screen .rio-auth-about a { color: #f4f1ec; }
-.rio-v3 :is(.rio-stretch-card, .rio-lib-row, .rio-past-item):hover { transform: none; box-shadow: none; }
-.rio-v3 div.rio-cal-day:hover { translate: none; }
-
 /* The week view header is a text title, not the photo hero. */
 .rio-v3 .rio-hero.rio-hero-week {
   width: auto;
@@ -1758,11 +1760,6 @@ html[data-rio-visit="returning"] .rio-splash {
   border-top: 1px solid var(--line);
   padding-top: 16px;
   margin-top: 8px;
-}
-
-.rio-nav .rio-start-session:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 3px;
 }
 
 @media (max-width: 720px) {
