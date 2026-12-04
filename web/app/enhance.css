@@ -635,8 +635,18 @@ html[data-rio-vt] .rio-stagger > * { animation: none; }
   .rio-v3 .rio-cal-label { font-size: var(--fs-floor); line-height: 18px; }
 }
 .rio-v3 .rio-plan-view { animation: none; opacity: 1; scroll-margin-top: calc(var(--nav-h) + 12px); }
-.rio-v3 .rio-plan-view.is-next { animation: rio-slide-next 260ms var(--rio-ease-out); }
-.rio-v3 .rio-plan-view.is-prev { animation: rio-slide-prev 260ms var(--rio-ease-out); }
+.rio-v3 .rio-plan-view.is-next,
+.rio-v3 .rio-plan-view .is-next { animation: rio-slide-next var(--rio-dur-page) var(--rio-ease-out); }
+.rio-v3 .rio-plan-view.is-prev,
+.rio-v3 .rio-plan-view .is-prev { animation: rio-slide-prev var(--rio-dur-page) var(--rio-ease-out); }
+/* P9a. A plan day card enters on opacity and transform, inside the 250ms ceiling. */
+.rio-v3.page-plan .rio-daycard {
+  animation: rio-daycard-in var(--rio-dur-page) var(--rio-ease-out) backwards;
+}
+@keyframes rio-daycard-in {
+  from { opacity: 0; transform: translate3d(0, var(--rio-rise), 0); }
+  to { opacity: 1; transform: none; }
+}
 @keyframes rio-slide-next { from { opacity: 0; translate: var(--rio-slide) 0; } }
 @keyframes rio-slide-prev { from { opacity: 0; translate: calc(-1 * var(--rio-slide)) 0; } }
 
@@ -775,6 +785,26 @@ html[data-rio-vt] .rio-stagger > * { animation: none; }
   .rio-v3 .rio-session-grid > :nth-child(n + 3) { grid-column: 2; min-width: 0; }
 }
 .rio-v3 .rio-result input { width: 100%; min-width: 0; box-sizing: border-box; }
+/* P9a. A saved rep pulses a ring. The ring fades and scales. Nothing else moves. */
+.rio-v3 .rio-result label { position: relative; }
+.rio-v3 .rio-result label.is-rep-saved::after {
+  content: "";
+  position: absolute;
+  z-index: 1;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  box-sizing: border-box;
+  height: 48px;
+  border: 2px solid var(--accent);
+  border-radius: var(--radius-input);
+  pointer-events: none;
+  animation: rio-rep-ring var(--rio-dur-page) var(--rio-ease-out) forwards;
+}
+@keyframes rio-rep-ring {
+  from { opacity: 1; transform: scale(1); }
+  to { opacity: 0; transform: scale(1.045); }
+}
 .rio-v3 .rio-result-grid,
 .rio-v3 .rio-result-one { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 @media (min-width: 768px) {
@@ -1085,6 +1115,15 @@ html[data-rio-visit="returning"] .rio-splash {
   html { scroll-behavior: auto !important; }
   .rio-activity-preview span,
   .rio-skel { animation: none !important; }
+  .rio-v3.page-plan .rio-daycard {
+    animation: none !important;
+    opacity: 1 !important;
+    transform: none !important;
+  }
+  .rio-v3 .rio-result label.is-rep-saved::after {
+    content: none !important;
+    animation: none !important;
+  }
   .rio-nav-top {
     transition-property: none !important;
     transition-duration: 0s !important;
@@ -1837,7 +1876,7 @@ body,
   text-transform: uppercase;
 }
 
-/* D13. On a phone, the hero eyebrow is 16px and white. */
+/* D13, kept by P9a. On a phone, the hero eyebrow is 16px and white. */
 @media (max-width: 720px) {
   .rio-v3 .rio-hero :is(.rio-eyebrow, .rio-type-eyebrow, .rio-hello-plan, .rio-easy-kicker, .rio-intro-kicker),
   .rio-v3 .rio-plan-hero :is(.rio-eyebrow, .rio-type-eyebrow, .rio-kicker, .rio-hello-plan) {
