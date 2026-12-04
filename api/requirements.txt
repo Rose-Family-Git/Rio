@@ -2,3 +2,5 @@ fastapi==0.162.2
 starlette==1.10.0
 uvicorn==0.54.0
 httpx==0.28.1
+# FastAPI 0.162.2 passes logger_provider positionally. OpenTelemetry 1.46 made that argument keyword-only and every request 500s.
+opentelemetry-api==1.45.3
