@@ -1,5 +1,7 @@
 /** Profile display rules. The season stays the season. This file does not build one. */
 
+import { CREATORS_BLURB } from "./product-message.ts";
+
 const GOAL = /^(\d+):(\d{2})(\.\d+)?$/;
 const ISO_DATE = /^(\d{4})-(\d{2})-(\d{2})$/;
 const SHORT_MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
@@ -15,7 +17,7 @@ export const MORE_LINKS = [
   { href: "/settings", label: "Settings", blurb: "Name, pace, and this account." },
   { href: "/guide", label: "Guide", blurb: "How to read the plan, the phases, the 10% rule, and the week." },
   { href: "/about", label: "About", blurb: "What RIO is, in short." },
-  { href: "/creators", label: "Creators", blurb: "Built for any runner." },
+  { href: "/creators", label: "Creators", blurb: CREATORS_BLURB },
 ] as const;
 
 /** An 800 time, or null. Blank and zero are not times. The text is kept as typed. */

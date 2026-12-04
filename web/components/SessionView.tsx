@@ -25,7 +25,9 @@ import {
   filledTimes,
   needsOutcome,
   prepFor,
+  sessionDateHeading,
   slotsFrom,
+  timeFormatLine,
   watchlessSummary,
   type PrepBlock,
 } from "@/lib/session";
@@ -34,24 +36,25 @@ import { PurposeTag } from "./PurposeTag";
 import { ErrorText, LoadError } from "./ErrorText";
 import { SaveFlash } from "./present/SaveLabel";
 
-type Mode = "loading" | "missing" | "nodate" | "bad" | "ready" | "activity" | "error";
+type Mode = "loading" | "missing" | "nodate" | "bad" | "ready" | "rest" | "activity" | "error";
 
-export function SessionView() {
+export function SessionView({ initialDate = "" }: { initialDate?: string }) {
+  const heading = sessionDateHeading(initialDate);
   return (
-    <RequireUser title="Session" pageClass="page-session">
-      <SessionBody />
+    <RequireUser title={heading.title} range={heading.range} pageClass="page-session">
+      <SessionBody initialDate={heading.range} />
     </RequireUser>
   );
 }
 
-function SessionBody() {
+function SessionBody({ initialDate }: { initialDate: string }) {
   const { athlete, status } = useAuth();
   const statusRef = useRef(status);
   useEffect(() => {
     statusRef.current = status;
   }, [status]);
   const params = useSearchParams();
-  const date = params.get("date") || "";
+  const date = params.get("date") || initialDate || "";
   const activity = params.get("activity") || "";
   const [mode, setMode] = useState<Mode>("loading");
   const [session, setSession] = useState<SessionResponse | null>(null);
@@ -99,7 +102,8 @@ function SessionBody() {
     try {
       const body = await api.session(date);
       setSession(body);
-      setMode("ready");
+      const template = (body.session?.template_id || "").trim();
+      setMode(body.rest === true || !template ? "rest" : "ready");
     } catch (caught) {
       if (caught instanceof ApiError && caught.status === 404) {
         const missing = /no current season/i.test(caught.message);
@@ -125,13 +129,23 @@ function SessionBody() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [date, activity, attempt]);
 
+  const urlHeading = sessionDateHeading(date);
   const heading =
     mode === "activity" && extra
       ? weekdayName(extra.date) || "Activity"
       : mode === "ready" && session
-        ? session.session.day_of_week || weekdayName(session.date) || "Session"
-        : "Session";
-  const range = mode === "activity" && extra ? extra.date : mode === "ready" && session ? session.shown_date : "";
+        ? session.session.day_of_week || urlHeading.title
+        : mode === "rest" && session
+          ? session.session.day_of_week || urlHeading.title
+          : urlHeading.title;
+  const range =
+    mode === "activity" && extra
+      ? extra.date
+      : mode === "ready" && session
+        ? session.shown_date || session.date
+        : mode === "rest" && session
+          ? session.shown_date || session.date
+          : urlHeading.range;
 
   const compact = athlete?.prefs.compact === true;
   return (
@@ -163,6 +177,7 @@ function SessionBody() {
         ) : null}
         {mode === "nodate" ? <p className="rio-empty">Open a workout from Home or Plan.</p> : null}
         {mode === "bad" ? <p className="rio-empty">That session is not in this plan.</p> : null}
+        {mode === "rest" ? <p className="rio-empty">Rest day</p> : null}
         {mode === "error" ? <LoadError message={problem} onRetry={() => setAttempt((value) => value + 1)} /> : null}
         {mode === "activity" && extra ? <ActivityCard row={extra} /> : null}
         {mode === "ready" && session ? (
@@ -401,6 +416,7 @@ function ResultForm({ session, onSaved }: { session: SessionResponse; onSaved: (
   const [pending, setPending] = useState<{ text: string; slots: (number | null)[] } | null>(null);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const [acknowledged, setAcknowledged] = useState(false);
   const handled = useRef(filledTimes(seeded.slice(0, count)));
   const timer = useRef<number | null>(null);
   const digestRef = useRef(session.digest);
@@ -414,6 +430,7 @@ function ResultForm({ session, onSaved }: { session: SessionResponse; onSaved: (
       handled.current = text;
       if (!text) {
         setPending(null);
+        setAcknowledged(false);
         return;
       }
       const slots = slotsFrom(nextValues);
@@ -433,6 +450,7 @@ function ResultForm({ session, onSaved }: { session: SessionResponse; onSaved: (
         const saved = await api.postResult({ date: session.date, text: next.text, slots: next.slots }, digestRef.current);
         if (saved.digest) digestRef.current = saved.digest;
         setPending(null);
+        setAcknowledged(Boolean(next.text));
         onSaved();
         if (saved.insight?.status === "pending") {
           window.setTimeout(onSaved, 700);
@@ -452,6 +470,7 @@ function ResultForm({ session, onSaved }: { session: SessionResponse; onSaved: (
       <p className="rio-settings-note">Times save as you type.</p>
       <p className="rio-mark-label">Result</p>
       {count > 1 ? <p className="rio-rep-note">Enter the time for each rep.</p> : null}
+      <p className="rio-settings-note">{timeFormatLine(session.targets)}</p>
       <div className={count > 1 ? "rio-result-grid" : "rio-result-one"}>
         {values.map((value, index) => (
           <label key={index}>
@@ -459,6 +478,7 @@ function ResultForm({ session, onSaved }: { session: SessionResponse; onSaved: (
             <input
               inputMode="decimal"
               aria-label={count > 1 ? `Rep ${index + 1}` : "Time"}
+              placeholder={session.targets?.[index] || undefined}
               value={value}
               onChange={(event) => {
                 const next = acceptTimeKey(value, event.target.value);
@@ -489,7 +509,7 @@ function ResultForm({ session, onSaved }: { session: SessionResponse; onSaved: (
         </div>
       ) : null}
       {error ? <ErrorText>{error}</ErrorText> : null}
-      <SaveFlash busy={busy} error={error} />
+      <SaveFlash busy={busy} error={error} show={acknowledged && filledTimes(values) !== ""} />
     </section>
   );
 }

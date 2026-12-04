@@ -24,6 +24,8 @@ from ui.accounts import (
     delete_account,
     delete_records,
     hey,
+    home_greeting,
+    home_plan_title,
     issue_session,
     last_key,
     normalize_email,
@@ -445,6 +447,12 @@ def test_a_name_is_stored_with_the_account() -> None:
         raise AssertionError(plan_title("Chase"))
     if hey("") or plan_title("") or hey(None) or plan_title(None):
         raise AssertionError("a missing name grew a greeting")
+    if home_greeting("") != "Welcome back" or home_greeting(None) != "Welcome back":
+        raise AssertionError(home_greeting(""))
+    if home_plan_title("") != "Your plan" or home_plan_title(None) != "Your plan":
+        raise AssertionError(home_plan_title(""))
+    if home_greeting("Alex") != "Hey, Alex" or home_plan_title("Alex") != "Alex's plan":
+        raise AssertionError(home_greeting("Alex"))
     directory, path = _fresh_file()
     try:
         try:

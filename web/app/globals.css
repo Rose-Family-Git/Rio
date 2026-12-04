@@ -2257,12 +2257,16 @@ button.rio-text-link:disabled {
   justify-content: flex-start;
   align-items: flex-start;
   gap: 0.85rem;
+  width: 100%;
   margin-top: 0.55rem;
   padding: 0.95rem 1rem;
   background: var(--surface);
   border: 1px solid var(--line);
   border-radius: 16px;
-  cursor: default;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
 }
 .page-library .rio-lib-row > :first-child { flex: 0 1 auto; }
 .page-library.is-compact .rio-lib-row { padding: 0.55rem 0; }
