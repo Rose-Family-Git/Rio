@@ -55,7 +55,7 @@ The taper volumes, the two caps, the Saturday hold, the general-prevention stren
 
 ## Pace contract (impact note)
 
-The pace contract is ontology `rio/v0.3`. The numbers are in `rio/v0.3/pace.yml`, explained in `docs/pace-bands.md`. `engines/pace_config.py` loads that file. The engines still store `v0.1` on season rows and ledger entries. `engines/pace.py` still draws a straight line from the current 800 to the goal 800 and still caps a log correction at the weekly log share in the pace file. The ceiling, the hold, and the anchor window are in that file.
+The pace contract is ontology `rio/v0.3`. The numbers are in `rio/v0.3/pace.yml`, explained in `docs/pace-bands.md`. `engines/pace_config.py` loads that file. The engines still store `v0.1` on season rows and ledger entries. `engines/pace.py` still draws a straight line from the current 800 to the goal 800 and still caps a log correction at the weekly log share in the pace file. The ceiling, the hold, and the anchor window are in that file. `engines/progress.py` reads those three from the same file. It implements plan weeks, today's 800 from the start point to the goal at the start of phase 7, the anchor, the ceiling, the flat hold, no decay, and a reset on a new proven 800. It stores `ontology_version: rio/v0.3`. Race re-anchoring stays off until NF-14. Band labels are not applied to prescription yet.
 
 The anchor is the fastest rio-owned 800 in eight weeks (56 days, counting the day itself). A rio-owned 800 is a time rio recorded for 800 m, or an 800 m row the runner confirmed. A time derived from Strava does not count. When the window has no qualifying 800, the anchor is the Profile mark, the current 800 time on Profile. The bands multiply that anchor. They do not multiply the goal time.
 
@@ -327,6 +327,18 @@ Reads the current mark, the goal mark, the start date, the goal date, the day, a
 Writes the scheduled 800, the log-corrected 800, and one time per rep. On the start date the scheduled time is the current mark. On the goal date it is the goal. Between those dates the time moves in a straight line by calendar day. Each ISO week of logs can move the factor by at most 1 percent. The easy fraction is the fallback when no easy pace is saved. A ladder or pyramid on the menu prints the stored `distances` list. An id that is not on the menu still steps evenly from the first meter to the last.
 
 Does not classify a session, build the season, or call a model. Does not store a score. The v0.3 contract in `docs/pace-bands.md` is the replacement for the straight line and for the weekly log cap: the anchor, the ceiling, the flat hold, the shared lines, the race-rep floor, steady (MB1), and the support domain (PA8). Those numbers are in `rio/v0.3/pace.yml`. This file still runs the straight-line schedule and spends the weekly log share. A race-rep multiplier slower than the floor is raised to the floor. An 800 outside the plausible range is refused.
+
+### `engines/progress.py`
+
+Today's 800, the anchor, and the pace in use. Rules only. No page calls it.
+
+Reads the Profile mark, the goal mark, the start date, the goal date, the day, and optional efforts the caller already stored. The anchor window, the weekly ceiling, and the flat-hold length come from `rio/v0.3/pace.yml` through `engines/pace_config.py`. Plan weeks are the Sunday–Saturday weeks from `engines/season.py`. Week 1 contains the start date. Phases come from `phase_lengths`.
+
+Writes `ontology_version` `rio/v0.3`, the plan week, the phase, today's 800, the anchor, the pace in use, the proof date, and reason codes. Week 1 uses the Profile mark when phase 7 opens later. Today's 800 moves by plan week and equals the goal on the Sunday that opens phase 7, then stays there. A season with no phase 7 holds the goal from week 1. The anchor is the fastest rio-owned time trial in the pace file's window, counting the day itself. The same time keeps the later day. With no qualifying 800 the anchor is the Profile mark. A race counts only when the caller turns race re-anchoring on. That switch is off until NF-14. A Strava-derived 800 and a typed rep never count. The first day of the plan adopts the anchor in full and starts the flat hold. After that the pace in use gets faster by at most the weekly ceiling, measured against the pace from seven days earlier. A slower anchor does not slow it. Once the hold ends, a gap of that same length with no rio workout skips the next nudge. Each proven 800 the pace takes up resets that chase. A support session does not supply the anchor, spend the ceiling, or start the hold. It does count as a workout for the gap.
+
+Reason codes, in the order they are stored: `progress_before_plan`, `progress_week_1_start_point`, `progress_path_to_goal`, `progress_held_at_goal`, `pace_anchor_rio_800`, `pace_anchor_profile_mark`, `pace_strava_excluded`, `progress_typed_rep_excluded`, `progress_race_reanchor_off`, `progress_reset_proven_800`, `pace_ceiling_0_5pct`, `pace_flat_hold_21d`, `progress_no_workout_hold`, `progress_no_decay`, `pace_support_domain`.
+
+Does not place a rep target, build the season, classify a session, or call a model. Does not store a score, a probability, or a readiness value. Does not read Strava or the network.
 
 ### `engines/heart_targets.py`
 
@@ -657,6 +669,8 @@ Tests are plain Python assertions. They do not start Streamlit and they do not c
 `tests/test_plan_store.py` checks the four URL inputs, the storage key, the marks and actuals round trip, the Intervals ref, pulled activities, and that the store does not leave the browser.
 
 `tests/test_result.py` checks the 3 percent band, distance, ignored input, rep boxes, and that two results adapt once.
+
+`tests/test_engine_progress.py` checks plan weeks, today's 800 at the start of phase 7, the anchor, the 0.5 percent ceiling, the 21-day hold, no decay, and the reset. `tests/test_progress.py` is the display module.
 
 `tests/test_dashboard.py`, `tests/test_calendar.py`, `tests/test_library.py`, `tests/test_progress.py`, `tests/test_recap.py`, and `tests/test_settings.py` check those display modules against a plan from `sequence()` or against fixed rows.
 
