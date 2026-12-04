@@ -320,6 +320,7 @@ const screens = [
   ["/profile", "profile"],
   ["/settings", "settings"],
   ["/past-seasons", "past"],
+  ["/when-to-start", "when"],
   ["/guide", "guide"],
   ["/about", "about"],
   ["/creators", "creators"],
