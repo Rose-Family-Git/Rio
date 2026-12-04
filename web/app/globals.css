@@ -91,8 +91,12 @@
   --fw-extrabold: 800;
   --fs-hero: clamp(2.6rem, 5.6vw, 4.6rem);
   --fs-hero-phone: 2.35rem;
-  --fs-xs: 0.75rem;
+  --fs-floor: 13px;
+  --fs-xs: var(--fs-floor);
   --fs-sm: 0.875rem;
+  --fs-body: 1rem;
+  --fs-eyebrow: 13px;
+  --fs-eyebrow-phone: 16px;
 
   /* token table: space */
   --space-1: 4px;
@@ -215,6 +219,18 @@ html, body {
   font-family: var(--font);
 }
 body { min-height: 100dvh; }
+
+/* Type utilities. Small text uses the 13px floor. */
+.rio-type-floor { font-size: var(--fs-floor); line-height: 18px; }
+.rio-type-sm { font-size: var(--fs-sm); line-height: 20px; }
+.rio-type-body { font-size: var(--fs-body); line-height: 24px; }
+.rio-type-eyebrow {
+  font-size: var(--fs-eyebrow);
+  font-weight: var(--fw-semibold);
+  letter-spacing: 0.12em;
+  line-height: 18px;
+}
+
 ::selection { background: var(--wash); color: var(--ink); }
 a { color: inherit; text-decoration: none; }
 button, input { font-family: inherit; }
@@ -284,16 +300,15 @@ input:focus-visible, select:focus-visible { outline-offset: 1px; }
   background: transparent;
   border: 0;
   padding: 0.15rem 0 0.28rem;
-  font-size: 0.72rem;
+  font-size: var(--fs-floor);
   font-weight: 600;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
+  letter-spacing: 0.02em;
   cursor: pointer;
 }
 @media (min-width: 721px) {
   .rio-links a, .rio-logout, .rio-subnav a {
-    font-size: 0.8rem;
-    letter-spacing: 0.1em;
+    font-size: var(--fs-floor);
+    letter-spacing: 0.02em;
   }
 }
 .rio-logout { color: rgba(244, 241, 236, 0.72); }
@@ -338,13 +353,13 @@ a .rio-mini:hover, a.rio-daycard:hover, .rio-hit:hover .rio-mini {
   color: #fff !important;
   border-radius: 999px;
   padding: 0.45rem 0.95rem !important;
-  letter-spacing: 0.12em !important;
+  letter-spacing: 0.02em !important;
 }
 .rio-start-session::after { display: none !important; }
 .rio-start-session:hover { background: var(--button-hover) !important; }
 .rio-start-session:active { background: var(--button-active) !important; }
 .rio-subnav { padding-top: 0.75rem; }
-.rio-subnav a { color: rgba(244, 241, 236, 0.72); font-size: 0.78rem; letter-spacing: 0.08em; }
+.rio-subnav a { color: rgba(244, 241, 236, 0.72); font-size: var(--fs-floor); letter-spacing: 0.02em; }
 .rio-overflow, .rio-overflow-panel { display: contents; }
 .rio-overflow-toggle {
   display: none;
@@ -610,18 +625,16 @@ a .rio-mini:hover, a.rio-daycard:hover, .rio-hit:hover .rio-mini {
 .rio-mark-label {
   margin: 0;
   color: rgba(244, 241, 236, 0.72);
-  font-size: 0.75rem;
+  font-size: var(--fs-floor);
   font-weight: 700;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
+  letter-spacing: 0.02em;
 }
 .rio-purpose {
   margin: 0.35rem 0 0;
   color: var(--muted);
-  font-size: 0.72rem;
+  font-size: var(--fs-floor);
   font-weight: 700;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
+  letter-spacing: 0.02em;
 }
 .page-session .rio-hero .rio-purpose { color: var(--on-nav); margin-top: 0.55rem; }
 .rio-stat-value {
@@ -645,10 +658,9 @@ a .rio-mini:hover, a.rio-daycard:hover, .rio-hit:hover .rio-mini {
 .rio-index {
   margin: 0 0 0.85rem;
   color: var(--on-nav);
-  font-size: 0.75rem;
+  font-size: var(--fs-floor);
   font-weight: 700;
   letter-spacing: 0.16em;
-  text-transform: uppercase;
 }
 .rio-index::before {
   content: "";
@@ -689,14 +701,14 @@ a .rio-mini:hover, a.rio-daycard:hover, .rio-hit:hover .rio-mini {
   padding: 0.42rem 0.62rem;
   text-align: center;
 }
-.rio-week-chip strong { display: block; color: var(--muted); font-size: var(--fs-xs); letter-spacing: 0.08em; text-transform: uppercase; }
-.rio-week-chip span { display: block; margin-top: 0.12rem; font-size: 0.78rem; font-weight: 600; }
+.rio-week-chip strong { display: block; color: var(--muted); font-size: var(--fs-xs); letter-spacing: 0.02em; }
+.rio-week-chip span { display: block; margin-top: 0.12rem; font-size: var(--fs-floor); font-weight: 600; }
 .rio-week-chip.is-hard { background: var(--wash); border-color: var(--accent); }
 .rio-week-chip.is-hard span { color: var(--accent-text); }
 .rio-week-chip.is-hard strong { color: var(--ink-2); }
 .rio-week-chip.is-long { border-color: var(--ink); }
 .rio-phase-progress { display: flex; flex-wrap: wrap; gap: 0.35rem 0.7rem; }
-.rio-phase-step em { display: block; color: var(--muted); font-style: normal; font-size: var(--fs-xs); font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; }
+.rio-phase-step em { display: block; color: var(--muted); font-style: normal; font-size: var(--fs-xs); font-weight: 700; letter-spacing: 0.02em; }
 .rio-phase-arrow { color: var(--accent-text); font-weight: 700; margin-right: 0.35rem; }
 .rio-phase-caption { color: var(--muted); font-size: 0.86rem; }
 
@@ -715,7 +727,7 @@ a .rio-mini:hover, a.rio-daycard:hover, .rio-hit:hover .rio-mini {
   letter-spacing: -0.03em;
   color: var(--ink);
 }
-.rio-track-sub { display: block; margin-top: 0.2rem; color: var(--muted); font-family: var(--font); font-size: 0.8rem; font-weight: 500; letter-spacing: 0; }
+.rio-track-sub { display: block; margin-top: 0.2rem; color: var(--muted); font-family: var(--font); font-size: var(--fs-floor); font-weight: 500; letter-spacing: 0; }
 .rio-pace-line { grid-column: 1 / -1; margin: 0.2rem 0 0; color: var(--ink); font-weight: 600; }
 .rio-pace-range, .rio-pace-block { grid-column: 1 / -1; margin: 0; color: var(--muted); font-size: 0.92rem; }
 .rio-hit { display: block; color: inherit; }
@@ -723,7 +735,7 @@ a .rio-mini:hover, a.rio-daycard:hover, .rio-hit:hover .rio-mini {
 .rio-next3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.85rem; }
 .rio-mini { height: 100%; padding: 1rem 1.05rem 0.95rem; transition: transform 200ms var(--ease); }
 .rio-mini-dow { font-weight: 600; }
-.rio-mini-date { margin-top: 0.2rem; color: var(--muted); font-size: 0.78rem; font-variant-numeric: tabular-nums; }
+.rio-mini-date { margin-top: 0.2rem; color: var(--muted); font-size: var(--fs-floor); font-variant-numeric: tabular-nums; }
 .rio-mini-work { margin-top: 0.75rem; line-height: 1.4; }
 .rio-mini .rio-pace-line, .rio-mini .rio-pace-block { margin-top: 0.45rem; font-size: 0.84rem; }
 .rio-quick { display: flex; flex-wrap: wrap; gap: 0.5rem; margin: 1.2rem 0; }
@@ -830,12 +842,11 @@ a .rio-mini:hover, a.rio-daycard:hover, .rio-hit:hover .rio-mini {
   font-size: var(--fs-xs);
   font-weight: 700;
   letter-spacing: 0.16em;
-  text-transform: uppercase;
 }
 .rio-auth-card .rio-synthetic { color: var(--accent-text); }
 .rio-auth-card .rio-range { margin: 0.45rem 0 0; color: var(--muted); }
 .rio-auth-card form { display: flex; flex-direction: column; }
-.rio-auth-card label { margin: 1.15rem 0 0.4rem; color: var(--muted); font-size: 0.75rem; }
+.rio-auth-card label { margin: 1.15rem 0 0.4rem; color: var(--muted); font-size: var(--fs-floor); }
 .rio-auth-card input {
   background: var(--raised);
   color: var(--ink);
@@ -902,7 +913,7 @@ a .rio-mini:hover, a.rio-daycard:hover, .rio-hit:hover .rio-mini {
   border-radius: 10px;
   background: #121110;
   color: #f4f1ec;
-  font-size: 0.78rem;
+  font-size: var(--fs-floor);
   font-weight: 500;
   letter-spacing: 0;
   text-transform: none;
@@ -955,10 +966,9 @@ a .rio-mini:hover, a.rio-daycard:hover, .rio-hit:hover .rio-mini {
   gap: 0.75rem;
   margin: 0.95rem 0 0;
   color: var(--muted);
-  font-size: 0.72rem;
+  font-size: var(--fs-floor);
   font-weight: 600;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
+  letter-spacing: 0.02em;
 }
 .rio-auth-or::before,
 .rio-auth-or::after {
@@ -1011,14 +1021,14 @@ button.rio-text-link:disabled {
   background: rgba(18, 17, 16, 0.72);
   color: var(--on-nav);
   border: 1px solid rgba(244, 241, 236, 0.45);
-  font-size: 0.78rem;
+  font-size: var(--fs-floor);
   font-weight: 500;
   padding: 0.28rem 0.75rem;
 }
 .rio-contact {
   margin: 1.75rem auto 1.75rem;
   color: var(--muted);
-  font-size: 0.78rem;
+  font-size: var(--fs-floor);
   text-align: center;
 }
 .rio-contact p { margin: 0; }
@@ -1164,10 +1174,9 @@ button.rio-text-link:disabled {
 .rio-easy-kicker, .rio-intro-kicker {
   margin: 0 0 0.25rem;
   color: var(--accent-text);
-  font-size: 0.72rem;
+  font-size: var(--fs-floor);
   font-weight: 700;
   letter-spacing: 0.16em;
-  text-transform: uppercase;
 }
 .rio-easy h1, .rio-intro h1 {
   margin: 0 0 0.55rem;
@@ -1178,7 +1187,7 @@ button.rio-text-link:disabled {
 }
 .rio-easy p, .rio-intro p, .rio-easy-hint { color: var(--muted); line-height: 1.45; }
 .rio-easy-form, .rio-intro ol { display: block; }
-.rio-easy-form label, .rio-easy-form legend { color: var(--muted); font-size: 0.75rem; }
+.rio-easy-form label, .rio-easy-form legend { color: var(--muted); font-size: var(--fs-floor); }
 .rio-easy-form input[type="text"], .rio-easy-form input:not([type="radio"]) {
   display: block;
   width: 100%;
@@ -1251,8 +1260,8 @@ button.rio-text-link:disabled {
   gap: 0.4rem 0.8rem;
   align-items: end;
 }
-.rio-zone-edit legend { width: 100%; padding: 0; color: var(--muted); font-size: 0.75rem; }
-.rio-zone-edit label { color: var(--muted); font-size: 0.75rem; }
+.rio-zone-edit legend { width: 100%; padding: 0; color: var(--muted); font-size: var(--fs-floor); }
+.rio-zone-edit label { color: var(--muted); font-size: var(--fs-floor); }
 .rio-zone-edit input {
   display: block;
   width: 5.5rem;
@@ -1364,10 +1373,9 @@ button.rio-text-link:disabled {
   border: 0;
   background: transparent;
   color: var(--muted);
-  font-size: 0.78rem;
+  font-size: var(--fs-floor);
   font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+  letter-spacing: 0.02em;
   cursor: pointer;
 }
 .rio-disclosure .rio-chevron {
@@ -1425,7 +1433,7 @@ button.rio-text-link:disabled {
 }
 .rio-start-hero .rio-range { margin: 0.45rem 0 0; color: var(--muted); line-height: 1.45; }
 .rio-start-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0.9rem 1.1rem; }
-.rio-start-field label { display: block; margin: 0 0 0.3rem; color: var(--muted); font-size: 0.75rem; }
+.rio-start-field label { display: block; margin: 0 0 0.3rem; color: var(--muted); font-size: var(--fs-floor); }
 .rio-start-field input {
   display: block;
   width: 100%;
@@ -1442,7 +1450,7 @@ button.rio-text-link:disabled {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
 }
-.rio-field-help { margin: 0.35rem 0 0; color: var(--muted); font-size: 0.78rem; line-height: 1.4; }
+.rio-field-help { margin: 0.35rem 0 0; color: var(--muted); font-size: var(--fs-floor); line-height: 1.4; }
 .rio-goal-card .rio-primary { width: 100%; }
 .page-start .rio-error { color: var(--danger); }
 .rio-link-note {
@@ -1567,7 +1575,7 @@ button.rio-text-link:disabled {
   -webkit-box-orient: vertical;
   overflow: hidden;
   color: var(--ink);
-  font-size: clamp(0.75rem, 1.4vw, 0.86rem);
+  font-size: clamp(var(--fs-floor), 1.4vw, 0.86rem);
   font-weight: 700;
   letter-spacing: -0.01em;
   line-height: 1.2;
@@ -1579,7 +1587,6 @@ button.rio-text-link:disabled {
   font-size: var(--fs-xs);
   font-weight: 700;
   letter-spacing: 0.04em;
-  text-transform: uppercase;
 }
 .rio-phase-detail { margin-top: 0.85rem; max-width: 36rem; }
 .rio-phase-heading {
@@ -1602,10 +1609,9 @@ button.rio-text-link:disabled {
 .rio-phase-week-list li.is-current { font-weight: 700; }
 .rio-phase-this {
   color: var(--accent-text);
-  font-size: 0.72rem;
+  font-size: var(--fs-floor);
   font-weight: 700;
   letter-spacing: 0.06em;
-  text-transform: uppercase;
 }
 @media (max-width: 720px) {
   .rio-phase-bar { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -1659,9 +1665,8 @@ button.rio-text-link:disabled {
 .rio-weeks { margin: 0.2rem 0 1rem; }
 .rio-weeks summary, .rio-reasons-box summary {
   cursor: pointer;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  font-size: 0.78rem;
+  letter-spacing: 0.02em;
+  font-size: var(--fs-floor);
 }
 .rio-weeks .rio-note { margin-top: 0.7rem; }
 .rio-progress-list { margin-top: 0.6rem; }
@@ -1688,7 +1693,7 @@ button.rio-text-link:disabled {
 .rio-progress-volume { margin-top: 0.15rem; }
 .rio-section { margin: 0.2rem 0 0.6rem; font-family: var(--display); font-weight: 800; letter-spacing: -0.03em; font-size: 1.8rem; }
 .rio-pick { max-width: 24rem; margin: 0.6rem 0 1.1rem; }
-.rio-pick label { display: block; margin: 0 0 0.3rem; color: var(--muted); font-size: 0.75rem; }
+.rio-pick label { display: block; margin: 0 0 0.3rem; color: var(--muted); font-size: var(--fs-floor); }
 .rio-pick select {
   width: 100%;
   min-height: 2.8rem;
@@ -1700,7 +1705,7 @@ button.rio-text-link:disabled {
   font-size: 1rem;
 }
 .rio-cal { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 0.35rem; }
-.rio-cal-dow { color: var(--muted); font-size: var(--fs-xs); letter-spacing: 0.08em; text-transform: uppercase; padding: 0 0.15rem 0.2rem; }
+.rio-cal-dow { color: var(--muted); font-size: var(--fs-xs); letter-spacing: 0.02em; padding: 0 0.15rem 0.2rem; }
 .rio-cal-day {
   display: block;
   min-height: 5.2rem;
@@ -1818,8 +1823,7 @@ button.rio-text-link:disabled {
   color: var(--muted);
   font-size: var(--fs-xs);
   font-weight: 700;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
+  letter-spacing: 0.02em;
   line-height: 1.2;
 }
 .page-session h2.rio-week-title {
@@ -1861,7 +1865,7 @@ button.rio-text-link:disabled {
 }
 .rio-session-split { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(12rem, 0.8fr); gap: 1.2rem; }
 .rio-supplied { padding-left: 1rem; border-left: 1px solid var(--line); }
-.rio-template-id { margin: 0.2rem 0 0; color: var(--muted); font-size: 0.78rem; }
+.rio-template-id { margin: 0.2rem 0 0; color: var(--muted); font-size: var(--fs-floor); }
 .rio-track-id { grid-column: 1 / -1; }
 .rio-daycard-id { margin-top: 0.45rem; }
 .page-session .rio-prep {
@@ -1887,7 +1891,7 @@ button.rio-text-link:disabled {
 .page-session .rio-rep-note { color: var(--muted); }
 .rio-result { margin-top: 1rem; padding-top: 0.4rem; border-top: 1px solid var(--line); }
 .rio-result-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0.7rem 1rem; }
-.rio-result label, .rio-file { display: flex; flex-direction: column; gap: 0.25rem; color: var(--muted); font-size: 0.78rem; font-weight: 600; }
+.rio-result label, .rio-file { display: flex; flex-direction: column; gap: 0.25rem; color: var(--muted); font-size: var(--fs-floor); font-weight: 600; }
 .rio-result input, .rio-file select {
   min-height: 2.6rem;
   border: 1px solid var(--line);
@@ -2006,7 +2010,6 @@ button.rio-text-link:disabled {
   font-size: var(--fs-xs);
   font-weight: 700;
   letter-spacing: 0.04em;
-  text-transform: uppercase;
 }
 .page-activity .rio-summary-value {
   margin: 0.15rem 0 0;
@@ -2041,9 +2044,9 @@ button.rio-text-link:disabled {
   margin: 0;
   padding: 0 0 0.35rem;
   color: var(--ink-2);
-  font-size: 0.72rem;
+  font-size: var(--fs-floor);
   font-weight: 700;
-  letter-spacing: 0.14em;
+  letter-spacing: 0.02em;
 }
 .page-activity .rio-activity-stats .rio-stat-value {
   margin: 0.1rem 0 0;
@@ -2062,7 +2065,7 @@ button.rio-text-link:disabled {
   display: inline-block;
   border-radius: 999px;
   padding: 0.2rem 0.6rem;
-  font-size: 0.75rem;
+  font-size: var(--fs-floor);
   font-weight: 600;
   white-space: nowrap;
 }
@@ -2071,11 +2074,13 @@ button.rio-text-link:disabled {
 .page-activity .rio-badge-behind { background: #8c3a2f; color: #fff; }
 .page-activity .rio-badge-extra { background: var(--tag); color: var(--ink); }
 .page-activity .rio-laps { width: 100%; border-collapse: collapse; margin-top: 0.65rem; font-size: 0.82rem; }
-.page-activity .rio-laps th { text-align: left; font-size: var(--fs-xs); font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; }
+.page-activity .rio-laps th { text-align: left; font-size: var(--fs-xs); font-weight: 600; letter-spacing: 0.04em; }
 .page-activity .rio-laps td, .page-activity .rio-laps th { padding: 0.28rem 0.35rem; border-bottom: 1px solid var(--line); }
 .page-activity .rio-laps td { color: var(--ink); }
 .page-activity .rio-volume, .page-activity .rio-heart { padding: 0.95rem 1.15rem 0.55rem; margin: 0 0 1rem; }
 .page-activity .rio-volume-line, .page-activity .rio-heart-axis-line { display: block; width: 100%; height: auto; }
+.page-activity .rio-volume-line text,
+.page-activity .rio-heart-axis-line text { font-size: var(--fs-floor); }
 .page-activity .rio-week { margin: 0.4rem 0 0.8rem; }
 .page-activity .rio-week summary {
   cursor: pointer;
@@ -2090,9 +2095,9 @@ button.rio-text-link:disabled {
   border-bottom: 1px solid var(--line);
   color: var(--ink);
 }
-.page-last .rio-k { font-size: var(--fs-xs); font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; margin-top: 0.7rem; }
+.page-last .rio-k { font-size: var(--fs-xs); font-weight: 700; letter-spacing: 0.02em; margin-top: 0.7rem; }
 .page-last .rio-v { color: var(--ink); margin-top: 0.15rem; }
-.page-last .rio-synthetic { color: #e25a32; letter-spacing: 0.16em; font-size: var(--fs-xs); font-weight: 700; text-transform: uppercase; margin: 0 0 0.4rem; }
+.page-last .rio-synthetic { color: #e25a32; letter-spacing: 0.16em; font-size: var(--fs-xs); font-weight: 700; margin: 0 0 0.4rem; }
 .page-settings .rio-coming { color: var(--ink); }
 .page-settings .rio-error { color: var(--danger); }
 .page-settings .rio-settings-note,
@@ -2102,10 +2107,9 @@ button.rio-text-link:disabled {
 .page-settings .rio-mark-label {
   margin: 0.15rem 0 0.35rem;
   color: var(--ink-2);
-  font-size: 0.72rem;
+  font-size: var(--fs-floor);
   font-weight: 700;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
+  letter-spacing: 0.02em;
 }
 .page-settings .rio-expander {
   background: var(--surface);
@@ -2130,10 +2134,9 @@ button.rio-text-link:disabled {
 .page-settings .rio-danger-kicker {
   margin: 1.15rem 0 0.35rem;
   color: var(--danger);
-  font-size: 0.72rem;
+  font-size: var(--fs-floor);
   font-weight: 700;
   letter-spacing: 0.14em;
-  text-transform: uppercase;
 }
 .page-settings .rio-stack {
   display: flex;
@@ -2310,7 +2313,7 @@ button.rio-text-link:disabled {
 .page-library .rio-lib-count {
   margin: 0 0 0.85rem;
   color: var(--ink-2);
-  font-size: 0.78rem;
+  font-size: var(--fs-floor);
   letter-spacing: 0.06em;
 }
 .page-library .rio-empty,
@@ -2349,7 +2352,7 @@ button.rio-text-link:disabled {
 .page-library .rio-lib-id {
   margin-top: 0.22rem;
   color: var(--ink-2);
-  font-size: 0.75rem;
+  font-size: var(--fs-floor);
   line-height: 1.3;
   font-variant-numeric: tabular-nums;
 }
@@ -2361,7 +2364,7 @@ button.rio-text-link:disabled {
   border: 1px solid var(--line);
   background: var(--tag);
   color: var(--ink);
-  font-size: 0.72rem;
+  font-size: var(--fs-floor);
   line-height: 1.3;
   letter-spacing: 0.03em;
   white-space: nowrap;
@@ -2516,20 +2519,18 @@ button.rio-text-link:disabled {
 }
 .page-profile .rio-field + .rio-field { border-top: 1px solid var(--line); }
 .page-profile .rio-k {
-  font-size: 0.78rem;
+  font-size: var(--fs-floor);
   font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+  letter-spacing: 0.02em;
   line-height: 1.35;
 }
 .page-profile .rio-v { color: var(--ink); font-size: 0.95rem; font-weight: 600; line-height: 1.45; overflow-wrap: anywhere; }
 .page-profile .rio-mark-label, .page-more .rio-mark-label {
   display: block;
   margin: 0;
-  font-size: 0.75rem;
+  font-size: var(--fs-floor);
   font-weight: 700;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
+  letter-spacing: 0.02em;
 }
 .page-profile .rio-settings-note { margin: 0.45rem 0 0; font-size: 0.92rem; line-height: 1.4; }
 .page-profile .rio-season-prompt a { color: var(--ink); }
@@ -2600,7 +2601,7 @@ button.rio-text-link:disabled {
   border-radius: 99px;
   background: var(--wash);
   color: var(--accent-text);
-  font-size: 0.75rem;
+  font-size: var(--fs-floor);
   font-weight: 700;
 }
 .page-past .rio-past-item {
@@ -2650,8 +2651,7 @@ button.rio-text-link:disabled {
   color: var(--ink-2);
   font-size: var(--fs-xs);
   font-weight: 700;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
+  letter-spacing: 0.02em;
   line-height: 1.3;
 }
 .page-past .rio-past-v {
@@ -2794,7 +2794,7 @@ button.rio-text-link:disabled {
   background: rgba(18, 17, 16, 0.82);
   color: #f4f1ec;
   border-color: rgba(244, 241, 236, 0.45);
-  font-size: 0.78rem;
+  font-size: var(--fs-floor);
   font-weight: 600;
 }
 .page-about .rio-card {
@@ -2811,10 +2811,9 @@ button.rio-text-link:disabled {
   margin: 0;
   padding: 0 0 0.45rem;
   color: var(--ink-2);
-  font-size: 0.75rem;
+  font-size: var(--fs-floor);
   font-weight: 700;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
+  letter-spacing: 0.02em;
 }
 .page-about .rio-note,
 .page-about .rio-prose,
@@ -2848,7 +2847,7 @@ button.rio-text-link:disabled {
 .page-about .rio-field + .rio-field { border-top: 1px solid var(--line); }
 .page-about .rio-k {
   color: var(--ink-2);
-  font-size: 0.78rem;
+  font-size: var(--fs-floor);
   font-weight: 600;
   line-height: 1.35;
 }
@@ -2869,10 +2868,9 @@ button.rio-text-link:disabled {
 .page-creators .rio-synthetic {
   margin: 0 0 0.54rem;
   color: #e25a32;
-  font-size: 0.75rem;
+  font-size: var(--fs-floor);
   font-weight: 700;
   letter-spacing: 0.16em;
-  text-transform: uppercase;
 }
 .page-creators .rio-hero h1 {
   margin: 0.1rem 0 0;
@@ -3247,10 +3245,9 @@ button.rio-text-link:disabled {
 .rio-meaning-kicker {
   margin: 0;
   color: var(--muted);
-  font-size: 0.75rem;
+  font-size: var(--fs-floor);
   font-weight: 700;
   letter-spacing: 0.14em;
-  text-transform: uppercase;
 }
 .rio-meaning p {
   margin: 0.4rem 0 0;
@@ -3420,8 +3417,7 @@ button.rio-text-link:disabled {
   margin: 0 0 0.35rem;
   font-family: var(--display);
   font-weight: 800;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
+  letter-spacing: 0.02em;
 }
 .rio-body { width: 100%; height: auto; display: block; }
 .rio-body [role="button"] { cursor: pointer; scroll-margin-top: 6rem; }
@@ -3571,7 +3567,6 @@ button.rio-text-link:disabled {
   font-size: var(--fs-xs);
   font-weight: 700;
   letter-spacing: 0.06em;
-  text-transform: uppercase;
 }
 .rio-issue-panel { margin: 0.15rem 0 0.15rem 0.15rem; }
 .rio-recover-group { margin-top: 0.4rem; }
@@ -3672,7 +3667,7 @@ button.rio-text-link:disabled {
     min-width: 0;
     padding-left: 0;
     padding-right: 0;
-    font-size: 0.62rem;
+    font-size: var(--fs-floor);
     letter-spacing: 0;
   }
 }
