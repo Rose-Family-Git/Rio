@@ -226,7 +226,7 @@ def season_thesis(*, current_mark: str, goal: str, race_date: str) -> dict[str, 
         "Middle phases load the work that matters most for the 800. "
         "Late phases sharpen race readiness. "
         f"{taper_copy(race_date)} "
-        "From week to week, hard work only steps up about 10%. "
+        "From week to week, total weekly distance rises by at most 10%. "
         "That keeps the plan honest when life gets loud.\n\n"
         "When you finish a hard day, RIO marks how it went. "
         "On track leaves later weeks alone. Falling short eases them. "
