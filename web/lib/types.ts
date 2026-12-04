@@ -147,7 +147,7 @@ export type HomeSeason = {
   next: WorkoutCard | null;
   upcoming: WorkoutCard[];
   next_days: WorkoutCard[];
-  activities?: { date?: string; name?: string; id?: string; matched?: boolean }[];
+  activities?: { date?: string; name?: string; id?: string; matched?: boolean; attribution?: string }[];
   notes: {
     date: string;
     note: { headline?: string; body?: string; carry_forward?: string };
@@ -372,6 +372,8 @@ export type ActivityRow = {
   id?: string;
   /** False when this row is listed but its meters stay out of totals. */
   counts?: boolean;
+  /** Visible Garmin line. Garmin, or Garmin and the device model. */
+  attribution?: string;
 };
 
 export type LoggedActivity = {
@@ -382,6 +384,7 @@ export type LoggedActivity = {
   reps: string;
   volume: string;
   heart_rate: string;
+  attribution?: string;
 };
 
 export type RunLap = {
@@ -402,6 +405,8 @@ export type RunCard = {
   laps?: RunLap[];
   meters?: number;
   heart_rate?: number | null;
+  counts?: boolean;
+  attribution?: string;
 };
 
 export type WeekGroup = {

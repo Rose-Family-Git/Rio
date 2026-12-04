@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { Expander } from "./Expander";
@@ -9,6 +10,7 @@ import { Nav } from "./Nav";
 import { RequireUser } from "./RequireUser";
 import { HeartRateSettings } from "./HeartRateForm";
 import { StravaPanel } from "./StravaSettings";
+import { INTERVALS_DISCONNECT, INTERVALS_NOT_OFFERED, INTERVALS_PERMISSION } from "@/lib/intervals-permission";
 import { ApiError, api, isSignedOut } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { applyTheme, type ThemePref } from "@/lib/theme";
@@ -40,6 +42,7 @@ const SETTINGS_SECTIONS = [
   ["toc-privacy", "Privacy"],
   ["toc-about", "About"],
   ["toc-strava", "Strava"],
+  ["toc-intervals", "Intervals.icu"],
   ["toc-danger-zone", "Danger zone"],
 ] as const;
 
@@ -793,6 +796,15 @@ function SettingsBody() {
 
         <Expander id="toc-strava" title="Strava" {...(flag ? { open: true } : {})}>
           <StravaPanel flag={flag} />
+        </Expander>
+
+        <Expander id="toc-intervals" title="Intervals.icu">
+          <p className="rio-settings-note">{INTERVALS_PERMISSION}</p>
+          <p className="rio-settings-note">{INTERVALS_NOT_OFFERED}</p>
+          <p className="rio-settings-note">{INTERVALS_DISCONNECT}</p>
+          <p className="rio-settings-note">
+            <Link href="/privacy#intervals">Privacy policy</Link>
+          </p>
         </Expander>
 
         <p className="rio-danger-kicker">Danger zone</p>

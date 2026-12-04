@@ -204,6 +204,7 @@ function ActivityCard({ row }: { row: LoggedActivity }) {
     <section className="rio-card">
       <p className="rio-mark-label">Activity</p>
       <p className="rio-name">{row.name || "Activity"}</p>
+      {row.attribution ? <p className="rio-run-attribution">{row.attribution}</p> : null}
       {row.reps ? (
         <>
           <p className="rio-mark-label">Reps</p>
