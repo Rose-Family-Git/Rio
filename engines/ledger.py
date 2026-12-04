@@ -219,14 +219,17 @@ class Ledger:
         self.entries.append(entry)
         return entry
 
-    def record_fixture(self, path: Path, on) -> dict:
+    def record_fixture(self, path: Path, on, athlete: object = None) -> dict:
         """Classify one fixture file and write one entry.
 
-        The session date is `on`. Fixture files do not contain a date.
-        Source is the source written on the fixture.
+        The session date is `on`. That date is the day the reference 800
+        is read. Fixture files do not contain a date. Source is the source
+        written on the fixture. With no athlete, the profile mark is
+        current_mark on this ledger's goal.
         """
         payload = parse_fixture(Path(path).read_text(encoding="utf-8"))
-        result = classify(payload)
+        who = athlete if athlete is not None else _profile_athlete(self.goal)
+        result = classify(payload, who, on)
         result["date"] = on
         result["source"] = payload["source"]
         return self.record(result)
@@ -264,6 +267,19 @@ class Ledger:
             if decay_lo <= elapsed <= decay_hi:
                 decaying.append(entry)
         return {"emerging": emerging, "decaying": decaying}
+
+
+def _profile_athlete(goal: object) -> dict | None:
+    """The ledger profile mark, when the goal file has one."""
+    if not isinstance(goal, dict):
+        return None
+    mark = goal.get("current_mark")
+    if not isinstance(mark, str):
+        return None
+    text = mark.strip()
+    if not text or text == "unknown":
+        return None
+    return {"profile_mark": text}
 
 
 def _version(classification: dict) -> str:

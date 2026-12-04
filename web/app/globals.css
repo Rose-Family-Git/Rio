@@ -2111,6 +2111,41 @@ button.rio-text-link:disabled {
   font-size: 1rem;
 }
 .rio-result-one { max-width: 16rem; }
+.rio-paste { max-width: 28rem; margin: 5.6px 0 11.2px; }
+.rio-result textarea {
+  width: 100%;
+  min-height: 4.5rem;
+  border: var(--hairline);
+  border-radius: var(--radius);
+  padding: 7.2px 11.2px;
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  font-size: 1rem;
+  resize: vertical;
+}
+.rio-split-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin: 7.2px 0;
+  padding: 0;
+  list-style: none;
+}
+.rio-split-chip {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.35rem;
+  border: var(--hairline);
+  border-radius: var(--radius-pill);
+  padding: 4.48px 11.2px;
+  background: var(--wash);
+  color: var(--ink);
+  font-size: var(--fs-floor);
+  font-weight: 600;
+}
+.rio-split-seconds { color: var(--muted); font-weight: 600; }
+.rio-paste-actions { display: flex; flex-wrap: wrap; gap: 0.45rem; margin: 3.2px 0 11.2px; }
 .rio-rep-note { margin: 3.2px 0 8.8px; color: var(--muted); }
 .rio-file { max-width: 22rem; margin: 6.4px 0 11.2px; }
 @media (max-width: 720px) {

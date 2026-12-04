@@ -4,7 +4,7 @@ Ontology `rio/v0.3`. The numbers live in `rio/v0.3/pace.yml`. That file is the o
 
 This page explains the file. It is not a second table. Fractions are seconds relative to the anchor 800. Anchor pace is the race multiplier. A smaller fraction is faster. The same inputs always return the same pace. Nothing here is a model, a score, a probability, or a readiness value. `reject_score` is unchanged.
 
-The rep schedule in `engines/pace.py` still draws a straight line from the current 800 to the goal 800. A log correction still spends the weekly log share in the file. The ceiling, the 21-day hold, and the anchor window are in the file for the replacement of that line. Season rows still store `v0.1`. A ledger entry stores `v0.1`, or `rio/v0.3` when the classification names it. An entry already stored as `v0.1` stays `v0.1`.
+The rep schedule in `engines/pace.py` still draws a straight line from the current 800 to the goal 800. A log correction still spends the weekly log share in the file. The ceiling, the 21-day hold, and the anchor window are in the file for the replacement of that line. A ledger entry stores `v0.1`, or `rio/v0.3` when the classification names it. An entry already stored as `v0.1` stays `v0.1`. Season rows from `sequence()` store `rio/v0.3`.
 
 ## Anchor
 
@@ -26,7 +26,7 @@ The day the pace in use changes is the start of a flat hold. For 21 days after t
 
 The aerobic-power line and the threshold line are the `lines` in the pace file. Each fraction is `intercept − per_second × s`, where `s` is the 800 time in seconds. Aerobic power is a smaller fraction than threshold for every whole second from the file's minimum through its maximum, so aerobic power is faster. Easy has one cutoff, the `easy_cutoff`, at every `s`. A ratio at the line carries that line's label. A ratio at the easy cutoff is easy. A ratio faster than the easy cutoff is not easy.
 
-Prescription reads those lines and that cutoff from the pace file. Classification reads the race band and the easy cutoff from that file and multiplies them by the runner's reference 800 (`reference_800` in `engines/pace.py`), the same time trial anchor `engines/progress.py` uses. A ratio at the easy cutoff is easy. The private limits `1.40` (strong but slower) and `1.90` (talkable) still name those two labels. They are not in the pace file.
+Prescription reads those lines and that cutoff from the pace file. Classification reads the race band, the aerobic-power line at the reference 800, and the easy cutoff from that file and multiplies them by the runner's reference 800 (`reference_800` in `engines/pace.py`), the same time trial anchor `engines/progress.py` uses. A 600–1000 m rep at that aerobic-power line is aerobic power. A ratio faster than that line is not, so the anaerobic share is not aerobic power. A ratio at the easy cutoff is easy. The private limits `1.40` (the slow cap on that aerobic-power label) and `1.90` (talkable) still name those two labels. They are not in the pace file.
 
 The race-rep floor is `0.90`. A race-rep target (`rr`, the race band at `1.00`) is never written faster than `0.90` times the anchor. A correction that would go faster is raised to `0.90`. Max velocity and speed are the short-rep families. Their target is the goal 800 times the family multiplier, on every date, including the first. That is the short-rep goal-pace table. It does not wait for the scheduled 800 to reach the goal. The floor is the race-rep rule.
 
@@ -50,7 +50,7 @@ Steady is band MB1. It has no target fraction of its own. A ratio strictly slowe
 
 ## Support domain (PA8)
 
-Support sessions are the support domain. They are outside the 800 bands. A support session does not supply an anchor time, does not spend the 0.5 percent ceiling, and does not start or end the 21-day hold. The ledger stores that domain in memory, with `pace_support_domain`, and the entry is not a capacity deposit. The reserved table for that domain is `support_sessions` (migration 027). This note does not add the migration.
+Support sessions are the support domain. They are outside the 800 bands. A support session does not supply an anchor time, does not spend the 0.5 percent ceiling, and does not start or end the 21-day hold. The ledger stores that domain in memory, with `pace_support_domain`, and the entry is not a capacity deposit. The table is `support_sessions` (migration 027). A row is the day, the part, the exercise ids, and a result that logs sets, reps or seconds, and load for each exercise. `GET /support` and `POST /support` are that log. A missing table reads as empty. The log does not supply an anchor time, spend the ceiling, or start the hold.
 
 ## Reason codes
 
@@ -87,6 +87,6 @@ Each rule emits a reason code when it decides the pace. A row can carry more tha
 
 ## Version tag
 
-The prescriber, the classifier, and the ledger print `ontology_version` from `rio/v0.3/pace.yml`. That line is the same in all three. `engines/progress.py` stores that same tag on each progress result. Season rows and a classification result still carry `v0.1` from `rio/v0.1`. The ledger stores that version, and it also stores `rio/v0.3` when the classification names it. An entry already stored keeps its version.
+The prescriber, the classifier, and the ledger print `ontology_version` from `rio/v0.3/pace.yml`. That line is the same in all three. `engines/progress.py` stores that same tag on each progress result. A classification result carries the version it names. The ledger stores that version, and it also stores `rio/v0.3` when the classification names it. An entry already stored keeps its version. Season rows from `sequence()` store `rio/v0.3`.
 
 The contract does not write `score`, `probability`, or `readiness`.

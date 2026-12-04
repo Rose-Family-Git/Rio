@@ -43,7 +43,7 @@ def test_the_season_is_fixed() -> None:
     if not TEST_EMAIL.endswith(".invalid"):
         raise AssertionError("the test address must not be deliverable")
     plan = first["plan"]
-    if plan.get("ontology_version") != "v0.1":
+    if plan.get("ontology_version") != "rio/v0.3":
         raise AssertionError(plan.get("ontology_version"))
     if not isinstance(plan.get("season_length_weeks"), int) or plan["season_length_weeks"] < 20:
         raise AssertionError(plan.get("season_length_weeks"))
