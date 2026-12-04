@@ -283,7 +283,7 @@ test("an easy run uses the saved pace and does not ask for a rep time", async ({
   await expect(page.getByRole("button", { name: "Done" })).toHaveCount(0);
   await expect(page.getByText("Times save as you type.")).toHaveCount(0);
   await expect(page.getByLabel("Rep 1")).toHaveCount(0);
-  await expect(page.getByLabel("Time")).toHaveCount(0);
+  await expect(page.getByLabel("Time", { exact: true })).toHaveCount(0);
   await expect(page.getByText("Result")).toHaveCount(0);
   await page.reload();
   await expect(page).toHaveURL(/\/session\?date=2026-11-12$/);
@@ -303,7 +303,7 @@ test("no-watch shows Done and the confirm dialog only when a time is entered", a
   await expect(page.getByText("Choose behind, on target, or ahead.")).toBeVisible();
   await page.getByRole("button", { name: "On track" }).click();
   await page.getByRole("button", { name: "Add a time" }).click();
-  await page.getByLabel("Time").fill("1:12.4");
+  await page.getByLabel("Time", { exact: true }).fill("1:12.4");
   await page.getByRole("button", { name: "Done" }).click();
   await expect(page.getByText("Confirm this workout before the plan changes.")).toBeVisible();
   await page.getByRole("button", { name: "Cancel" }).click();

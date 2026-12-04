@@ -25,6 +25,7 @@ import { useAuth } from "@/lib/auth";
 import { activityNotice, displayDistance, formatDate } from "@/lib/plan";
 import type { ActivitiesResponse, RunCard, StravaStatus } from "@/lib/types";
 import { ErrorText } from "./ErrorText";
+import { LogRun } from "./LogRun";
 
 type Mode = "loading" | "missing" | "bad" | "ready" | "error";
 
@@ -226,6 +227,7 @@ function ActivityBody() {
               </div>
             ) : null}
             {stravaProblem ? <ErrorText>{stravaProblem}</ErrorText> : null}
+            <LogRun date={athlete?.today || ""} showReps />
             {body.preview?.status ? <p className="rio-note">{body.preview.status}</p> : null}
             {cards.length ? (
               <>
