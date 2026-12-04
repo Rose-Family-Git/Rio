@@ -2,7 +2,7 @@ import { expect, test, type ConsoleMessage, type Page } from "@playwright/test";
 
 test.describe.configure({ mode: "serial" });
 
-const SIGNED_OUT = ["/", "/privacy", "/terms", "/about", "/sign-in", "/this-route-is-not-in-rio"];
+const SIGNED_OUT = ["/", "/privacy", "/terms", "/about", "/reviews", "/sign-in", "/this-route-is-not-in-rio"];
 const SIGNED_IN = [
   "/",
   "/home",
@@ -25,6 +25,7 @@ const SIGNED_IN = [
   "/creators",
   "/privacy",
   "/terms",
+  "/reviews",
   "/this-route-is-not-in-rio",
 ];
 
