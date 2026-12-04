@@ -116,6 +116,8 @@ export function sessionKind(session: KindSession): SessionKind {
   if (template === RACE_ID) return "race";
   const codes = session.reason_codes || [];
   const dow = (session.day_of_week || "").trim();
+  // The taper's short weekend run is easy running, not the long-run day.
+  if (codes.includes("taper_volume") && template.startsWith("aer_")) return "easy";
   const longCoded = codes.includes("weekly_aerobic_long_run") || longLadder(template);
   if (dow === "Saturday" && longCoded) return "long";
   if (template.startsWith("aer_") || codes.includes("extra_easy_day")) return "easy";
