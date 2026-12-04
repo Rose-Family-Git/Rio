@@ -4,8 +4,8 @@
 
 Pace is compared with the runner's reference 800, the number
 reference_800() returns. The race band, the anaerobic band, the
-threshold line, and the easy cutoff come from rio/v0.3/pace.yml.
-The goal file is not read.
+aerobic-power line, the threshold line, and the easy cutoff come
+from rio/v0.3/pace.yml. The goal file is not read.
 """
 
 from __future__ import annotations
@@ -53,6 +53,7 @@ STRONG_SLOWER_MAX = 1.40
 TALKABLE_PACE_RATIO = 1.9
 
 _EASY_REASON = "pace_easy_cutoff_1_55"
+_AP_LINE = "pace_line_aerobic_power"
 _ANAEROBIC_REASON = "pace_band_anaerobic"
 _THRESHOLD_REASON = "pace_line_threshold"
 
@@ -135,21 +136,18 @@ def classify(payload: dict | list, athlete: object = None, on: object = None) ->
     if anaerobic is not None:
         matched.append(_result("anaerobic_capacity", anaerobic))
 
-    # Work steps are 600–1000 m and the pace is strong but slower than the reference 800.
-    # A session the anaerobic or threshold rule already claimed is not this one.
+    # Work steps are 600–1000 m, at or slower than the aerobic-power line,
+    # and not slower than the private strong cap. A pace faster than that
+    # line is not this label. A session the anaerobic or threshold rule
+    # already claimed is not this one either.
     if (
         _all_in_range(laps, 600, 1000)
         and ratios is not None
-        and _all_strong_slower(ratios)
+        and _all_aerobic_power(ratios, reference_s)
         and anaerobic is None
         and threshold is None
     ):
-        matched.append(
-            _result(
-                "aerobic_power",
-                ["work_600_1000m", "pace_strong_slower_than_reference_800"],
-            )
-        )
+        matched.append(_result("aerobic_power", _aerobic_power_codes()))
 
     # Cruise reps at the threshold line. Longer than a straight 800.
     if threshold is not None:
@@ -185,7 +183,8 @@ def _ratios_against_reference(
 ) -> tuple[list[float] | None, Decimal]:
     """Rep pace divided by the reference 800 pace, and that 800 in seconds.
 
-    1.0 is the race band. The threshold line is read at these seconds.
+    1.0 is the race band. The aerobic-power line and the threshold line
+    are read at these seconds.
     """
     who = athlete if athlete is not None else _athlete_from_payload(payload)
     if who is None:
@@ -283,9 +282,29 @@ def _all_near_reference(ratios: list[float]) -> bool:
     return all(abs(ratio - center) <= limit for ratio in ratios)
 
 
-def _all_strong_slower(ratios: list[float]) -> bool:
-    slow_edge = _race_center() + NEAR_REFERENCE_TOLERANCE
-    return all(slow_edge < ratio <= STRONG_SLOWER_MAX + 1e-9 for ratio in ratios)
+def _all_aerobic_power(ratios: list[float], reference_s: Decimal | float) -> bool:
+    """At or slower than the aerobic-power line, and inside the strong cap.
+
+    The line is family_fraction for aerobic power at the reference 800.
+    A ratio faster than it, including the anaerobic share, is not aerobic
+    power. The private cap is the slow edge. The pace is still slower than
+    the near-race band.
+    """
+    line = float(family_fraction("ap", reference_s))
+    near = _race_center() + NEAR_REFERENCE_TOLERANCE
+    cap = STRONG_SLOWER_MAX + 1e-9
+    return all(ratio > near and ratio + 1e-9 >= line and ratio <= cap for ratio in ratios)
+
+
+def _aerobic_power_codes() -> list[str]:
+    """Distance, the strong cap, and the line that set the fast edge."""
+    if _AP_LINE not in get_pace_config().reason_codes:
+        raise ValueError(f"pace file is missing {_AP_LINE}")
+    return [
+        "work_600_1000m",
+        "pace_strong_slower_than_reference_800",
+        _AP_LINE,
+    ]
 
 
 def _anaerobic_codes(laps: list[dict], ratios: list[float] | None) -> list[str] | None:

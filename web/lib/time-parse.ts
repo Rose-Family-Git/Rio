@@ -3,6 +3,8 @@
 The twin of engines/time_parse.py. A clock is the text that was written.
 `1:75` is not a time. An 800 outside the pace file's range is one sentence.
 A leading `3 × 800` is reps and meters. It is never a time.
+`readPaste` is the twin of `read_paste`. A pasted list keeps the text
+that was written. tests/fixtures/paste_splits.json locks that reading.
 
 No model. No score, probability, or readiness. This is not a classification,
 so it does not store an ontology version. The bounds are rio/v0.3/pace.yml
@@ -14,6 +16,10 @@ export const TIME_NOT_A_CLOCK = "time_not_a_clock";
 export const TIME_SECONDS_INVALID = "time_seconds_invalid";
 export const TIME_800_OUT_OF_RANGE = "time_800_out_of_range";
 export const TIME_READ_AS_STRUCTURE = "time_read_as_structure";
+export const PASTE_SPLITS = "paste_splits";
+export const PASTE_EMPTY = "paste_empty";
+export const PASTE_NOT_TEXT = "paste_not_text";
+export const PASTE_SPLIT = "paste_split";
 
 /** 1:30 through 4:10, inclusive. The pace file is the source of these numbers. */
 export const PLAUSIBLE_800_MIN = 90;
@@ -60,6 +66,18 @@ export type LineReading = {
   reason: string;
   structure: StructureReading | null;
   clocks: ClockReading[];
+};
+
+export type PasteSplit = {
+  text: string;
+  seconds: string;
+  reason: typeof PASTE_SPLIT;
+};
+
+export type PasteReading = {
+  text: string;
+  reason: typeof PASTE_SPLITS | typeof PASTE_EMPTY;
+  splits: PasteSplit[];
 };
 
 export function plainRangeMessage(): string {
@@ -191,6 +209,150 @@ function plausible(total: string): boolean {
 
 function boundLabel(total: number): string {
   return `${Math.floor(total / 60)}:${String(total % 60).padStart(2, "0")}`;
+}
+
+const NUMBER_FIND = /(?<![\d:.])(\d+(?:\.\d+)?)(?![\d:.])/g;
+const COUNT_MARK = /(?<![\d.])([1-9]\d*)\s*[×x]/giu;
+const LABEL_INDEX = /(?:\b(?:lap|laps|rep|reps|split|splits)\s+|#\s*)(\d+)(?![\d.])/giu;
+const DISTANCE_FIND = /(?<![\d:.])(\d+(?:\.\d+)?)\s*(?:kilometers|kilometer|km|meters|meter|m)\b/giu;
+
+/** Splits in a pasted list. The twin of engines/time_parse.py `read_paste`. */
+export function readPaste(value: unknown): PasteReading {
+  if (typeof value !== "string") {
+    throw new TimeParseError("That is not a list of splits.", PASTE_NOT_TEXT);
+  }
+  const text = value.trim();
+  if (!text) return { text: "", reason: PASTE_EMPTY, splits: [] };
+  const clocks = pasteClocks(text);
+  const masked = pasteMasks(text);
+  const found: { start: number; split: PasteSplit }[] = [];
+  for (const item of pasteNumbers(text)) {
+    if (overlaps(item.start, item.end, masked) || overlaps(item.start, item.end, clocks)) continue;
+    if (!positiveSeconds(item.token)) continue;
+    if (lapIndex(text, item.start, item.end, item.token, clocks)) continue;
+    found.push({ start: item.start, split: { text: item.token, seconds: normalizeSeconds(item.token), reason: PASTE_SPLIT } });
+  }
+  for (const clock of clocks) {
+    if (overlaps(clock.start, clock.end, masked)) continue;
+    const reading = readClock(clock.token);
+    found.push({
+      start: clock.start,
+      split: { text: clock.token, seconds: normalizeSeconds(reading.total), reason: PASTE_SPLIT },
+    });
+  }
+  found.sort((left, right) => left.start - right.start);
+  const splits = found.map((item) => item.split);
+  return { text, reason: splits.length ? PASTE_SPLITS : PASTE_EMPTY, splits };
+}
+
+type Span = { start: number; end: number };
+type ClockSpan = Span & { token: string };
+type NumberSpan = Span & { token: string };
+
+function pasteClocks(text: string): ClockSpan[] {
+  const found: ClockSpan[] = [];
+  for (const match of allMatches(text, CLOCK_FIND)) {
+    const token = match[1];
+    const index = match.index ?? 0;
+    if (!token) continue;
+    const before = index > 0 ? text.charAt(index - 1) : "";
+    const after = text.charAt(index + token.length);
+    if (before && /[\d:]/.test(before)) continue;
+    if (after && /[\d:]/.test(after)) continue;
+    readClock(token);
+    found.push({ start: index, end: index + token.length, token });
+  }
+  return found;
+}
+
+function pasteNumbers(text: string): NumberSpan[] {
+  const found: NumberSpan[] = [];
+  for (const match of allMatches(text, NUMBER_FIND)) {
+    const token = match[1];
+    const index = match.index ?? 0;
+    if (!token) continue;
+    found.push({ start: index, end: index + token.length, token });
+  }
+  return found;
+}
+
+function pasteMasks(text: string): Span[] {
+  const spans = structureSpans(text);
+  for (const match of allMatches(text, COUNT_MARK)) {
+    const index = match.index ?? 0;
+    const span = { start: index, end: index + match[0].length };
+    if (!overlaps(span.start, span.end, spans)) spans.push(span);
+  }
+  for (const match of allMatches(text, LABEL_INDEX)) {
+    const token = match[1];
+    const index = match.index ?? 0;
+    if (!token) continue;
+    const start = index + match[0].length - token.length;
+    spans.push({ start, end: start + token.length });
+  }
+  for (const match of allMatches(text, DISTANCE_FIND)) {
+    const token = match[1];
+    const index = match.index ?? 0;
+    if (!token) continue;
+    spans.push({ start: index, end: index + token.length });
+  }
+  return spans;
+}
+
+function structureSpans(text: string): Span[] {
+  const spans: Span[] = [];
+  let index = 0;
+  while (index < text.length) {
+    if (!/[0-9]/.test(text.charAt(index))) {
+      index += 1;
+      continue;
+    }
+    const found = leadingStructure(text.slice(index));
+    if (!found.structure) {
+      index += 1;
+      continue;
+    }
+    const end = index + found.structure.text.length;
+    spans.push({ start: index, end });
+    index = end > index ? end : index + 1;
+  }
+  return spans;
+}
+
+function lapIndex(text: string, start: number, end: number, token: string, clocks: ClockSpan[]): boolean {
+  if (token.includes(".")) return false;
+  const lineStart = start === 0 ? 0 : text.lastIndexOf("\n", start - 1) + 1;
+  const lineBreak = text.indexOf("\n", end);
+  const lineEnd = lineBreak < 0 ? text.length : lineBreak;
+  for (const clock of clocks) {
+    if (clock.start < end || clock.start >= lineEnd || clock.start < lineStart) continue;
+    if (/^[\s,;]*$/.test(text.slice(end, clock.start))) return true;
+  }
+  return false;
+}
+
+function positiveSeconds(token: string): boolean {
+  return compareDecimal(normalizeSeconds(token), "0") > 0;
+}
+
+function normalizeSeconds(token: string): string {
+  if (!token.includes(".")) return BigInt(token).toString();
+  const [whole, frac = ""] = token.split(".");
+  const trimmed = frac.replace(/0+$/, "");
+  const wholeText = BigInt(whole || "0").toString();
+  if (!trimmed) return wholeText;
+  return `${wholeText}.${trimmed}`;
+}
+
+function overlaps(start: number, end: number, spans: Span[]): boolean {
+  return spans.some((span) => start < span.end && span.start < end);
+}
+
+function allMatches(text: string, pattern: RegExp): RegExpMatchArray[] {
+  pattern.lastIndex = 0;
+  const found = [...text.matchAll(pattern)];
+  pattern.lastIndex = 0;
+  return found;
 }
 
 /** Decimal strings, the way Python's Decimal compares them. Trailing zeros match. */

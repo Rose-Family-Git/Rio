@@ -184,7 +184,9 @@ Cookie. Body: `{"username": ""}`. `200` `{"username": "", "can_change": false, "
 
 `REVIEWS_ENABLED` defaults on. Unset means on. `0`, `false`, or `off` is a missing path (`404`, `reason_code` `reviews_disabled`) on these routes. Username routes stay open. `GET /reviews` (the public list) is not registered.
 
-`REVIEWS_FORM_SECRET` signs `form_token`. `GET /reviews/me` returns it. A write while the secret is unset stores nothing and returns `form_refused`. The token is bound to the signed-in account and expires. `REVIEWS_REVALIDATE_SECRET` authorizes a cache drop after a stored change. The browser does not receive either secret.
+`REVIEWS_FORM_SECRET` signs `form_token`. The value is read from the server environment. `GET /reviews/me` returns the token. A write while the secret is unset stores nothing and returns `form_refused`. The token is bound to the signed-in account and expires. The signature covers the time it was issued. A write less than 4 seconds later is `fill_refused`. A write at 4 seconds is accepted. The hidden field is `website`. A filled value is `hidden_refused`. `REVIEWS_REVALIDATE_SECRET` authorizes a cache drop after a stored change. The browser does not receive either secret. The server does not read the client address. The form loads no captcha and no third-party script.
+
+One new review per account. The count is `review_counters.posts`, increased by `bump_counter`. A second new review is `limit_refused` and writes nothing. The count is in Supabase, so a restart and a second instance still refuse. Deleting the review clears that count.
 
 The 800 is `pr`. The LF4 parser reads it. A time outside 1:30–4:10, and a clock such as `1:75`, is `pr_refused`. A stored 800 is labeled `self-reported`. It is not a pace mark.
 
@@ -192,11 +194,11 @@ A refusal is `400` `{"detail": "", "reason_code": ""}` and stores nothing, inclu
 
 ### `GET /reviews/me`
 
-Cookie. `200` `{"review": null, "form_token": ""}`. `review` is this account's row when one is stored: `id`, `body`, `pr`, `pr_label` (`self-reported`), `pr_seconds`, `created_at`, `reason_code`, `rule_version`. The account id and the email stay off it.
+Cookie. `200` `{"review": null, "form_token": "", "hidden_field": "website"}`. `review` is this account's row when one is stored: `id`, `body`, `pr`, `pr_label` (`self-reported`), `pr_seconds`, `created_at`, `reason_code`, `rule_version`. The account id and the email stay off it. `hidden_field` is the input the form leaves empty.
 
 ### `POST /reviews`
 
-Cookie. Body: `{"body": "", "pr": "", "form_token": ""}`. `200` `{"reason_code": "published", "detail": "", "review": {}, "form_token": ""}` when the row is stored. `held_medical` is the other code that stores a row, and that row is not public. One review per account. A second post is `limit_refused`.
+Cookie. Body: `{"body": "", "pr": "", "form_token": "", "website": ""}`. `website` stays empty. `200` `{"reason_code": "published", "detail": "", "review": {}, "form_token": "", "hidden_field": "website"}` when the row is stored. `held_medical` is the other code that stores a row, and that row is not public. One review per account. A second post is `limit_refused`. A filled `website` is `hidden_refused`. A post under 4 seconds is `fill_refused`. Both store nothing.
 
 ### `PATCH /reviews`
 
@@ -204,7 +206,7 @@ Cookie. The same body as POST. Replaces this account's review. `200` is the same
 
 ### `DELETE /reviews`
 
-Cookie. Body: `{"confirm": true, "form_token": ""}`. `confirm` must be true. `200` `{"reason_code": "review_deleted", "detail": "", "review": null, "form_token": ""}`. The account stays. The log stores `review_deleted` and no body.
+Cookie. Body: `{"confirm": true, "form_token": "", "website": ""}`. `confirm` must be true. `website` stays empty. The same hidden-field and 4 second checks apply. `200` `{"reason_code": "review_deleted", "detail": "", "review": null, "form_token": "", "hidden_field": "website"}`. The account stays. The post count for that account is cleared. The log stores `review_deleted` and no body.
 
 ### `POST /reviews/{id}/report`
 
@@ -216,7 +218,7 @@ Admin cookie (`RIO_ADMIN_EMAIL`). Any other account is `403`. Body: `{"reason_co
 
 ### `POST /reviews/{id}/remove`
 
-Admin cookie. Body: `{"reason_code": "fake", "confirm": true}`. `confirm` must be true. `200` `{"reason_code": "fake", "detail": "The review was removed."}`. The row is deleted. The log gains one line with that reason and no body. A code outside `REASONS` is `reason_refused` and the row stays.
+Admin cookie. Body: `{"reason_code": "fake", "confirm": true}`. `confirm` must be true. `200` `{"reason_code": "fake", "detail": "The review was removed."}`. The row is deleted. The log gains one line with that reason and no body. A code outside `REASONS` is `reason_refused` and the row stays. The removal also clears that account's post count.
 
 ## Seasons
 
@@ -627,6 +629,40 @@ Admin. `200` `{"rows": [{"name": "", "template_id": "", "parameters": {}, "param
 ### `GET /fixtures/goal`
 
 `200` the four `goal.yml` fields: `current_mark`, `target_time`, `target_date`, `limiting_capacities`. `unknown` stays `unknown`.
+
+## Support sessions
+
+Migration 027. The signed-in athlete only. A missing table reads as an empty list. A save while the table is missing is `503`.
+
+`result` on the response is the per-exercise log. The stored jsonb also carries `reason_code` `pace_support_domain` and `ontology_version` `rio/v0.3`. Those two fields are on the response as well. A body that carries `score`, `probability`, `readiness`, or `readiness_score` is `400`. The log does not move the pace anchor and does not call a model.
+
+### `GET /support`
+
+Optional `day` as `YYYY-MM-DD`. `200`:
+
+```json
+{"today": "2026-12-04", "sessions": []}
+```
+
+Each session is `day`, `part`, `items` (`[{"id": "gm-clamshell"}]`), `result` (one object per exercise), `reason_code`, `ontology_version`, and `created_at`. An exercise log has `id`, `sets`, `load`, and either `reps` or `seconds`. A bad `day` is `400`.
+
+### `POST /support`
+
+Body:
+
+```json
+{
+  "part": "strength",
+  "day": "2026-12-04",
+  "items": [{"id": "gm-clamshell"}, {"id": "ac-iso"}],
+  "result": [
+    {"id": "gm-clamshell", "sets": 3, "reps": 12, "load": 0},
+    {"id": "ac-iso", "sets": 3, "seconds": 30, "load": 12.5}
+  ]
+}
+```
+
+`day` may be omitted. The omitted day is today in the Settings time zone. `200` is the same shape as `GET /support` with no day filter. The same day and part replaces the log and keeps `created_at`. `400` when the part or an exercise id is not a lowercase id, when an exercise lacks sets or load, or when reps and seconds are both present or both missing. The item ids and the result ids are the same list, in the same order, with no duplicate.
 
 ## Explain spend
 

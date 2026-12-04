@@ -131,14 +131,16 @@ def recompute_quality_bases(
     inputs: tuple[str, str, str, str],
     marks: dict,
     long_start_m: int | None = None,
+    weekly_km: object = None,
 ) -> dict[int, dict]:
     """Bases for the marks already stored, earliest week first.
 
     The returned dict is the one adapt_from_result fills. The plan it
     builds is not returned: the caller keeps the stored plan until the
     next adapt replaces it. long_start_m is the rung stored on that plan.
+    weekly_km is the current weekly distance stored on that plan.
     """
-    plan = sequence(*inputs, long_start_m=long_start_m)
+    plan = sequence(*inputs, long_start_m=long_start_m, weekly_km=weekly_km)
     bases: dict[int, dict] = {}
     scratch: dict = {}
     weeks = sorted(week for week in marks if isinstance(week, int) and not isinstance(week, bool))
@@ -155,17 +157,19 @@ def resolve_bases(
     marks: dict,
     stored: object,
     long_start_m: int | None = None,
+    weekly_km: object = None,
 ) -> tuple[dict, str]:
     """Stored bases, or a rebuild when the store has none.
 
     The source is "stored", "recomputed", or "empty". A rebuild uses the
-    long-run rung stored on the season, so a later usual does not rewrite it.
+    long-run rung and the current weekly distance stored on the season, so
+    a later usual does not rewrite it.
     """
     bases = decode_bases(stored)
     if bases:
         return bases, "stored"
     if marks:
-        return recompute_quality_bases(inputs, marks, long_start_m), "recomputed"
+        return recompute_quality_bases(inputs, marks, long_start_m, weekly_km), "recomputed"
     return {}, "empty"
 
 

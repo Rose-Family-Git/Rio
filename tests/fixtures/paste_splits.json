@@ -1,0 +1,369 @@
+{
+  "cases": [
+    {
+      "id": "three-seconds",
+      "input": "71.2, 72.0, 70.8",
+      "paste": {
+        "text": "71.2, 72.0, 70.8",
+        "reason": "paste_splits",
+        "splits": [
+          { "text": "71.2", "seconds": "71.2", "reason": "paste_split" },
+          { "text": "72.0", "seconds": "72", "reason": "paste_split" },
+          { "text": "70.8", "seconds": "70.8", "reason": "paste_split" }
+        ]
+      }
+    },
+    {
+      "id": "spaces",
+      "input": "71.2 72 70.8",
+      "paste": {
+        "text": "71.2 72 70.8",
+        "reason": "paste_splits",
+        "splits": [
+          { "text": "71.2", "seconds": "71.2", "reason": "paste_split" },
+          { "text": "72", "seconds": "72", "reason": "paste_split" },
+          { "text": "70.8", "seconds": "70.8", "reason": "paste_split" }
+        ]
+      }
+    },
+    {
+      "id": "lines",
+      "input": "71.2\n72.0\n70.8",
+      "paste": {
+        "text": "71.2\n72.0\n70.8",
+        "reason": "paste_splits",
+        "splits": [
+          { "text": "71.2", "seconds": "71.2", "reason": "paste_split" },
+          { "text": "72.0", "seconds": "72", "reason": "paste_split" },
+          { "text": "70.8", "seconds": "70.8", "reason": "paste_split" }
+        ]
+      }
+    },
+    {
+      "id": "clocks",
+      "input": "1:12.4, 1:13.0",
+      "paste": {
+        "text": "1:12.4, 1:13.0",
+        "reason": "paste_splits",
+        "splits": [
+          { "text": "1:12.4", "seconds": "72.4", "reason": "paste_split" },
+          { "text": "1:13.0", "seconds": "73", "reason": "paste_split" }
+        ]
+      }
+    },
+    {
+      "id": "clock-hundredths",
+      "input": "1:12.40",
+      "paste": {
+        "text": "1:12.40",
+        "reason": "paste_splits",
+        "splits": [{ "text": "1:12.40", "seconds": "72.4", "reason": "paste_split" }]
+      }
+    },
+    {
+      "id": "duplicate-seconds",
+      "input": "71.2, 71.2",
+      "paste": {
+        "text": "71.2, 71.2",
+        "reason": "paste_splits",
+        "splits": [
+          { "text": "71.2", "seconds": "71.2", "reason": "paste_split" },
+          { "text": "71.2", "seconds": "71.2", "reason": "paste_split" }
+        ]
+      }
+    },
+    {
+      "id": "structure-then-clocks",
+      "input": "3 × 800 2:05, 2:08",
+      "paste": {
+        "text": "3 × 800 2:05, 2:08",
+        "reason": "paste_splits",
+        "splits": [
+          { "text": "2:05", "seconds": "125", "reason": "paste_split" },
+          { "text": "2:08", "seconds": "128", "reason": "paste_split" }
+        ]
+      }
+    },
+    {
+      "id": "structure-only",
+      "input": "3×800",
+      "paste": { "text": "3×800", "reason": "paste_empty", "splits": [] }
+    },
+    {
+      "id": "count-then-seconds",
+      "input": "6 x 57.5, 58.0, 57.8",
+      "paste": {
+        "text": "6 x 57.5, 58.0, 57.8",
+        "reason": "paste_splits",
+        "splits": [
+          { "text": "57.5", "seconds": "57.5", "reason": "paste_split" },
+          { "text": "58.0", "seconds": "58", "reason": "paste_split" },
+          { "text": "57.8", "seconds": "57.8", "reason": "paste_split" }
+        ]
+      }
+    },
+    {
+      "id": "count-mark-upper",
+      "input": "6 X 57.5",
+      "paste": {
+        "text": "6 X 57.5",
+        "reason": "paste_splits",
+        "splits": [{ "text": "57.5", "seconds": "57.5", "reason": "paste_split" }]
+      }
+    },
+    {
+      "id": "structure-then-seconds",
+      "input": "6 × 400 71.2 72.0",
+      "paste": {
+        "text": "6 × 400 71.2 72.0",
+        "reason": "paste_splits",
+        "splits": [
+          { "text": "71.2", "seconds": "71.2", "reason": "paste_split" },
+          { "text": "72.0", "seconds": "72", "reason": "paste_split" }
+        ]
+      }
+    },
+    {
+      "id": "structure-meters-then-lines",
+      "input": "6×400m\n1:12.4\n1:13.0",
+      "paste": {
+        "text": "6×400m\n1:12.4\n1:13.0",
+        "reason": "paste_splits",
+        "splits": [
+          { "text": "1:12.4", "seconds": "72.4", "reason": "paste_split" },
+          { "text": "1:13.0", "seconds": "73", "reason": "paste_split" }
+        ]
+      }
+    },
+    {
+      "id": "short-structure-with-unit",
+      "input": "3 x 50m 12.5",
+      "paste": {
+        "text": "3 x 50m 12.5",
+        "reason": "paste_splits",
+        "splits": [{ "text": "12.5", "seconds": "12.5", "reason": "paste_split" }]
+      }
+    },
+    {
+      "id": "glued-clock",
+      "input": "3 x 800m2:05",
+      "paste": {
+        "text": "3 x 800m2:05",
+        "reason": "paste_splits",
+        "splits": [{ "text": "2:05", "seconds": "125", "reason": "paste_split" }]
+      }
+    },
+    {
+      "id": "meters-word",
+      "input": "10 × 200 meters 32, 33",
+      "paste": {
+        "text": "10 × 200 meters 32, 33",
+        "reason": "paste_splits",
+        "splits": [
+          { "text": "32", "seconds": "32", "reason": "paste_split" },
+          { "text": "33", "seconds": "33", "reason": "paste_split" }
+        ]
+      }
+    },
+    {
+      "id": "lap-labels",
+      "input": "Lap 1 1:12.4\nLap 2 1:13.0",
+      "paste": {
+        "text": "Lap 1 1:12.4\nLap 2 1:13.0",
+        "reason": "paste_splits",
+        "splits": [
+          { "text": "1:12.4", "seconds": "72.4", "reason": "paste_split" },
+          { "text": "1:13.0", "seconds": "73", "reason": "paste_split" }
+        ]
+      }
+    },
+    {
+      "id": "table-rows",
+      "input": "1  1:12.4  400 m\n2  1:13.0  400 m",
+      "paste": {
+        "text": "1  1:12.4  400 m\n2  1:13.0  400 m",
+        "reason": "paste_splits",
+        "splits": [
+          { "text": "1:12.4", "seconds": "72.4", "reason": "paste_split" },
+          { "text": "1:13.0", "seconds": "73", "reason": "paste_split" }
+        ]
+      }
+    },
+    {
+      "id": "csv-row",
+      "input": "1,1:12.4,400 m",
+      "paste": {
+        "text": "1,1:12.4,400 m",
+        "reason": "paste_splits",
+        "splits": [{ "text": "1:12.4", "seconds": "72.4", "reason": "paste_split" }]
+      }
+    },
+    {
+      "id": "integer-before-clock",
+      "input": "71, 1:12",
+      "paste": {
+        "text": "71, 1:12",
+        "reason": "paste_splits",
+        "splits": [{ "text": "1:12", "seconds": "72", "reason": "paste_split" }]
+      }
+    },
+    {
+      "id": "integer-after-clock",
+      "input": "1:12, 71",
+      "paste": {
+        "text": "1:12, 71",
+        "reason": "paste_splits",
+        "splits": [
+          { "text": "1:12", "seconds": "72", "reason": "paste_split" },
+          { "text": "71", "seconds": "71", "reason": "paste_split" }
+        ]
+      }
+    },
+    {
+      "id": "time-unit",
+      "input": "71.2s, 72s",
+      "paste": {
+        "text": "71.2s, 72s",
+        "reason": "paste_splits",
+        "splits": [
+          { "text": "71.2", "seconds": "71.2", "reason": "paste_split" },
+          { "text": "72", "seconds": "72", "reason": "paste_split" }
+        ]
+      }
+    },
+    {
+      "id": "distance-meters",
+      "input": "400 m",
+      "paste": { "text": "400 m", "reason": "paste_empty", "splits": [] }
+    },
+    {
+      "id": "distance-km",
+      "input": "2.4 km",
+      "paste": { "text": "2.4 km", "reason": "paste_empty", "splits": [] }
+    },
+    {
+      "id": "blank",
+      "input": "   ",
+      "paste": { "text": "", "reason": "paste_empty", "splits": [] }
+    },
+    {
+      "id": "words",
+      "input": "warmup",
+      "paste": { "text": "warmup", "reason": "paste_empty", "splits": [] }
+    },
+    {
+      "id": "zero",
+      "input": "0",
+      "paste": { "text": "0", "reason": "paste_empty", "splits": [] }
+    },
+    {
+      "id": "zeros-then-a-time",
+      "input": "0, 0.0, 71.2",
+      "paste": {
+        "text": "0, 0.0, 71.2",
+        "reason": "paste_splits",
+        "splits": [{ "text": "71.2", "seconds": "71.2", "reason": "paste_split" }]
+      }
+    },
+    {
+      "id": "rep-label",
+      "input": "Rep 1: 71.2 and 72.0",
+      "paste": {
+        "text": "Rep 1: 71.2 and 72.0",
+        "reason": "paste_splits",
+        "splits": [
+          { "text": "71.2", "seconds": "71.2", "reason": "paste_split" },
+          { "text": "72.0", "seconds": "72", "reason": "paste_split" }
+        ]
+      }
+    },
+    {
+      "id": "hash-index",
+      "input": "#3 1:11.0",
+      "paste": {
+        "text": "#3 1:11.0",
+        "reason": "paste_splits",
+        "splits": [{ "text": "1:11.0", "seconds": "71", "reason": "paste_split" }]
+      }
+    },
+    {
+      "id": "semicolons",
+      "input": "71.2; 72.1",
+      "paste": {
+        "text": "71.2; 72.1",
+        "reason": "paste_splits",
+        "splits": [
+          { "text": "71.2", "seconds": "71.2", "reason": "paste_split" },
+          { "text": "72.1", "seconds": "72.1", "reason": "paste_split" }
+        ]
+      }
+    },
+    {
+      "id": "reps-word",
+      "input": "reps 71.2 72",
+      "paste": {
+        "text": "reps 71.2 72",
+        "reason": "paste_splits",
+        "splits": [
+          { "text": "71.2", "seconds": "71.2", "reason": "paste_split" },
+          { "text": "72", "seconds": "72", "reason": "paste_split" }
+        ]
+      }
+    },
+    {
+      "id": "seconds-then-count",
+      "input": "57.5 x 6",
+      "paste": {
+        "text": "57.5 x 6",
+        "reason": "paste_splits",
+        "splits": [
+          { "text": "57.5", "seconds": "57.5", "reason": "paste_split" },
+          { "text": "6", "seconds": "6", "reason": "paste_split" }
+        ]
+      }
+    },
+    {
+      "id": "trimmed",
+      "input": "  71.2  ",
+      "paste": {
+        "text": "71.2",
+        "reason": "paste_splits",
+        "splits": [{ "text": "71.2", "seconds": "71.2", "reason": "paste_split" }]
+      }
+    },
+    {
+      "id": "leading-zeros",
+      "input": "00.50",
+      "paste": {
+        "text": "00.50",
+        "reason": "paste_splits",
+        "splits": [{ "text": "00.50", "seconds": "0.5", "reason": "paste_split" }]
+      }
+    },
+    {
+      "id": "bad-seconds",
+      "input": "1:75",
+      "error": { "reason": "time_seconds_invalid", "message": "That is not a time." }
+    },
+    {
+      "id": "bad-seconds-in-a-list",
+      "input": "1:12, 1:75",
+      "error": { "reason": "time_seconds_invalid", "message": "That is not a time." }
+    },
+    {
+      "id": "zero-clock",
+      "input": "0:00",
+      "error": { "reason": "time_not_a_clock", "message": "That is not a time." }
+    },
+    {
+      "id": "structure-then-bad-seconds",
+      "input": "3 × 800 1:75",
+      "error": { "reason": "time_seconds_invalid", "message": "That is not a time." }
+    },
+    {
+      "id": "not-text",
+      "input": null,
+      "error": { "reason": "paste_not_text", "message": "That is not a list of splits." }
+    }
+  ]
+}

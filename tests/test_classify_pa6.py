@@ -164,8 +164,10 @@ def test_the_band_and_the_line_do_not_also_match_aerobic_power() -> None:
 
     if on_band["family"] != "anaerobic_capacity" or on_edge["family"] != "anaerobic_capacity":
         raise AssertionError((on_band, on_edge))
-    if just_off["family"] != "aerobic_power":
+    if just_off["family"] != "unsure":
         raise AssertionError(just_off)
+    if "pace_line_aerobic_power" not in at_power["reason_codes"]:
+        raise AssertionError(at_power)
     if on_line["family"] != "threshold":
         raise AssertionError(on_line)
     if at_power["family"] != "aerobic_power":

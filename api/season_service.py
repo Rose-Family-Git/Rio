@@ -233,6 +233,7 @@ def _open_hosted_row(principal: Principal, directory, row: dict) -> OpenSeason:
         marks,
         state.get("quality_base") if isinstance(state, dict) else {},
         long_start if isinstance(long_start, int) else None,
+        stored_plan.get("weekly_km"),
     )
     season = OpenSeason(
         inputs=inputs,
@@ -333,11 +334,12 @@ def _load_local(principal: Principal, inputs: tuple[str, str, str, str]) -> Open
     long_start = stored_plan.get("long_run_start_m") if isinstance(stored_plan, dict) else None
     if isinstance(long_start, bool) or not isinstance(long_start, int):
         long_start = None
-    bases, source = resolve_bases(inputs, marks, stored_bases, long_start)
+    weekly_km = stored_plan.get("weekly_km") if isinstance(stored_plan, dict) else None
+    bases, source = resolve_bases(inputs, marks, stored_bases, long_start, weekly_km)
     if isinstance(stored_plan, dict) and plan_has_sessions(stored_plan):
         plan = stored_plan
     else:
-        plan, bases = _replay(inputs, marks, actuals, long_start)
+        plan, bases = _replay(inputs, marks, actuals, long_start, weekly_km)
         source = "recomputed" if marks else "empty"
     season = OpenSeason(
         inputs=inputs,
@@ -357,11 +359,17 @@ def _load_local(principal: Principal, inputs: tuple[str, str, str, str]) -> Open
     return season
 
 
-def _replay(inputs: tuple, marks: dict, actuals: dict, long_start_m: int | None = None) -> tuple[dict, dict]:
+def _replay(
+    inputs: tuple,
+    marks: dict,
+    actuals: dict,
+    long_start_m: int | None = None,
+    weekly_km: object = None,
+) -> tuple[dict, dict]:
     """The adapted plan when the local record has marks and no stored plan."""
     from services.season_commit import adapt_from_result, attach_actuals
 
-    plan = sequence(*inputs, long_start_m=long_start_m)
+    plan = sequence(*inputs, long_start_m=long_start_m, weekly_km=weekly_km)
     bases: dict = {}
     scratch: dict = {}
     for week in sorted(marks):
@@ -610,8 +618,9 @@ def generate(principal: Principal, directory, today: date, payload: dict) -> Ope
     from api.screens import usual_for_generate
 
     usual = usual_for_generate(principal, directory, payload)
+    weekly_km = payload.get("weekly_km") if "weekly_km" in payload else None
     try:
-        plan = sequence(*inputs, long_start_m=usual)
+        plan = sequence(*inputs, long_start_m=usual, weekly_km=weekly_km)
     except ValueError as exc:
         raise ApiError(400, str(exc)) from exc
     season = OpenSeason(
@@ -640,7 +649,11 @@ def clear_current(principal: Principal, directory, today: date, confirm: bool) -
         raise ApiError(400, "Confirm before clearing marks and actuals.")
     season = open_season(principal, directory, today)
     try:
-        plan = sequence(*season.inputs, long_start_m=season.plan.get("long_run_start_m"))
+        plan = sequence(
+            *season.inputs,
+            long_start_m=season.plan.get("long_run_start_m"),
+            weekly_km=season.plan.get("weekly_km"),
+        )
     except ValueError as exc:
         raise ApiError(400, str(exc)) from exc
     previous = season.digest

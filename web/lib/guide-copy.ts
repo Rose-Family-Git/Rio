@@ -170,7 +170,7 @@ export const GUIDE_SECTIONS: readonly GuideSection[] = [
     bullets: [
       "Name, email, and a password of at least 8 characters. On riorunning.com, RIO emails you a link to confirm your account.",
       "Easy pace is minutes and seconds, like 7:25, per mile or per kilometer.",
-      "On Start, enter today's 800, the start date, the goal 800 m time, and the race date. Times use minutes:seconds.tenths, like 2:05.0. Generate season plan opens Home.",
+      "On Start, enter today's 800, the start date, the goal 800 m time, the race date, and your current weekly distance. Times use minutes:seconds.tenths, like 2:05.0. Generate season plan opens Home.",
       "Connect Strava on Home or in Settings. Strava is the only place runs are imported from, and those runs are only visible to you.",
       "Strava runs stay listed to you.",
       "A total, a count, an average, a trend, time in zone, and a learned pace come from a run you log in RIO.",
@@ -251,14 +251,14 @@ export const GUIDE_SECTIONS: readonly GuideSection[] = [
     id: "ten-percent",
     title: "10% rule",
     paragraphs: [
-      "From one week to the next, easy and long-run distance and the number of hard sessions can rise by at most 10%. Hard sessions are the ones that are not easy runs. If a week would climb faster, the plan holds or picks an easier session. The taper may drop.",
+      "From one week to the next, total weekly distance can rise by at most 10%. That is every planned run in the week. Week 1 starts from the weekly distance you enter on Start. Hard sessions are the ones that are not easy runs, and that count is a separate cap. If a week would climb faster, the plan holds or picks an easier session. The taper may drop.",
     ],
     details: [
       {
         summary: "Counting the rise",
         paragraphs: [
-          "From one week to the next, easy and long-run distance and the number of hard sessions may rise by at most 10%. Hard sessions are the ones that are not easy runs. A rise fits when the new week times 10 is still no more than the previous week times 11.",
-          "If the week as written would climb faster, the plan holds or uses an easier session. The taper may drop. The same cap still applies after a mark changes later weeks.",
+          "From one week to the next, total weekly distance may rise by at most 10%. Total weekly distance is every planned run in the week. Week 1 starts from the weekly distance you enter on Start. A rise fits when the new week times 10 is still no more than the previous week times 11.",
+          "If the week as written would climb faster, the plan holds or uses an easier session. The taper may drop. The same cap still applies after a mark changes later weeks. Hard sessions are the ones that are not easy runs, and that count is a separate cap.",
         ],
       },
     ],
