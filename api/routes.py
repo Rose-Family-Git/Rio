@@ -29,6 +29,7 @@ from api.season_service import (
     commit_text,
     commit_week,
     delete_past,
+    fix_race_date,
     generate,
     list_seasons,
     open_season,
@@ -94,6 +95,12 @@ class DeleteBody(BaseModel):
 
 class ConfirmBody(BaseModel):
     confirm: bool = False
+
+
+class RaceDateBody(BaseModel):
+    """Fix my race date. A different goal_time is refused and the race stays."""
+
+    goal_time: str | None = None
 
 
 def _principal(request: Request):
@@ -324,6 +331,27 @@ def post_watchless(body: WatchlessBody, request: Request, background: Background
     else:
         payload["insight"] = {"status": "skipped", "date": body.date, "id": ""}
     return payload
+
+
+@season_router.post("/current/race-date")
+def post_race_date(body: RaceDateBody, request: Request) -> dict:
+    """Move a stored 800 onto the goal date. Past weeks stay when the season has a mark."""
+    who, resolved = _resolved(request)
+    try:
+        season = open_season(who, request.app.state.directory, resolved["today"], repair=False)
+    except ApiError as exc:
+        if exc.status != 404:
+            raise
+        raise ApiError(404, "No current season.") from exc
+    require_digest(request, season.digest)
+    changed = fix_race_date(
+        who,
+        request.app.state.directory,
+        season,
+        resolved["today"],
+        goal_time=body.goal_time,
+    )
+    return _body(request, who, resolved, season, committed=changed)
 
 
 @season_router.post("/current/marks")

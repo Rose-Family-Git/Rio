@@ -1,11 +1,14 @@
 /**
  * Injury-prevention library.
  * Names, doses, and how-tos live here. They are not stored in the database.
- * Which days and which level are rules: a date and the saved areas decide them.
+ * Which days and which level are rules: a date, the plan, and the saved areas decide them.
+ * Rebuild and plyo blocks stay off a hard day and the long run. Hard days are the plan's
+ * quality sessions. The weekday does not decide them. The 14 days before an 800 use the
+ * easy dose and leave the jumps out.
  * Level dates stay in step with engines/injury.py.
  */
 
-import { classifyDay, weekStart, type StretchSession } from "./stretch-content.ts";
+import { classifyDay, weekStart, type DayKind, type StretchSession } from "./stretch-content.ts";
 
 export type LevelName = "easy" | "medium" | "hard";
 
@@ -17,6 +20,29 @@ export const BONE_MESSAGE = "Walk-run return only. See a doctor first.";
 
 /** Reason code when the fixed weekly strength set is on this day (E3). */
 export const WEEKLY_STRENGTH_SET = "weekly_strength_set";
+
+/** A rebuild or plyo block landed on a day the plan left open (MB5). */
+export const BLOCK_SPACING = "block_spacing";
+
+/** The plan's hard day has no rebuild block and no plyo block. */
+export const BLOCK_OFF_HARD = "block_off_hard";
+
+/** The long run has no rebuild block and no plyo block. */
+export const BLOCK_OFF_LONG = "block_off_long";
+
+/** The 800, or the day before it, cleared the blocks. */
+export const BLOCK_RACE_CLEAR = "block_race_clear";
+
+/** The 14 days before the 800 keep the easy dose. */
+export const BLOCK_PRE_RACE_CAP = "block_pre_race_cap";
+
+/** The 14 days before the 800 leave plyometrics out. */
+export const BLOCK_PLYO_FREE = "block_plyo_free";
+
+/** Days before the next 800 that use the easy dose and no jumps. The race day itself stays clear. */
+export const PRE_RACE_CAP_DAYS = 14;
+
+export const PRE_RACE_NOTE = "Easy dose before the race. Jumps stay off.";
 
 export type InjuryExercise = {
   id: string;
@@ -54,6 +80,7 @@ export type DayBlock = {
   exercises: DosedExercise[];
   boneMessage?: string;
   reasonCodes?: readonly string[];
+  note?: string;
 };
 
 const DOSE = (easy: string, medium: string, hard: string): Record<LevelName, string> => ({ easy, medium, hard });
@@ -189,6 +216,22 @@ export const GENERAL_IDS: readonly string[] = [
 /** Monday and Thursday. */
 export const STRENGTH_SET_OFFSETS: readonly number[] = [1, 4];
 
+/**
+ * Jumps, hops, bounds, skips, and pogos. These are the plyo block.
+ * The 14 days before a race leave them out.
+ */
+export const PLYO_IDS: readonly string[] = [
+  "an-hop",
+  "pe-hops",
+  "ac-pogo",
+  "sh-pogo",
+  "pa-jump",
+  "hs-askip",
+  "hs-bound",
+];
+
+const PLYO = new Set(PLYO_IDS);
+
 const ISO = /^(\d{4})-(\d{2})-(\d{2})$/;
 
 function daysSinceEpoch(iso: string): number {
@@ -242,8 +285,12 @@ export function generalOffsets(date?: string): readonly number[] {
   return STRENGTH_SET_OFFSETS;
 }
 
-/** Tuesday, Thursday, and Saturday. */
-export const REBUILDING_OFFSETS: readonly number[] = [2, 4, 6];
+/** Spacing only. A preferred day is skipped when the plan marks it hard, long, or a race. */
+const REBUILD_PREFERENCE = [0, 3, 5] as const;
+
+const REBUILD_DAYS = 3;
+
+const LONG_RUN = "weekly_aerobic_long_run";
 
 function sessionOn(date: string, sessions: readonly StretchSession[]): StretchSession | null {
   for (const session of sessions) {
@@ -260,14 +307,87 @@ export function isRaceOrEve(date: string, sessions: readonly StretchSession[]): 
   return Boolean(next && classifyDay(nextDate, next) === "race");
 }
 
+/**
+ * easy, long, race, quality, or rest.
+ * A long run is the plan's long-run code on any weekday, or the Saturday long ladder.
+ * A hard day is a quality session. Tuesday and Thursday are not hard by themselves.
+ */
+function planKind(date: string, sessions: readonly StretchSession[]): DayKind {
+  const session = sessionOn(date, sessions);
+  if (!session) return "rest";
+  const kind = classifyDay(date, session);
+  if (kind === "race") return "race";
+  if ((session.reason_codes || []).includes(LONG_RUN)) return "long";
+  return kind;
+}
+
+function openForBlock(date: string, sessions: readonly StretchSession[]): boolean {
+  if (isRaceOrEve(date, sessions)) return false;
+  const kind = planKind(date, sessions);
+  return kind !== "quality" && kind !== "long" && kind !== "race";
+}
+
+function weekDates(start: string): string[] {
+  return [0, 1, 2, 3, 4, 5, 6].map((offset) => shiftDays(start, offset));
+}
+
+/** Up to three open days. Sunday, Wednesday, and Friday first, then the other open days. */
+export function rebuildingDates(date: string, sessions: readonly StretchSession[] = []): string[] {
+  const dates = weekDates(weekStart(date));
+  const chosen: string[] = [];
+  for (const offset of REBUILD_PREFERENCE) {
+    const day = dates[offset];
+    if (day && openForBlock(day, sessions)) chosen.push(day);
+  }
+  for (const day of dates) {
+    if (chosen.length >= REBUILD_DAYS) break;
+    if (chosen.includes(day)) continue;
+    if (openForBlock(day, sessions)) chosen.push(day);
+  }
+  chosen.sort();
+  return chosen;
+}
+
 export function isGeneralDay(date: string, sessions: readonly StretchSession[] = []): boolean {
   if (isRaceOrEve(date, sessions)) return false;
   return generalOffsets(date).includes(weekdayOffset(date));
 }
 
 export function isRebuildingDay(date: string, sessions: readonly StretchSession[] = []): boolean {
-  if (isRaceOrEve(date, sessions)) return false;
-  return REBUILDING_OFFSETS.includes(weekdayOffset(date));
+  return rebuildingDates(date, sessions).includes(date);
+}
+
+function nextRace(date: string, sessions: readonly StretchSession[]): string | null {
+  let found: string | null = null;
+  for (const session of sessions) {
+    const day = session.date;
+    if (!day || day < date) continue;
+    if (classifyDay(day, session) !== "race") continue;
+    if (!found || day < found) found = day;
+  }
+  return found;
+}
+
+/** True on the 14 days before the next 800. The race day itself is not in this window. */
+export function inPreRaceCap(date: string, sessions: readonly StretchSession[] = []): boolean {
+  const race = nextRace(date, sessions);
+  if (!race) return false;
+  const delta = daysBetween(date, race);
+  return delta >= 1 && delta <= PRE_RACE_CAP_DAYS;
+}
+
+/** Reason codes for this day's rebuild and plyo decision, including a day that shows neither. */
+export function blockReasons(date: string, sessions: readonly StretchSession[] = []): string[] {
+  const codes: string[] = [];
+  if (isRaceOrEve(date, sessions)) codes.push(BLOCK_RACE_CLEAR);
+  const kind = planKind(date, sessions);
+  if (kind === "quality") codes.push(BLOCK_OFF_HARD);
+  if (kind === "long") codes.push(BLOCK_OFF_LONG);
+  if (codes.length) return codes;
+  if (!isRebuildingDay(date, sessions)) return codes;
+  codes.push(BLOCK_SPACING);
+  if (inPreRaceCap(date, sessions)) codes.push(BLOCK_PRE_RACE_CAP, BLOCK_PLYO_FREE);
+  return codes;
 }
 
 /** Same four ids on every strength day. Dose is always the easy string. */
@@ -285,8 +405,8 @@ export function exercisesFor(areaId: string, level: LevelName): DosedExercise[] 
 export function dayBlocks(date: string, sessions: readonly StretchSession[], areas: readonly AreaLevel[]): DayBlock[] {
   if (isRaceOrEve(date, sessions)) return [];
   const blocks: DayBlock[] = [];
-  const rebuilding = isRebuildingDay(date, sessions) ? areas : [];
-  const rebuildingIds = new Set(rebuilding.map((area) => area.areaId));
+  const rebuilding = isRebuildingDay(date, sessions);
+  const rebuildingIds = new Set(rebuilding ? areas.map((area) => area.areaId) : []);
   if (isGeneralDay(date, sessions)) {
     const exercises = generalExerciseIds(date)
       .map((id) => exerciseById(id))
@@ -303,19 +423,47 @@ export function dayBlocks(date: string, sessions: readonly StretchSession[], are
       });
     }
   }
-  if (!isRebuildingDay(date, sessions)) return blocks;
+  if (!rebuilding) return blocks;
+  const capped = inPreRaceCap(date, sessions);
+  const reasons = blockReasons(date, sessions);
+  const jumps: DosedExercise[] = [];
   for (const area of AREAS) {
     const selected = areas.find((item) => item.areaId === area.id);
     if (!selected) continue;
     if (area.bone) {
-      blocks.push({ id: area.id, title: area.label, level: null, exercises: [], boneMessage: BONE_MESSAGE });
+      blocks.push({
+        id: area.id,
+        title: area.label,
+        level: null,
+        exercises: [],
+        boneMessage: BONE_MESSAGE,
+        reasonCodes: reasons,
+      });
       continue;
     }
+    const level = capped ? "easy" : selected.level;
+    const strength: DosedExercise[] = [];
+    for (const item of exercisesFor(area.id, level)) {
+      if (PLYO.has(item.exercise.id)) jumps.push(item);
+      else strength.push(item);
+    }
+    if (!strength.length) continue;
     blocks.push({
       id: area.id,
       title: area.label,
-      level: selected.level,
-      exercises: exercisesFor(area.id, selected.level),
+      level,
+      exercises: strength,
+      reasonCodes: reasons,
+      note: capped ? PRE_RACE_NOTE : undefined,
+    });
+  }
+  if (!capped && jumps.length) {
+    blocks.push({
+      id: "plyo",
+      title: "Plyometrics",
+      level: null,
+      exercises: jumps,
+      reasonCodes: [BLOCK_SPACING],
     });
   }
   return blocks;

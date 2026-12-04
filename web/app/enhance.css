@@ -36,11 +36,10 @@
 .rio-eyebrow {
   margin: 0 0 8px;
   color: var(--accent-text);
-  font-size: 12px;
+  font-size: var(--fs-eyebrow);
   font-weight: 600;
   letter-spacing: 0.12em;
-  line-height: 16px;
-  text-transform: uppercase;
+  line-height: 18px;
 }
 .rio-eyebrow.is-quiet { color: var(--ink-2); }
 
@@ -93,11 +92,10 @@
 .rio-v3 .rio-plan-hero .rio-kicker {
   margin: 0 0 8px;
   color: #ffd2c2;
-  font-size: 12px;
+  font-size: var(--fs-eyebrow);
   font-weight: 600;
   letter-spacing: 0.12em;
-  line-height: 16px;
-  text-transform: uppercase;
+  line-height: 18px;
 }
 @media (min-width: 768px) {
   .rio-v3 .rio-hero,
@@ -135,7 +133,8 @@
 }
 .rio-v3.page-library .rio-hero,
 .rio-v3.page-profile .rio-hero,
-.rio-v3.page-guide .rio-hero { --rio-photo: image-set(url("/photos/startup-track-1200.webp") type("image/webp"), url("/photos/startup-track.jpg") type("image/jpeg")); --rio-focus: 70% 50%; }
+.rio-v3.page-guide .rio-hero,
+.rio-v3.page-when .rio-hero { --rio-photo: image-set(url("/photos/startup-track-1200.webp") type("image/webp"), url("/photos/startup-track.jpg") type("image/jpeg")); --rio-focus: 70% 50%; }
 .rio-v3.page-activity .rio-hero,
 .rio-v3.page-session .rio-hero,
 .rio-v3.page-core .rio-hero { --rio-photo: image-set(url("/photos/home-aerial.webp") type("image/webp"), url("/photos/home-aerial.jpg") type("image/jpeg")); --rio-focus: 50% 62%; }
@@ -342,7 +341,7 @@
   align-items: center;
   gap: 6px;
   color: var(--success);
-  font-size: 12px;
+  font-size: var(--fs-floor);
   font-weight: 600;
   line-height: 16px;
 }
@@ -402,17 +401,30 @@
   background: rgba(18, 17, 16, 0.55);
   backdrop-filter: blur(12px);
 }
-.rio-v3.page-home .rio-hero .rio-mark-label { color: rgba(255, 255, 255, 0.86); font-size: 12px; line-height: 16px; letter-spacing: 0; text-transform: none; }
+.rio-v3.page-home .rio-hero .rio-mark-label { color: rgba(255, 255, 255, 0.86); font-size: var(--fs-floor); line-height: 16px; letter-spacing: 0; text-transform: none; }
 .rio-v3.page-home .rio-stat-value { color: #fff; font-size: 22px; line-height: 28px; }
 .rio-v3.page-home .rio-glossary { position: relative; z-index: 1; margin-top: 12px; background: transparent; border: 0; box-shadow: none; color: #fff; }
 .rio-v3.page-home .rio-hero { order: 1; }
 .rio-v3.page-home .rio-hr-prompt,
-.rio-v3.page-home .rio-strava-offer { order: 2; }
+.rio-v3.page-home .rio-strava-offer,
+.rio-v3.page-home .rio-race-notice { order: 2; }
 .rio-v3.page-home .rio-home-pair,
 .rio-v3.page-home .rio-home-tail,
 .rio-v3.page-home .rio-insight { order: 3; }
 .rio-v3.page-home .rio-meaning { order: 4; }
 .rio-v3.page-home .rio-contact { order: 5; }
+.rio-v3.page-home .rio-race-notice {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  margin: 24px 0 0;
+  padding: 12px 16px;
+  border-left: 4px solid var(--button);
+  background: var(--paper);
+}
+.rio-v3.page-home .rio-race-notice p { margin: 0; max-width: 68ch; }
+.rio-v3.page-home .rio-race-notice .rio-secondary { margin: 0; }
 .rio-v3.page-home .rio-hr-prompt {
   display: flex;
   align-items: center;
@@ -547,7 +559,7 @@
 @media (max-width: 767px) {
   .rio-v3 .rio-phase-bar { overflow-x: auto; scroll-snap-type: x mandatory; min-width: 0; max-width: 100%; }
   .rio-v3 .rio-phase { min-width: 96px; scroll-snap-align: start; }
-  .rio-v3 .rio-cal-label { font-size: 11px; line-height: 14px; }
+  .rio-v3 .rio-cal-label { font-size: var(--fs-floor); line-height: 18px; }
 }
 .rio-v3 .rio-plan-view { animation: none; opacity: 1; scroll-margin-top: calc(var(--nav-h) + 12px); }
 .rio-v3 .rio-plan-view.is-next { animation: rio-slide-next 260ms var(--rio-ease-out); }
@@ -597,14 +609,14 @@
 .rio-lib-focus-sets, .rio-lib-focus-purpose, .rio-lib-focus-pace { margin: 0.95rem 0 0; line-height: 1.4; }
 .rio-lib-focus-sets .rio-eyebrow, .rio-lib-focus-purpose .rio-eyebrow, .rio-lib-focus-pace .rio-eyebrow { display: block; margin-bottom: 0.2rem; }
 .rio-lib-focus-steps { margin: 0.95rem 0 0; }
-.rio-lib-focus-steps h3 { margin: 0 0 0.35rem; font-size: 0.72rem; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: var(--muted); }
+.rio-lib-focus-steps h3 { margin: 0 0 0.35rem; font-size: var(--fs-floor); font-weight: 700; letter-spacing: 0.14em; color: var(--muted); }
 .rio-lib-focus-steps ol { margin: 0; padding-left: 1.15rem; line-height: 1.45; }
 @media (min-width: 720px) {
   .rio-lib-focus { place-items: center; }
   .rio-lib-focus-panel { border-radius: 20px; max-height: min(80dvh, 40rem); }
 }
-.rio-v3 .rio-lib-cap { display: inline-flex; margin-top: 8px; padding: 2px 8px; border-radius: var(--radius-pill); background: var(--tag); color: var(--ink); font-size: 12px; font-weight: 600; line-height: 16px; }
-.rio-v3 .rio-lib-id { font-family: ui-monospace, monospace; font-size: 12px; }
+.rio-v3 .rio-lib-cap { display: inline-flex; margin-top: 8px; padding: 2px 8px; border-radius: var(--radius-pill); background: var(--tag); color: var(--ink); font-size: var(--fs-floor); font-weight: 600; line-height: 16px; }
+.rio-v3 .rio-lib-id { font-family: ui-monospace, monospace; font-size: var(--fs-floor); }
 .page-library.is-compact .rio-lib-row { padding: 12px; }
 @media (min-width: 768px) { .rio-v3 .rio-lib { grid-template-columns: 1fr 1fr; } }
 @media (min-width: 1280px) {
@@ -713,9 +725,50 @@
 }
 
 /* More, profile, settings, past, guide */
+.rio-v3.page-when { min-height: 100dvh; }
+.page-when main { padding: 0 var(--gutter) 3.5rem; }
+.rio-v3.page-when .rio-hero h1 { max-width: 18ch; }
+.rio-v3.page-when .rio-race-date { max-width: 22rem; }
+.rio-v3.page-when .rio-race-date label { display: block; margin: 0 0 6px; font-weight: 600; }
+.rio-v3.page-when .rio-race-date input {
+  width: 100%;
+  min-height: 48px;
+  border-radius: 12px;
+  padding: 0 12px;
+  font-size: 1rem;
+}
+.rio-v3.page-when .rio-start-options { display: grid; gap: 16px; }
+@media (min-width: 1100px) {
+  .rio-v3.page-when .rio-start-options { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+.rio-v3.page-when .rio-start-option { padding: 20px; }
+.rio-v3.page-when .rio-start-option h2 {
+  margin: 0 0 8px;
+  font-family: var(--display);
+  font-size: 1.5rem;
+  letter-spacing: -0.02em;
+}
+.rio-v3.page-when .rio-start-option p { margin: 0 0 8px; }
+.rio-v3.page-when .rio-start-option ol { margin: 0 0 12px; padding-left: 1.2rem; }
+.rio-v3.page-when .rio-start-option li { margin: 0.2rem 0; }
+.rio-v3.page-when .rio-start-use {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--accent-text);
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.rio-start-field .rio-field-help a {
+  color: var(--accent-text);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
 .rio-v3 .rio-more-list { display: grid; gap: 16px; }
 .rio-v3 .rio-more-row { min-height: 132px; padding: 20px; }
-.rio-v3 .rio-more-row .rio-mark-label { color: var(--accent-text); font-size: 12px; letter-spacing: 0.12em; }
+.rio-v3 .rio-more-row .rio-mark-label { color: var(--accent-text); font-size: var(--fs-floor); letter-spacing: 0.02em; }
 @media (min-width: 768px) { .rio-v3 .rio-more-list { grid-template-columns: 1fr 1fr; } }
 @media (min-width: 1280px) { .rio-v3 .rio-more-list { grid-template-columns: repeat(3, 1fr); } }
 .rio-v3 .rio-profile-grid { display: grid; gap: 24px; }
@@ -739,8 +792,8 @@
 @media (min-width: 1280px) { .rio-v3 .rio-past-list { grid-template-columns: repeat(3, 1fr); } }
 .rio-v3 .rio-past-feature { grid-column: 1 / -1; border-left: 4px solid var(--button); }
 .rio-v3 .rio-past-earlier { grid-column: 1 / -1; }
-.rio-v3 .rio-guide-layout { display: grid; gap: 24px; }
-.rio-v3 .rio-guide-read { max-width: 680px; font-size: 17px; line-height: 28px; }
+.rio-v3 .rio-guide-layout { display: grid; gap: 24px; min-width: 0; }
+.rio-v3 .rio-guide-read { max-width: 680px; min-width: 0; font-size: 17px; line-height: 28px; overflow-wrap: anywhere; }
 .rio-v3 .rio-guide-read section { scroll-margin-top: calc(var(--nav-h) + 72px); }
 .rio-v3 .rio-quality { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-card); padding: 12px 16px; }
 .rio-v3 .rio-guide-contents { position: sticky; top: var(--nav-h); z-index: 4; background: var(--paper); padding: 8px 0; display: flex; flex-wrap: wrap; gap: 8px; }
@@ -922,6 +975,10 @@
   html { scroll-behavior: auto !important; }
   .rio-activity-preview span,
   .rio-skel { animation: none !important; }
+  .rio-nav-top {
+    transition-property: none !important;
+    transition-duration: 0s !important;
+  }
 }
 
 @media (max-width: 720px) {
@@ -937,7 +994,7 @@
 }
 @media (max-width: 767px) {
   .page-library.rio-v3, .page-stretch.rio-v3, .page-recovery.rio-v3, .page-core.rio-v3, .page-foam.rio-v3,
-  .page-more.rio-v3, .page-past.rio-v3, .page-profile.rio-v3, .page-settings.rio-v3, .page-guide.rio-v3 {
+  .page-more.rio-v3, .page-past.rio-v3, .page-profile.rio-v3, .page-settings.rio-v3, .page-guide.rio-v3, .page-when.rio-v3 {
     --nav-h: 108px;
   }
 }
@@ -1029,7 +1086,8 @@
 .rio-splash-copy > :not(.rio-splash-strip) { position: relative; z-index: 1; }
 .rio-splash-strip .rio-contact p { margin: 0; }
 @media (max-width: 767px) {
-  .rio-v3 .rio-guide-contents { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin-inline: calc(-1 * var(--gutter)); padding-inline: var(--gutter); }
+  .page-guide.rio-v3 main { overflow-x: clip; }
+  .rio-v3 .rio-guide-contents { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; min-width: 0; max-width: 100%; margin-inline: calc(-1 * var(--gutter)); padding-inline: var(--gutter); }
   .rio-v3 .rio-guide-contents a { flex: none; white-space: nowrap; }
 }
 
@@ -1484,10 +1542,8 @@
 
 .rio-v3.page-profile :is(.rio-easy-kicker, .rio-profile-group .rio-mark-label, .rio-profile-race .rio-mark-label) {
   color: var(--accent-text);
-  font-size: 12px;
+  font-size: var(--fs-floor);
   font-weight: 600;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
 }
 .rio-v3.page-profile :is(.rio-easy-form label, .rio-profile-edit label, .rio-k, .rio-unit legend) {
   color: var(--ink);
@@ -1596,7 +1652,7 @@
     flex: 1 1 0;
     min-width: 0;
     min-height: 56px;
-    font-size: 12px;
+    font-size: var(--fs-floor);
     font-weight: 600;
     line-height: 16px;
   }
@@ -1608,5 +1664,34 @@
     font-size: 13px;
     font-weight: 600;
     line-height: 16px;
+  }
+}
+
+/* Uppercase rule 1 of 2. Eyebrows and kickers share this declaration. */
+.rio-eyebrow,
+.rio-type-eyebrow,
+.rio-easy-kicker,
+.rio-intro-kicker,
+.rio-danger-kicker,
+.rio-meaning-kicker,
+.rio-summary-kicker,
+.rio-hello-plan,
+.rio-plan-hero .rio-kicker,
+.rio-lib-focus-steps h3 {
+  text-transform: uppercase;
+}
+
+/* Uppercase rule 2 of 2. The section index. */
+.rio-index {
+  text-transform: uppercase;
+}
+
+/* D13. On a phone, the hero eyebrow is 16px and white. */
+@media (max-width: 720px) {
+  .rio-v3 .rio-hero :is(.rio-eyebrow, .rio-type-eyebrow, .rio-hello-plan, .rio-easy-kicker, .rio-intro-kicker),
+  .rio-v3 .rio-plan-hero :is(.rio-eyebrow, .rio-type-eyebrow, .rio-kicker, .rio-hello-plan) {
+    font-size: var(--fs-eyebrow-phone);
+    line-height: 22px;
+    color: #fff;
   }
 }

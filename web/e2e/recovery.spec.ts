@@ -187,3 +187,99 @@ test("recovery lists every exercise, saves a rebuilding area, and the day shows 
     await page.screenshot({ path: `${process.env.RIO_ARTIFACTS || "test-results"}/pr-a-session-phone.png` });
   }
 });
+
+test("rebuild and plyo stay off a hard day, and the two weeks before a race drop the jumps", async ({ page }) => {
+  const race = "2026-11-22";
+  const open = "2026-11-01";
+  const capped = "2026-11-08";
+  const hard = "2026-11-10";
+  const plan = [
+    { date: open, day_of_week: "Sunday", template_id: "aer_5000_r0_x1", reason_codes: [] },
+    { date: capped, day_of_week: "Sunday", template_id: "aer_5000_r0_x1", reason_codes: [] },
+    { date: hard, day_of_week: "Tuesday", template_id: "se_400_r90_x6", reason_codes: ["phase_4"] },
+    { date: race, day_of_week: "Sunday", template_id: "rr_800_r0_x1", reason_codes: [] },
+  ];
+  const injury = {
+    today: capped,
+    areas: [{ area_id: "achilles", anchor_on: open, level: 2, level_now: 2, level_name: "hard" as const }],
+    completions: [],
+  };
+  await page.route("**/*", async (route) => {
+    const url = new URL(route.request().url());
+    if (url.port !== "8000") {
+      await route.continue();
+      return;
+    }
+    const path = url.pathname;
+    if (path === "/auth/me") {
+      return json(route, { ...athlete, today: capped, next_session: capped });
+    }
+    if (path === "/auth/sign-out") return json(route, { ok: true });
+    if (path === "/seasons/current") {
+      return json(route, {
+        today: capped,
+        inputs: { current_time: "2:05.0", start_date: open, goal_time: "1:58.0", goal_date: race },
+        plan: { sessions: plan },
+      });
+    }
+    if (path === "/injury" && route.request().method() === "GET") return json(route, injury);
+    if (path.startsWith("/sessions/")) {
+      const date = decodeURIComponent(path.slice("/sessions/".length));
+      const row = plan.find((item) => item.date === date);
+      if (!row) return json(route, { detail: "Not mocked." }, 404);
+      return json(route, {
+        date,
+        session: { ...row, week_number: 1 },
+        actual: null,
+        quality: row.day_of_week === "Tuesday",
+        note: null,
+        viewed: true,
+        digest: "digest-1",
+        label: row.template_id,
+        structure: "One session.",
+        target: "Stay with the plan.",
+        reasons: [],
+        shown_date: date,
+        prescription: { line: "Run", tolerance: "", block: "", average: "" },
+        logging: "times",
+        confirm_adapt: false,
+        show_id: false,
+        boxes: 0,
+        seed: [],
+        summary: "",
+        match: null,
+        heart_rate: "",
+      });
+    }
+    return json(route, { detail: "Not mocked." }, 404);
+  });
+
+  await page.goto("/recovery");
+  await page.getByRole("button", { name: "Details" }).first().click();
+  await expect(page.getByText("A hard day and the long run do not get that work.")).toBeVisible();
+  await expect(page.getByText("The 14 days before a race stay at the easy dose, and the jumps stay off.")).toBeVisible();
+
+  await page.goto(`/session?date=${open}`);
+  await page.getByRole("button", { name: "Injury prevention", exact: true }).click();
+  const early = page.getByRole("region", { name: "Injury prevention" });
+  await expect(early.getByRole("heading", { name: /Achilles tendon/ })).toBeVisible();
+  await expect(early.getByText("Weighted bent-knee calf raises")).toBeVisible();
+  await expect(early.getByRole("heading", { name: "Plyometrics" })).toBeVisible();
+  await expect(early.getByText("Pogo hops")).toBeVisible();
+
+  await page.goto(`/session?date=${hard}`);
+  await page.getByRole("button", { name: "Injury prevention", exact: true }).click();
+  const quality = page.getByRole("region", { name: "Injury prevention" });
+  await expect(quality.getByText("Rebuild work and jumps stay off a hard day and the long run.")).toBeVisible();
+  await expect(quality.getByRole("heading", { name: /Achilles tendon/ })).toHaveCount(0);
+  await expect(quality.getByRole("heading", { name: "Plyometrics" })).toHaveCount(0);
+
+  await page.goto(`/session?date=${capped}`);
+  await page.getByRole("button", { name: "Injury prevention", exact: true }).click();
+  const taper = page.getByRole("region", { name: "Injury prevention" });
+  await expect(taper.getByRole("heading", { name: /Achilles tendon/ })).toBeVisible();
+  await expect(taper.getByText("Easy dose before the race. Jumps stay off.")).toBeVisible();
+  await expect(taper.getByText("Isometric calf-raise holds")).toBeVisible();
+  await expect(taper.getByText("Pogo hops")).toHaveCount(0);
+  await expect(taper.getByRole("heading", { name: "Plyometrics" })).toHaveCount(0);
+});

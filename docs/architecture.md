@@ -14,6 +14,8 @@ Intervals.icu is the activity hub when the server flag `RIO_FEATURE_INTERVALS` i
 
 Strava stays. Connect, `strava_tokens`, `strava_oauth`, and `strava_activities` stay, and so does a ride stored from Strava on `bike_sessions`. Strava is demoted: it is not the hub, and a Strava sync does not apply a mark. A stored Strava row can be shown so the runner can confirm it. Confirmation writes a rio record, and later reads use that record. Distance, time, pace, heart rate, laps, streams, and zone seconds that are still derived from Strava stay out of marks, completions, recaps, charts, and totals (F6). That includes WORK meters, the weekly volume line, heart-rate dots, recap volume, a completion filled from a Strava match, a mark from `apply_activity_marks`, and the minutes, distance, heart rate, and zone seconds on a bike row a Strava ride filled. The same exclusion holds when Intervals.icu forwarded a value that is still a Strava derivation. Reason code `activity_strava_excluded` names each time one of those surfaces leaves a Strava-derived number out. The follow-on work is TB-10, TB-39, NF-07, NF-23, NF-24, and NF-26. This note does not change those screens.
 
+Roadmap, F6a. No total, count, average, trend, zone breakdown, or learned value comes from a Strava activity or stream. The Strava run list stays for the owner. A rio record still counts. Disconnecting Strava changes no number except that list. The weekly volume line, the heart-rate chart, the recap distance, the week summary, the progress meters, the bike week totals, the zone breakdown, and a pace learned from a stream leave a Strava-derived number out. The response that left one out carries `activity_strava_excluded`.
+
 Each of those rules emits the reason code named above. A manual run and a confirmation store the plan's current `ontology_version`. This note changes no template, constraint, or weight, so it does not bump that version. It does not call a model. It does not write `score`, `probability`, or `readiness`. `reject_score` stays. Marks stay `on_track`, `not_hitting`, and `smashing` from `judge()`, the watchless buttons, and the week buttons.
 
 Migrations 021 and 026 stay reserved. The later files are idempotent, turn on row level security, and revoke anon. They do not use the 004 gap. This note adds no SQL.
@@ -53,7 +55,7 @@ The taper volumes, the two caps, the Saturday hold, the general-prevention stren
 
 ## Pace contract (impact note)
 
-The pace contract is ontology `rio/v0.3`, written out in `docs/pace-bands.md` so it matches the page 16–17 `pace.yml`. The engines still store `v0.1`. `engines/pace.py` still draws a straight line from the current 800 to the goal 800 and still caps a log correction at 1 percent of the 800 in an ISO week. A later pace PR implements this contract. This note does not change that code.
+The pace contract is ontology `rio/v0.3`. The numbers are in `rio/v0.3/pace.yml`, explained in `docs/pace-bands.md`. `engines/pace_config.py` loads that file. The engines still store `v0.1` on season rows and ledger entries. `engines/pace.py` still draws a straight line from the current 800 to the goal 800 and still caps a log correction at the weekly log share in the pace file. The ceiling, the hold, and the anchor window are in that file.
 
 The anchor is the fastest rio-owned 800 in eight weeks (56 days, counting the day itself). A rio-owned 800 is a time rio recorded for 800 m, or an 800 m row the runner confirmed. A time derived from Strava does not count. When the window has no qualifying 800, the anchor is the Profile mark, the current 800 time on Profile. The bands multiply that anchor. They do not multiply the goal time.
 
@@ -144,7 +146,7 @@ The Pathways section is the code in this tree. This section is the rule the code
 
 Rules only. That code PR adds no model call and no `score`, `probability`, `readiness`, or `readiness_score` field. `reject_score` stays the check it already is on a note. A plan that contains `probability` or `readiness_score` is still rejected. Templates, constraints, and weights stay as they are, so `ontology_version` stays `v0.1`. That code PR does not add `rio/v0.3`.
 
-Which Strava rows count is unchanged here. Repairing a stored season, and the "Fix my race date" button, are later items. They use the race-adjustment codes below.
+Which Strava rows count is unchanged here. A stored season whose 800 is not on the goal date is repaired with the race-adjustment codes below. `POST /seasons/current/race-date` is that request. An open season with no marks is repaired on the first read, with no prompt. A season with any mark stays as stored until the athlete taps "Fix my race date", and that repair keeps the weeks before today aside from the race itself. Home shows the repaired-date notice for 14 days, counting the repair day. A request that finds the race already on the goal date, or that would change the goal time or add a second race, changes no template and no date.
 
 ### Marks come only from rules
 
@@ -251,7 +253,7 @@ These are the paths that exist. They do not all meet.
 
 4. **Explain.** Last Session, Next, and Decisions ask `explain.py` for one paragraph. If the explain API is configured and recorded spend is under $25, the paragraph may be rephrased. A rephrase that changes the family, the template id, or the reasons is dropped. The rules text remains. No other page calls the model.
 
-5. **Pull activities.** Strava is the only source in the running app. Opening Dashboard, Weekly, Session, Progress, or Activity data restores stored Strava rows. When Strava is not connected, the page says so and does not fetch runs. Marks are applied when a Strava sync succeeds. The reduced rows are saved with the marks. The full activity JSON is not stored. The activity-sources impact note is the later rule: a Strava sync does not apply a mark, and a number derived from Strava does not count. This path still applies marks when a Strava sync succeeds.
+5. **Pull activities.** Strava is the only source in the running app. Opening Dashboard, Weekly, Session, Progress, or Activity data restores stored Strava rows. When Strava is not connected, the page says so and does not fetch runs. Marks are applied when a Strava sync succeeds. The reduced rows are saved with the marks. The full activity JSON is not stored. The activity-sources impact note is the later rule: a Strava sync does not apply a mark, and a number derived from Strava does not count. F6a leaves Strava-derived numbers out of totals, counts, averages, trends, zone breakdowns, and learned values. This path still applies marks when a Strava sync succeeds.
 
 6. **Load fixtures into SQLite.** `db/load.py` can create `data/rio.sqlite` from `db/schema.sql` and the four YAML fixtures. The Streamlit app does not open that database.
 
@@ -274,9 +276,9 @@ The two JSON files in `tests/fixtures/intervals/` are synthetic. A file whose na
 
 ## Paper files
 
-`rio/v0.1/` is ontology version `v0.1`. The folder name is the version string the ledger stores. The pace contract in `docs/pace-bands.md` uses the tag `rio/v0.3`. No engine reads that file yet.
+`rio/v0.1/` is ontology version `v0.1`. The folder name is the version string the ledger stores. The pace contract tag is `rio/v0.3`.
 
-`rio/v0.3/` is the same paper as `rio/v0.1/`. A diff of the two folders changes only the version string in `constraints.yml`: the comment and `ontology_version` say `rio/v0.3`. No engine reads `rio/v0.3/`. The ledger, prescribe, and the season still read `rio/v0.1/` and still store `v0.1`. An entry already stored as `v0.1` stays `v0.1`.
+`rio/v0.3/` keeps the v0.1 paper, plus `pace.yml`. A diff of the shared paper files changes only the version string in `constraints.yml`: the comment and `ontology_version` say `rio/v0.3`. `pace.yml` is not in `rio/v0.1/`. `engines/pace_config.py` is the reader for `rio/v0.3/pace.yml`. No engine reads the other files in `rio/v0.3/`. The ledger, prescribe, and the season still read `rio/v0.1/` and still store `v0.1`. An entry already stored as `v0.1` stays `v0.1`. The prescriber, the classifier, and the ledger print the pace file's ontology version, which is a different line from the stored `v0.1`.
 
 `rio/v0.1/capacities.yml` is read by the ledger. Eight capacities: max velocity, speed, speed endurance, anaerobic capacity, aerobic power, threshold, aerobic, race readiness. Each row has a dose, an expression window, a decay window, and a recovery cost. Aerobic dose is 0. The other doses are 1.0. Description text is not copied onto a ledger entry.
 
@@ -316,11 +318,11 @@ The four practice fixtures in `tests/fixtures/` are separate from the menu. Each
 
 Builds rep times from the current 800, the goal 800, and the logs. Rules only.
 
-Reads the current mark, the goal mark, the start date, the goal date, the day, and optional logs. A continuous easy run can also read a saved easy pace. The family fractions are max velocity `0.82`, speed `0.96`, race `1.00`, speed endurance `1.03`, anaerobic `1.06`, aerobic power `1.12`, threshold `1.18`, and easy `1.55`.
+Reads the current mark, the goal mark, the start date, the goal date, the day, and optional logs. A continuous easy run can also read a saved easy pace. Family fractions, the tolerance, the weekly log share, the race-rep floor, and the plausible 800 range are read from `rio/v0.3/pace.yml`.
 
 Writes the scheduled 800, the log-corrected 800, and one time per rep. On the start date the scheduled time is the current mark. On the goal date it is the goal. Between those dates the time moves in a straight line by calendar day. Each ISO week of logs can move the factor by at most 1 percent. The easy fraction is the fallback when no easy pace is saved. A ladder or pyramid on the menu prints the stored `distances` list. An id that is not on the menu still steps evenly from the first meter to the last.
 
-Does not classify a session, build the season, or call a model. Does not store a score. The v0.3 contract in `docs/pace-bands.md` is the replacement for the straight line and for the 1 percent cap: the anchor, the 0.5 percent ceiling, the 21-day flat hold, the shared lines, the race-rep floor, steady (MB1), and the support domain (PA8). This file still runs the schedule above.
+Does not classify a session, build the season, or call a model. Does not store a score. The v0.3 contract in `docs/pace-bands.md` is the replacement for the straight line and for the weekly log cap: the anchor, the ceiling, the flat hold, the shared lines, the race-rep floor, steady (MB1), and the support domain (PA8). Those numbers are in `rio/v0.3/pace.yml`. This file still runs the straight-line schedule and spends the weekly log share. A race-rep multiplier slower than the floor is raised to the floor. An 800 outside the plausible range is refused.
 
 ### `engines/heart_targets.py`
 
@@ -340,6 +342,8 @@ Writes a dict: `ontology_version`, `season_length_weeks`, `start_date`, `goal_da
 
 Week 1 is the Sunday–Saturday week that contains the start date. Days before the start date are left out. The length is the Sunday–Saturday weeks from that week through the week that contains the goal date. Days after the goal date are left out. The race is the only session on the goal date and carries `race_on_goal_date`. Phase 8 is the last two weeks, or one week when the season is one week or eight weeks. From eight weeks up, phases 1–7 each get a week, then leftover weeks fill caps and rotate through phases 1–4. A shorter season fills the taper, then phases 7, 6, and 5, and compresses phases 1–4.
 
+`season_start_sundays()` takes a race date and returns three Sunday start dates, for 24, 16, and 8 weeks. Each Sunday opens that many Sunday–Saturday weeks through the week that contains the race, so `season_length_weeks` is that count and `phase_lengths` of the count is the phase table. The reason code is `season_start_sunday`. The page is `/when-to-start`. A date that cannot hold those Sundays raises ValueError and the page does not invent a start. This does not build a plan, change a template, a constraint, or a weight, or store `score`, `probability`, or `readiness`.
+
 Quality days take the higher primary-capacity weight when more than one template is eligible. A tie is not recorded as `capacity_weight`. Same-weight templates rotate by week index. Volume and hard-session count may not rise more than 10 percent from the previous week (`new * 10 <= previous * 11`). The distance sum is easy and long meters. Quality meters stay outside it. The hold set on each built week is empty, so `ten_percent_hold` is never written. `docs/load-caps.md` is the contract for the total-distance cap, the separate hard-session cap, the Saturday hold, and the phase 8 volumes. The current time and the goal time do not pick the template. The goal time is written into target outcomes that mention goal pace.
 
 `adapt()` takes `on_track`, `not_hitting`, or `smashing`. A list uses the same order: not hitting wins, then smashing, otherwise on track. On track leaves the plan. Not hitting moves later weeks back one phase, or marks the next week `extra_easy_week` when the phase cannot move back. Smashing moves later weeks forward one phase, stopping at phase 7, or marks later weeks `harder_template` when they cannot advance. Phase 8 stays the taper. The judged week stays as written. The 10 percent rule still applies. A plan that stores `goal_date` keeps `rr_800_r0_x1` on that date when later weeks are rebuilt. TB-02, above, is the rule the code PR implements for a `not_hitting` mark: one-week slide, three times, race left on the goal date. Until that PR, this paragraph is what `adapt()` does for a `not_hitting` mark. The coach mode impact note adds a further rule for the weeks that are rebuilt: a locked day, a race day, and a day with a typed result stay as written. The code does not do that yet.
@@ -350,7 +354,7 @@ Does not call prescribe, classify, explain, or Intervals. Does not write a file,
 
 Easy, medium, and hard for one rebuilding area. Rules only.
 
-Reads a stored level 0, 1, or 2 and the anchor date. `level_index` adds one level per 14 days since the anchor and stops at hard. A future anchor stays at the stored level. `api/injury_store.py` shows that computed level. Selecting an area stores easy and anchors today. Step back stores one level lower and anchors today. `web/lib/injury-content.ts` `levelOn` uses the same 14-day steps. Block days and the general-prevention four live in that web module. The spacing and the check-in gate are the contract in `docs/load-caps.md`. This file still advances the level on read.
+Reads a stored level 0, 1, or 2 and the anchor date. `level_index` adds one level per 14 days since the anchor and stops at hard. A future anchor stays at the stored level. `api/injury_store.py` shows that computed level. Selecting an area stores easy and anchors today. Step back stores one level lower and anchors today. `web/lib/injury-content.ts` `levelOn` uses the same 14-day steps. Block days and the general-prevention four live in that web module. Rebuild and plyo blocks stay off the plan's hard days and the long run. The 14 days before the 800 use the easy dose and leave plyometrics out. The spacing and the check-in gate are the contract in `docs/load-caps.md`. This file still advances the level on read.
 
 Does not build a season, call a model, or store a score.
 
@@ -358,7 +362,7 @@ Does not build a season, call a model, or store a score.
 
 Picks the next one to three days from the ledger. Rules only.
 
-Reads `constraints.yml`, every template in `rio/templates/800m/`, and a `Ledger` (its goal, its capacities, and its entries). The start day is the `on` argument, or today when that is omitted. `load_menu()` applies the distance-list rule in the Templates section before it returns a recipe. The dict it returns still has the seven parameter fields.
+Reads `constraints.yml`, every template in `rio/templates/800m/`, a `Ledger` (its goal, its capacities, and its entries), and `rio/v0.3/pace.yml`. The start day is the `on` argument, or today when that is omitted. `load_menu()` applies the distance-list rule in the Templates section before it returns a recipe. The dict it returns still has the seven parameter fields. `print_ontology_version()` prints the pace file's version. The prescription rows still store the constraints version, `v0.1`.
 
 Writes a dict with `ontology_version`, the union of reason codes, and `rows`. Each row has `template_id`, the recipe `parameters`, `ontology_version`, `prescribed_on`, and `reason_codes`. A scratch copy of the ledger records the chosen family so the next day can see it. The caller's ledger is left as it was. `show_fixture_prescriptions()` prints ids for the four fixture files. Running the file does that.
 
@@ -370,7 +374,7 @@ Does not build a season, call `adapt()`, classify a workout, call a model, call 
 
 Labels one normalized session. If-then rules. No model.
 
-Reads the laps `normalize()` returns, and the `Target 800` line in `docs/goal.md`. Near goal pace is within 5 percent. Strong but slower is slower than that band and at most 1.40 times goal pace. Talkable is at least 1.90 times goal pace. The v0.3 contract in `docs/pace-bands.md` replaces those two pace limits with the shared aerobic-power line `1.12`, the threshold line `1.18`, and the single easy cutoff `1.55`, all measured against the anchor. This file still uses `1.40` and `1.90`.
+Reads the laps `normalize()` returns, the `Target 800` line in `docs/goal.md`, and the easy cutoff from `rio/v0.3/pace.yml`. Near goal pace is within 5 percent. Strong but slower is slower than that band and at most 1.40 times goal pace. Talkable is at least 1.90 times goal pace, and not faster than the shared easy cutoff. The v0.3 contract in `docs/pace-bands.md` is the shared aerobic-power line, the threshold line, and that easy cutoff. This file still uses `1.40` and `1.90` for the two private labels. It prints the pace file's ontology version.
 
 Writes `family`, `reason_codes`, `confidence`, and `ontology_version`. Confidence is `high` when one rule matches and `unsure` when the family is `unsure`.
 
@@ -405,7 +409,7 @@ Reads `capacities.yml` and `goal.yml` through `load_paper()`. `record_fixture()`
 
 Writes entries in memory. Each entry copies dose, expression window, decay, and recovery cost from the capacity row for that family, plus ontology version, source, date, and reason codes. `deposits_on()` returns which entries are still inside the expression window and which are inside the decay window. Day 0 is the entry date. The spans are inclusive. `load_paper()` is also what the season uses to read the weights file.
 
-Does not write SQLite, even though `db/schema.sql` has `classifications` and `ledger_entries` tables. Does not accept a family that has no capacity row, so `unsure` cannot be recorded. Does not call Intervals. Does not change `goal.yml`. The Goal page and prescribe see `unknown` for target date and limiting capacities because that is what the file says.
+Does not write SQLite, even though `db/schema.sql` has `classifications` and `ledger_entries` tables. Does not accept a family that has no capacity row, so `unsure` cannot be recorded. Does not call Intervals. Does not change `goal.yml`. The Goal page and prescribe see `unknown` for target date and limiting capacities because that is what the file says. Each `record()` reads `rio/v0.3/pace.yml`. The stored entry version stays `v0.1`. `print_ontology_version()` prints the pace file's version.
 
 ### `engines/explain.py`
 
@@ -490,7 +494,7 @@ Does not classify inside the season pages. Does not call explain except on Last 
 
 **Last Session** (`/last-session`). The Next page reads one fixture YAML file, then `normalize`, `classify`, and `explain`. The parked Streamlit page can also read a JSON file from `tests/fixtures/intervals`. That JSON path runs `to_normalize_input`, then the same three. The shared API does not serve those JSON files. Explain spend stays capped at $25.
 
-**Activity data** (`/activity`). After the 14-day pull, or a full pull from Refresh: one row per matched session with a date, a template or label, WORK meters, and average heart rate. A line is weekly completed WORK meters. A dot is each matched row that has an average heart rate. A second table lists every stored activity that has an activity distance or an average heart rate. An unmatched row is labeled extra. Warm-up and cool-down stay out of WORK meters. Template meters are not used. A local JSON file can fill a planned day that has a result ref and no matched work meters. Detail groups for distance, elapsed time, the interval table, max heart rate, zones, decoupling, and stream samples say `not pulled.` because those samples are not in the stored row. Does not call explain. Does call `adapt()` through auto-adapt when a matched quality day can be judged.
+**Activity data** (`/activity`). After the 14-day pull, or a full pull from Refresh: one row per matched session with a date, a template or label, WORK meters, and average heart rate. A line is weekly completed WORK meters. A dot is each matched row that has an average heart rate. A second table lists every stored activity that has an activity distance or an average heart rate. An unmatched row is labeled extra. Warm-up and cool-down stay out of WORK meters. Template meters are not used. A local JSON file can fill a planned day that has a result ref and no matched work meters. A Strava-derived distance, heart rate, or zone second stays off the completed-work total, the volume line, and the heart-rate chart. The run stays in the list. Detail groups for distance, elapsed time, the interval table, max heart rate, zones, decoupling, and stream samples say `not pulled.` because those samples are not in the stored row. Does not call explain. Does call `adapt()` through auto-adapt when a matched quality day can be judged.
 
 **Next** (`/next`). One fixture, recorded yesterday on a fresh ledger, then `prescribe()` as of today. Shows the template id, the day, the recipe parameters, the reason codes, and `explain_prescription`. Does not write a planned file and does not touch the season.
 
@@ -500,9 +504,9 @@ Does not classify inside the season pages. Does not call explain except on Last 
 
 **Goal** (`/goal`). The four fields of `rio/v0.1/goal.yml`. Does not show `docs/goal.md`.
 
-**Progress** (`/progress`). One row per plan week: phase, status, days remaining, and completed WORK distance. The week that contains today is current even if it has a mark. Another marked week is done. An unmarked week after today is upcoming. A past week with no mark has a blank status. Volume is loaded file distance overridden by a matched activity's WORK meters. A day with neither is 0. A line plots that weekly distance. Dots are matched activities that have an average heart rate, clipped to the season. Opening the page reads the last 14 days and can store a mark for an unmarked quality day before the page draws. Does not call explain.
+**Progress** (`/progress`). One row per plan week: phase, status, days remaining, and completed WORK distance. The week that contains today is current even if it has a mark. Another marked week is done. An unmarked week after today is upcoming. A past week with no mark has a blank status. Volume is loaded file distance overridden by a matched activity's WORK meters. A Strava-derived WORK distance is not that volume, and a Strava-derived heart rate is not a dot. A day with neither is 0. A line plots that weekly distance. Dots are matched activities that have an average heart rate, clipped to the season. Opening the page reads the last 14 days and can store a mark for an unmarked quality day before the page draws. Does not call explain.
 
-**Weekly** (`/weekly`). One week of the plan, defaulting to the week that contains today. Recap shows sessions with a stored result, the marks, this week's WORK volume beside the week before, and one sentence if the next week already carries an adapt reason code. Day cards link to Session. A matched day shows that activity's rep times, WORK distance, and heart rate. Extra activities in the week are listed. Opening the page reads the last 14 days and can store a mark for an unmarked quality day before the page draws. The mark buttons call `adapt()`. The recap itself does not call `adapt()` or explain.
+**Weekly** (`/weekly`). One week of the plan, defaulting to the week that contains today. Recap shows sessions with a stored result, the marks, this week's WORK volume beside the week before, and one sentence if the next week already carries an adapt reason code. Recap volume leaves out a Strava-derived distance. The matched run stays listed. Day cards link to Session. A matched day shows that activity's rep times, WORK distance, and heart rate. Extra activities in the week are listed. Opening the page reads the last 14 days and can store a mark for an unmarked quality day before the page draws. The mark buttons call `adapt()`. The recap itself does not call `adapt()` or explain.
 
 **Season** (`/season`). The plan grouped by week, Sunday through Saturday, with the calendar date. A row opens Session. Reason codes are in an expander. The mark buttons call `adapt()`. Does not record workouts by itself.
 
@@ -656,7 +660,7 @@ There is no test module for `db/load.py`. There is no separate test module for `
 
 ## What is wired, and what is only on disk
 
-Wired into the running app: the season builder and `adapt()`, the menu, the weights file, the browser store, the activity pull, matching, auto-adapt on Dashboard, Weekly, Session, Progress, and Activity data, hand-entered results, local Intervals JSON for Last Session and for Session boxes, classify and normalize on Last Session, prescribe on Next, the planned YAML file on Decisions, the in-memory ledger on Ledger, `goal.yml` on Goal, and explain on the three prose pages. The activity-sources impact note is not wired. A Strava sync can still apply a mark. There is no manual-run table and no Intervals.icu client.
+Wired into the running app: the season builder and `adapt()`, the menu, the weights file, the browser store, the activity pull, matching, auto-adapt on Dashboard, Weekly, Session, Progress, and Activity data, hand-entered results, local Intervals JSON for Last Session and for Session boxes, classify and normalize on Last Session, prescribe on Next, the planned YAML file on Decisions, the in-memory ledger on Ledger, `goal.yml` on Goal, and explain on the three prose pages. F6a is wired: totals, counts, averages, trends, zone breakdowns, and learned values leave Strava-derived numbers out, and that response carries `activity_strava_excluded`. A Strava sync can still apply a mark. There is no manual-run table and no Intervals.icu client.
 
 Present and used by a script, not by a page: `db/load.py`, `engines/accept.py` as a writer (the page only reads what it wrote), and the stdout helpers on season and prescribe.
 

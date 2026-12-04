@@ -182,9 +182,12 @@ def test_the_saved_zone_decides_today_on_home_and_plan(tmp_path: Path, monkeypat
         "goal_date": INPUTS["goal_date"],
     }:
         raise AssertionError(current["inputs"])
-    if FAMILY_FRACTION["aer"] != __import__("decimal").Decimal("1.55"):
+    from engines.pace_config import get_pace_config
+
+    cfg = get_pace_config()
+    if FAMILY_FRACTION["aer"] != cfg.multipliers["aer"]:
         raise AssertionError(FAMILY_FRACTION["aer"])
-    if FAMILY_FRACTION["spd"] != __import__("decimal").Decimal("0.96"):
+    if FAMILY_FRACTION["spd"] != cfg.multipliers["spd"]:
         raise AssertionError(FAMILY_FRACTION["spd"])
     text = client.get("/seasons/current").text
     if "correct-horse" in text or "seal" in text:

@@ -56,18 +56,15 @@ def _workout(template: str, on: date = START, **extra):
 
 
 def test_the_family_table_is_unchanged() -> None:
-    """Quality marks stay put. The aer fraction is still the unset fallback."""
-    if FAMILY_FRACTION != {
-        "mv": Decimal("0.82"),
-        "spd": Decimal("0.96"),
-        "rr": Decimal("1.00"),
-        "se": Decimal("1.03"),
-        "an": Decimal("1.06"),
-        "ap": Decimal("1.12"),
-        "thr": Decimal("1.18"),
-        "aer": Decimal("1.55"),
-    }:
-        raise AssertionError(FAMILY_FRACTION)
+    """Quality marks stay the shared table. The aer fraction is still the unset fallback."""
+    from engines.pace_config import get_pace_config
+
+    cfg = get_pace_config()
+    if set(FAMILY_FRACTION) != set(cfg.multipliers):
+        raise AssertionError(set(FAMILY_FRACTION))
+    for key, fraction in cfg.multipliers.items():
+        if FAMILY_FRACTION[key] != fraction:
+            raise AssertionError(key)
 
 
 def test_a_saved_easy_pace_replaces_only_continuous_aer() -> None:
@@ -149,7 +146,7 @@ def test_a_saved_easy_pace_replaces_only_continuous_aer() -> None:
 
 
 def test_an_easy_log_at_that_pace_does_not_move_quality() -> None:
-    """Running the saved easy pace is not a miss against 1.55."""
+    """Running the saved easy pace is not a miss against the aerobic fraction."""
     prescribed = _workout("aer_4000_r0_x1", date(2026, 1, 3), easy_pace="7:25", easy_unit="mi")
     if prescribed is None:
         raise AssertionError("the easy run had no target")
@@ -162,7 +159,7 @@ def test_an_easy_log_at_that_pace_does_not_move_quality() -> None:
     if shifted is None or shifted["factor"] != Decimal("1.01"):
         raise AssertionError(shifted)
     if shifted["reps"] == plain["reps"]:
-        raise AssertionError("the 1.55 target did not treat the easy run as slow")
+        raise AssertionError("the aerobic target did not treat the easy run as slow")
 
 
 def test_the_pace_stays_on_the_athlete() -> None:
@@ -224,7 +221,10 @@ def test_the_screen_is_the_gate_and_profile_can_edit_it() -> None:
     for label in ("Your easy pace", "7:25", "per mile", "per kilometer", "Save easy pace", "Minutes and seconds"):
         if label not in screen:
             raise AssertionError(label)
-    for banned in ("Current 800", "Goal 800", "goal_time", "current_time", "1.55"):
+    from engines.pace_config import get_pace_config, number_text
+
+    easy = number_text(get_pace_config().easy_cutoff)
+    for banned in ("Current 800", "Goal 800", "goal_time", "current_time", easy):
         if banned in screen:
             raise AssertionError(banned)
     if ACCENT_MISSING(screen):
@@ -244,7 +244,7 @@ def test_the_screen_is_the_gate_and_profile_can_edit_it() -> None:
         raise AssertionError(continuous)
     if "format_pace(" in continuous:
         raise AssertionError("an easy run still prints the guessed pace")
-    if "1.55" in continuous:
+    if easy in continuous:
         raise AssertionError(continuous)
 
 

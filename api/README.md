@@ -56,6 +56,7 @@ All of these require the cookie.
 | `POST` | `/seasons/current/results` | One result. Calls `judge`, then `adapt`. |
 | `POST` | `/seasons/current/watchless` | A Done completion. Body is `date`, `outcome` (`Behind`, `On target`, or `Ahead`), and an optional `time`. TB-02 keeps the route. The `outcome` string is not a mark once the code PR lands. A time is graded. Done with no time does not store a mark. |
 | `POST` | `/seasons/current/marks` | Removed by TB-02. The process still registers it until the code PR. Body today is `week` and `choice` (`on_track`, `not_hitting`, or `smashing`). After that PR the route is not registered. |
+| `POST` | `/seasons/current/race-date` | Move the stored 800 onto the goal date. Body may include `goal_time`. A different goal time is refused. An open season with no marks is already repaired on read. |
 | `POST` | `/seasons/current/notes` | Save a note for a date. This does not call the model. |
 | `GET` | `/seasons/past` | Seasons whose goal date is before today. |
 | `POST` | `/seasons/reset` | Delete every stored season. `confirm` must be true. The account stays. |

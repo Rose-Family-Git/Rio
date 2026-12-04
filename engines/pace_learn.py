@@ -13,6 +13,7 @@ from __future__ import annotations
 
 from decimal import Decimal
 
+from engines.activity_source import counts_toward_number
 from engines.heart_targets import QUALIFYING_NEEDED
 from engines.pace import pace_seconds, pace_unit
 from engines.zone_time import zone_report
@@ -23,7 +24,7 @@ def ranges_for_activities(activities: object, streams: object, zones: object, un
     runs = []
     if isinstance(activities, list) and isinstance(streams, dict):
         for row in activities:
-            if not isinstance(row, dict):
+            if not isinstance(row, dict) or not counts_toward_number(row):
                 continue
             sample = streams.get(str(row.get("id") or ""))
             if not isinstance(sample, dict):
