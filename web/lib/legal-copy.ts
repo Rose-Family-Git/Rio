@@ -44,7 +44,7 @@ export const PRIVACY: LegalPage = {
             `RIO is ${ONE_MESSAGE}. This page is still a draft.`,
             "RIO stores your account, your plan, the workouts you log, and Strava runs if you connect them.",
             "Strava is the only place runs are imported from. Those runs are visible only to you.",
-            "Log in and Create account load Google's sign-in script and fonts. Google may set a g_state cookie on those two pages.",
+            "Log in and Create account do not contact Google until you tap Continue with Google. After that tap, Google receives a sign-in request for RIO and may set a g_state cookie. RIO then receives the email and name from Google for that sign-in.",
             "Vercel and Render keep hosting request logs, including IP addresses, for the public site and the API.",
           ],
         },

@@ -114,6 +114,14 @@ describe("google auth flag", () => {
     assert.match(button, /destinationAfterSignIn\(signedIn!\)/);
     assert.match(button, /nonce: pair\.hashed/);
     assert.match(button, /api\.googleIdToken\(token, pair\.raw\)/);
+    assert.match(button, /onClick=\{\(\) => void start\(\)\}/);
+    assert.match(button, /async function start\(\)/);
+    assert.match(button, /gis\.prompt\(/);
+    assert.equal(button.includes("renderButton"), false);
+    assert.equal((button.match(/\bloadGsi\(/g) || []).length, 2);
+    assert.match(button, /function loadGsi\(/);
+    assert.match(button, /await loadGsi\(/);
+    assert.ok(button.indexOf("async function start()") < button.indexOf("await loadGsi()"));
     const flow = readFileSync(new URL("../../api/account_flow.py", import.meta.url), "utf8");
     assert.match(flow, /origin \+ "\/auth\/callback"/);
     assert.match(flow, /sign_in_with_id_token/);
