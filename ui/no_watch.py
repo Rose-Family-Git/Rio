@@ -40,9 +40,10 @@ _REP_MARK = re.compile(r"×|(?<![A-Za-z])x", re.IGNORECASE)
 
 
 def quality_day(session: object) -> bool:
-    """Tuesday and Thursday work. Recovery and the long run stay closed.
+    """Tuesday and Thursday work. Recovery, the long run, and the race stay closed.
 
     The same rule as the session page. An easy run on those days is not hard.
+    A race on Tuesday or Thursday is the race, not a quality day.
     """
     if not isinstance(session, dict):
         return False
@@ -50,6 +51,8 @@ def quality_day(session: object) -> bool:
         return False
     template_id = session.get("template_id")
     if not isinstance(template_id, str) or not template_id or template_id.startswith("aer_"):
+        return False
+    if template_id == "rr_800_r0_x1":
         return False
     return True
 

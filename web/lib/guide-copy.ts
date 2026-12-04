@@ -227,7 +227,7 @@ export const GUIDE_SECTIONS: readonly GuideSection[] = [
       {
         summary: "The eight phases",
         paragraphs: [
-          "Phases 1–7 are a six-day week. Phase 8 is a shorter taper, and the 800 m race can sit on the last Saturday.",
+          "Phases 1–7 are a six-day week. Phase 8 is a shorter taper, and the 800 m race sits on the goal date.",
           "Phase 1 is aerobic, with max velocity and speed beside it. Phase 2 steps the short fast reps up. Phase 3 adds threshold and aerobic power. Phase 4 brings speed endurance.",
           "Phase 5 keeps that work with longer reps. Phase 6 is anaerobic capacity. Phase 7 is race readiness. Phase 8 stays fresh: race readiness and max velocity, with no hard speed endurance or anaerobic work.",
           "From eight weeks up, phases 1–7 each get a week and phase 8 is the last two, or one week when the season is one or eight weeks. Extra weeks fill phases 1–4 up to a cap, then 5–7, then rotate through 1–4. A shorter season fills the taper, then phases 7, 6, and 5.",
@@ -237,7 +237,7 @@ export const GUIDE_SECTIONS: readonly GuideSection[] = [
         summary: "How the weeks are filled",
         paragraphs: [
           "Phases 1–7 are a six-day week. Sunday, Monday, and Wednesday are easy. Tuesday and Thursday are hard. Saturday is the long run. Friday is off.",
-          "Phase 8 is a shorter taper. The 800 m race can sit on the last Saturday.",
+          "Phase 8 is a shorter taper. The 800 m race sits on the goal date.",
           "From eight weeks up, phases 1–7 each get a week. Phase 8 is the last two weeks, or one week when the season is one week or eight weeks. Weeks still left fill phases 1–4 up to a cap, then phases 5–7. Anything past those caps rotates through phases 1–4. A shorter season fills the taper, then phases 7, 6, and 5, and compresses phases 1–4.",
         ],
       },
