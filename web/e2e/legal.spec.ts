@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { ONE_MESSAGE } from "../lib/product-message";
 
 test("privacy and terms are public drafts with footer links", async ({ page }) => {
   await page.goto("/privacy");
@@ -22,7 +23,7 @@ test("privacy and terms are public drafts with footer links", async ({ page }) =
   await expect(page.getByRole("note")).toContainText("For review. This page is not in effect yet.");
   await expect(page.getByRole("heading", { name: "Terms" })).toBeVisible();
   await expect(page.getByText("Not in effect.").first()).toBeVisible();
-  await expect(page.getByText("any runner").first()).toBeVisible();
+  await expect(page.getByText(ONE_MESSAGE).first()).toBeVisible();
   await expect(page.getByText("Users must be at least 13.")).toBeVisible();
   await expect(page.getByText("Chase Rose, an individual")).toBeVisible();
   await expect(page.getByText("The governing law chosen here is the law of the State of California.")).toBeVisible();
