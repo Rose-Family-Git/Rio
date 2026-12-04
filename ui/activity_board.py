@@ -14,6 +14,7 @@ import re
 from datetime import date, timedelta
 
 from engines.activity_source import counts_toward_number
+from ui.garmin_attribution import GARMIN_ATTRIBUTED, attribution_html, garmin_attribution
 from engines.pace import PACE_MILE, format_span, pace_unit, workout_recipe
 from ui.calendar import LONG_IDS
 from ui.progress import week_sunday
@@ -156,6 +157,10 @@ def build_cards(
                 "counts": counts_toward_number(run),
             }
         )
+        label = garmin_attribution(run)
+        if label:
+            cards[-1]["attribution"] = label
+            cards[-1]["attribution_reason"] = GARMIN_ATTRIBUTED
     return cards
 
 
@@ -283,6 +288,7 @@ def card_html(card: dict) -> str:
         '<header class="rio-run-head">'
         "<div>"
         f'<h3 class="rio-run-name">{_esc(card.get("name") or "Run")}</h3>'
+        f"{attribution_html(card.get('attribution'))}"
         f'<p class="rio-run-date">{_esc(card.get("shown_date") or "")}</p>'
         "</div>"
         f'<span class="rio-badge rio-badge-{kind}">{_esc(status)}</span>'
@@ -293,7 +299,7 @@ def card_html(card: dict) -> str:
     )
 
 
-def heart_axis_chart(points: list[dict]) -> str:
+def heart_axis_chart(points: list[dict], attribution: str = "") -> str:
     """Average heart rate with a vertical axis and a few date labels.
 
     Every run is a dot. Date labels are thinned so they stay on one row.
@@ -346,6 +352,7 @@ def heart_axis_chart(points: list[dict]) -> str:
     parts = [
         '<div class="rio-heart rio-heart-axis">',
         '<p class="rio-mark-label">Heart rate · bpm</p>',
+        attribution_html(attribution),
         (
             f'<svg class="rio-heart-axis-line" viewBox="0 0 {width} {height}" '
             'role="img" aria-label="Average heart rate" '
@@ -444,6 +451,13 @@ def activity_style() -> str:
   color: #3C3A36;
   font-family: Inter, "Segoe UI", Helvetica, Arial, sans-serif;
   font-size: 0.92rem;
+}
+.rio-run-attribution {
+  margin: 0.15rem 0 0;
+  color: #3C3A36;
+  font-family: Inter, "Segoe UI", Helvetica, Arial, sans-serif;
+  font-size: 13px;
+  line-height: 1.35;
 }
 .rio-badge {
   display: inline-block;

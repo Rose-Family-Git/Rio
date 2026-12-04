@@ -583,7 +583,7 @@ function Extras({
   activities,
 }: {
   today: string;
-  activities?: { date?: string; name?: string; id?: string; matched?: boolean }[];
+  activities?: { date?: string; name?: string; id?: string; matched?: boolean; attribution?: string }[];
 }) {
   const oldest = shiftDate(today, -13);
   const rows = (activities || []).filter(
@@ -599,6 +599,7 @@ function Extras({
             <div className="rio-mini-dow">{row.date ? weekday(row.date) : "Extra"}</div>
             <div className="rio-mini-date">{row.date}</div>
             <div className="rio-mini-work">{row.name || "Activity"}</div>
+            {row.attribution ? <div className="rio-daycard-attribution">{row.attribution}</div> : null}
           </div>
         </Link>
       ))}

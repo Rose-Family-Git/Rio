@@ -42,6 +42,12 @@ from ui.settings import TIME_ZONES
 _SCREEN = ("date_format", "start_date", "confirm_adapt", "show_ids", "compact", "preferred", "theme")
 
 
+def _labeled_activities(rows: object) -> object:
+    from ui.garmin_attribution import present_activities
+
+    return present_activities(rows)
+
+
 def json_ready(value):
     """Dates become YYYY-MM-DD. Everything else is left as the helper returned it."""
     if isinstance(value, date):
@@ -610,7 +616,7 @@ def home_view(
             learned=learned,
         ),
         "notes": notes,
-        "activities": json_ready(season.activities),
+        "activities": json_ready(_labeled_activities(season.activities)),
         "logging": "done" if prefs["prefs"].get("no_watch") is True else "times",
         "next_session": next_session_day(sessions, today),
     }
@@ -1067,6 +1073,7 @@ def _match_block(match: object, units: str) -> dict | None:
 def logged_activities(activities: object, units: str) -> list[dict]:
     """One card per stored activity. An extra has matched false and no result form."""
     from ui.activities import meters_text
+    from ui.garmin_attribution import GARMIN_ATTRIBUTED, garmin_attribution
     from ui.last_session import heart_rate_text
     from ui.result import filled_times
     from ui.settings import display_distance
@@ -1085,17 +1092,20 @@ def logged_activities(activities: object, units: str) -> list[dict]:
             heart = heart_rate_text({"average_heartrate": row.get("heart_rate")}) or ""
         name = row.get("name")
         title = name.strip() if isinstance(name, str) and name.strip() else "Activity"
-        rows.append(
-            {
-                "id": ident.strip(),
-                "date": str(row.get("date") or ""),
-                "name": title,
-                "matched": row.get("matched") is True,
-                "reps": filled_times(row.get("reps") or []),
-                "volume": shown,
-                "heart_rate": heart,
-            }
-        )
+        logged = {
+            "id": ident.strip(),
+            "date": str(row.get("date") or ""),
+            "name": title,
+            "matched": row.get("matched") is True,
+            "reps": filled_times(row.get("reps") or []),
+            "volume": shown,
+            "heart_rate": heart,
+        }
+        label = garmin_attribution(row)
+        if label:
+            logged["attribution"] = label
+            logged["attribution_reason"] = GARMIN_ATTRIBUTED
+        rows.append(logged)
     return rows
 
 
