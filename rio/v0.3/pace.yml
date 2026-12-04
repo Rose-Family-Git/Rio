@@ -72,6 +72,7 @@ reason_codes:
   - pace_flat_hold_21d
   - pace_line_aerobic_power
   - pace_line_threshold
+  - pace_band_anaerobic
   - pace_easy_cutoff_1_55
   - pace_race_rep_floor_0_90
   - pace_band_steady

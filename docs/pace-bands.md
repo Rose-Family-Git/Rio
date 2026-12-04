@@ -26,7 +26,7 @@ The day the pace in use changes is the start of a flat hold. For 21 days after t
 
 The aerobic-power line is `1.12`. The threshold line is `1.18`. Easy has one cutoff, `1.55`. A ratio at the line carries that line's label. A ratio at `1.55` is easy. A ratio faster than `1.55` is not easy.
 
-Those three numbers are the pace boundaries for aerobic power, threshold, and easy. Prescription reads them from the pace file. Classification reads the race band and the easy cutoff from that file and multiplies them by the runner's reference 800 (`reference_800` in `engines/pace.py`), the same time trial anchor `engines/progress.py` uses. A ratio at the easy cutoff is easy. The private limits `1.40` (strong but slower) and `1.90` (talkable) still name those two labels. They are not in the pace file.
+Those three numbers are the pace boundaries for aerobic power, threshold, and easy. Prescription reads them from the pace file. Classification reads the race band, the easy cutoff, the anaerobic band, and the threshold line from that file and multiplies them by the runner's reference 800 (`reference_800` in `engines/pace.py`), the same time trial anchor `engines/progress.py` uses. A ratio within the rep tolerance share of the anaerobic band is that band. A ratio within the rep tolerance share of the threshold line is that line. A ratio at the easy cutoff is easy. The private limits `1.40` (strong but slower) and `1.90` (talkable) still name those two labels. They are not in the pace file.
 
 The race-rep floor is `0.90`. A race-rep target (`rr`, the race band at `1.00`) is never written faster than `0.90` times the anchor. A correction that would go faster is raised to `0.90`. Max velocity at `0.82` and speed at `0.96` stay on their own bands. The floor is the race-rep rule.
 
@@ -65,6 +65,7 @@ Each rule emits a reason code when it decides the pace. A row can carry more tha
 | `pace_flat_hold_21d` | The 21-day flat hold kept the pace in use unchanged |
 | `pace_line_aerobic_power` | The aerobic-power line, 1.12, labeled or set the pace |
 | `pace_line_threshold` | The threshold line, 1.18, labeled or set the pace |
+| `pace_band_anaerobic` | The anaerobic band, 1.06, labeled the pace |
 | `pace_easy_cutoff_1_55` | The easy cutoff, 1.55, labeled or set the pace |
 | `pace_race_rep_floor_0_90` | A race-rep target was held at 0.90 |
 | `pace_band_steady` | The ratio fell in the steady band (MB1) |

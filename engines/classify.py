@@ -3,8 +3,9 @@
 """Plain if-thens. No language model. If a session matches none of the rules, say unsure.
 
 Pace is compared with the runner's reference 800, the number
-reference_800() returns. The race band and the easy cutoff come from
-rio/v0.3/pace.yml. The goal file is not read.
+reference_800() returns. The race band, the anaerobic band, the
+threshold line, and the easy cutoff come from rio/v0.3/pace.yml.
+The goal file is not read.
 """
 
 from __future__ import annotations
@@ -27,7 +28,9 @@ RULE_FAMILIES = frozenset(
         "max_velocity",
         "speed",
         "speed_endurance",
+        "anaerobic_capacity",
         "aerobic_power",
+        "threshold",
         "aerobic",
         "race_readiness",
         "unsure",
@@ -49,6 +52,13 @@ STRONG_SLOWER_MAX = 1.40
 TALKABLE_PACE_RATIO = 1.9
 
 _EASY_REASON = "pace_easy_cutoff_1_55"
+_ANAEROBIC_REASON = "pace_band_anaerobic"
+_THRESHOLD_REASON = "pace_line_threshold"
+
+# A broken 800 stays between this short step and 800 m. Straight reps at
+# the short step are not a broken 800. Capacities.yml names the pattern.
+BROKEN_800_SHORT_M = 400
+EIGHT_HUNDRED_M = 800
 _ISO_DAY = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -70,6 +80,8 @@ def classify(payload: dict | list, athlete: object = None, on: object = None) ->
 
     Confidence is "high" when one rule matches, and "unsure" when the family is unsure.
     Pace rules use reference_800(athlete, on) and the bands in the pace file.
+    Threshold and anaerobic capacity are two of those rules. A session
+    matches one family or none.
     """
     get_pace_config()
     laps = normalize(payload)["laps"]
@@ -82,6 +94,8 @@ def classify(payload: dict | list, athlete: object = None, on: object = None) ->
         return _result("unsure", ["rest_missing"])
 
     ratios = _ratios_against_reference(laps, payload, athlete, on)
+    anaerobic = _anaerobic_codes(laps, ratios)
+    threshold = _threshold_codes(laps, ratios)
     matched: list[dict] = []
 
     # Most of the work steps are 60–150 m and rest is longer than 2 minutes.
@@ -116,14 +130,29 @@ def classify(payload: dict | list, athlete: object = None, on: object = None) ->
             )
         )
 
+    # 500–600 m hard, or a broken 800, at the anaerobic band.
+    if anaerobic is not None:
+        matched.append(_result("anaerobic_capacity", anaerobic))
+
     # Work steps are 600–1000 m and the pace is strong but slower than the reference 800.
-    if _all_in_range(laps, 600, 1000) and ratios is not None and _all_strong_slower(ratios):
+    # A session the anaerobic or threshold rule already claimed is not this one.
+    if (
+        _all_in_range(laps, 600, 1000)
+        and ratios is not None
+        and _all_strong_slower(ratios)
+        and anaerobic is None
+        and threshold is None
+    ):
         matched.append(
             _result(
                 "aerobic_power",
                 ["work_600_1000m", "pace_strong_slower_than_reference_800"],
             )
         )
+
+    # Cruise reps at the threshold line. Longer than a straight 800.
+    if threshold is not None:
+        matched.append(_result("threshold", threshold))
 
     # One continuous easy run. The easy cutoff is the shared band.
     easy_codes = _easy_reason_codes(laps, ratios)
@@ -251,6 +280,77 @@ def _all_near_reference(ratios: list[float]) -> bool:
 def _all_strong_slower(ratios: list[float]) -> bool:
     slow_edge = _race_center() + NEAR_REFERENCE_TOLERANCE
     return all(slow_edge < ratio <= STRONG_SLOWER_MAX + 1e-9 for ratio in ratios)
+
+
+def _anaerobic_codes(laps: list[dict], ratios: list[float] | None) -> list[str] | None:
+    """500–600 m hard, or a broken 800, on the anaerobic band.
+
+    Straight 400 m reps are neither. The band is the pace file's anaerobic
+    target, within the rep tolerance share. Aerobic power does not also
+    claim a session this returns.
+    """
+    if not _all_on_target(ratios, get_pace_config().bands["anaerobic"]):
+        return None
+    if _all_in_range(laps, 500, 600):
+        return ["work_500_600m", _ANAEROBIC_REASON]
+    if _broken_800(laps):
+        return ["broken_800", _ANAEROBIC_REASON]
+    return None
+
+
+def _threshold_codes(laps: list[dict], ratios: list[float] | None) -> list[str] | None:
+    """Cruise work on the threshold line.
+
+    Every step is at least 800 m and one step is longer than 800 m.
+    A straight set of 800s is a broken 800, not a cruise. The line is
+    the pace file's threshold line, within the rep tolerance share.
+    """
+    if not _all_on_target(ratios, get_pace_config().lines["threshold"]):
+        return None
+    if not _cruise(laps):
+        return None
+    return ["cruise_longer_than_800", _THRESHOLD_REASON]
+
+
+def _all_on_target(ratios: list[float] | None, target: object) -> bool:
+    if not ratios:
+        return False
+    pace = get_pace_config()
+    return all(pace.on_target(ratio, target) for ratio in ratios)
+
+
+def _broken_800(laps: list[dict]) -> bool:
+    """An 800, or an 800 split into steps that stay at least 400 m."""
+    distances = _distances_m(laps)
+    if distances is None:
+        return False
+    longest = max(distances)
+    shortest = min(distances)
+    if abs(longest - EIGHT_HUNDRED_M) > 0.01:
+        return False
+    return shortest + 0.01 >= BROKEN_800_SHORT_M
+
+
+def _cruise(laps: list[dict]) -> bool:
+    """Every step is at least 800 m, and one step is longer."""
+    distances = _distances_m(laps)
+    if distances is None:
+        return False
+    if any(distance + 0.01 < EIGHT_HUNDRED_M for distance in distances):
+        return False
+    return any(distance > EIGHT_HUNDRED_M + 0.01 for distance in distances)
+
+
+def _distances_m(laps: list[dict]) -> list[float] | None:
+    distances: list[float] = []
+    for lap in laps:
+        distance_m = lap.get("distance_m")
+        if distance_m is None:
+            return None
+        distances.append(distance_m)
+    if not distances:
+        return None
+    return distances
 
 
 def _easy_reason_codes(laps: list[dict], ratios: list[float] | None) -> list[str] | None:

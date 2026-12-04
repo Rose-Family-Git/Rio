@@ -109,6 +109,21 @@ class PaceConfig:
         number = seconds if isinstance(seconds, Decimal) else Decimal(str(seconds))
         return self.plausible_min <= number <= self.plausible_max
 
+    def on_target(self, ratio: Decimal | int | float, target: Decimal) -> bool:
+        """True when a pace ratio sits on a band or a line.
+
+        The window is the rep tolerance share times that target, inclusive.
+        Classification uses it for the anaerobic band and the threshold line.
+        """
+        if isinstance(ratio, bool) or not isinstance(ratio, (int, float, Decimal)):
+            return False
+        if not isinstance(target, Decimal):
+            return False
+        number = ratio if isinstance(ratio, Decimal) else Decimal(str(ratio))
+        if not number.is_finite():
+            return False
+        return abs(number - target) <= target * self.tolerance_share
+
     def as_export(self) -> dict:
         """JSON-safe copy. Decimals stay the spellings from the file."""
         return _export(self.raw)
