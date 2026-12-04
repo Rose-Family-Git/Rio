@@ -152,6 +152,7 @@
   --rio-dur-l: 420ms;
   --rio-dur-xl: 600ms;
   --rio-dur-page: 250ms;
+  --rio-doherty: 400ms;
   --rio-stagger: 50ms;
 
   /* token table: motion p7
@@ -326,6 +327,11 @@ input:focus-visible, select:focus-visible { outline-offset: 1px; }
 }
 @media (min-width: 721px) {
   .rio-links a, .rio-logout, .rio-subnav a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    padding-top: 0;
+    padding-bottom: 0;
     font-size: var(--fs-floor);
     letter-spacing: 0.02em;
   }
@@ -384,6 +390,7 @@ input:focus-visible, select:focus-visible { outline-offset: 1px; }
   background: var(--button) !important;
   color: #fff !important;
   border-radius: 999px;
+  min-height: 44px;
   padding: 0.45rem 0.95rem !important;
   letter-spacing: 0.02em !important;
 }
@@ -442,6 +449,8 @@ input:focus-visible, select:focus-visible { outline-offset: 1px; }
   font-weight: 600;
   text-align: left;
 }
+/* Start session is the daily control. It is the taller target in the account menu. */
+.rio-overflow-panel .rio-start-session { min-height: 52px; }
 .rio-desktop-cta,
 .rio-desktop-logout { display: inline-flex; }
 
@@ -546,6 +555,7 @@ input:focus-visible, select:focus-visible { outline-offset: 1px; }
     letter-spacing: 0.02em;
     text-transform: none;
   }
+  .rio-overflow-panel .rio-start-session { min-height: 52px; }
   .rio-overflow-panel .rio-account-link { color: var(--on-nav); font-weight: 600; }
   .rio-subnav {
     position: fixed;
@@ -672,7 +682,7 @@ input:focus-visible, select:focus-visible { outline-offset: 1px; }
   background-color: var(--skel-a);
   background-image: linear-gradient(90deg, var(--skel-a) 0%, var(--skel-b) 50%, var(--skel-a) 100%);
   background-size: 200% 100%;
-  animation: rio-shimmer 1400ms linear infinite;
+  animation: rio-shimmer var(--rio-doherty) linear infinite;
 }
 .rio-skel-display { height: 4.4rem; max-width: 18rem; margin: 2.2rem 0 0.8rem; }
 .rio-skel-line { height: 1rem; width: 42%; margin: 0.8rem 0 1rem; }
@@ -876,6 +886,7 @@ input:focus-visible, select:focus-visible { outline-offset: 1px; }
   text-transform: none;
   font-size: var(--fs-sm);
 }
+.rio-quick a.rio-frequent { min-height: 52px; padding-inline: 1.15rem; }
 .rio-quick .rio-secondary {
   white-space: nowrap;
 }
@@ -1446,7 +1457,7 @@ button.rio-text-link:disabled {
 .rio-zone-edit input {
   display: block;
   width: 5.5rem;
-  min-height: 2.4rem;
+  min-height: 44px;
   margin-top: 0.25rem;
   border: var(--hairline);
   border-radius: 12px;
@@ -1489,11 +1500,11 @@ button.rio-text-link:disabled {
   box-sizing: border-box;
 }
 .rio-watchless .rio-done-row .rio-primary {
-  min-height: 2.85rem;
+  min-height: 52px;
   font-weight: 700;
 }
 .rio-watchless .rio-done-row .rio-secondary {
-  min-height: 2.7rem;
+  min-height: 44px;
   background: var(--surface);
   border: var(--hairline);
   color: var(--ink);
@@ -1571,7 +1582,7 @@ button.rio-text-link:disabled {
 .rio-disclosure .rio-chevron.is-open { transform: rotate(45deg); }
 .rio-disclosure p { margin: 0.35rem 0; line-height: 1.45; }
 .rio-train-copy { max-width: 42rem; }
-.rio-watchless input { display: block; margin-top: 0.4rem; min-height: 2.6rem; border: var(--hairline); border-radius: 12px; padding: 0.4rem 0.7rem; }
+.rio-watchless input { display: block; margin-top: 0.4rem; min-height: 44px; border: var(--hairline); border-radius: 12px; padding: 0.4rem 0.7rem; }
 .rio-extras { margin-top: 0.4rem; }
 .rio-extras .rio-mark-label { color: var(--on-nav); }
 .rio-daycard {
@@ -2075,7 +2086,7 @@ button.rio-text-link:disabled {
 .rio-result-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0.7rem 1rem; }
 .rio-result label, .rio-file { display: flex; flex-direction: column; gap: 0.25rem; color: var(--muted); font-size: var(--fs-floor); font-weight: 600; }
 .rio-result input, .rio-file select {
-  min-height: 2.6rem;
+  min-height: 44px;
   border: var(--hairline);
   border-radius: 12px;
   padding: 0.4rem 0.7rem;
@@ -2389,7 +2400,7 @@ button.rio-text-link:disabled {
 .page-settings .rio-settings-button,
 .page-settings .rio-danger-button {
   width: auto;
-  min-height: 2.4rem;
+  min-height: 44px;
   margin-top: 0.55rem;
   padding: 0.4rem 0.95rem;
   border-radius: 999px;

@@ -1,10 +1,19 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
-import { SKELETON_MAX_MS } from "./skeleton.ts";
+import { DOHERTY_MS, SKELETON_MAX_MS } from "./skeleton.ts";
 
-test("skeletons must finish within 8 seconds", () => {
+test("skeletons must finish within 8 seconds and shimmer inside the Doherty line", () => {
+  assert.equal(DOHERTY_MS, 400);
   assert.equal(SKELETON_MAX_MS, 8_000);
+  assert.ok(DOHERTY_MS < SKELETON_MAX_MS);
+  const globals = readFileSync(new URL("../app/globals.css", import.meta.url), "utf8");
+  const enhance = readFileSync(new URL("../app/enhance.css", import.meta.url), "utf8");
+  assert.match(globals, /--rio-doherty:\s*400ms/);
+  assert.equal(globals.includes("1400ms"), false);
+  assert.equal(enhance.includes("1400ms"), false);
+  assert.match(globals, /\.rio-skel \{[\s\S]*?animation: rio-shimmer var\(--rio-doherty\)/);
+  assert.match(enhance, /animation: rio-digit var\(--rio-doherty\)/);
   const gate = readFileSync(new URL("../components/Gate.tsx", import.meta.url), "utf8");
   const requireUser = readFileSync(new URL("../components/RequireUser.tsx", import.meta.url), "utf8");
   const home = readFileSync(new URL("../components/HomeView.tsx", import.meta.url), "utf8");
