@@ -15,6 +15,8 @@ async function signIn(page: Page, email: string, name: string) {
   await page.getByLabel("Password", { exact: true }).fill("correct-horse");
   await page.getByRole("button", { name: "Log in" }).click();
   await expect(page).not.toHaveURL(/\/sign-in/);
+  // Sign-in keeps routing after the URL leaves Log in. Wait until that lands.
+  await page.waitForURL(/\/(easy-pace|home|start|intro)/);
 }
 
 test("continue puts skip=1 on log in and a later visit skips the splash", async ({ page }) => {

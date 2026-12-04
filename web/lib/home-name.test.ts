@@ -27,5 +27,7 @@ test("Home draws both lines from the athlete name", () => {
   const home = readFileSync(new URL("../components/HomeView.tsx", import.meta.url), "utf8");
   assert.match(home, /homeGreeting\(name\)/);
   assert.match(home, /homePlanTitle\(name\)/);
+  assert.match(home, /username/);
+  assert.equal(home.includes("display_name"), false);
   assert.equal(home.includes("home.hello"), false);
 });
