@@ -15,13 +15,12 @@ from ui.accounts import AccountError, last_key, read_record, write_record
 from ui.cloud_store import CloudAuthError, MemoryDirectory
 
 MANUAL_RECORD = "rio.api.manual.v1"
-REASON_CODE = "activity_manual_run"
-SOURCE, SPORT = "rio", "Run"
+REASON_CODE, SOURCE, SPORT = "activity_manual_run", "rio", "Run"
 WRITE_LIMIT, MAX_REPS = 20, 32
 MAX_DISTANCE_M, MAX_ELAPSED_S = 200_000, 24 * 60 * 60
 _SELECT = (
-    "activity_id,name,sport_type,start_local,distance_m,moving_seconds,elapsed_seconds,"
-    "pace_s_per_km,average_hr,max_hr,laps,template_id,matched,source,reason_code,ontology_version"
+    "activity_id,start_local,distance_m,elapsed_seconds,pace_s_per_km,average_hr,"
+    "laps,source,reason_code,ontology_version"
 )
 
 
@@ -98,7 +97,6 @@ def _row(raw: dict) -> dict | None:
         for seconds in [_int(item.get("elapsed_seconds"))]
         if seconds is not None and seconds > 0
     ]
-    pace = _float(raw.get("pace_s_per_km")) or round(elapsed / (distance / 1000.0), 3)
     return {
         "id": activity_id.strip(),
         "date": day,
@@ -106,14 +104,10 @@ def _row(raw: dict) -> dict | None:
         "sport_type": SPORT,
         "start_local": str(raw.get("start_local") or day),
         "distance_m": distance,
-        "moving_seconds": _int(raw.get("moving_seconds")) or elapsed,
         "elapsed_seconds": elapsed,
-        "pace_s_per_km": pace,
+        "pace_s_per_km": _float(raw.get("pace_s_per_km")) or round(elapsed / (distance / 1000.0), 3),
         "average_hr": heart,
-        "max_hr": _int(raw.get("max_hr")),
         "laps": laps,
-        "template_id": str(raw.get("template_id") or ""),
-        "matched": raw.get("matched") is True,
         "source": SOURCE,
         "reason_code": REASON_CODE,
         "ontology_version": version,
@@ -202,18 +196,15 @@ def _cloud_write(directory, token: str, row: dict | None, activity_id: str) -> N
             {
                 "user_id": user_id,
                 "activity_id": row["id"],
-                "name": row["name"],
-                "sport_type": row["sport_type"],
+                "name": "Run",
+                "sport_type": SPORT,
                 "start_local": row["start_local"],
                 "distance_m": row["distance_m"],
-                "moving_seconds": row.get("moving_seconds"),
+                "moving_seconds": row["elapsed_seconds"],
                 "elapsed_seconds": row["elapsed_seconds"],
                 "pace_s_per_km": row.get("pace_s_per_km"),
                 "average_hr": row.get("average_hr"),
-                "max_hr": row.get("max_hr"),
                 "laps": row.get("laps") or [],
-                "template_id": row.get("template_id") or "",
-                "matched": row.get("matched") is True,
                 "source": SOURCE,
                 "reason_code": REASON_CODE,
                 "ontology_version": row["ontology_version"],
@@ -273,14 +264,10 @@ def validate_new(
         "sport_type": SPORT,
         "start_local": iso,
         "distance_m": distance,
-        "moving_seconds": elapsed,
         "elapsed_seconds": elapsed,
         "pace_s_per_km": round(elapsed / (distance / 1000.0), 3),
         "average_hr": heart,
-        "max_hr": None,
         "laps": _laps(rep_times),
-        "template_id": "",
-        "matched": False,
         "source": SOURCE,
         "reason_code": REASON_CODE,
         "ontology_version": version.strip(),

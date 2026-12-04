@@ -30,33 +30,28 @@ def _payload(rows: list[dict]) -> dict:
     return {"activities": rows, "source": "rio", "reason_code": "activity_manual_run"}
 
 
-def _ontology(request: Request, who) -> str | None:
-    try:
-        resolved = _resolved(request)[1]
-        season = open_season(who, request.app.state.directory, resolved["today"])
-    except ApiError:
-        return None
-    plan = season.plan if isinstance(getattr(season, "plan", None), dict) else {}
-    version = plan.get("ontology_version")
-    return version if isinstance(version, str) and version.strip() else None
-
-
 @router.get("")
 def read_manual(request: Request) -> dict:
     who, _ = _resolved(request)
     try:
-        rows = load_rows(who, request.app.state.directory)
+        return _payload(load_rows(who, request.app.state.directory))
     except ApiError as exc:
         if exc.status == 503:
             return _payload([])
         raise
-    return _payload(rows)
 
 
 @router.post("")
 def write_manual(body: ManualBody, request: Request) -> dict:
-    who, _ = _resolved(request)
+    who, resolved = _resolved(request)
     reject_score(body.model_dump())
+    version = None
+    try:
+        plan = open_season(who, request.app.state.directory, resolved["today"]).plan
+        if isinstance(plan, dict) and isinstance(plan.get("ontology_version"), str):
+            version = plan["ontology_version"]
+    except ApiError:
+        version = None
     return _payload(
         create_run(
             who,
@@ -68,7 +63,7 @@ def write_manual(body: ManualBody, request: Request) -> dict:
                 "average_hr": body.average_hr,
                 "rep_times": body.rep_times,
                 "sport_type": body.sport_type,
-                "ontology_version": _ontology(request, who),
+                "ontology_version": version,
             },
         )
     )
