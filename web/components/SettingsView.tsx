@@ -23,6 +23,7 @@ import {
   zoneOptions,
 } from "@/lib/settings";
 import type { Athlete } from "@/lib/types";
+import { USERNAME_HINT, usernameProblem } from "@/lib/username";
 import { ErrorText } from "./ErrorText";
 
 type Pace = "mi" | "km";
@@ -107,6 +108,11 @@ function SettingsBody() {
   const [problem, setProblem] = useState("");
   const [note, setNote] = useState("");
   const [name, setName] = useState("");
+  const [handle, setHandle] = useState("");
+  const [storedHandle, setStoredHandle] = useState("");
+  const [canChangeHandle, setCanChangeHandle] = useState(true);
+  const [nextChange, setNextChange] = useState<string | null>(null);
+  const [handleProblem, setHandleProblem] = useState("");
   const [preferred, setPreferred] = useState("");
   const [zone, setZone] = useState("UTC");
   const [pace, setPace] = useState<Pace>("mi");
@@ -148,6 +154,25 @@ function SettingsBody() {
     const timer = window.setTimeout(() => setRise(false), 280);
     return () => window.clearTimeout(timer);
   }, [arm]);
+
+  useEffect(() => {
+    let live = true;
+    api
+      .username()
+      .then((state) => {
+        if (!live) return;
+        setHandle(state.username || "");
+        setStoredHandle(state.username || "");
+        setCanChangeHandle(state.can_change !== false);
+        setNextChange(state.next_change_on);
+      })
+      .catch(() => {
+        /* Settings still opens. The next save can try the handle again. */
+      });
+    return () => {
+      live = false;
+    };
+  }, []);
 
   useEffect(() => {
     let live = true;
@@ -231,6 +256,31 @@ function SettingsBody() {
     } catch (caught) {
       setProblem(caught instanceof ApiError ? caught.message : "This account could not be saved.");
       return null;
+    }
+  }
+
+  async function commitHandle() {
+    if (storedHandle && !canChangeHandle) return;
+    const problem = usernameProblem(handle);
+    if (problem) {
+      setHandleProblem(problem);
+      return;
+    }
+    const next = handle.trim().toLowerCase();
+    if (next === storedHandle) {
+      setHandle(next);
+      setHandleProblem("");
+      return;
+    }
+    setHandleProblem("");
+    try {
+      const saved = await api.saveUsername(handle.trim());
+      setHandle(saved.username || next);
+      setStoredHandle(saved.username || next);
+      setCanChangeHandle(saved.can_change !== false);
+      setNextChange(saved.next_change_on ?? null);
+    } catch (caught) {
+      setHandleProblem(caught instanceof ApiError ? caught.message : "That username is not available.");
     }
   }
 
@@ -517,6 +567,23 @@ function SettingsBody() {
         {note ? <p className="rio-settings-note rio-settings-flash">{note}</p> : null}
 
         <Expander id="toc-account" title="Account" defaultOpen>
+          <label className="rio-stack" htmlFor="settings-username">
+            {storedHandle ? "Username" : "Pick a username"}
+            <input
+              id="settings-username"
+              value={handle}
+              autoComplete="username"
+              disabled={storedHandle !== "" && !canChangeHandle}
+              onChange={(event) => setHandle(event.target.value)}
+              onBlur={() => void commitHandle()}
+            />
+          </label>
+          {handleProblem ? <ErrorText>{handleProblem}</ErrorText> : null}
+          <p className="rio-settings-note">
+            {storedHandle && !canChangeHandle && nextChange
+              ? `You can change your username again on ${nextChange}.`
+              : USERNAME_HINT}
+          </p>
           <label className="rio-stack" htmlFor="settings-name">
             Name
             <input
@@ -526,7 +593,7 @@ function SettingsBody() {
               onBlur={() => void commitName()}
             />
           </label>
-          <p className="rio-settings-note">{nameNote(user.kind)}</p>
+          <p className="rio-settings-note">{nameNote(user.kind)} Your name is not shown.</p>
           <label className="rio-stack" htmlFor="settings-preferred">
             Preferred name / nickname
             <input

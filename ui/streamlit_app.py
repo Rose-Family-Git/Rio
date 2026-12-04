@@ -135,6 +135,7 @@ from ui.past_seasons import (
 from ui.profile import (
     clean_goal,
     dump_goal,
+    goal_error,
     load_goal,
     profile_fields,
     profile_key,
@@ -5819,10 +5820,11 @@ def page_profile() -> None:
                     "Saving keeps this time on your account. It does not rebuild the season."
                 )
         if submitted:
+            problem = goal_error(draft)
             cleaned = clean_goal(draft)
-            if cleaned is None:
+            if problem is not None or cleaned is None:
                 st.markdown(
-                    '<p class="rio-error">goal_time is not an 800 time</p>',
+                    f'<p class="rio-error">{_esc(problem or "goal_time is not an 800 time")}</p>',
                     unsafe_allow_html=True,
                 )
             else:

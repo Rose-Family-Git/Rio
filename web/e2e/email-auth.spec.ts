@@ -30,9 +30,10 @@ test("hosted sign-up shows check your email and can resend", async ({ page }) =>
     await json(route, { ok: true, message: "If that address still needs confirmation, we sent another email." });
   });
   await page.goto("/create-account");
-  await page.getByLabel("Name").fill("Bea");
+  await page.getByLabel("Name", { exact: true }).fill("Bea");
   await page.getByLabel("Email").fill("bea@example.com");
   await page.getByLabel("Password", { exact: true }).fill("correct-horse");
+  await page.getByLabel("Username").fill("bealane");
   await page.getByRole("button", { name: "Create account" }).click();
   await expect(page.getByRole("heading", { name: "Check your email" })).toBeVisible();
   await expect(page.getByText("We sent a confirmation link to bea@example.com.")).toBeVisible();

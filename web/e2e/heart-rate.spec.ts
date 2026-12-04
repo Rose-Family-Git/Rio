@@ -9,9 +9,10 @@ test("onboarding saves Karvonen zones and settings can edit them", async ({ page
   const email = `hr-${Date.now()}@example.com`;
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto("/create-account");
-  await page.getByLabel("Name").fill("Rita");
+  await page.getByLabel("Name", { exact: true }).fill("Rita");
   await page.getByLabel("Email").fill(email);
   await page.getByLabel("Password", { exact: true }).fill("correct-horse");
+  await page.getByLabel("Username").fill(email.replace(/[^a-z0-9]/gi, "").slice(0, 20));
   await page.getByRole("button", { name: "Create account" }).click();
   await expect(page).toHaveURL(/\/easy-pace$/);
   await page.goto("/heart-rate");
@@ -72,9 +73,10 @@ test("the monitor toggle skips heart rate and keeps the easy pace question", asy
   test.setTimeout(90_000);
   const email = `hr-skip-${Date.now()}@example.com`;
   await page.goto("/create-account");
-  await page.getByLabel("Name").fill("Noel");
+  await page.getByLabel("Name", { exact: true }).fill("Noel");
   await page.getByLabel("Email").fill(email);
   await page.getByLabel("Password", { exact: true }).fill("correct-horse");
+  await page.getByLabel("Username").fill(email.replace(/[^a-z0-9]/gi, "").slice(0, 20));
   await page.getByRole("button", { name: "Create account" }).click();
   await expect(page).toHaveURL(/\/easy-pace$/);
   await page.goto("/heart-rate");
