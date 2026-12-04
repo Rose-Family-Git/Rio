@@ -14,6 +14,8 @@ from pathlib import Path
 
 from db.load import parse_fixture
 from engines.classify import classify
+from engines.pace_config import get_pace_config
+from engines.pace_config import print_ontology_version as print_pace_ontology
 
 ROOT = Path(__file__).resolve().parent.parent
 PAPER = ROOT / "rio" / "v0.1"
@@ -26,6 +28,12 @@ _SPAN = re.compile(r"^(\d+)-(\d+)$")
 _INT = re.compile(r"^-?\d+$")
 _FLOAT = re.compile(r"^-?\d+\.\d+$")
 _ISO_DAY = re.compile(r"^\d{4}-\d{2}-\d{2}$")
+
+
+def print_ontology_version() -> None:
+    """The pace contract version. The prescriber and the classifier print this line."""
+    print_pace_ontology()
+
 
 # Fields copied onto an entry. Description is paper text, not an entry field.
 CAPACITY_FIELDS = (
@@ -114,6 +122,7 @@ class Ledger:
         The result carries family, reason codes, date, and source.
         Dose and windows come from the capacity row for that family.
         """
+        get_pace_config()
         family = str(_required(classification, "family")).strip()
         if family not in self.capacities:
             raise ValueError(f"no capacity rules for {family}")
