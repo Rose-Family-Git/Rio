@@ -14303,7 +14303,8 @@
       "family": "aerobic_power",
       "reason_codes": [
         "work_600_1000m",
-        "pace_strong_slower_than_reference_800"
+        "pace_strong_slower_than_reference_800",
+        "pace_line_aerobic_power"
       ],
       "confidence": "high",
       "ontology_version": "v0.1"

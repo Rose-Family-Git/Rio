@@ -426,7 +426,7 @@ Does not build a season, call `adapt()`, classify a workout, call a model, call 
 
 Labels one normalized session. If-then rules. No model.
 
-Reads the laps `normalize()` returns, the reference 800 from `reference_800()`, and the race band and easy cutoff from `rio/v0.3/pace.yml`. It does not read `docs/goal.md`. When the caller passes no athlete, the Profile mark is `current_mark` in `rio/v0.1/goal.yml`. Near the reference 800 is within 5 percent of the race band. Strong but slower is slower than that band and at most 1.40 times the reference. Talkable is at least 1.90 times the reference. A continuous run at or slower than the easy cutoff is easy, including the fallback easy pace, which is the easy band times the reference. The v0.3 contract in `docs/pace-bands.md` is the shared bands. This file still uses `1.40` and `1.90` for the two private labels. It prints the pace file's ontology version. The stored classification version stays `v0.1`.
+Reads the laps `normalize()` returns, the reference 800 from `reference_800()`, and the race band, the aerobic-power line, and the easy cutoff from `rio/v0.3/pace.yml`. It does not read `docs/goal.md`. When the caller passes no athlete, the Profile mark is `current_mark` in `rio/v0.1/goal.yml`. The session date is the `on` argument when the caller passes one. Near the reference 800 is within 5 percent of the race band. Aerobic power on 600–1000 m reps is at or slower than the aerobic-power line at that reference 800, and not slower than 1.40 times the reference. A pace faster than that line, including the anaerobic share, is not aerobic power. Talkable is at least 1.90 times the reference. A continuous run at or slower than the easy cutoff is easy, including the fallback easy pace, which is the easy band times the reference. The v0.3 contract in `docs/pace-bands.md` is the shared bands. This file still uses `1.40` and `1.90` for the two private labels. It prints the pace file's ontology version. The stored classification version stays `v0.1`.
 
 Writes `family`, `reason_codes`, `confidence`, and `ontology_version`. Confidence is `high` when one rule matches and `unsure` when the family is `unsure`.
 
@@ -435,13 +435,13 @@ The rules, in the order they are tested:
 - Most work steps 60–150 m and rest longer than 2 minutes: max velocity.
 - All work steps 200–300 m, rest longer than 2 minutes, pace near the reference 800: speed.
 - All work steps 300–500 m, rest 60–120 seconds, pace near the reference 800: speed endurance.
-- All work steps 600–1000 m, pace strong but slower than the reference 800: aerobic power.
+- All work steps 600–1000 m, pace at or slower than the aerobic-power line and not slower than 1.40 times the reference: aerobic power. The reason codes are `work_600_1000m`, `pace_strong_slower_than_reference_800`, and `pace_line_aerobic_power`.
 - One lap, rest 0, pace at or slower than the easy cutoff: aerobic.
 - One 800 m at or faster than the near band around the race band: race readiness.
 
 Empty laps are `unsure` / `no_pattern`. Missing rest is `unsure` / `rest_missing`. Two rules at once is `unsure` / `conflicting_rules`. Anything else is `unsure` / `no_pattern`.
 
-Does not label threshold or anaerobic capacity. Those families exist on the menu and in `capacities.yml`, and this file has no rule for them. Does not read the ledger, the season, or Intervals. Does not write a file. Does not turn `confidence` into a readiness score.
+Does not label threshold or anaerobic capacity. Those families exist on the menu and in `capacities.yml`, and this file has no rule for them. A 600 at the anaerobic share is `unsure`, not aerobic power. Does not read the ledger, the season, or Intervals. Does not write a file. Does not turn `confidence` into a readiness score.
 
 ### `engines/normalize.py`
 
@@ -457,7 +457,7 @@ Does not copy label fields (`family`, `expected_family`, `classification`, stimu
 
 Holds classifications in a Python list on the `Ledger` object.
 
-Reads `capacities.yml` and `goal.yml` through `load_paper()`. `record_fixture()` reads one YAML fixture with `parse_fixture()`, classifies it, and stores one entry. The session date is the `on` argument, because fixture files have no date. Source is the `source` on the fixture. `record_fixtures()` does that for every `*.yml` directly in `tests/fixtures/` (not the planned or intervals subfolders).
+Reads `capacities.yml` and `goal.yml` through `load_paper()`. `record_fixture()` reads one YAML fixture with `parse_fixture()`, classifies it on the `on` date against that ledger's profile mark, and stores one entry. The session date is `on`, because fixture files have no date. Source is the `source` on the fixture. `record_fixtures()` does that for every `*.yml` directly in `tests/fixtures/` (not the planned, intervals, or shares subfolders).
 
 Writes entries in memory. A capacity family copies dose, expression window, decay, and recovery cost from that row, plus ontology version, source, date, and reason codes. Every family `classify()` returns is stored, including `unsure`, which has no capacity row and no dose. The support domain from `rio/v0.3/pace.yml` is stored the same way: no dose, no windows, `domain` `support`, the three flags from that file, and reason code `pace_support_domain`. A family with no capacity row also carries `ledger_family_stored`. A `rio/v0.3` entry carries `ledger_version_kept`. `deposits_on()` returns which capacity deposits are still inside the expression window and which are inside the decay window. Day 0 is the entry date. The spans are inclusive. The support domain and `unsure` are left out of both lists. `load_paper()` is also what the season uses to read the weights file.
 
