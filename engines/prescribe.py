@@ -40,6 +40,26 @@ PARAMETER_KEYS = (
     "constraints",
 )
 
+# Rep marks the frozen menu already uses. A ladder or pyramid may print
+# only these. Even splits such as 67, 93, 225, 233, and 317 are not marks.
+TRACK_METERS = frozenset({
+    40, 60, 80, 100, 120,
+    150, 200, 250, 300, 350, 400,
+    500, 600, 700, 800,
+    1000, 1200, 1600, 2000, 2400,
+})
+BANNED_METERS = frozenset({67, 93, 225, 233, 317})
+BAD_DISTANCE_LIST = "bad_distance_list"
+
+# Meters stored for ladders and pyramids on the default menu. None until
+# load_menu has read that folder. A side folder does not replace it.
+_EXPLICIT: dict[str, tuple[int, ...]] | None = None
+
+_DISTANCE_LIST = re.compile(r"^\d+(?:\s*,\s*\d+)*$")
+_STATED_STEPS = re.compile(r"(?i)\d+\s+steps?:\s*([0-9,\s]+)\s*m")
+_NAMED_STEPS = re.compile(r"(\d+(?:-\d+)+)\s*m")
+_BANNED_METER = re.compile(r"(?<!\d)(?:67|93|225|233|317)\s*m\b", re.I)
+
 _WORDS = {
     "one": 1,
     "two": 2,
@@ -122,23 +142,44 @@ def load_constraints(path: Path | None = None) -> dict:
 
 
 def load_menu(directory: Path | None = None) -> list[dict]:
-    """Phase 1 recipes. The id in the file is the id the prescriber may return."""
+    """Phase 1 recipes. The id in the file is the id the prescriber may return.
+
+    A ladder or pyramid must carry distances. A bad list raises
+    bad_distance_list. The returned dict stays the seven recipe fields.
+    """
+    global _EXPLICIT
     folder = MENU_DIR if directory is None else Path(directory)
     paths = sorted(folder.glob("*.yml"))
     if not paths:
         raise ValueError(f"no templates in {folder}")
     menu: list[dict] = []
     seen: set[str] = set()
+    found: dict[str, tuple[int, ...]] = {}
     for path in paths:
-        template = _load_template(path)
+        raw = _load_template(path)
+        listed = _check_distance_list(raw, path)
+        template = {key: raw[key] for key in PARAMETER_KEYS}
         if template["id"] in seen:
             raise ValueError(f"duplicate template id {template['id']}")
         if template["id"] != path.stem:
             raise ValueError(f"{path.name} id is {template['id']}")
         seen.add(template["id"])
+        if listed is not None:
+            found[template["id"]] = listed
         menu.append(template)
     menu.sort(key=lambda template: template["id"])
+    if directory is None:
+        _EXPLICIT = found
     return menu
+
+
+def explicit_distances(template_id: object) -> tuple[int, ...] | None:
+    """Meters stored on a ladder or pyramid. None for a flat or unknown id."""
+    if _EXPLICIT is None:
+        load_menu()
+    if not isinstance(template_id, str) or _EXPLICIT is None:
+        return None
+    return _EXPLICIT.get(template_id.strip())
 
 
 def print_ontology_version() -> None:
@@ -647,7 +688,108 @@ def _load_template(path: Path) -> dict:
     missing = [key for key in PARAMETER_KEYS if key not in template]
     if missing:
         raise ValueError(f"{path} is missing {', '.join(missing)}")
-    return {key: template[key] for key in PARAMETER_KEYS}
+    return template
+
+
+def _check_distance_list(raw: dict, path: Path) -> tuple[int, ...] | None:
+    """The stored meters, or None for a flat template.
+
+    A shaped template with a bad list raises bad_distance_list. So does
+    a flat template that carries a list, and any recipe whose text
+    prints a banned meter.
+    """
+    from engines.pace import _parse_id
+
+    for key in ("name", "default_structure", "constraints"):
+        banned = _BANNED_METER.search(str(raw.get(key, "")))
+        if banned is not None:
+            _refuse_distance_list(path, f"{banned.group(0)} is not a track distance")
+    parsed = _parse_id(raw.get("id"))
+    shape = parsed[1] if parsed is not None else ""
+    listed = raw.get("distances")
+    if not shape:
+        if listed is not None:
+            _refuse_distance_list(path, "a flat template carries a distance list")
+        return None
+    if not isinstance(listed, str) or not listed.strip():
+        _refuse_distance_list(path, "a ladder or pyramid has no distances")
+    meters = _parse_meters(listed)
+    if meters is None:
+        _refuse_distance_list(path, "distances is not a list of meters")
+    banned_meter = next((meter for meter in meters if meter in BANNED_METERS), None)
+    if banned_meter is not None:
+        _refuse_distance_list(path, f"{banned_meter} m is not a track distance")
+    off = next((meter for meter in meters if meter not in TRACK_METERS), None)
+    if off is not None:
+        _refuse_distance_list(path, f"{off} m is not a track distance")
+    _family, shape, first, last, _rest, reps = parsed
+    reason = _shape_holds(shape, first, last, reps, meters)
+    if reason is not None:
+        _refuse_distance_list(path, reason)
+    if _stated_steps(str(raw.get("default_structure", ""))) != meters:
+        _refuse_distance_list(path, "the structure steps do not match distances")
+    if _named_steps(str(raw.get("name", ""))) != meters:
+        _refuse_distance_list(path, "the name does not match distances")
+    return tuple(meters)
+
+
+def _refuse_distance_list(path: Path, detail: str) -> None:
+    raise ValueError(f"{path.name}: {BAD_DISTANCE_LIST}: {detail}")
+
+
+def _parse_meters(value: str) -> list[int] | None:
+    text = value.strip()
+    if not _DISTANCE_LIST.fullmatch(text):
+        return None
+    return [int(part.strip()) for part in text.split(",")]
+
+
+def _stated_steps(structure: str) -> list[int] | None:
+    found = _STATED_STEPS.search(structure)
+    if found is None:
+        return None
+    parts = [part.strip() for part in found.group(1).split(",") if part.strip()]
+    if not parts or any(not part.isdigit() for part in parts):
+        return None
+    return [int(part) for part in parts]
+
+
+def _named_steps(name: str) -> list[int] | None:
+    found = _NAMED_STEPS.search(name)
+    if found is None:
+        return None
+    return [int(part) for part in found.group(1).split("-")]
+
+
+def _shape_holds(shape: str, first: int, last: int, reps: int, meters: list[int]) -> str | None:
+    """None when the list is the shape the id names."""
+    if len(meters) != reps:
+        return f"{len(meters)} meters for {reps} reps"
+    if shape == "py":
+        peak = reps // 2
+        if meters[0] != first or meters[-1] != first:
+            return "a pyramid does not start and end on the first meter"
+        if peak < 1 or meters[peak] != last:
+            return "a pyramid does not peak on the last meter"
+        if meters != list(reversed(meters)):
+            return "a pyramid is not symmetric"
+        for index in range(peak):
+            if meters[index] >= meters[index + 1]:
+                return "a pyramid does not climb to the peak"
+        return None
+    if shape == "up":
+        if meters[0] != first or meters[-1] != last:
+            return "a ladder does not run from the first meter to the last"
+        if any(meters[index] >= meters[index + 1] for index in range(len(meters) - 1)):
+            return "a ladder does not climb"
+        return None
+    if shape == "dn":
+        if meters[0] != first or meters[-1] != last:
+            return "a descending ladder does not run from the first meter to the last"
+        if any(meters[index] <= meters[index + 1] for index in range(len(meters) - 1)):
+            return "a descending ladder does not descend"
+        return None
+    return "not a shaped template"
 
 
 def _unquote(value: str) -> str:

@@ -30,14 +30,10 @@ Pace fractions
 
 Distances
     A flat id repeats one distance.
-    An up id (a ladder) steps evenly from the first distance to the last,
-    one step per rep.
-    A dn id (a descending ladder) steps evenly from the first distance
-    down to the last, one step per rep. Three reps from 800 to 400 are
-    800, 600, 400.
-    A py id (a pyramid) climbs to the long rep at the middle, then comes
-    back down by the same step. Five reps from 200 to 400 are
-    200, 300, 400, 300, 200.
+    An up, dn, or py id prints the distances list stored on that
+    template. The list is the track marks named on the recipe. The
+    printer does not fill the gap with an even split. An id that is
+    not on the menu still steps evenly from the first meter to the last.
 
 Rounding
     Each rep is rounded to a tenth of a second, half up, after the raw
@@ -283,7 +279,7 @@ def workout_times(
     scheduled = scheduled_seconds(current, goal, start_day, goal_day, day)
     effective = scheduled * factor
     family, shape, first, last, rest, reps = parsed
-    distances = _distances(shape, first, last, reps)
+    distances = _distances(shape, first, last, reps, template_id.strip())
     rate = _easy_rate(family, shape, reps, easy_pace, easy_unit)
     unset = (
         easy_pace is not None
@@ -427,7 +423,8 @@ def workout_recipe(template_id: object) -> dict | None:
     if parsed is None:
         return None
     family, shape, first, last, rest, reps = parsed
-    distances = _distances(shape, first, last, reps)
+    token = template_id.strip() if isinstance(template_id, str) else ""
+    distances = _distances(shape, first, last, reps, token)
     continuous = family in CONTINUOUS_FAMILIES and shape == "" and reps == 1
     return {
         "family": family,
@@ -758,7 +755,8 @@ def _log_target(
     family, shape, first, last, _rest, reps = parsed
     scheduled = scheduled_seconds(current, goal, start, goal_day, entry.on)
     effective = scheduled * factor
-    distances = _distances(shape, first, last, reps)
+    logged = entry.template_id.strip() if isinstance(entry.template_id, str) else ""
+    distances = _distances(shape, first, last, reps, logged)
     rate = _easy_rate(family, shape, reps, easy_pace, easy_unit)
     if rate is not None:
         span = _easy_span(easy_unit)
@@ -814,7 +812,19 @@ def _parse_id(template_id: object) -> tuple[str, str, int, int, int, int] | None
     return family, shape, first, last, rest, reps
 
 
-def _distances(shape: str, first: int, last: int, reps: int) -> list[int]:
+def _distances(
+    shape: str,
+    first: int,
+    last: int,
+    reps: int,
+    template_id: str | None = None,
+) -> list[int]:
+    if shape and template_id:
+        from engines.prescribe import explicit_distances
+
+        listed = explicit_distances(template_id)
+        if listed is not None:
+            return list(listed)
     if shape in ("up", "dn"):
         return _ladder(first, last, reps)
     if shape == "py":
@@ -823,6 +833,7 @@ def _distances(shape: str, first: int, last: int, reps: int) -> list[int]:
 
 
 def _ladder(first: int, last: int, reps: int) -> list[int]:
+    """Even steps for an id that is not on the menu."""
     if reps <= 1:
         return [first]
     span = Decimal(last - first)
