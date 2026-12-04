@@ -1,9 +1,13 @@
 /* The family and the metric fallback live in globals.css. */
 .page-legal {
   min-height: 100dvh;
-  background: var(--paper);
+  background-color: var(--paper);
+  background-image: var(--pattern);
+  background-size: var(--pattern-size);
+  background-position: 0 0, 3px 5px;
   color: var(--ink);
   font-family: var(--font);
+  text-align: left;
 }
 .rio-legal-top {
   padding: 0.55rem var(--gutter) 0;
@@ -47,7 +51,7 @@
   align-items: center;
   min-height: 44px;
   padding: 0 0.85rem;
-  border: 1px solid var(--line);
+  border: var(--hairline);
   border-radius: var(--radius-pill);
   background: var(--surface);
   color: var(--ink);
