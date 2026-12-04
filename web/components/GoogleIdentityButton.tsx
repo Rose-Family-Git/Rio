@@ -92,12 +92,16 @@ export function GoogleIdentityButton({
           }
           void (async () => {
             try {
-              await api.googleIdToken(token, pair.raw);
+              const finished = await api.googleIdToken(token, pair.raw);
               warmDestinationReads();
               const signedIn = await refresh();
               const stuck = afterSignIn(signedIn);
               if (stuck) {
                 onErrorRef.current(stuck);
+                return;
+              }
+              if (finished.needs_username) {
+                router.replace("/username");
                 return;
               }
               router.replace(await destinationAfterSignIn(signedIn!));

@@ -48,4 +48,5 @@ export const PRIVATE_PREFIXES = [
   "/start",
   "/strava",
   "/stretch",
+  "/username",
 ] as const;
