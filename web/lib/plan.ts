@@ -1,10 +1,5 @@
 /** Display rules for Plan. The pace clock stays on GET /plan. This file does not invent a pace. */
 
-/** The phase strip reads as a sentence. "W12" and a bare phase number do not. */
-export function phaseChipLabel(week: number, phase: string): string {
-  return `Week ${week} · Phase ${phase}`;
-}
-
 /** Names match ui/insights.py PHASES. Display only. */
 export const PHASE_NAMES: Record<string, string> = {
   "1": "Base + spark",
@@ -16,6 +11,30 @@ export const PHASE_NAMES: Record<string, string> = {
   "7": "Race readiness",
   "8": "Taper",
 };
+
+/**
+ * The one phase sentence. Phase length and the season week stay off this
+ * string, so a 2-week phase is not read as season week 12.
+ */
+export function phaseLine(phase: string): string {
+  const text = (phase || "").trim();
+  if (!text || text === "—") return "";
+  const name = PHASE_NAMES[text];
+  if (name) return `Phase ${text} — ${name}`;
+  return `Phase ${text}`;
+}
+
+/** How long this phase runs. Separate from the season week. */
+export function phaseLengthLabel(weeks: number): string {
+  if (!Number.isInteger(weeks) || weeks < 1) return "";
+  return weeks === 1 ? "Phase length 1 week" : `Phase length ${weeks} weeks`;
+}
+
+/** Which week of the season this is. Separate from the phase length. */
+export function seasonWeekLabel(week: number): string {
+  if (!Number.isInteger(week) || week < 1) return "";
+  return `Season week ${week}`;
+}
 
 export type PhaseSpan = {
   key: string;
@@ -275,12 +294,11 @@ export function weekOption(start: string, weekNumber: number, dateFormat: string
   return `Week ${weekNumber} · ${formatDate(sunday, dateFormat)} — ${formatDate(saturday, dateFormat)}`;
 }
 
-export function weekSpan(start: string, weekNumber: number, phase: string, dateFormat: string): string {
+/** The week's dates. The phase line stays off this string. */
+export function weekSpan(start: string, weekNumber: number, dateFormat: string): string {
   const sunday = weekSunday(start, weekNumber);
   const saturday = addDays(sunday, 6);
-  const span = `${formatDate(sunday, dateFormat)} — ${formatDate(saturday, dateFormat)}`;
-  if (!phase || phase === "—") return span;
-  return `Phase ${phase} · ${span}`;
+  return `${formatDate(sunday, dateFormat)} — ${formatDate(saturday, dateFormat)}`;
 }
 
 export function daysLabel(days: number | null | undefined): string {

@@ -35,7 +35,10 @@ const home = {
     digest: "digest-1",
     view: { days_remaining: 159, phase: "4", mark: null, focus: "Speed" },
     phase: {
-      collapsed: "This week sits in phase 1, week 1 of 4, because the season still needs aerobic.",
+      collapsed: "Phase 1 — Base + spark",
+      phase_line: "Phase 1 — Base + spark",
+      phase_length: "Phase length 4 weeks",
+      season_week: "Season week 1",
     },
     next_days: [
       { date: "2026-11-11", shown_date: "2026-11-11", day_of_week: "Wednesday", template_id: "aer_5000_r0_x1", label: "3.1 mi easy" },

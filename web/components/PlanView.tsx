@@ -35,8 +35,11 @@ import {
   monthTitle,
   paceStatusLine,
   paceStatusTone,
+  phaseLengthLabel,
+  phaseLine,
   phaseSpans,
   plainReasonLines,
+  seasonWeekLabel,
   recapView,
   statusLabel,
   volumeLabel,
@@ -294,8 +297,11 @@ function PlanReady({
   const today = plan.prefs.today || "";
   const length = plan.weeks.length;
   const current = plan.weeks.find((row) => row.status === "current");
-  const phaseNote = current && current.phase && current.phase !== "—" ? `This week is phase ${current.phase}.` : "";
   const spans = phaseSpans(plan.weeks);
+  const currentSpan = spans.find((span) => span.currentWeek != null) ?? null;
+  const line = current ? phaseLine(current.phase) : "";
+  const lengthText = currentSpan ? phaseLengthLabel(currentSpan.weeks.length) : "";
+  const seasonText = current ? seasonWeekLabel(current.week) : "";
   const [openPhase, setOpenPhase] = useState("");
   const openSpan = spans.find((span) => span.key === openPhase) ?? null;
   const emptyWeeks = plan.weeks.every((row) => row.meters === 0);
@@ -341,11 +347,22 @@ function PlanReady({
     <>
       <section className="rio-card rio-card-tight">
         <p className="rio-mark-label">Phases</p>
-        {phaseNote ? <p className="rio-phase-now-line">{phaseNote}</p> : null}
+        {line ? <p className="rio-phase-now-line">{line}</p> : null}
+        {lengthText || seasonText ? (
+          <p className="rio-phase-facts">
+            {lengthText ? <span>{lengthText}</span> : null}
+            {seasonText ? <span>{seasonText}</span> : null}
+          </p>
+        ) : null}
         <div className="rio-phase-bar" role="group" aria-label="Season phases">
           {spans.map((span) => {
             const open = openPhase === span.key;
             const weeks = span.weeks.length;
+            const spanLine = phaseLine(span.phase);
+            const spanLength = phaseLengthLabel(weeks);
+            const spoken = [spanLine, spanLength, span.currentWeek != null ? seasonWeekLabel(span.currentWeek) : ""]
+              .filter(Boolean)
+              .join(". ");
             return (
               <button
                 key={span.key}
@@ -360,21 +377,22 @@ function PlanReady({
                 data-phase={span.phase}
                 aria-expanded={open}
                 aria-controls={openPhase ? "rio-phase-panel" : undefined}
-                aria-label={`${span.name}${span.currentWeek != null ? ` Week ${span.currentWeek}` : ""}, phase ${span.phase}, ${weeks} ${weeks === 1 ? "week" : "weeks"}${
-                  span.currentWeek != null ? `, week ${span.currentWeek} is this week` : ""
-                }`}
+                aria-label={spoken}
                 onClick={() => setOpenPhase((key) => (key === span.key ? "" : span.key))}
               >
-                <span className="rio-phase-label">{span.name}</span>
-                {span.currentWeek != null ? " " : null}
-                {span.currentWeek != null ? <span className="rio-phase-mark">Week {span.currentWeek}</span> : null}
+                <span className="rio-phase-label">{spanLine}</span>
+                {spanLength ? <span className="rio-phase-mark">{spanLength}</span> : null}
               </button>
             );
           })}
         </div>
         {openSpan ? (
-          <div id="rio-phase-panel" className="rio-phase-detail" role="region" aria-label={openSpan.name}>
-            <p className="rio-phase-heading">{openSpan.name}</p>
+          <div id="rio-phase-panel" className="rio-phase-detail" role="region" aria-label={phaseLine(openSpan.phase) || openSpan.name}>
+            <p className="rio-phase-heading">{phaseLine(openSpan.phase) || openSpan.name}</p>
+            <p className="rio-phase-facts">
+              <span>{phaseLengthLabel(openSpan.weeks.length)}</span>
+              {openSpan.currentWeek != null ? <span>{seasonWeekLabel(openSpan.currentWeek)}</span> : null}
+            </p>
             {PHASE_PLAIN[Number(openSpan.phase)] ? (
               <p className="rio-phase-plain">{PHASE_PLAIN[Number(openSpan.phase)]}</p>
             ) : null}
@@ -422,9 +440,9 @@ function PlanReady({
           {plan.weeks.map((row) => (
             <div key={row.week} className={`rio-progress rio-progress-${row.status || "open"}`}>
               <span className="rio-progress-tick" />
-              <div className="rio-progress-week">Week {row.week}</div>
+              <div className="rio-progress-week">{seasonWeekLabel(row.week)}</div>
               <div className="rio-progress-phase">
-                Phase {row.phase}
+                {phaseLine(row.phase) || `Phase ${row.phase}`}
                 <div className="rio-progress-volume">{volumeLabel(row.meters, row.volume, units)}</div>
               </div>
               <div className="rio-progress-status">{row.status || "—"}</div>
@@ -598,6 +616,8 @@ function ThisWeek({
 }) {
   const days = daysFor(plan, week);
   const phase = phaseOf(plan, week);
+  const line = phaseLine(phase);
+  const phaseWeeks = plan.weeks.filter((row) => row.phase === phase).length;
   const sunday = weekSunday(plan.inputs.start_date, week);
   const extras = extrasBetween(activities?.all || [], sunday, addDays(sunday, 6));
   const applied = plan.marks[String(week)];
@@ -605,9 +625,15 @@ function ThisWeek({
     <section className="rio-this-week">
       <header className="rio-hero rio-hero-week">
         <h2 id="rio-week-heading" tabIndex={-1}>
-          Week {week}
+          {seasonWeekLabel(week)}
         </h2>
-        <p className="rio-range">{weekSpan(plan.inputs.start_date, week, phase, format)}</p>
+        {line ? <p className="rio-phase-now-line">{line}</p> : null}
+        {line && phaseLengthLabel(phaseWeeks) ? (
+          <p className="rio-phase-facts">
+            <span>{phaseLengthLabel(phaseWeeks)}</span>
+          </p>
+        ) : null}
+        <p className="rio-range">{weekSpan(plan.inputs.start_date, week, format)}</p>
       </header>
       <div className="rio-pick">
         <label htmlFor="plan-week">Week</label>
@@ -719,9 +745,8 @@ function FullSeason({
           <article key={row.week} className="rio-week">
             <div className="rio-week-head">
               <h3 className="rio-week-title">
-                <span className="rio-week-num">Week {row.week}</span>
-                <span className="rio-week-sep"> · </span>
-                <span className="rio-week-phase">Phase {row.phase}</span>
+                <span className="rio-week-num">{seasonWeekLabel(row.week)}</span>
+                <span className="rio-week-phase">{phaseLine(row.phase) || `Phase ${row.phase}`}</span>
               </h3>
               {applied ? <p className="rio-week-meta">{markLabel(applied)}</p> : null}
             </div>
