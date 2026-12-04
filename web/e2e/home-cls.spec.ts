@@ -122,6 +122,7 @@ test("home keeps CLS at or under 0.05 at 390px while the heart-rate card appears
   await page.goto("/home");
   const prompt = page.getByRole("region", { name: "Heart rate" });
   await expect(prompt.getByRole("heading", { name: "Add your heart rate" })).toBeVisible();
+  await expect(prompt.getByText("Resting and max heart rate set the zones on easy and threshold days.")).toBeVisible();
   await expect(prompt.getByRole("link", { name: "Add heart rate" })).toHaveAttribute("href", "/heart-rate");
   await expect(page.getByRole("heading", { name: /days to/ })).toBeVisible();
   await page.evaluate(() => document.fonts.ready);

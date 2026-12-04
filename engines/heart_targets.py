@@ -1,10 +1,15 @@
 # heart_targets.py — heart-rate zone on the workouts that use one.
 
-"""Easy and long runs use Zone 2. Aerobic power is the tempo day and uses
-Zone 3. Threshold uses Zone 4. Short reps and race-pace work stay on pace.
+"""Easy and long runs use Zone 2. Threshold uses Zone 4. Aerobic power
+has no heart-rate zone. Short reps and race-pace work stay on pace.
 
-An heart-rate day still shows a pace range, never one pace. Until enough
-Zone 2, 3, or 4 runs exist, that range is marked as still being created.
+Aerobic power is faster than threshold (1.12 against 1.18). Zone 3 on
+that family would be a lower zone than threshold's Zone 4, so the
+ordering rule withholds it. No faster family is given a lower zone than
+a slower family.
+
+A heart-rate day still shows a pace range, never one pace. Until enough
+Zone 2 or Zone 4 runs exist, that range is marked as still being created.
 Pace on those days is not used to move later workouts.
 
 qualifying_for_zone stays at zero until pace learning reads heart-rate
@@ -17,6 +22,7 @@ from decimal import Decimal, ROUND_HALF_UP
 
 from engines.heart_rate import SAFETY_NOTE
 from engines.pace import (
+    FAMILY_FRACTION,
     METERS_PER_KM,
     METERS_PER_MILE,
     PACE_KM,
@@ -28,9 +34,13 @@ from engines.pace import (
     workout_recipe,
 )
 
-# Aerobic power is the sustained strong day that is not threshold and not
-# 800 race pace. That is the tempo workout in this plan.
-ZONE_BY_FAMILY = {"aer": 2, "ap": 3, "thr": 4}
+# Zones before the ordering rule. Aerobic power is Zone 3 here on purpose:
+# the rule removes it, because that zone is below threshold.
+BASE_ZONE_BY_FAMILY = {"aer": 2, "ap": 3, "thr": 4}
+# A faster family was not given a zone number below a slower family's zone.
+HR_ZONE_NOT_BELOW_SLOWER = "hr_zone_not_below_slower_family"
+# Aerobic power stays on pace. It has no heart-rate zone.
+HR_AEROBIC_POWER_NO_ZONE = "hr_aerobic_power_no_zone"
 # About 5–6 runs. Trust starts at 6.
 QUALIFYING_NEEDED = 6
 CREATING_NOTE = "still creating your estimate"
@@ -39,17 +49,63 @@ EFFORT_NOTE = "Stay in the zone. Pace can move with heat and hills."
 RANGE_HALF_MILE = Decimal(20)
 
 
-def zone_for_template(template_id: object) -> int | None:
-    """The heart-rate zone for this workout, or None when it stays on pace."""
+def _zones_kept() -> dict[str, int]:
+    """Drop a zone when a slower family already keeps a higher zone number.
+
+    Slowest family first, so a kept zone is what the next family is
+    compared with. A lower number is a lower zone. Equal zones may both stay.
+    """
+    slowest_first = sorted(
+        BASE_ZONE_BY_FAMILY,
+        key=lambda name: (FAMILY_FRACTION[name], name),
+        reverse=True,
+    )
+    kept: dict[str, int] = {}
+    for family in slowest_first:
+        zone = BASE_ZONE_BY_FAMILY[family]
+        pace = FAMILY_FRACTION[family]
+        blocked = False
+        for other, other_zone in kept.items():
+            if FAMILY_FRACTION[other] > pace and other_zone > zone:
+                blocked = True
+                break
+        if not blocked:
+            kept[family] = zone
+    return kept
+
+
+KEPT_ZONE_BY_FAMILY = _zones_kept()
+
+
+def zone_assignment(template_id: object) -> tuple[int | None, tuple[str, ...]]:
+    """The zone for this workout, and the reason codes when a zone is withheld.
+
+    Easy and long continuous runs stay Zone 2. Threshold stays Zone 4.
+    Aerobic power has no zone. A faster family is not given a zone number
+    below a slower family's zone. The codes are empty when the zone stands
+    or when the workout was never a heart-rate day.
+    """
     recipe = workout_recipe(template_id)
     if recipe is None:
-        return None
+        return None, ()
     family = str(recipe.get("family") or "")
-    zone = ZONE_BY_FAMILY.get(family)
-    if zone is None:
-        return None
     if family == "aer" and not recipe.get("continuous"):
-        return None
+        return None, ()
+    proposed = BASE_ZONE_BY_FAMILY.get(family)
+    if proposed is None:
+        return None, ()
+    kept = KEPT_ZONE_BY_FAMILY.get(family)
+    if kept is not None:
+        return kept, ()
+    codes = [HR_ZONE_NOT_BELOW_SLOWER]
+    if family == "ap":
+        codes.append(HR_AEROBIC_POWER_NO_ZONE)
+    return None, tuple(codes)
+
+
+def zone_for_template(template_id: object) -> int | None:
+    """The heart-rate zone for this workout, or None when it stays on pace."""
+    zone, _codes = zone_assignment(template_id)
     return zone
 
 

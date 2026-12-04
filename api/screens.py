@@ -294,6 +294,11 @@ def _present_session(
     purpose, reason = session_purpose(session)
     shown["purpose"] = purpose
     shown["purpose_reason"] = reason
+    from engines.heart_targets import zone_assignment
+
+    _zone, codes = zone_assignment(template)
+    if codes:
+        shown["heart_zone_reasons"] = list(codes)
     return shown
 
 
@@ -1226,7 +1231,7 @@ def session_view(
     if not target:
         raw_target = found.get("target_outcome")
         target = display_training(raw_target, units) if isinstance(raw_target, str) else ""
-    return {
+    payload = {
         "date": day,
         "session": found,
         "actual": actual,
@@ -1255,6 +1260,10 @@ def session_view(
         "targets": _rep_targets(clock, count),
         "rest": False,
     }
+    zone_reasons = presented.get("heart_zone_reasons")
+    if isinstance(zone_reasons, list) and zone_reasons:
+        payload["heart_zone_reasons"] = list(zone_reasons)
+    return payload
 
 
 def _reject_zone(zone: object) -> str:

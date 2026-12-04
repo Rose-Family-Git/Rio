@@ -322,6 +322,14 @@ Writes the scheduled 800, the log-corrected 800, and one time per rep. On the st
 
 Does not classify a session, build the season, or call a model. Does not store a score. The v0.3 contract in `docs/pace-bands.md` is the replacement for the straight line and for the 1 percent cap: the anchor, the 0.5 percent ceiling, the 21-day flat hold, the shared lines, the race-rep floor, steady (MB1), and the support domain (PA8). This file still runs the schedule above.
 
+### `engines/heart_targets.py`
+
+The heart-rate zone for one workout, or none when the day stays on pace. Rules only. Depends on the pace order in the TB-01 contract: aerobic power `1.12` is faster than threshold `1.18`.
+
+Easy and long continuous runs use Zone 2. Threshold uses Zone 4. Aerobic power has no heart-rate zone. The table before that rule still lists aerobic power at Zone 3. The rule drops it, because Zone 3 is a lower zone than threshold on a faster family. No faster family is given a lower zone than a slower family. Short reps and race-pace work stay on pace. A heart-rate day still shows a pace range. Pace on that day does not move later workouts.
+
+Withholding the zone emits `hr_zone_not_below_slower_family`. Aerobic power also emits `hr_aerobic_power_no_zone`. Those codes are `heart_zone_reasons` on the workout card and on `GET /sessions/{day}`. A time-in-zone report for that day has no target zone and copies the same codes. This file does not call a model. It does not write `score`, `probability`, or `readiness`. It does not change `ontology_version`.
+
 ### `engines/season.py`
 
 Builds and adapts the 800 m season. Rules only.

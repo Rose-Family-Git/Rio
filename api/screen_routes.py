@@ -381,8 +381,25 @@ def put_goal(body: GoalBody, request: Request) -> dict:
     return _profile(request, who, resolved, again)
 
 
+def attach_zone_reasons(report: dict | None, codes: tuple[str, ...] | list[str]) -> dict | None:
+    """Copy zone-withholding reason codes onto a time-in-zone report.
+
+    A report with no codes is returned as it was. The codes name the rule
+    that left this workout without a target zone.
+    """
+    if not isinstance(report, dict) or not codes:
+        return report
+    stamped = dict(report)
+    stamped["reason_codes"] = [str(code) for code in codes if str(code).strip()]
+    return stamped
+
+
 def _zone_breakdown(request: Request, who, found: dict, heart: dict | None) -> dict | None:
-    """Time in zone for the run matched to this day. No stream means no breakdown."""
+    """Time in zone for the run matched to this day. No stream means no breakdown.
+
+    The target zone is the workout's heart-rate zone. Aerobic power has
+    none, so the report does not treat Zone 3 as its target.
+    """
     if not heart:
         return None
     activity_id = found.get("activity_id")
@@ -390,16 +407,17 @@ def _zone_breakdown(request: Request, who, found: dict, heart: dict | None) -> d
         return None
     session = found.get("session") if isinstance(found.get("session"), dict) else {}
     from api.strava_flow import _backend
-    from engines.heart_targets import zone_for_template
+    from engines.heart_targets import zone_assignment
     from engines.zone_time import zone_report
 
+    zone, codes = zone_assignment(str(session.get("template_id") or ""))
     try:
         store, _key, _nonce = _backend(request.app, who)
         streams = store.get_streams(who.user_id) if hasattr(store, "get_streams") else {}
     except Exception:
         return None
     sample = streams.get(activity_id) if isinstance(streams, dict) else None
-    return zone_report(sample, heart.get("zones"), zone_for_template(str(session.get("template_id") or "")))
+    return attach_zone_reasons(zone_report(sample, heart.get("zones"), zone), codes)
 
 
 @router.get("/sessions/{day}")
