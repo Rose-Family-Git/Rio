@@ -52,11 +52,13 @@ export function SkeletonBlocks({ variant = "cards" }: { variant?: "home" | "card
 /** First paint for a signed-in route: the page's frame, not a bare "Loading" line. */
 export function PageSkeleton({
   title,
+  range,
   variant = "cards",
   pageClass,
   pending = false,
 }: {
   title?: string;
+  range?: string;
   variant?: "home" | "cards" | "calendar";
   pageClass?: string;
   pending?: boolean;
@@ -69,6 +71,7 @@ export function PageSkeleton({
         {title ? (
           <header className="rio-hero">
             <h1>{title}</h1>
+            {range ? <p className="rio-range">{range}</p> : null}
           </header>
         ) : null}
         <SkeletonBlocks variant={variant} />

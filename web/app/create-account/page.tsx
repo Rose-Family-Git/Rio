@@ -1,8 +1,14 @@
-import type { Metadata } from "next";
 import { CreateAccountScreen } from "@/components/AuthScreen";
+import { JsonLd } from "@/components/JsonLd";
+import { publicJsonLd, publicMetadata } from "@/lib/public-meta";
 
-export const metadata: Metadata = { title: "Create account · RIO" };
+export const metadata = publicMetadata("/create-account");
 
 export default function Page() {
-  return <CreateAccountScreen />;
+  return (
+    <>
+      <JsonLd data={publicJsonLd("/create-account")} />
+      <CreateAccountScreen />
+    </>
+  );
 }

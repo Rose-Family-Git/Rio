@@ -5,12 +5,13 @@ import { OldHomeNote } from "@/components/OldHomeNote";
 import { ThemeSync } from "@/components/ThemeSync";
 import { AuthProvider } from "@/lib/auth";
 import { LIVE_ORIGIN } from "@/lib/old-host";
+import { SITE_DESCRIPTION } from "@/lib/product-message";
+import { SITE_TITLE } from "@/lib/public-meta";
 import { THEME_BOOT } from "@/lib/theme";
 import "./globals.css";
 import "./enhance.css";
 
-const description =
-  "RIO is a training plan for any runner, built from the times you enter and the runs you log. Your race, your plan, your result.";
+const description = SITE_DESCRIPTION;
 
 /** Same-origin `/api` only. A laptop talks to localhost and does not ping Render. */
 function wakeTarget(): string | null {
@@ -21,20 +22,19 @@ function wakeTarget(): string | null {
 
 export const metadata: Metadata = {
   metadataBase: new URL(LIVE_ORIGIN),
-  title: "RIO · Runner Intelligence Owned",
+  title: SITE_TITLE,
   description,
   openGraph: {
-    title: "RIO · Runner Intelligence Owned",
+    title: SITE_TITLE,
     description,
-    url: LIVE_ORIGIN,
     siteName: "RIO",
     type: "website",
     locale: "en_US",
-    images: [{ url: "/og.png", width: 1200, height: 630, alt: "RIO · Runner Intelligence Owned" }],
+    images: [{ url: "/og.png", width: 1200, height: 630, alt: SITE_TITLE }],
   },
   twitter: {
     card: "summary_large_image",
-    title: "RIO · Runner Intelligence Owned",
+    title: SITE_TITLE,
     description,
     images: ["/og.png"],
   },

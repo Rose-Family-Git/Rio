@@ -8,8 +8,9 @@ No network. No production Supabase client. The model is not called.
 from __future__ import annotations
 
 import os
+import re
 import sys
-from datetime import date
+from datetime import date, timedelta
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -98,6 +99,8 @@ def test_session_uses_easy_pace_and_states_the_rep_and_the_average(tmp_path: Pat
         raise AssertionError(line)
     if shown["quality"] is not False or shown["boxes"] != 0:
         raise AssertionError(shown)
+    if shown.get("targets") != [] or shown.get("rest") is True:
+        raise AssertionError(shown)
     if not shown["structure"] or shown["structure"] == "—":
         raise AssertionError(shown["structure"])
     rep = next(row for row in sessions if str(row["template_id"]).startswith("se_"))
@@ -113,6 +116,13 @@ def test_session_uses_easy_pace_and_states_the_rep_and_the_average(tmp_path: Pat
         raise AssertionError(rep_line)
     if card["quality"] is not True or card["boxes"] < 2:
         raise AssertionError(card)
+    targets = card.get("targets")
+    if not isinstance(targets, list) or len(targets) != card["boxes"]:
+        raise AssertionError(targets)
+    if any(not isinstance(item, str) or not re.fullmatch(r"\d+\.\d", item) for item in targets):
+        raise AssertionError(targets)
+    if card.get("rest") is True:
+        raise AssertionError(card)
     if any(code.startswith("phase_") for code in card["reasons"]):
         raise AssertionError(card["reasons"])
     if "files" in card:
@@ -120,6 +130,29 @@ def test_session_uses_easy_pace_and_states_the_rep_and_the_average(tmp_path: Pat
     missing = client.get("/sessions/1999-01-01")
     if missing.status_code != 404 or missing.json()["detail"] != "That day is not in this season.":
         raise AssertionError(missing.text)
+    planned = {row["date"] for row in sessions}
+    start = date.fromisoformat(INPUTS["start_date"])
+    goal = date.fromisoformat(INPUTS["goal_date"])
+    rest_day = None
+    cursor = start
+    while cursor <= goal:
+        if cursor.isoformat() not in planned:
+            rest_day = cursor
+            break
+        cursor += timedelta(days=1)
+    if rest_day is None:
+        raise AssertionError("the season has no rest day")
+    rest = client.get(f"/sessions/{rest_day.isoformat()}")
+    if rest.status_code != 200:
+        raise AssertionError(rest.text)
+    rest_body = rest.json()
+    if rest_body.get("rest") is not True or rest_body.get("label") != "Rest day":
+        raise AssertionError(rest_body)
+    if rest_body.get("boxes") or "not in this plan" in rest.text:
+        raise AssertionError(rest_body)
+    after = client.get(f"/sessions/{(goal + timedelta(days=1)).isoformat()}")
+    if after.status_code != 404 or after.json()["detail"] != "That day is not in this season.":
+        raise AssertionError(after.text)
 
 
 def test_a_quality_result_adapts_and_an_easy_done_does_not(tmp_path: Path) -> None:

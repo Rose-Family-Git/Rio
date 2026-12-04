@@ -254,10 +254,14 @@ test("a season shows the hero, phases, weeks, and all three views", async ({ pag
   await expect(page.getByText("Photo by Jan van der Wolf on Pexels")).toBeVisible();
   const stretches = await page.getByRole("link", { name: "Today's stretches" }).boundingBox();
   expect(Math.round(stretches?.height || 0)).toBeGreaterThanOrEqual(44);
-  await expect(page.getByText("This week is phase 4.")).toBeVisible();
+  await expect(page.getByText("Phase 4 — Speed endurance arrives").first()).toBeVisible();
+  await expect(page.getByText("Phase length 2 weeks").first()).toBeVisible();
+  await expect(page.getByText("Season week 1").first()).toBeVisible();
+  await expect(page.getByText("This week is phase 4.")).toHaveCount(0);
+  await expect(page.getByText(/week 1 of/)).toHaveCount(0);
   const currentPhase = page.locator(".rio-phase-now");
-  await expect(currentPhase).toContainText("Speed endurance arrives");
-  await expect(currentPhase).toContainText("Week 1");
+  await expect(currentPhase).toContainText("Phase 4 — Speed endurance arrives");
+  await expect(currentPhase).toContainText("Phase length 2 weeks");
   await expect(currentPhase).toHaveAttribute("aria-expanded", "false");
   await expect(currentPhase).not.toHaveAttribute("aria-controls");
   await expect(page.locator(".rio-phase")).toHaveCount(1);
@@ -318,7 +322,9 @@ test("a season shows the hero, phases, weeks, and all three views", async ({ pag
 
   await page.getByRole("radio", { name: "This week" }).click();
   await expect(page.getByRole("heading", { name: "Week 1" })).toBeVisible();
-  await expect(page.getByText("Phase 4 · 2026-11-08 — 2026-11-14")).toBeVisible();
+  await expect(page.getByText("Phase 4 — Speed endurance arrives").first()).toBeVisible();
+  await expect(page.getByText("Phase length 2 weeks").first()).toBeVisible();
+  await expect(page.locator(".rio-hero-week .rio-range")).toHaveText("2026-11-08 — 2026-11-14");
   await expect(page.getByText("6 × 400 m @ 71.2 s, 90 s rest")).toBeVisible();
   await expect(page.getByText("Target range 68.0-74.4 s")).toBeVisible();
   await expect(page.getByText("Block 12:06.0")).toBeVisible();
@@ -343,7 +349,9 @@ test("a season shows the hero, phases, weeks, and all three views", async ({ pag
   await page.getByRole("radio", { name: "Full season" }).click();
   await expect(page.getByRole("heading", { name: "Full season" })).toBeVisible();
   await expect(page.locator(".rio-week")).toHaveCount(2);
-  await expect(page.getByRole("heading", { name: "Week 1 · Phase 4" })).toBeVisible();
+  const weekHeading = page.getByRole("heading", { name: "Season week 1" });
+  await expect(weekHeading).toBeVisible();
+  await expect(weekHeading).toContainText("Phase 4 — Speed endurance arrives");
   await page.locator("details.rio-reasons-box").first().locator("summary").click();
   await expect(page.getByText("Primary work for this phase").first()).toBeVisible();
   await expect(page.getByText("phase_4")).toHaveCount(0);
@@ -397,7 +405,8 @@ test("short dates follow the saved format", async ({ page }) => {
   await page.goto("/plan");
   await expect(page.getByText("Nov 8, 2026 — Nov 21, 2026")).toBeVisible();
   await page.getByRole("radio", { name: "This week" }).click();
-  await expect(page.getByText("Phase 4 · Nov 8, 2026 — Nov 14, 2026")).toBeVisible();
+  await expect(page.locator(".rio-hero-week .rio-range")).toHaveText("Nov 8, 2026 — Nov 14, 2026");
+  await expect(page.getByText("Phase 4 — Speed endurance arrives").first()).toBeVisible();
 });
 
 function monthsLater(iso: string, months: number): string {
@@ -465,7 +474,9 @@ test("a brand-new account reaches Plan from Start and can mark a week", async ({
   await page.goto("/plan");
   await expect(page.getByRole("heading", { name: /\d+ weeks/ })).toBeVisible();
   await expect(page.getByText("Progress: No runs yet")).toBeVisible();
-  await expect(page.getByText(/^This week is phase \d+\.$/)).toBeVisible();
+  await expect(page.getByText(/^Phase \d+ — /).first()).toBeVisible();
+  await expect(page.getByText(/^Phase length \d+ weeks?$/).first()).toBeVisible();
+  await expect(page.getByText(/^Season week \d+$/).first()).toBeVisible();
   await expect(page.locator(".rio-phase-now")).toBeVisible();
   const todayCell = page.locator(".rio-cal-today");
   await expect(todayCell).toHaveAttribute("data-date", zone.today);

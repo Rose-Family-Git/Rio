@@ -466,11 +466,22 @@ def _save(principal: Principal, directory, season: OpenSeason, previous: str | N
         season.base_source = "stored"
 
 
-def _store_note(principal: Principal, directory, season: OpenSeason, day: str, note: object, viewed: bool) -> bool:
+def _store_note(
+    principal: Principal,
+    directory,
+    season: OpenSeason,
+    day: str,
+    note: object,
+    viewed: bool,
+    input_digest: str | None = None,
+) -> bool:
     """Save one note after the plan. A bad note is left out."""
     if not note_ok(note):
         return False
-    season.notes[day] = {"note": deepcopy(note), "viewed": viewed is True}
+    entry: dict = {"note": deepcopy(note), "viewed": viewed is True}
+    if isinstance(input_digest, str) and input_digest:
+        entry["input_digest"] = input_digest
+    season.notes[day] = entry
     season.notes = encode_notes(season.notes)
     try:
         if principal.kind == "hosted":

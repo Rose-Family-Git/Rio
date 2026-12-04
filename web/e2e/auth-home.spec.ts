@@ -34,9 +34,12 @@ const home = {
     digest: "abc",
     view: { days_remaining: 130, phase: "4", mark: null, focus: "Speed endurance" },
     phase: {
-      collapsed: "This week sits in phase 4, week 1 of 2, because the season still needs speed endurance.",
+      collapsed: "Phase 4 — Speed endurance arrives",
+      phase_line: "Phase 4 — Speed endurance arrives",
+      phase_length: "Phase length 2 weeks",
+      season_week: "Season week 1",
       panel: {
-        headline: "Phase 4 — Speed endurance",
+        headline: "Phase 4 — Speed endurance arrives",
         focus: "Speed endurance takes the lead.",
         days: [{ short: "Tue", role: "hard" }],
         steps: [{ label: "This", text: "Phase 4, Speed endurance" }],
@@ -171,6 +174,10 @@ test("sign-in with a current season opens Home", async ({ page }) => {
   await page.getByLabel("Password", { exact: true }).fill("correct-horse");
   await page.getByRole("button", { name: "Log in" }).click();
   await expect(page).toHaveURL(/\/home$/);
+  await expect(page.getByText("Phase 4 — Speed endurance arrives").first()).toBeVisible();
+  await expect(page.getByText("Phase length 2 weeks")).toBeVisible();
+  await expect(page.getByText("Season week 1")).toBeVisible();
+  await expect(page.getByText(/week 1 of/)).toHaveCount(0);
   await expect(page.getByText("130")).toBeVisible();
   await expect(page.getByText("6 × 400 m @ 57.5 s, 90 s rest").first()).toBeVisible();
   await expect(page.getByText("Block 9:15.0").first()).toBeVisible();

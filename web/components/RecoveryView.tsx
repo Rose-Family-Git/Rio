@@ -177,7 +177,7 @@ function RecoveryBody() {
               Everyone gets a short general set two or three days a week. Mark an area as injured last year or rebuilding and its
               exercises show up three days a week, starting easy and moving to medium, then hard, every two weeks.
             </p>
-            <p>Race day and the day before stay clear. The exercises are general guidance for any runner.</p>
+            <p>Race day and the day before stay clear. The exercises are general guidance.</p>
           </div>
         </Disclosure>
         <Disclosure title="Every exercise">

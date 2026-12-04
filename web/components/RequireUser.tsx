@@ -11,12 +11,14 @@ import { useLoadDeadline } from "@/lib/skeleton";
 export function RequireUser({
   children,
   title,
+  range,
   variant = "cards",
   pageClass,
   pendingNav = false,
 }: {
   children: React.ReactNode;
   title?: string;
+  range?: string;
   variant?: "home" | "cards" | "calendar";
   pageClass?: string;
   pendingNav?: boolean;
@@ -56,7 +58,7 @@ export function RequireUser({
         />
       );
     }
-    return <PageSkeleton title={title} variant={variant} pageClass={pageClass} pending={pendingNav} />;
+    return <PageSkeleton title={title} range={range} variant={variant} pageClass={pageClass} pending={pendingNav} />;
   }
   return children;
 }

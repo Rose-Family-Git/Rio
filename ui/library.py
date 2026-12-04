@@ -12,7 +12,11 @@ No model. No spend. No scores.
 
 from __future__ import annotations
 
+import re
+
 from engines.season import _LONG_RUNS, _PHASE_MENU, _RECOVERY_ID
+
+_STEPS = re.compile(r"(?i)\d+\s+steps?:\s*([0-9,\s]+)\s*m")
 
 # Plain words for capacities already stored on the menu.
 _CAPACITY = {
@@ -117,6 +121,79 @@ def filter_workouts(
             continue
         kept.append(row)
     return kept
+
+
+def focus_card(template_id: object, *, units: str = "miles", menu: list | None = None) -> dict | None:
+    """Focus card fields in display order. None when the id is off the menu."""
+    from engines.pace import workout_recipe
+    from engines.prescribe import load_menu
+    from ui.dashboard import session_facts
+    from ui.settings import display_training
+    from ui.workout_text import WORKOUT_TEXT
+
+    wanted = str(template_id or "").strip()
+    if not wanted:
+        return None
+    rows = menu if menu is not None else load_menu()
+    row = next((item for item in rows or [] if isinstance(item, dict) and item.get("id") == wanted), None)
+    if row is None:
+        return None
+    name = str(row.get("name") or "").strip() or wanted
+    plain = WORKOUT_TEXT.get(wanted, "")
+    structure = str(row.get("default_structure") or "").strip()
+    description = plain or structure or name
+    recipe = workout_recipe(wanted)
+    facts = session_facts(wanted, plain or description)
+    return {
+        "id": wanted,
+        "name": display_training(name, units) or name,
+        "description": display_training(description, units) or description,
+        "sets_and_reps": _sets_and_reps(recipe, units, facts),
+        "steps": _steps_for(structure, recipe),
+        "purpose": _purpose(wanted),
+        "pace": str(facts.get("pace") or "—"),
+    }
+
+
+def _steps_for(structure: str, recipe: dict | None) -> list[str] | None:
+    found = _STEPS.search(structure or "")
+    if found:
+        meters = [part.strip() for part in found.group(1).split(",") if part.strip()]
+        if meters:
+            return [f"{item} m" for item in meters]
+    if isinstance(recipe, dict) and recipe.get("shape") in ("up", "dn", "py"):
+        distances = [f"{int(meters)} m" for meters in recipe.get("distances") or []]
+        return distances or None
+    return None
+
+
+def _sets_and_reps(recipe: dict | None, units: str, facts: dict) -> str:
+    from ui.settings import display_training
+
+    if not isinstance(recipe, dict):
+        return "—"
+    rest = str(facts.get("rest") or "—")
+    if rest in ("", "—"):
+        rest = "No rest"
+    distances = recipe.get("distances") or []
+    if recipe.get("continuous") and distances:
+        span = display_training(f"{int(distances[0])} m", units) or f"{int(distances[0])} m"
+        return f"1 × {span}"
+    reps = int(recipe.get("reps") or 0)
+    if reps <= 0:
+        return "—"
+    if distances and len(set(int(item) for item in distances)) == 1:
+        return f"{reps} × {int(distances[0])} m · {rest}"
+    return f"{reps} reps · {rest}" if distances else "—"
+
+
+def _purpose(template_id: str) -> str:
+    """Build, recover, or sharpen from the frozen id alone."""
+    if template_id.startswith(("rr_", "mv_")):
+        return "sharpen"
+    if template_id.startswith("aer_"):
+        return "recover"
+    return "build"
 
 
 def _plain(value: object) -> str:

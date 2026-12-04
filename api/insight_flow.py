@@ -6,10 +6,15 @@ complete_insight, weekly_digest, and explain run in a background task.
 A payload that fails the existing checks is refused before that task is
 scheduled, so the model is not called. Keys stay in the environment.
 The route does not accept a key.
+
+An identical workout payload reuses the pending job or the saved note.
+A real change starts a new job. Retries read that saved result.
 """
 
 from __future__ import annotations
 
+import hashlib
+import json
 import secrets
 from datetime import date
 
@@ -47,6 +52,12 @@ def _scored(value: object) -> bool:
     return False
 
 
+def _payload_digest(payload: dict) -> str:
+    """Fingerprint so an identical save does not open a second job."""
+    raw = json.dumps(payload, sort_keys=True, ensure_ascii=False, separators=(",", ":"), default=str)
+    return hashlib.sha256(raw.encode("utf-8")).hexdigest()
+
+
 def _public(job: dict) -> dict:
     return {
         "id": job["id"],
@@ -59,7 +70,7 @@ def _public(job: dict) -> dict:
     }
 
 
-def _open_job(app, user_id: str, kind: str, day: str) -> dict:
+def _open_job(app, user_id: str, kind: str, day: str, digest: str | None = None) -> dict:
     job_id = secrets.token_urlsafe(9)
     job = {
         "id": job_id,
@@ -70,6 +81,8 @@ def _open_job(app, user_id: str, kind: str, day: str) -> dict:
         "text": None,
         "viewed": None,
     }
+    if isinstance(digest, str) and digest:
+        job["digest"] = digest
     _jobs(app)[(user_id, job_id)] = job
     if kind == "workout" and day:
         _dates(app)[(user_id, day)] = job_id
@@ -85,6 +98,31 @@ def _finish(app, user_id: str, job_id: str, status: str, note: dict | None, text
     job["text"] = text
     if isinstance(note, dict):
         job["viewed"] = False
+
+
+def _same_workout(app, user_id: str, day: str, digest: str, season) -> dict | None:
+    """The existing job or saved note when this payload was already handled."""
+    job_id = _dates(app).get((user_id, day))
+    if isinstance(job_id, str):
+        job = _jobs(app).get((user_id, job_id))
+        if isinstance(job, dict) and job.get("digest") == digest:
+            if job.get("status") == "pending":
+                return {"status": "pending", "date": day, "id": job["id"]}
+            if job.get("status") == "ready" and isinstance(job.get("note"), dict):
+                return {"status": "ready", "date": day, "id": job["id"]}
+    if season is not None and day:
+        item = season.notes.get(day) if isinstance(season.notes, dict) else None
+        if (
+            isinstance(item, dict)
+            and item.get("input_digest") == digest
+            and isinstance(item.get("note"), dict)
+        ):
+            return {
+                "status": "ready",
+                "date": day,
+                "id": job_id if isinstance(job_id, str) else "",
+            }
+    return None
 
 
 def fetch_job(app, user_id: str, job_id: str) -> dict:
@@ -146,7 +184,17 @@ def _run_workout(app, principal, directory, today: date, day: str, payload: dict
         from api.season_service import _store_note, open_season
 
         season = open_season(principal, directory, today)
-        saved = _store_note(principal, directory, season, day, note, False)
+        job = _jobs(app).get((user_id, job_id))
+        digest = job.get("digest") if isinstance(job, dict) else None
+        saved = _store_note(
+            principal,
+            directory,
+            season,
+            day,
+            note,
+            False,
+            input_digest=digest if isinstance(digest, str) else None,
+        )
         if saved:
             _finish(app, user_id, job_id, "ready", note, None)
         else:
@@ -205,12 +253,12 @@ def after_result(
     """Schedule a hard-day note. Skipped days do not call the model.
 
     The caller has already saved the plan. This does not save again.
+    An identical payload reuses the job or the saved note. A real change
+    starts a new job.
     """
     from ui.insights import workout_inputs
 
     day = str(session.get("date") or "")
-    if day and day in season.notes:
-        return {"status": "ready", "date": day, "id": ""}
     goal = season.inputs[3]
     try:
         race = date.fromisoformat(str(goal))
@@ -233,15 +281,31 @@ def after_result(
     )
     if payload is None or not explain.insight_inputs_ok(payload) or _scored(payload):
         return {"status": "skipped", "date": day, "id": ""}
-    job = _open_job(app, principal.user_id, "workout", day)
+    digest = _payload_digest(payload)
+    found = _same_workout(app, principal.user_id, day, digest, season)
+    if found is not None:
+        return found
+    job = _open_job(app, principal.user_id, "workout", day, digest)
     _queue(background, _run_workout, app, principal, directory, today, day, payload, job["id"])
     return {"status": "pending", "date": day, "id": job["id"]}
 
 
 def queue_workout(background, app, principal, directory, today: date, payload: dict) -> dict:
-    """A payload the caller already checked. The model starts after this returns."""
+    """A payload the caller already checked. The model starts after this returns.
+
+    An identical payload reuses the pending job or the saved note.
+    """
+    from api.season_service import open_season
+
     day = str(payload.get("session_date") or "")
-    job = _open_job(app, principal.user_id, "workout", day)
+    digest = _payload_digest(payload)
+    season = open_season(principal, directory, today)
+    found = _same_workout(app, principal.user_id, day, digest, season)
+    if found is not None:
+        out = dict(found)
+        out["kind"] = "workout"
+        return out
+    job = _open_job(app, principal.user_id, "workout", day, digest)
     _queue(background, _run_workout, app, principal, directory, today, day, payload, job["id"])
     return {"status": "pending", "date": day, "id": job["id"], "kind": "workout"}
 
