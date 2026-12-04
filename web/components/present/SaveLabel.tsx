@@ -43,7 +43,7 @@ export function SaveLabel({ busy, error = "", children }: { busy: boolean; error
 }
 
 /** Check and Saved beside a field after the existing autosave finishes. */
-export function SaveFlash({ busy, error = "" }: { busy: boolean; error?: string }) {
+export function SaveFlash({ busy, error = "", show = true }: { busy: boolean; error?: string; show?: boolean }) {
   const face = useRef<HTMLSpanElement>(null);
   const wasBusy = useRef(false);
 
@@ -55,7 +55,7 @@ export function SaveFlash({ busy, error = "" }: { busy: boolean; error?: string 
       node.hidden = true;
       return;
     }
-    if (!wasBusy.current || error) {
+    if (!show || !wasBusy.current || error) {
       wasBusy.current = false;
       node.hidden = true;
       return;
@@ -66,7 +66,7 @@ export function SaveFlash({ busy, error = "" }: { busy: boolean; error?: string 
       node.hidden = true;
     }, 1600);
     return () => window.clearTimeout(timer);
-  }, [busy, error]);
+  }, [busy, error, show]);
 
   return (
     <span className="rio-saved-word rio-saved-inline" ref={face} hidden aria-hidden="true">

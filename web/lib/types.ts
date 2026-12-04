@@ -522,6 +522,8 @@ export type SessionResponse = {
   match: { reps: string; work: string; heart_rate: string } | null;
   heart_rate: string;
   activity_id?: string;
+  rest?: boolean;
+  targets?: string[];
   zones?: {
     zones: { zone: number; name: string; seconds: number }[];
     above_seconds: number;
