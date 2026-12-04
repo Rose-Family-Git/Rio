@@ -140,6 +140,11 @@ async function install(
       connected = false;
       return json(route, { connected: false });
     }
+    if (path === "/strava/sync" && method === "POST") {
+      const body = route.request().postDataJSON() as { scope?: string };
+      posts.push({ path, body });
+      return json(route, { synced: true, notice: null, count: 2, scope: body.scope || "all" });
+    }
     return json(route, { detail: "Not mocked." }, 404);
   });
   return { user, patches, posts };
@@ -335,6 +340,21 @@ test("a configured strava account can disconnect", async ({ page }) => {
   await expect(page.getByText("Strava data is only visible to you.")).toBeVisible();
   await page.getByRole("button", { name: "Disconnect" }).click();
   await expect(page.getByRole("button", { name: "Connect with Strava" })).toBeVisible();
+});
+
+test("settings imports the full Strava history", async ({ page }) => {
+  const state = await install(page, { strava: "on" });
+  await openSettings(page);
+  await page.locator("summary", { hasText: "Strava" }).click();
+  await expect(page.getByText("Import full history pulls every stored run. Activity only syncs recent ones.")).toBeVisible();
+  await page.getByRole("button", { name: "Import full history" }).click();
+  await expect(page.getByText("Imported 2 runs.")).toBeVisible();
+  expect(
+    state.posts.some((post) => {
+      const body = post.body as { scope?: string };
+      return post.path === "/strava/sync" && body.scope === "all";
+    }),
+  ).toBeTruthy();
 });
 
 test("danger actions ask before they run", async ({ page }) => {

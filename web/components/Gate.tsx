@@ -1,13 +1,14 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { PageSkeleton } from "./PageSkeleton";
 import { LoadingScreen } from "./LoadingScreen";
 import { SplashContinueContext } from "./SplashContinue";
 import { useAuth } from "@/lib/auth";
 import { destinationAfterSignIn } from "@/lib/enter";
-import { ErrorText } from "./ErrorText";
+import { useLoadDeadline } from "@/lib/skeleton";
+import { ErrorText, LoadError } from "./ErrorText";
 
 const SPLASH_KEY = "rio_startup_seen";
 
@@ -23,7 +24,18 @@ export function Gate({ children }: { children: ReactNode }) {
   const [splash, setSplash] = useState(true);
   const [attempt, setAttempt] = useState(0);
   const [seasonProblem, setSeasonProblem] = useState(false);
+  const [authTimedOut, setAuthTimedOut] = useState(false);
   const held = status === "loading" || status === "in" || status === "unreachable" || seasonProblem || !splash;
+
+  const expireAuth = useCallback(() => setAuthTimedOut(true), []);
+  useLoadDeadline(status === "loading", expireAuth);
+
+  useEffect(() => {
+    if (status !== "loading") {
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      setAuthTimedOut(false);
+    }
+  }, [status]);
 
   useEffect(() => {
     if (status === "unreachable" || status === "loading") return;
@@ -77,10 +89,10 @@ export function Gate({ children }: { children: ReactNode }) {
 
   let cover: ReactNode = null;
   if (held) {
-    cover =
-      status === "unreachable" ? (
-        <LoadingScreen label="Starting the server" onRetry={() => void refresh()} />
-      ) : seasonProblem ? (
+    if (status === "unreachable") {
+      cover = <LoadingScreen label="Starting the server" onRetry={() => void refresh()} />;
+    } else if (seasonProblem) {
+      cover = (
         <div className="rio-gate-retry">
           <ErrorText>The season could not be loaded.</ErrorText>
           <button
@@ -94,9 +106,23 @@ export function Gate({ children }: { children: ReactNode }) {
             Retry
           </button>
         </div>
-      ) : (
-        <PageSkeleton variant="home" />
       );
+    } else if (status === "in") {
+      // Signed-in `/` must not paint the grey Home skeleton while the route is chosen.
+      cover = null;
+    } else if (status === "loading" && authTimedOut) {
+      cover = (
+        <LoadError
+          message="This page took too long to load."
+          onRetry={() => {
+            setAuthTimedOut(false);
+            void refresh();
+          }}
+        />
+      );
+    } else {
+      cover = <PageSkeleton variant="home" />;
+    }
   }
 
   return (

@@ -1,9 +1,9 @@
 /** Response headers for HTML and static files.
 
-The policy is enforced. Google sign-in needs the Identity Services script,
-its button stylesheet, and the font file that stylesheet requests. Those
-hosts are listed so the button still renders. Violations POST to
-`/csp-report` and the body is discarded.
+The policy is enforced. Google Identity Services needs accounts.google.com
+for its script, stylesheet, iframe, and connect endpoints (the hosts in
+Google's own CSP guide). Site fonts are self-hosted, so fonts.gstatic.com
+stays out. Violations POST to `/csp-report` and the body is discarded.
 
 `frame-ancestors` is in the same policy, with `X-Frame-Options` for older
 browsers.
@@ -34,7 +34,7 @@ function contentSecurityPolicy(dev: boolean): string {
     `script-src ${script.join(" ")}`,
     "style-src 'self' 'unsafe-inline' https://accounts.google.com",
     "img-src 'self' data: blob:",
-    "font-src 'self' https://fonts.gstatic.com",
+    "font-src 'self'",
     `connect-src ${connect.join(" ")}`,
     "frame-src https://vercel.live https://accounts.google.com",
     "form-action 'self'",

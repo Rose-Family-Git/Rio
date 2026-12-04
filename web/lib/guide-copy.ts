@@ -55,7 +55,7 @@ export const PAGE_MEANINGS = {
   },
   activity: {
     section: "pages",
-    sentences: ["Activity is the runs Strava brought in for this season. Refresh asks for newer ones."],
+    sentences: ["Activity is the runs Strava brought in for this season. Opening the page syncs newer ones."],
   },
   "past-seasons": {
     section: "pages",
@@ -315,7 +315,7 @@ export const GUIDE_SECTIONS: readonly GuideSection[] = [
     paragraphs: ["Each of these is one job."],
     bullets: [
       "Plan shows the weeks from the start date to the goal date, as Calendar, This week, or Full season.",
-      "Activity shows Strava runs, distance, and heart rate. Refresh asks for newer runs.",
+      "Activity shows Strava runs, distance, and heart rate. Opening the page syncs newer runs.",
       "Library, under Training, is every workout RIO can put in your plan. Search, or filter by what it trains and by phase.",
       "Recovery, under Training, is injury prevention by body part. Mark an area to rebuild it three days a week.",
       "Core, under Training, rotates anti-extension, anti-rotation, lateral, flexion, and running-specific work.",

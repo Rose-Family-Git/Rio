@@ -49,7 +49,7 @@ async function resolveDestination(athlete: Athlete): Promise<AppPath> {
     void seasonPromise.catch(() => undefined);
     return "/easy-pace";
   }
-  void prefetchHome().catch(() => undefined);
+  const homeWarm = prefetchHome().catch(() => undefined);
   try {
     const season = await seasonPromise;
     const path = pathAfterSeason(athlete, season);
@@ -59,10 +59,13 @@ async function resolveDestination(athlete: Athlete): Promise<AppPath> {
       if (path === "/home") markIntroLater();
       else void api.patchSettings({ intro_seen: true }).catch(() => undefined);
     }
+    // Wait for the Home GET so `/` can open Home without a grey skeleton.
+    if (path === "/home") await homeWarm;
     return path;
   } catch {
     // A failed season read must not leave a signed-in runner on Log in.
     rememberLanding("/home");
+    await homeWarm;
     return "/home";
   }
 }

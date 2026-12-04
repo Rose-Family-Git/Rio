@@ -7,6 +7,8 @@ import { ONE_MESSAGE } from "./product-message.ts";
  * Do not add a company, a mailing address, or a named court.
  */
 
+import { GOOGLE_PRIVACY_SENTENCE } from "./google-auth.ts";
+
 export const DRAFT_NOTE = "For review. This page is not in effect yet.";
 
 export const LEGAL_UPDATED = "November 16, 2026";
@@ -44,7 +46,7 @@ export const PRIVACY: LegalPage = {
             `RIO is ${ONE_MESSAGE}. This page is still a draft.`,
             "RIO stores your account, your plan, the workouts you log, and Strava runs if you connect them.",
             "Strava is the only place runs are imported from. Those runs are visible only to you.",
-            "Log in and Create account load Google's sign-in script and fonts. Google may set a g_state cookie on those two pages.",
+            GOOGLE_PRIVACY_SENTENCE,
             "Vercel and Render keep hosting request logs, including IP addresses, for the public site and the API.",
           ],
         },

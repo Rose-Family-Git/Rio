@@ -1,7 +1,7 @@
 -- Weekly email opt-in on profiles. Off by default.
 -- A signed-in athlete can flip only their own weekly_email flag.
 -- One-click unsubscribe uses the service role after a signed link check.
--- Safe to run more than once. Run this in the SQL editor. The app does not apply it.
+-- Safe to run more than once. Run this in the SQL editor after 021. The app does not apply it.
 -- Until it has been run, a hosted account cannot store the opt-in.
 
 alter table public.profiles

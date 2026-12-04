@@ -46,6 +46,19 @@ export function syncEpoch(value: number | string | null | undefined): number | n
   return null;
 }
 
+/** Five minutes. Activity auto-sync skips Strava inside this window (N40). */
+export const STRAVA_RECENT_COOLDOWN_SECONDS = 5 * 60;
+
+/** True when a recent Strava pull may run. Missing last sync always allows one. */
+export function stravaSyncDue(
+  lastSyncAt: number | string | null | undefined,
+  nowSeconds: number = Math.floor(Date.now() / 1000),
+): boolean {
+  const last = syncEpoch(lastSyncAt);
+  if (last === null) return true;
+  return nowSeconds - last >= STRAVA_RECENT_COOLDOWN_SECONDS;
+}
+
 export function shortDay(iso: string): string {
   const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso);
   if (!match) return iso;

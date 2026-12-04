@@ -94,14 +94,21 @@ describe("where sign-in lands", () => {
     assert.match(home, /href="\/heart-rate"/);
     assert.match(home, /prompt !== "pending"/);
     const promptRead = home.indexOf("api\n        .heartRate()");
-    const homePaint = home.indexOf("prompt !== \"pending\"");
+    // JSX gate (not the earlier load-deadline wait) must follow the heart-rate read.
+    const homePaint = home.indexOf("home && prompt !== \"pending\" && !linkProblem");
     assert.ok(promptRead !== -1 && homePaint !== -1 && promptRead < homePaint);
     assert.match(gate, /status === "loading" \|\| status === "in"/);
     assert.match(gate, /PageSkeleton variant="home"/);
     assert.match(gate, /rio-splash is-held/);
+    assert.match(gate, /useLoadDeadline/);
+    assert.match(enter, /await homeWarm/);
     const loadingBranch = gate.indexOf('status === "loading" || status === "in"');
     const reveal = gate.indexOf('"rio-splash"');
     assert.ok(loadingBranch !== -1 && reveal !== -1 && loadingBranch < reveal);
+    // Signed-in `/` holds the splash but does not paint the grey Home skeleton.
+    const signedInCover = gate.indexOf('} else if (status === "in")');
+    const signedInNull = gate.indexOf("cover = null", signedInCover);
+    assert.ok(signedInCover !== -1 && signedInNull !== -1 && signedInNull - signedInCover < 200);
     assert.equal(GET_CACHE_MS >= 30_000, true);
   });
 
