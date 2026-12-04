@@ -16,7 +16,7 @@ if str(ROOT) not in sys.path:
 from fastapi.testclient import TestClient
 
 from api.main import create_app
-from engines.injury import AREAS, level_index, level_name
+from engines.injury import AREAS, BLOCKS, level_index, level_name
 from ui.cloud_store import MemoryDirectory
 
 ORIGIN = "http://localhost:3000"
@@ -76,6 +76,8 @@ def test_migration_017_scopes_injury_rows_to_auth_uid() -> None:
         raise AssertionError("the migration note is missing")
     if "bone-stress" not in AREAS or "general" in AREAS:
         raise AssertionError(AREAS)
+    if "plyo" not in BLOCKS or "general" not in BLOCKS:
+        raise AssertionError(BLOCKS)
 
 
 def test_select_step_back_and_done_stay_on_one_athlete() -> None:
@@ -112,6 +114,12 @@ def test_select_step_back_and_done_stay_on_one_athlete() -> None:
     counted = ada.get(f"/injury/summary?start={today}&end={today}")
     if counted.status_code != 200 or counted.json() != {"tracked": True, "done": 0, "label": "Injury prevention"}:
         raise AssertionError(counted.text)
+    plyo = ada.post("/injury/completions", json={"block_id": "plyo", "done": True})
+    if plyo.status_code != 200 or plyo.json()["completions"] != [{"date": today, "block_id": "plyo"}]:
+        raise AssertionError(plyo.text)
+    unknown = ada.post("/injury/completions", json={"block_id": "not-a-block", "done": True})
+    if unknown.status_code != 400:
+        raise AssertionError(unknown.text)
     bob = _sign_up(directory, "bob@example.com")
     theirs = bob.get("/injury")
     if theirs.status_code != 200 or theirs.json()["areas"] != []:

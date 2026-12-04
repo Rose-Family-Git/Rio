@@ -164,6 +164,43 @@ def _shown_date(value: object) -> str:
     return f"{parsed.day} {parsed.strftime('%B %Y')}"
 
 
+REPAIR_NOTICE_DAYS = 14
+FIX_RACE_LABEL = "Fix my race date"
+
+
+def taper_copy(race_date: str) -> str:
+    """The taper sentence. The 800 sits on the goal date."""
+    day = _shown_date(race_date)
+    if not day:
+        return "The last phase is a short taper so you show up fresh."
+    return f"The last phase is a short taper so you show up fresh on {day}."
+
+
+def repaired_date_notice(*, race_date: str, repaired_on: object, today: date) -> str | None:
+    """Home sentence for 14 days after a stored race date is repaired.
+
+    The repair day counts. The notice is gone on the 14th day after that.
+    """
+    if type(today) is not date or not isinstance(repaired_on, str) or not repaired_on.strip():
+        return None
+    try:
+        repaired = date.fromisoformat(repaired_on.strip())
+    except ValueError:
+        return None
+    age = (today - repaired).days
+    if age < 0 or age >= REPAIR_NOTICE_DAYS:
+        return None
+    day = _shown_date(race_date)
+    if not day:
+        return None
+    return f"Your race date is {day}. The 800 sits on that day."
+
+
+def fix_race_detail() -> str:
+    """The line beside Fix my race date. Past weeks are left as stored."""
+    return "Your 800 is still on a different day than the race date. Past weeks stay as they are."
+
+
 def season_thesis(*, current_mark: str, goal: str, race_date: str) -> dict[str, str] | None:
     """The season paragraph. None when the plan has no goal to fill in."""
     mark = str(current_mark or "").strip()
@@ -188,7 +225,7 @@ def season_thesis(*, current_mark: str, goal: str, race_date: str) -> dict[str, 
         "The season is eight phases. Early phases lay the base and add short speed. "
         "Middle phases load the work that matters most for the 800. "
         "Late phases sharpen race readiness. "
-        "The last phase is a short taper so you show up fresh. "
+        f"{taper_copy(race_date)} "
         "From week to week, hard work only steps up about 10%. "
         "That keeps the plan honest when life gets loud.\n\n"
         "When you finish a hard day, RIO marks how it went. "

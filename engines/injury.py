@@ -35,8 +35,9 @@ AREAS = frozenset(
     }
 )
 
-# Done marks. General prevention is not an area.
-BLOCKS = AREAS | {"general"}
+# Done marks. General prevention and the plyo block are not areas.
+# Which days those blocks land on is the rule in web/lib/injury-content.ts.
+BLOCKS = AREAS | {"general", "plyo"}
 
 
 def level_index(stored: object, anchor: object, today: object) -> int:

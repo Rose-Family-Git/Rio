@@ -13,6 +13,7 @@ export const PACE_ERROR = "Enter a pace like 7:25.";
 
 export const MORE_LINKS = [
   { href: "/past-seasons", label: "Past seasons", blurb: "Seasons you have already saved." },
+  { href: "/when-to-start", label: "When to start", blurb: "Three Sunday start dates for a 24, 16, or 8 week season." },
   { href: "/profile", label: "Profile", blurb: "Your current 800, goal, and dates." },
   { href: "/settings", label: "Settings", blurb: "Name, pace, and this account." },
   { href: "/guide", label: "Guide", blurb: "How to read the plan, the phases, the 10% rule, and the week." },

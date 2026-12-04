@@ -28,7 +28,7 @@ from api.state import (
     save_hosted_state,
     save_local_state,
 )
-from engines.season import sequence
+from engines.season import repair_stored_race, sequence
 from services.season_commit import (
     commit_mark,
     commit_result,
@@ -373,20 +373,23 @@ def _replay(inputs: tuple, marks: dict, actuals: dict, long_start_m: int | None 
     return plan, bases
 
 
-def open_season(principal: Principal, directory, today: date) -> OpenSeason:
+def open_season(principal: Principal, directory, today: date, *, repair: bool = True) -> OpenSeason:
     if principal.kind == "hosted":
         found = _hosted_open(principal, directory, today)
     else:
         found = _local_open(principal, today)
     if found is None:
         raise ApiError(404, "No current season.")
+    if repair:
+        _repair_on_open(principal, directory, found, today)
     return found
 
 
 def open_named(principal: Principal, directory, today: date, inputs: tuple[str, str, str, str]) -> OpenSeason | None:
-    """A season already stored for these four inputs. Nothing is generated or saved.
+    """A season already stored for these four inputs. Nothing new is generated.
 
-    A goal date before today is included. None means this account does not
+    A goal date before today is included and is not repaired. An open season
+    with no marks is repaired on this read. None means this account does not
     have that season, so the caller keeps the current one.
     """
     if not inputs_ok(inputs) or type(today) is not date:
@@ -398,7 +401,10 @@ def open_named(principal: Principal, directory, today: date, inputs: tuple[str, 
             plan = row.get("plan")
             if not isinstance(plan, dict) or not plan_has_sessions(plan):
                 return None
-            return _open_hosted_row(principal, directory, row)
+            found = _open_hosted_row(principal, directory, row)
+            if not is_past_season(inputs, today):
+                _repair_on_open(principal, directory, found, today)
+            return found
         return None
     from ui.accounts import record_keys
     from ui.past_seasons import KEY_PREFIX
@@ -408,7 +414,86 @@ def open_named(principal: Principal, directory, today: date, inputs: tuple[str, 
         raise ApiError(500, "This account's seasons could not be read.")
     if inputs not in season_entries(keys):
         return None
-    return _load_local(principal, inputs)
+    found = _load_local(principal, inputs)
+    if not is_past_season(inputs, today):
+        _repair_on_open(principal, directory, found, today)
+    return found
+
+
+def _repair_on_open(principal: Principal, directory, season: OpenSeason, today: date) -> None:
+    """An unmarked open season whose 800 is off the goal date is repaired now.
+
+    A season with any mark is left as stored. The button is what repairs that one.
+    """
+    if season.marks or is_past_season(season.inputs, today):
+        return
+    _store_repair(principal, directory, season, today, explicit=False, refuse_goal_time=False)
+
+
+def fix_race_date(
+    principal: Principal,
+    directory,
+    season: OpenSeason,
+    today: date,
+    *,
+    goal_time: str | None = None,
+) -> bool:
+    """Repair when the athlete taps Fix my race date. True when the plan is saved.
+
+    A different goal time is refused: the race stays, and the bound code is stored.
+    """
+    refuse = isinstance(goal_time, str) and bool(goal_time.strip()) and goal_time.strip() != season.inputs[2]
+    return _store_repair(
+        principal,
+        directory,
+        season,
+        today,
+        explicit=True,
+        refuse_goal_time=refuse,
+    )
+
+
+def needs_race_fix(season: OpenSeason) -> bool:
+    """True when a marked season still has its one 800 off the goal date."""
+    if not season.marks:
+        return False
+    plan = season.plan if isinstance(season.plan, dict) else {}
+    sessions = plan.get("sessions")
+    if not isinstance(sessions, list):
+        return False
+    races = [
+        session
+        for session in sessions
+        if isinstance(session, dict) and session.get("template_id") == "rr_800_r0_x1"
+    ]
+    if len(races) != 1:
+        return False
+    return str(races[0].get("date") or "") != season.inputs[3]
+
+
+def _store_repair(
+    principal: Principal,
+    directory,
+    season: OpenSeason,
+    today: date,
+    *,
+    explicit: bool,
+    refuse_goal_time: bool,
+) -> bool:
+    updated, action = repair_stored_race(
+        season.plan,
+        season.inputs[3],
+        today=today,
+        explicit=explicit,
+        refuse_goal_time=refuse_goal_time,
+    )
+    if action == "same":
+        return False
+    previous = season.digest
+    season.plan = updated
+    _refresh_digest(season)
+    _save(principal, directory, season, previous)
+    return True
 
 
 def _save(principal: Principal, directory, season: OpenSeason, previous: str | None) -> None:
