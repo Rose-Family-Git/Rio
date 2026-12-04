@@ -608,6 +608,143 @@ def test_a_workout_note_is_pending_until_it_is_fetched(monkeypatch) -> None:
         raise AssertionError(fetched.text)
 
 
+def test_an_identical_workout_save_does_not_start_a_second_job(monkeypatch) -> None:
+    """TB-27: identical save reuses the job; a real change starts another; retries return the note."""
+    calls = {"count": 0}
+    first_reply = dict(REPLY)
+    second_reply = {
+        "headline": "Tuesday went better",
+        "body": "Tuesday went better. Later weeks advanced. The goal stays 1:55.",
+        "carry_forward": "",
+        "used_result_band": "went_better",
+    }
+
+    def _note(payload):
+        calls["count"] += 1
+        if payload.get("result_band") == "went_better":
+            return dict(second_reply)
+        return dict(first_reply)
+
+    monkeypatch.setattr("engines.explain.complete_insight", _note)
+    monkeypatch.setattr("engines.explain._complete", lambda *_args, **_kwargs: None)
+    _directory, client = _signed()
+    _generate(client)
+
+    first = client.post("/insights/workout", json={"payload": INSIGHT})
+    if first.status_code != 200 or first.json()["status"] != "pending" or not first.json()["id"]:
+        raise AssertionError(first.text)
+    first_id = first.json()["id"]
+    if calls["count"] != 1:
+        raise AssertionError(calls)
+    if len(client.app.state.insight_jobs) != 1:
+        raise AssertionError(client.app.state.insight_jobs)
+
+    repeat = client.post("/insights/workout", json={"payload": INSIGHT})
+    if repeat.status_code != 200:
+        raise AssertionError(repeat.text)
+    if repeat.json()["status"] != "ready" or repeat.json()["id"] != first_id:
+        raise AssertionError(repeat.json())
+    if calls["count"] != 1 or len(client.app.state.insight_jobs) != 1:
+        raise AssertionError((calls, len(client.app.state.insight_jobs)))
+
+    retry = client.get(f"/insights/jobs/{first_id}")
+    if retry.status_code != 200 or retry.json()["note"] != first_reply:
+        raise AssertionError(retry.text)
+    by_day = client.get("/insights/workout/2026-12-01")
+    if by_day.json()["status"] != "ready" or by_day.json()["note"] != first_reply:
+        raise AssertionError(by_day.text)
+
+    changed = dict(INSIGHT)
+    changed["result_band"] = "went_better"
+    changed["result_detail"] = "The reps were fast."
+    changed["later_weeks_effect"] = "advanced"
+    second = client.post("/insights/workout", json={"payload": changed})
+    if second.status_code != 200 or second.json()["status"] != "pending":
+        raise AssertionError(second.text)
+    if second.json()["id"] == first_id:
+        raise AssertionError("a real change reused the old job id")
+    if calls["count"] != 2 or len(client.app.state.insight_jobs) != 2:
+        raise AssertionError((calls, len(client.app.state.insight_jobs)))
+    ready = client.get(f"/insights/jobs/{second.json()['id']}")
+    if ready.json()["status"] != "ready" or ready.json()["note"] != second_reply:
+        raise AssertionError(ready.text)
+    again = client.get("/insights/workout/2026-12-01")
+    if again.json()["note"] != second_reply:
+        raise AssertionError(again.text)
+
+
+def test_an_identical_result_save_does_not_queue_a_second_note(monkeypatch) -> None:
+    """TB-27 on the result route: same times reuse the note job; a new time starts one."""
+    calls = {"count": 0}
+
+    def _note(payload):
+        calls["count"] += 1
+        band = str(payload.get("result_band") or "fell_short")
+        return {
+            "headline": f"Session {band}",
+            "body": f"Session {band}. The goal stays 1:55.",
+            "carry_forward": "",
+            "used_result_band": band if band in ("on_track", "fell_short", "went_better") else "fell_short",
+        }
+
+    monkeypatch.setattr("engines.explain.complete_insight", _note)
+    monkeypatch.setattr("engines.explain._complete", lambda *_args, **_kwargs: None)
+    _directory, client = _signed()
+    generated = _generate(client)
+    hard = next(
+        row
+        for row in generated["plan"]["sessions"]
+        if row["day_of_week"] in ("Tuesday", "Thursday") and not str(row["template_id"]).startswith("aer_")
+    )
+    day = hard["date"]
+    text = "90, 91, 92, 93, 94, 95"
+    first = client.post("/seasons/current/results", json={"date": day, "text": text})
+    if first.status_code != 200:
+        first = client.post("/seasons/current/results", json={"date": day, "text": "90"})
+        text = "90"
+    if first.status_code != 200:
+        raise AssertionError(first.text)
+    insight = first.json().get("insight") or {}
+    if insight.get("status") == "skipped":
+        return
+    if insight.get("status") not in ("pending", "ready") or not insight.get("id"):
+        raise AssertionError(insight)
+    first_id = insight["id"]
+    jobs_after_first = len(client.app.state.insight_jobs)
+    model_after_first = calls["count"]
+    if model_after_first < 1 or jobs_after_first < 1:
+        raise AssertionError((model_after_first, jobs_after_first))
+
+    repeat = client.post("/seasons/current/results", json={"date": day, "text": text})
+    if repeat.status_code != 200:
+        raise AssertionError(repeat.text)
+    again = repeat.json().get("insight") or {}
+    if again.get("id") != first_id:
+        raise AssertionError(again)
+    if again.get("status") not in ("pending", "ready"):
+        raise AssertionError(again)
+    if len(client.app.state.insight_jobs) != jobs_after_first or calls["count"] != model_after_first:
+        raise AssertionError((len(client.app.state.insight_jobs), calls["count"]))
+
+    retry = client.get(f"/insights/workout/{day}")
+    if retry.status_code != 200 or retry.json().get("status") != "ready" or not retry.json().get("note"):
+        raise AssertionError(retry.text)
+
+    other = "70, 71, 72, 73, 74, 75" if text != "70, 71, 72, 73, 74, 75" else "110, 111, 112, 113, 114, 115"
+    changed = client.post("/seasons/current/results", json={"date": day, "text": other})
+    if changed.status_code != 200:
+        changed = client.post("/seasons/current/results", json={"date": day, "text": "70"})
+    if changed.status_code != 200:
+        raise AssertionError(changed.text)
+    fresh = changed.json().get("insight") or {}
+    if fresh.get("status") == "skipped":
+        return
+    if fresh.get("status") != "pending" or fresh.get("id") in (None, "", first_id):
+        raise AssertionError(fresh)
+    if len(client.app.state.insight_jobs) <= jobs_after_first or calls["count"] <= model_after_first:
+        raise AssertionError((len(client.app.state.insight_jobs), calls["count"]))
+
+
 def test_digest_and_explain_return_pending_and_do_not_block(monkeypatch) -> None:
     def _note(_payload):
         return dict(REPLY)
