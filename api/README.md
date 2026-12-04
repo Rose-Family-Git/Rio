@@ -124,13 +124,13 @@ Marks on a coach response are the rules marks already stored: `on_track`, `not_h
 
 `REVIEWS_ENABLED` defaults on. Unset means on. `0`, `false`, or `off` closes the review routes. Username routes stay open. `REVIEWS_HOLD_MEDICAL` defaults off. `REVIEWS_FORM_SECRET` and `REVIEWS_REVALIDATE_SECRET` are server environment variables. The values are not committed. A review write while the form secret is unset stores nothing.
 
-Reviews use no captcha (D-RV5). The form loads no captcha script, and these routes read no captcha token.
+Reviews use no captcha (D-RV5). The form loads no captcha script, and these routes read no captcha token. The hidden field is `website`. A filled value is `hidden_refused`. A write under 4 seconds is `fill_refused`. The post count is `review_counters`, via `bump_counter`, so a restart and a second instance share it. The client address is not read.
 
 | Method | Path | What it does |
 | --- | --- | --- |
 | `GET` | `/reviews` | Not registered. The public list is a later PR. Each row will be the current username, the body, and `created_at`, and only where the stored code is `published` and the account has a username. |
-| `GET` | `/reviews/me` | Cookie required. This account's review, or `review: null`, plus a `form_token`. The flag off is a missing path. |
-| `POST` | `/reviews` | Cookie required. The body is `body`, `pr`, and the form token. The response is one `reason_code` from the list in the architecture note. `published` and `held_medical` are the codes that store a row. The 800 is labeled `self-reported`. |
+| `GET` | `/reviews/me` | Cookie required. This account's review, or `review: null`, plus a `form_token` and `hidden_field` (`website`). The flag off is a missing path. |
+| `POST` | `/reviews` | Cookie required. The body is `body`, `pr`, the form token, and an empty `website`. The response is one `reason_code` from the list in the architecture note. `published` and `held_medical` are the codes that store a row. The 800 is labeled `self-reported`. A filled `website` or a post under 4 seconds stores nothing. |
 | `PATCH` | `/reviews` | Cookie required. Same body as POST. Replaces this account's one review. |
 | `DELETE` | `/reviews` | Cookie required. `confirm` must be true, with the form token. Removes this account's review row. |
 | `GET` | `/username` | Cookie required. This account's username, or an empty username when none is set, plus `can_change` and `next_change_on`. This route stays open when reviews are off. |
