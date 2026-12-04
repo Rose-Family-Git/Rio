@@ -1,6 +1,6 @@
 # Pace bands
 
-Ontology `rio/v0.3`. The numbers live in `rio/v0.3/pace.yml`. That file is the only copy the engines read. `engines/pace_config.py` loads it, checks it, and caches it. A bad file fails at startup. `engines/pace.py`, `engines/classify.py`, and `engines/ledger.py` read it. The prescriber, the classifier, and the ledger print the same ontology line from it.
+Ontology `rio/v0.3`. The numbers live in `rio/v0.3/pace.yml`. That file is the only copy the engines read. `engines/pace_config.py` loads it, checks it, and caches it. A bad file fails at startup. `engines/pace.py`, `engines/classify.py`, and `engines/ledger.py` read it. `engines/progress.py` reads the anchor window, the ceiling, and the flat hold from it for plan weeks, the phase-7 path, and the pace in use. The prescriber, the classifier, and the ledger print the same ontology line from it.
 
 This page explains the file. It is not a second table. Fractions are seconds relative to the anchor 800. Anchor pace is the race multiplier. A smaller fraction is faster. The same inputs always return the same pace. Nothing here is a model, a score, a probability, or a readiness value. `reject_score` is unchanged.
 
@@ -70,8 +70,22 @@ Each rule emits a reason code when it decides the pace. A row can carry more tha
 | `pace_band_steady` | The ratio fell in the steady band (MB1) |
 | `pace_support_domain` | The session is support (PA8) and left the anchor, the ceiling, and the hold alone |
 
+`engines/progress.py` also emits these when the progression rule is the one that decided the day. They sit in one closed list with the codes above.
+
+| Code | When it fires |
+| --- | --- |
+| `progress_before_plan` | The date is before the Sunday that opens week 1. Today's 800 is the start point |
+| `progress_week_1_start_point` | Week 1, and phase 7 opens later. Today's 800 is the start point |
+| `progress_path_to_goal` | A later plan week, before phase 7. Today's 800 is on the weekly path |
+| `progress_held_at_goal` | Phase 7 has opened, or the season has no phase 7. Today's 800 is the goal |
+| `progress_typed_rep_excluded` | A faster typed rep was in the window and was not proof |
+| `progress_race_reanchor_off` | A faster race was in the window and race re-anchoring is off |
+| `progress_reset_proven_800` | A new proven 800 is the pace the day took up |
+| `progress_no_workout_hold` | The 21-day hold had ended, and 21 days with no rio workout skipped the nudge |
+| `progress_no_decay` | A slower anchor did not slow the pace in use |
+
 ## Version tag
 
-The prescriber, the classifier, and the ledger print `ontology_version` from `rio/v0.3/pace.yml`. That line is the same in all three. Season rows and a classification result still carry `v0.1` from `rio/v0.1`. The ledger stores that version, and it also stores `rio/v0.3` when the classification names it. An entry already stored keeps its version.
+The prescriber, the classifier, and the ledger print `ontology_version` from `rio/v0.3/pace.yml`. That line is the same in all three. `engines/progress.py` stores that same tag on each progress result. Season rows and a classification result still carry `v0.1` from `rio/v0.1`. The ledger stores that version, and it also stores `rio/v0.3` when the classification names it. An entry already stored keeps its version.
 
 The contract does not write `score`, `probability`, or `readiness`.

@@ -15,6 +15,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
 from api.account_routes import router as account_router
+from api.account_routes import username_router
 from api.bike_routes import router as bike_router
 from api.admin_routes import router as admin_router
 from api.email_routes import router as email_router
@@ -102,6 +103,7 @@ def create_app(
     app.include_router(health_router)
     app.include_router(auth_router)
     app.include_router(account_router)
+    app.include_router(username_router)
     app.include_router(season_router)
     app.include_router(admin_router)
     app.include_router(fixture_router)
@@ -119,7 +121,10 @@ def create_app(
 
     @app.exception_handler(ApiError)
     def _api_error(_request: Request, exc: ApiError) -> JSONResponse:
-        return JSONResponse(status_code=exc.status, content={"detail": exc.message})
+        content: dict[str, str] = {"detail": exc.message}
+        if exc.reason_code:
+            content["reason_code"] = exc.reason_code
+        return JSONResponse(status_code=exc.status, content=content)
 
     return app
 

@@ -156,14 +156,16 @@ def focus_card(template_id: object, *, units: str = "miles", menu: list | None =
 
 
 def _steps_for(structure: str, recipe: dict | None) -> list[str] | None:
+    """Shaped recipes print the stored meters. The steps sentence is the fallback."""
+    if isinstance(recipe, dict) and recipe.get("shape") in ("up", "dn", "py"):
+        distances = [f"{int(meters)} m" for meters in recipe.get("distances") or []]
+        if distances:
+            return distances
     found = _STEPS.search(structure or "")
     if found:
         meters = [part.strip() for part in found.group(1).split(",") if part.strip()]
         if meters:
             return [f"{item} m" for item in meters]
-    if isinstance(recipe, dict) and recipe.get("shape") in ("up", "dn", "py"):
-        distances = [f"{int(meters)} m" for meters in recipe.get("distances") or []]
-        return distances or None
     return None
 
 

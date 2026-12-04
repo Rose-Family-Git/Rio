@@ -180,6 +180,7 @@ test("a session log sends a typed heart rate and leaves a blank one off", async 
   expect(posted[0]).not.toHaveProperty("average_hr");
   await expect(form.getByRole("article").getByText("Elapsed time in seconds 720")).toBeVisible();
   await expect(form.getByLabel("Distance in meters")).toHaveValue("");
+  await expect(form.getByLabel("Elapsed time in seconds")).toHaveValue("");
   await form.getByLabel("Distance in meters").fill("2400");
   await form.getByLabel("Elapsed time in seconds").fill("700");
   await form.getByLabel("Avg HR").fill("30");

@@ -12,10 +12,11 @@ No model. No spend.
 from __future__ import annotations
 
 import json
-import re
 
-# Same shape Start already accepts: m:ss or m:ss.s. A zero time is not a time.
-_TIME = re.compile(r"^(\d+):(\d{2})(\.\d+)?$")
+from engines.time_parse import TimeError, require_800
+
+# The sentence Start uses when the field is not a clock. The range has its own.
+_INVALID = "goal_time is not an 800 time"
 _PREFIX = "rio.profile.v1"
 
 
@@ -45,19 +46,20 @@ def shown_goal(start_goal: object, saved: object) -> str:
 
 
 def clean_goal(value: object) -> str | None:
-    """An 800 time, or None. Blank and zero are not times."""
-    if not isinstance(value, str):
+    """The 800 text that was read, or None. Blank, 1:75, and zero are not times."""
+    try:
+        return require_800(value, invalid_message=_INVALID).text
+    except TimeError:
         return None
-    text = value.strip()
-    match = _TIME.fullmatch(text)
-    if match is None:
-        return None
-    seconds = int(match.group(1)) * 60 + int(match.group(2))
-    if match.group(3):
-        seconds += float(match.group(3))
-    if seconds <= 0:
-        return None
-    return text
+
+
+def goal_error(value: object) -> str | None:
+    """The refusal sentence, or None when the text is an 800 time."""
+    try:
+        require_800(value, invalid_message=_INVALID)
+    except TimeError as exc:
+        return str(exc)
+    return None
 
 
 def profile_key(inputs: tuple[str, str, str, str]) -> str:
@@ -67,9 +69,7 @@ def profile_key(inputs: tuple[str, str, str, str]) -> str:
 
 def dump_goal(goal_time: str) -> str:
     """The goal time only. Anything else stays off this browser's record."""
-    text = clean_goal(goal_time)
-    if text is None:
-        raise ValueError("goal_time is not an 800 time")
+    text = require_800(goal_time, invalid_message=_INVALID).text
     return json.dumps({"goal_time": text}, separators=(",", ":"), sort_keys=True)
 
 
