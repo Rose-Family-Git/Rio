@@ -13,7 +13,7 @@ from fastapi import APIRouter, Request
 from pydantic import BaseModel
 
 from api.errors import ApiError
-from api.injury_store import clear_area, load_state, select_area, step_back, summary, toggle_completion
+from api.injury_store import check_in, clear_area, load_state, select_area, step_back, summary, toggle_completion
 from api.routes import _resolved
 
 router = APIRouter(prefix="/injury", tags=["injury"])
@@ -70,6 +70,12 @@ def remove_area(area_id: str, request: Request) -> dict:
 def lower_area(area_id: str, request: Request) -> dict:
     who, resolved = _resolved(request)
     return step_back(who, request.app.state.directory, _today(resolved), area_id)
+
+
+@router.post("/areas/{area_id}/check-in")
+def raise_area(area_id: str, request: Request) -> dict:
+    who, resolved = _resolved(request)
+    return check_in(who, request.app.state.directory, _today(resolved), area_id)
 
 
 @router.post("/completions")

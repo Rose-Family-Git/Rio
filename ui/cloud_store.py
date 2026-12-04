@@ -83,7 +83,15 @@ class MemoryDirectory:
         self.last_confirm_token = ""
         self.last_resend_email = ""
 
-    def sign_up(self, email: object, password: object, name: object, *, email_redirect_to: str | None = None) -> dict:
+    def sign_up(
+        self,
+        email: object,
+        password: object,
+        name: object,
+        *,
+        email_redirect_to: str | None = None,
+        username_pending: str = "",
+    ) -> dict:
         cleaned = normalize_email(email)
         stored_name = normalize_name(name)
         if cleaned is None:
@@ -111,6 +119,8 @@ class MemoryDirectory:
         self.goals[user_id] = _blank_goal()
         self.plans[user_id] = []
         self.results[user_id] = []
+        if isinstance(username_pending, str) and username_pending.strip():
+            self.users[user_id]["username_pending"] = username_pending.strip()
         return self._open(user_id)
 
     def sign_in(self, email: object, password: object) -> dict:
@@ -155,7 +165,9 @@ class MemoryDirectory:
     def _google_athlete(self) -> dict:
         email = "google-athlete@example.com"
         if email not in self.by_email:
-            return self.sign_up(email, "google-password-1", "Athlete")
+            session = self.sign_up(email, "google-password-1", "Athlete")
+            session["fresh"] = True
+            return session
         return self._open(self.by_email[email])
 
     def request_reset(self, email: object, *, redirect_to: str | None = None) -> str:
@@ -684,7 +696,7 @@ class MemoryDirectory:
         self.sessions[token] = user_id
         self.refreshes[refresh] = token
         user = self.users[user_id]
-        return {
+        opened = {
             "access_token": token,
             "refresh_token": refresh,
             "user_id": user_id,
@@ -692,6 +704,10 @@ class MemoryDirectory:
             "display_name": user["display_name"],
             "role": user["role"],
         }
+        pending = user.get("username_pending")
+        if isinstance(pending, str) and pending.strip():
+            opened["username_pending"] = pending.strip()
+        return opened
 
 
 # One verifier per sign-in attempt. The key is the flow id in that browser's
@@ -848,6 +864,7 @@ class SupabaseDirectory:
         name: object,
         *,
         email_redirect_to: str | None = None,
+        username_pending: str = "",
     ) -> dict:
         cleaned = normalize_email(email)
         if cleaned is None:
@@ -870,7 +887,7 @@ class SupabaseDirectory:
                     "email": cleaned,
                     "password": password,
                     "options": {
-                        "data": {"display_name": stored_name},
+                        "data": _signup_metadata(stored_name, username_pending),
                         "email_redirect_to": redirect,
                     },
                 }
@@ -906,6 +923,9 @@ class SupabaseDirectory:
         meta_name = _attr(_attr(signed_user, "user_metadata"), "display_name")
         if isinstance(meta_name, str) and meta_name.strip():
             session["display_name"] = meta_name.strip()
+        pending = _attr(_attr(signed_user, "user_metadata"), "username_pending")
+        if isinstance(pending, str) and pending.strip():
+            session["username_pending"] = pending.strip()
         self._ensure_profile(session, session.get("display_name") or "")
         return session
 
@@ -973,6 +993,7 @@ class SupabaseDirectory:
             session["display_name"] = name
         # The same profile row an email signup writes. Season rows point at it.
         self._ensure_profile(session, session.get("display_name") or "")
+        session["fresh"] = _account_is_fresh(signed_user)
         return session
 
     def refresh_session(self, refresh_token: object) -> dict:
@@ -2802,6 +2823,34 @@ def _response_parts(response: object) -> tuple[object, object]:
     if isinstance(response, dict):
         return response.get("session"), response.get("user")
     return getattr(response, "session", None), getattr(response, "user", None)
+
+
+def _signup_metadata(name: str, username_pending: str) -> dict:
+    """The auth metadata for a new account. The pending handle is optional."""
+    data = {"display_name": name}
+    if isinstance(username_pending, str) and username_pending.strip():
+        data["username_pending"] = username_pending.strip()
+    return data
+
+
+def _account_is_fresh(user: object) -> bool:
+    """True when this auth user was created during this sign-in.
+
+    Three minutes covers the Google round trip. An older account is a
+    sign-in, and that account picks a username in Settings.
+    """
+    raw = _attr(user, "created_at")
+    if not isinstance(raw, str) or not raw.strip():
+        return False
+    text = raw.strip().replace("Z", "+00:00")
+    try:
+        moment = datetime.fromisoformat(text)
+    except ValueError:
+        return False
+    if moment.tzinfo is None:
+        moment = moment.replace(tzinfo=timezone.utc)
+    delta = (datetime.now(timezone.utc) - moment.astimezone(timezone.utc)).total_seconds()
+    return 0 <= delta <= 180
 
 
 def signup_outcome(response: object, name: str) -> dict:

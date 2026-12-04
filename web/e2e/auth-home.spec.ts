@@ -160,7 +160,7 @@ test("create account asks for a name", async ({ page }) => {
   await installApi(page, { hosted: false, season: false });
   await page.goto("/create-account");
   await expect(page.getByRole("heading", { name: "Create account" })).toBeVisible();
-  await expect(page.getByLabel("Name")).toBeVisible();
+  await expect(page.getByLabel("Name", { exact: true })).toBeVisible();
   await expect(page.getByRole("button", { name: "Create account" })).toBeVisible();
   await expect(page.getByRole("link", { name: "Back to log in" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Continue with Google" })).toHaveCount(0);
@@ -279,12 +279,13 @@ test("a new account walks easy pace, the intro, then Start", async ({ page }) =>
   });
   await page.goto("/create-account");
   await expect(page.getByText("Saved on this machine.")).toBeVisible();
-  await page.getByLabel("Name").fill("Bea");
+  await page.getByLabel("Name", { exact: true }).fill("Bea");
   await page.getByLabel("Email").fill("bea@example.com");
   await page.getByLabel("Password", { exact: true }).fill("short");
   await page.getByRole("button", { name: "Create account" }).click();
   await expect(page.getByText("Use at least 8 characters.")).toBeVisible();
   await page.getByLabel("Password", { exact: true }).fill("correct-horse");
+  await page.getByLabel("Username").fill("bealane");
   await page.getByRole("button", { name: "Create account" }).click();
   await expect(page.getByRole("heading", { name: "Your easy pace" })).toBeVisible();
   await page.getByLabel("Easy pace").fill("abc");

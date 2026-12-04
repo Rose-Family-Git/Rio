@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { Footer } from "./Footer";
-import { DRAFT_NOTE, LEGAL_UPDATED, type LegalPage } from "@/lib/legal-copy";
+import { LEGAL_UPDATED, type LegalPage } from "@/lib/legal-copy";
 import "@/app/legal.css";
 
 export function LegalDocument({ page }: { page: LegalPage }) {
@@ -11,12 +11,8 @@ export function LegalDocument({ page }: { page: LegalPage }) {
         <Link href="/">RIO</Link>
       </header>
       <main>
-        <p className="rio-draft-banner" role="note">
-          <strong>DRAFT</strong>
-          <span>{DRAFT_NOTE}</span>
-        </p>
         <h1>{page.title}</h1>
-        <p className="rio-legal-updated">Sketched {LEGAL_UPDATED}. Not in effect.</p>
+        <p className="rio-legal-updated">Updated {LEGAL_UPDATED}.</p>
         <nav className="rio-legal-contents" aria-label="On this page">
           {page.sections.map((section) => (
             <a key={section.id} href={`#${section.id}`}>

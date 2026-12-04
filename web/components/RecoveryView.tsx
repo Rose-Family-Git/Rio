@@ -18,6 +18,7 @@ import {
   GROUPS,
   INJURY_DISCLAIMER,
   LEVELS,
+  areaWaiting,
   exercisesFor,
   type InjuryArea,
   type LevelName,
@@ -38,7 +39,7 @@ function withArea(state: InjuryState, areaId: string): InjuryState {
     ...state,
     areas: [
       ...state.areas,
-      { area_id: areaId, anchor_on: state.today, level: 0, level_now: 0, level_name: "easy" },
+      { area_id: areaId, anchor_on: state.today, level: 0, level_now: 0, level_name: "easy", reason_codes: [] },
     ],
   };
 }
@@ -99,7 +100,7 @@ function RecoveryBody() {
     };
   }, [attempt]);
 
-  async function save(area: InjuryArea, next: "select" | "clear" | "back") {
+  async function save(area: InjuryArea, next: "select" | "clear" | "back" | "check-in") {
     if (!state || busyRef.current || previewing()) return;
     const snapshot = state;
     busyRef.current = area.id;
@@ -112,12 +113,14 @@ function RecoveryBody() {
           ? await api.injurySelect(area.id)
           : next === "clear"
             ? await api.injuryClear(area.id)
-            : await api.injuryStepBack(area.id);
+            : next === "back"
+              ? await api.injuryStepBack(area.id)
+              : await api.injuryCheckIn(area.id);
       setState(body);
       setMode("ready");
     } catch (caught) {
       if (isSignedOut(caught) && statusRef.current !== "in") return;
-      if (next !== "back") setState(snapshot);
+      if (next !== "back" && next !== "check-in") setState(snapshot);
       setProblem(caught instanceof ApiError ? caught.message : "That could not be saved.");
     } finally {
       busyRef.current = "";
@@ -175,8 +178,8 @@ function RecoveryBody() {
           <div className="rio-recover-intro">
             <p>
               Everyone gets a short general set on Monday and Thursday. Mark an area to rebuild it on three days the plan leaves
-              open, starting easy and moving to medium, then hard, every two weeks. A hard day and the long run do not get that
-              work.
+              open. The dose starts easy. It moves to medium, then hard, only when you check in, and only after two weeks at
+              the current level. A hard day and the long run do not get that work.
             </p>
             <p>
               The 14 days before a race stay at the easy dose, and the jumps stay off. Race day and the day before stay clear.
@@ -252,11 +255,12 @@ function Issue({
   open: boolean;
   state: InjuryState | null;
   onOpen: () => void;
-  onSave: (next: "select" | "clear" | "back") => void;
+  onSave: (next: "select" | "clear" | "back" | "check-in") => void;
 }) {
   const panelId = useId();
   const row = state?.areas.find((item) => item.area_id === area.id);
   const level = row?.level_name ?? "easy";
+  const waiting = Boolean(row && state && areaWaiting(row, state.today));
   const exercises = area.bone ? [] : exercisesFor(area.id, level);
   return (
     <div className={open ? "rio-issue-wrap is-open" : "rio-issue-wrap"}>
@@ -292,7 +296,12 @@ function Issue({
           <div className="rio-recover-level">
             {row && !area.bone ? (
               <span>
-                {area.label} is {levelLabel(level)}. It moves up every two weeks.
+                {area.label} is {levelLabel(level)}.
+                {waiting
+                  ? " Two weeks are in. Check in to move up one level."
+                  : level === "hard"
+                    ? " This is the top level."
+                    : " It stays at this level until you check in."}
               </span>
             ) : (
               <span>{row ? `${area.label} is marked for rebuilding.` : "Not marked for rebuilding."}</span>
@@ -300,6 +309,11 @@ function Issue({
             <button type="button" className={row ? "rio-secondary" : "rio-primary"} disabled={!state || previewing()} onClick={() => onSave(row ? "clear" : "select")}>
               {row ? "Stop rebuilding" : "Rebuild this"}
             </button>
+            {waiting && !area.bone ? (
+              <button type="button" className="rio-secondary" disabled={!state || previewing()} onClick={() => onSave("check-in")}>
+                Check in and move up a level
+              </button>
+            ) : null}
             {row && !area.bone && row.level_now > 0 ? (
               <button type="button" className="rio-secondary" disabled={!state || previewing()} onClick={() => onSave("back")}>
                 It hurt, step back a level

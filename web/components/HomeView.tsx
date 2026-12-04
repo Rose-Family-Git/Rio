@@ -21,7 +21,6 @@ import { HR_PROMPT_KEY, heartPromptOpen, heartRateSatisfied, subscribeHeartRate 
 import { pageShouldRise } from "@/lib/motion";
 import { linkError, phaseLine } from "@/lib/plan";
 import { homeGreeting, homePlanTitle } from "@/lib/home-name";
-import { shownName } from "@/lib/settings";
 import { useLoadDeadline } from "@/lib/skeleton";
 import type { HomeResponse, WorkoutCard } from "@/lib/types";
 import { ErrorText, LoadError } from "./ErrorText";
@@ -298,7 +297,9 @@ function HomeMain({
   reload: () => void;
 }) {
   const season = home.season;
-  const name = shownName(home.athlete?.display_name || "", String(home.athlete?.prefs?.preferred || ""));
+  const handle = String(home.athlete?.username || "").trim();
+  const preferred = String(home.athlete?.prefs?.preferred || "").trim().replace(/\s+/g, " ");
+  const name = preferred || handle;
   const greeting = homeGreeting(name);
   const planLine = homePlanTitle(name);
 
