@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import json
 import sys
+import time
 import urllib.parse
 from copy import deepcopy
 from pathlib import Path
@@ -86,6 +87,13 @@ def _strava_env(monkeypatch) -> None:
     monkeypatch.setenv("RIO_STRAVA_CLIENT_ID", "test-client")
     monkeypatch.setenv("RIO_STRAVA_CLIENT_SECRET", "test-secret")
     monkeypatch.setenv("RIO_STRAVA_REDIRECT_URI", "https://testserver/strava/callback")
+
+
+def _age_last_sync(client: TestClient, seconds: int = 301) -> None:
+    """Move last_sync_at behind the recent-sync cooldown so the next call hits Strava."""
+    now = int(time.time())
+    for token in client.app.state.memory_strava.tokens.values():
+        token["last_sync_at"] = now - seconds
 
 
 def _install_transport(client: TestClient, rows: list, *, fail: dict | None = None) -> dict:
@@ -315,6 +323,7 @@ def test_sync_uses_the_stored_base_and_a_failure_does_not_stick(monkeypatch) -> 
         raise AssertionError("the second sync did not use the stored quality base")
     if _six(second.json()["plan"]) == _six(without.plan):
         raise AssertionError("the second sync adapted the week from the already adapted plan")
+    _age_last_sync(client)
     recent = client.post("/strava/sync", json={"scope": "recent"})
     full = client.post("/strava/sync", json={"scope": "all"})
     if recent.status_code != 200 or full.status_code != 200:
@@ -323,12 +332,14 @@ def test_sync_uses_the_stored_base_and_a_failure_does_not_stick(monkeypatch) -> 
         raise AssertionError(seen["after"])
     stuck = client.get("/strava/status").json()["last_sync_at"]
     client.app.state.strava_get = lambda *_args, **_kwargs: (_ for _ in ()).throw(StravaError("Strava could not be reached."))
+    _age_last_sync(client)
     failed = client.post("/strava/sync", json={"scope": "recent"})
     if failed.status_code != 200 or failed.json()["synced"] is not False:
         raise AssertionError(failed.text)
     if client.get("/strava/status").json()["last_sync_at"] != stuck:
         raise AssertionError("a failed import moved last_sync_at")
     client.app.state.strava_gate.per_quarter = 0
+    _age_last_sync(client)
     blocked = client.post("/strava/sync", json={"scope": "recent"})
     if blocked.status_code != 429:
         raise AssertionError(blocked.text)
@@ -517,6 +528,41 @@ def test_disconnect_clears_strava_runs_on_older_local_seasons(monkeypatch, tmp_p
         raise AssertionError(kept_rows)
     if last_key(path, email, seal) != storage_key(kept_open):
         raise AssertionError(last_key(path, email, seal))
+
+
+def test_recent_sync_respects_five_minute_cooldown(monkeypatch) -> None:
+    """A second recent sync inside five minutes does not call Strava (N40)."""
+    _strava_env(monkeypatch)
+    _directory, client = _signed()
+    plan = _generate(client)["plan"]
+    tuesday = _session(plan, 1, "Tuesday")
+    seen = _install_transport(client, [_run(tuesday["date"], 11)])
+    _callback(client, _connect(client)["url"])
+    first = client.post("/strava/sync", json={"scope": "recent"})
+    if first.status_code != 200 or first.json()["synced"] is not True:
+        raise AssertionError(first.text)
+    before = len(seen["after"])
+    second = client.post("/strava/sync", json={"scope": "recent"})
+    if second.status_code != 200:
+        raise AssertionError(second.text)
+    body = second.json()
+    if body["synced"] is not False or body.get("reason_code") != "activity_strava_cooldown":
+        raise AssertionError(body)
+    if body["committed"] is not False or body["count"] != 0:
+        raise AssertionError(body)
+    if len(seen["after"]) != before:
+        raise AssertionError("cooldown still called Strava")
+    full = client.post("/strava/sync", json={"scope": "all"})
+    if full.status_code != 200 or full.json()["synced"] is not True:
+        raise AssertionError(full.text)
+    if len(seen["after"]) != before + 1:
+        raise AssertionError("full history stayed inside the cooldown")
+    _age_last_sync(client)
+    third = client.post("/strava/sync", json={"scope": "recent"})
+    if third.status_code != 200 or third.json()["synced"] is not True:
+        raise AssertionError(third.text)
+    if len(seen["after"]) != before + 2:
+        raise AssertionError("aged last_sync_at still blocked recent sync")
 
 
 def test_sync_without_strava_does_not_import(monkeypatch) -> None:

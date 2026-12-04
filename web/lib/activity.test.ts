@@ -1,6 +1,14 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { formatSynced, heartChart, summaryTiles, volumeChart, zoneName } from "./activity.ts";
+import {
+  formatSynced,
+  heartChart,
+  STRAVA_RECENT_COOLDOWN_SECONDS,
+  stravaSyncDue,
+  summaryTiles,
+  volumeChart,
+  zoneName,
+} from "./activity.ts";
 
 test("a sync time uses the settings zone, not UTC", () => {
   const when = Date.UTC(2026, 10, 10, 7, 30) / 1000;
@@ -8,6 +16,14 @@ test("a sync time uses the settings zone, not UTC", () => {
   assert.equal(formatSynced(when, "UTC"), "Nov 10, 7:30 AM");
   assert.equal(zoneName("", "America/Los_Angeles"), "America/Los_Angeles");
   assert.equal(zoneName("not-a-zone", ""), "UTC");
+});
+
+test("a recent Strava sync waits five minutes", () => {
+  assert.equal(STRAVA_RECENT_COOLDOWN_SECONDS, 300);
+  assert.equal(stravaSyncDue(null, 1_000_000), true);
+  assert.equal(stravaSyncDue(1_000_000 - 60, 1_000_000), false);
+  assert.equal(stravaSyncDue(1_000_000 - 300, 1_000_000), true);
+  assert.equal(stravaSyncDue(1_000_000 - 301, 1_000_000), true);
 });
 
 test("the heart chart drops a run with no heart rate and hides when none remain", () => {

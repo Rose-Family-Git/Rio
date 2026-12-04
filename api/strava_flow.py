@@ -44,6 +44,10 @@ from ui.strava_store import MemoryStrava
 
 # Ten minutes. A callback after that has to start connect again.
 OAUTH_SECONDS = 10 * 60
+# Recent auto-sync waits this long before calling Strava again (N40).
+RECENT_COOLDOWN_SECONDS = 5 * 60
+# Reason code when a recent sync is skipped inside the cooldown.
+COOLDOWN_REASON = "activity_strava_cooldown"
 # The in-memory store's gate. It is not a Supabase service role key.
 _MEMORY_KEY = "memory-service"
 REDIRECT_ENV = "RIO_STRAVA_REDIRECT_URI"
@@ -545,11 +549,44 @@ def _keep_rides(app, principal, directory, today, season, rides: list) -> None:
         return
 
 
+def _last_sync_epoch(value: object) -> int | None:
+    """Unix seconds from a stored last_sync_at, or None when missing."""
+    if isinstance(value, bool):
+        return None
+    if isinstance(value, int):
+        return value
+    if isinstance(value, float) and value == int(value):
+        return int(value)
+    if isinstance(value, str) and value:
+        if value.isdigit():
+            return int(value)
+        text = value.replace("Z", "+00:00")
+        try:
+            parsed = datetime.fromisoformat(text)
+        except ValueError:
+            return None
+        if parsed.tzinfo is None:
+            parsed = parsed.replace(tzinfo=timezone.utc)
+        return int(parsed.timestamp())
+    return None
+
+
+def recent_sync_due(last_sync_at: object, now: int | None = None) -> bool:
+    """True when a recent Strava pull is allowed (no last sync, or cooldown elapsed)."""
+    last = _last_sync_epoch(last_sync_at)
+    if last is None:
+        return True
+    clock = int(time.time()) if now is None else int(now)
+    return clock - last >= RECENT_COOLDOWN_SECONDS
+
+
 def sync(app, principal, directory, today, season, scope: str) -> dict:
     """Recent is the last window. Full history ignores the previous sync time.
 
-    A failed import does not write last_sync_at. Marks use the stored
-    quality base, so a week already adapted is not adapted again.
+    A recent sync inside the five-minute cooldown does not call Strava
+    (reason code activity_strava_cooldown). A failed import does not write
+    last_sync_at. Marks use the stored quality base, so a week already
+    adapted is not adapted again.
     """
     if scope not in ("recent", "all"):
         raise ApiError(400, "Choose a recent sync or the full history.")
@@ -561,13 +598,23 @@ def sync(app, principal, directory, today, season, scope: str) -> dict:
     if token is not None:
         post, get = _post_get(app)
         now = int(time.time())
+        if scope == "recent" and not recent_sync_due(token.get("last_sync_at"), now):
+            return {
+                "synced": False,
+                "scope": scope,
+                "count": 0,
+                "notice": None,
+                "committed": False,
+                "reason_code": COOLDOWN_REASON,
+            }
         last = token.get("last_sync_at") if scope == "recent" else None
+        last_epoch = _last_sync_epoch(last) if scope == "recent" else None
         sessions = season.plan.get("sessions") if isinstance(season.plan, dict) else []
         try:
             fresh, runs, rides = import_training(
                 token,
                 now=now,
-                last_sync=last if isinstance(last, int) else None,
+                last_sync=last_epoch,
                 get=get,
                 post=post,
                 gate=_gate(app),
