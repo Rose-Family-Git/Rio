@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Footer, PhotoCredit } from "./Footer";
 import { ApiError, afterSignIn, api, confirmOnce } from "@/lib/api";
 import { signInNotice } from "@/lib/sign-in-notes";
@@ -21,7 +21,14 @@ import {
 import { passwordResetEnabled, showForgotPassword } from "@/lib/password-reset";
 import { recoveryReady, type RecoveryLink } from "@/lib/reset-link";
 import { useAuth } from "@/lib/auth";
-import { ErrorText } from "./ErrorText";
+import { ErrorText, LoadError } from "./ErrorText";
+import {
+  LOAD_TOO_LONG,
+  OPENING_LABEL,
+  SIGNING_IN_LABEL,
+  isWrongPassword,
+} from "@/lib/sign-in-loading";
+import { useLoadDeadline } from "@/lib/skeleton";
 import { USERNAME_HINT, usernameProblem } from "@/lib/username";
 
 const SIGNUP_FAILED = "The account could not be created.";
@@ -34,6 +41,7 @@ function PasswordField({
   value,
   onChange,
   describedBy,
+  invalid,
 }: {
   id: string;
   name: string;
@@ -41,6 +49,7 @@ function PasswordField({
   value: string;
   onChange: (value: string) => void;
   describedBy?: string;
+  invalid?: boolean;
 }) {
   const [shown, setShown] = useState(false);
   return (
@@ -51,6 +60,7 @@ function PasswordField({
         type={shown ? "text" : "password"}
         autoComplete={autoComplete}
         aria-describedby={describedBy}
+        aria-invalid={invalid || undefined}
         value={value}
         onChange={(event) => onChange(event.target.value)}
       />
@@ -149,7 +159,13 @@ function GoogleMark() {
   );
 }
 
-function GoogleContinue({ onError }: { onError: (message: string) => void }) {
+function GoogleContinue({
+  onError,
+  onPhase,
+}: {
+  onError: (message: string) => void;
+  onPhase?: (phase: "submitting" | "opening") => void;
+}) {
   const enabled = googleAuthEnabled();
   const clientId = googleClientId();
   // RIO's own button first. Google's script loads only after a tap on an
@@ -161,6 +177,7 @@ function GoogleContinue({ onError }: { onError: (message: string) => void }) {
 
   async function startRedirect() {
     setBusy(true);
+    onPhase?.("submitting");
     onError("");
     try {
       const started = await api.googleStart();
@@ -192,6 +209,7 @@ function GoogleContinue({ onError }: { onError: (message: string) => void }) {
         <GoogleIdentityButton
           clientId={clientId}
           onError={onError}
+          onPhase={onPhase}
           onFail={() => {
             setGis(false);
             void startRedirect();
@@ -215,16 +233,20 @@ function AuthFrame({
   error,
   notice,
   children,
+  cardRef,
+  cardClass,
 }: {
   title: string;
   subtitle?: string;
   error?: string;
   notice?: string;
   children: React.ReactNode;
+  cardRef?: React.Ref<HTMLDivElement>;
+  cardClass?: string;
 }) {
   return (
     <main className="auth-screen">
-      <div className="rio-auth-card">
+      <div className={cardClass ? `rio-auth-card ${cardClass}` : "rio-auth-card"} ref={cardRef}>
         <header className="rio-hero rio-auth-hero">
           <p className="rio-synthetic">RIO</p>
           <h1>{title}</h1>
@@ -243,6 +265,17 @@ function AuthFrame({
   );
 }
 
+function OpeningLine() {
+  return (
+    <div className="rio-opening" role="status" aria-live="polite">
+      <span className="rio-spin" aria-hidden="true" />
+      <p className="rio-wait">{OPENING_LABEL}</p>
+    </div>
+  );
+}
+
+type AuthPhase = "form" | "submitting" | "opening" | "stuck";
+
 export function SignInScreen() {
   const router = useRouter();
   const { status, athlete, refresh } = useAuth();
@@ -250,10 +283,20 @@ export function SignInScreen() {
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
-  const [busy, setBusy] = useState(false);
+  const [phase, setPhase] = useState<AuthPhase>("form");
+  const [mismatch, setMismatch] = useState(false);
+  const [shake, setShake] = useState(0);
   const [forgot, setForgot] = useState(false);
   const [unconfigured, setUnconfigured] = useState(false);
   const handoff = useRef(false);
+  const epoch = useRef(0);
+  const card = useRef<HTMLDivElement>(null);
+  const pending = phase === "submitting" || phase === "opening";
+  const giveUp = useCallback(() => {
+    epoch.current += 1;
+    setPhase("stuck");
+  }, []);
+  useLoadDeadline(pending, giveUp);
 
   useEffect(() => {
     const note = new URLSearchParams(window.location.search).get("note");
@@ -263,19 +306,65 @@ export function SignInScreen() {
   }, []);
 
   useEffect(() => {
-    if (handoff.current || status !== "in" || !athlete) return;
+    const node = card.current;
+    if (!node || shake === 0) return;
+    node.classList.remove("is-shake");
+    void node.offsetWidth;
+    node.classList.add("is-shake");
+  }, [shake]);
+
+  useEffect(() => {
+    if (handoff.current || status !== "in" || !athlete || phase === "stuck") return;
+    const id = epoch.current;
     let live = true;
     void destinationAfterSignIn(athlete)
       .then((path) => {
-        if (live) router.replace(path);
+        if (live && epoch.current === id) router.replace(path);
       })
       .catch(() => {
-        if (live) router.replace("/home");
+        if (live && epoch.current === id) router.replace("/home");
       });
     return () => {
       live = false;
     };
-  }, [status, athlete, router]);
+  }, [status, athlete, router, phase]);
+
+  function fail(message: string) {
+    const wrong = isWrongPassword(message);
+    setPhase("form");
+    setError(message);
+    setMismatch(wrong);
+    if (wrong) setShake((current) => current + 1);
+  }
+
+  function onAuthError(message: string) {
+    if (!message) {
+      setError("");
+      setMismatch(false);
+      return;
+    }
+    fail(message);
+  }
+
+  function retry() {
+    epoch.current += 1;
+    const id = epoch.current;
+    handoff.current = false;
+    setError("");
+    setMismatch(false);
+    if (status === "in" && athlete) {
+      setPhase("opening");
+      void destinationAfterSignIn(athlete)
+        .then((path) => {
+          if (epoch.current === id) router.replace(path);
+        })
+        .catch(() => {
+          if (epoch.current === id) router.replace("/home");
+        });
+      return;
+    }
+    setPhase("form");
+  }
 
   useEffect(() => {
     let live = true;
@@ -298,36 +387,49 @@ export function SignInScreen() {
     const problem = signInProblem(email, password);
     if (problem) {
       setError(problem);
+      setMismatch(false);
       return;
     }
-    setBusy(true);
+    const id = ++epoch.current;
+    setPhase("submitting");
     setError("");
+    setMismatch(false);
     try {
       await api.signIn(email, password);
       warmDestinationReads();
       handoff.current = true;
       const signedIn = await refresh();
       const stuck = afterSignIn(signedIn);
+      if (epoch.current !== id) return;
       if (stuck) {
         handoff.current = false;
         setError(stuck);
+        setPhase("form");
+        setMismatch(false);
         return;
       }
-      router.replace(await destinationAfterSignIn(signedIn!));
+      setPhase("opening");
+      const path = await destinationAfterSignIn(signedIn!);
+      if (epoch.current !== id) return;
+      router.replace(path);
     } catch (caught) {
       handoff.current = false;
-      setError(caught instanceof ApiError ? caught.message : "Something went wrong. Try again.");
-    } finally {
-      setBusy(false);
+      if (epoch.current !== id) return;
+      fail(caught instanceof ApiError ? caught.message : "Something went wrong. Try again.");
     }
   }
 
+  const opening = phase === "opening";
+  const title = phase === "form" && !opening ? "Log in" : SIGNING_IN_LABEL;
+
   return (
     <AuthFrame
-      title="Log in"
-      subtitle={googleAuthEnabled() ? "Use Google, or your email and password." : "Use your email and password."}
-      error={error}
+      title={title}
+      subtitle={opening || phase !== "form" ? undefined : googleAuthEnabled() ? "Use Google, or your email and password." : "Use your email and password."}
+      error={opening || phase === "stuck" ? "" : error}
       notice={notice}
+      cardRef={card}
+      cardClass={mismatch ? "is-mismatch" : undefined}
     >
       {unconfigured ? (
         <div className="rio-setup-card">
@@ -335,10 +437,24 @@ export function SignInScreen() {
           <p className="rio-note">Sign-in will open here after accounts are connected.</p>
         </div>
       ) : null}
-      <GoogleContinue onError={setError} />
+      {phase === "stuck" ? (
+        <LoadError message={LOAD_TOO_LONG} onRetry={retry} />
+      ) : opening ? (
+        <OpeningLine />
+      ) : (
+      <>
+      <GoogleContinue onError={onAuthError} onPhase={setPhase} />
       <form onSubmit={onSubmit} noValidate>
         <label htmlFor="email">Email</label>
-        <input id="email" name="email" type="email" autoComplete="email" value={email} onChange={(event) => setEmail(event.target.value)} />
+        <input
+          id="email"
+          name="email"
+          type="email"
+          autoComplete="email"
+          aria-invalid={mismatch || undefined}
+          value={email}
+          onChange={(event) => setEmail(event.target.value)}
+        />
         <label htmlFor="password">Password</label>
         <PasswordField
           id="password"
@@ -346,9 +462,17 @@ export function SignInScreen() {
           autoComplete="current-password"
           value={password}
           onChange={setPassword}
+          invalid={mismatch}
         />
-        <button className="rio-primary" type="submit" disabled={busy} aria-busy={busy}>
-          {busy ? "Logging in…" : "Log in"}
+        <button className="rio-primary" type="submit" disabled={phase === "submitting"} aria-busy={phase === "submitting"}>
+          {phase === "submitting" ? (
+            <>
+              <span className="rio-spin" aria-hidden="true" />
+              {SIGNING_IN_LABEL}
+            </>
+          ) : (
+            "Log in"
+          )}
         </button>
       </form>
       {forgot ? (
@@ -360,6 +484,8 @@ export function SignInScreen() {
       <Link className="rio-secondary" href="/create-account">
         Create account
       </Link>
+      </>
+      )}
     </AuthFrame>
   );
 }
@@ -372,9 +498,15 @@ export function CreateAccountScreen() {
   const [password, setPassword] = useState("");
   const [username, setUsername] = useState("");
   const [error, setError] = useState("");
-  const [busy, setBusy] = useState(false);
+  const [phase, setPhase] = useState<AuthPhase>("form");
   const [sentTo, setSentTo] = useState("");
   const [localFile, setLocalFile] = useState(false);
+  const epoch = useRef(0);
+  const giveUp = useCallback(() => {
+    epoch.current += 1;
+    setPhase("stuck");
+  }, []);
+  useLoadDeadline(phase === "submitting" || phase === "opening", giveUp);
 
   useEffect(() => {
     let live = true;
@@ -393,17 +525,22 @@ export function CreateAccountScreen() {
       setError(problem);
       return;
     }
-    setBusy(true);
+    const id = ++epoch.current;
+    setPhase("submitting");
     setError("");
     try {
       const created = await api.signUp(name, email, password, username);
+      if (epoch.current !== id) return;
       if (created.confirm) {
+        setPhase("form");
         setSentTo(email.trim());
         return;
       }
       warmDestinationReads();
       const signedIn = await refresh();
+      if (epoch.current !== id) return;
       if (!signedIn) {
+        setPhase("form");
         setError(SIGNUP_FAILED);
         return;
       }
@@ -411,11 +548,14 @@ export function CreateAccountScreen() {
         router.replace("/username");
         return;
       }
-      router.replace(await destinationAfterSignIn(signedIn));
+      setPhase("opening");
+      const path = await destinationAfterSignIn(signedIn);
+      if (epoch.current !== id) return;
+      router.replace(path);
     } catch (caught) {
+      if (epoch.current !== id) return;
+      setPhase("form");
       setError(caught instanceof ApiError ? caught.message : SIGNUP_FAILED);
-    } finally {
-      setBusy(false);
     }
   }
 
@@ -434,40 +574,71 @@ export function CreateAccountScreen() {
   }
 
   return (
-    <AuthFrame title="Create account" error={error}>
-      <GoogleContinue onError={setError} />
-      <form onSubmit={onSubmit} noValidate>
-        <label htmlFor="name">Name</label>
-        <input id="name" name="name" autoComplete="name" value={name} onChange={(event) => setName(event.target.value)} />
-        <label htmlFor="email">Email</label>
-        <input id="email" name="email" type="email" autoComplete="email" value={email} onChange={(event) => setEmail(event.target.value)} />
-        <label htmlFor="password">Password</label>
-        <PasswordField
-          id="password"
-          name="password"
-          autoComplete="new-password"
-          describedBy="password-hint"
-          value={password}
-          onChange={setPassword}
+    <AuthFrame title={phase === "form" ? "Create account" : SIGNING_IN_LABEL} error={phase === "form" ? error : ""}>
+      {phase === "stuck" ? (
+        <LoadError
+          message={LOAD_TOO_LONG}
+          onRetry={() => {
+            epoch.current += 1;
+            setPhase("form");
+          }}
         />
-        <p className="rio-field-hint" id="password-hint">At least 8 characters.</p>
-        <label htmlFor="username">Username</label>
-        <input
-          id="username"
-          name="username"
-          autoComplete="username"
-          value={username}
-          onChange={(event) => setUsername(event.target.value)}
-        />
-        <p className="rio-field-hint">{USERNAME_HINT}</p>
-        <button className="rio-primary" type="submit" disabled={busy}>
-          Create account
-        </button>
-      </form>
-      {localFile ? <p className="rio-settings-note">First name is enough. Saved on this machine.</p> : null}
-      <Link className="rio-secondary" href="/sign-in">
-        Back to log in
-      </Link>
+      ) : phase === "opening" ? (
+        <OpeningLine />
+      ) : (
+        <>
+          <GoogleContinue
+            onError={(message) => {
+              if (!message) {
+                setError("");
+                return;
+              }
+              setPhase("form");
+              setError(message);
+            }}
+            onPhase={setPhase}
+          />
+          <form onSubmit={onSubmit} noValidate>
+            <label htmlFor="name">Name</label>
+            <input id="name" name="name" autoComplete="name" value={name} onChange={(event) => setName(event.target.value)} />
+            <label htmlFor="email">Email</label>
+            <input id="email" name="email" type="email" autoComplete="email" value={email} onChange={(event) => setEmail(event.target.value)} />
+            <label htmlFor="password">Password</label>
+            <PasswordField
+              id="password"
+              name="password"
+              autoComplete="new-password"
+              describedBy="password-hint"
+              value={password}
+              onChange={setPassword}
+            />
+            <p className="rio-field-hint" id="password-hint">At least 8 characters.</p>
+            <label htmlFor="username">Username</label>
+            <input
+              id="username"
+              name="username"
+              autoComplete="username"
+              value={username}
+              onChange={(event) => setUsername(event.target.value)}
+            />
+            <p className="rio-field-hint">{USERNAME_HINT}</p>
+            <button className="rio-primary" type="submit" disabled={phase === "submitting"} aria-busy={phase === "submitting"}>
+              {phase === "submitting" ? (
+                <>
+                  <span className="rio-spin" aria-hidden="true" />
+                  {SIGNING_IN_LABEL}
+                </>
+              ) : (
+                "Create account"
+              )}
+            </button>
+          </form>
+          {localFile ? <p className="rio-settings-note">First name is enough. Saved on this machine.</p> : null}
+          <Link className="rio-secondary" href="/sign-in">
+            Back to log in
+          </Link>
+        </>
+      )}
     </AuthFrame>
   );
 }

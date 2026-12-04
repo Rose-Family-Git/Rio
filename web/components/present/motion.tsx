@@ -7,9 +7,11 @@ import type { PointerEvent } from "react";
  * About and Creators are not named, so they do not carry the hero.
  */
 export function shareHero(event: PointerEvent<HTMLElement>) {
-  document.querySelectorAll<HTMLElement>("[data-rio-share]").forEach((node) => {
-    node.style.viewTransitionName = "";
+  document.querySelectorAll<HTMLElement>("[data-rio-share], .rio-hero").forEach((node) => {
+    node.style.viewTransitionName = "none";
+    delete node.dataset.rioShare;
   });
-  event.currentTarget.dataset.rioShare = "true";
-  event.currentTarget.style.viewTransitionName = "rio-hero";
+  const pressed = event.currentTarget;
+  pressed.dataset.rioShare = "true";
+  pressed.style.viewTransitionName = "rio-hero";
 }

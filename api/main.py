@@ -27,6 +27,7 @@ from api.heart_rate_routes import router as heart_rate_router
 from api.injury_routes import router as injury_router
 from api.insight_routes import router as insight_router
 from api.manual_routes import router as manual_router
+from api.review_routes import router as review_router
 from api.routes import auth_router, health_router, season_router
 from api.screen_routes import router as screen_router
 from api.settings import load_settings
@@ -104,6 +105,7 @@ def create_app(
     app.include_router(auth_router)
     app.include_router(account_router)
     app.include_router(username_router)
+    app.include_router(review_router)
     app.include_router(season_router)
     app.include_router(admin_router)
     app.include_router(fixture_router)

@@ -249,6 +249,7 @@ def volume_chart(
     units: str = "km",
     captions: list | None = None,
     highlight: int | None = None,
+    attribution: str = "",
 ) -> str:
     """A line of weekly completed distance. A week with no file is a point at 0.
 
@@ -265,6 +266,7 @@ def volume_chart(
     parts = [
         '<div class="rio-volume">',
         f'<p class="rio-mark-label">Volume · {_esc(unit)}</p>',
+        _attribution_line(attribution),
         (
             f'<svg class="rio-volume-line" viewBox="0 0 {_CHART_W} {_CHART_H}" '
             'role="img" aria-label="Weekly completed distance" '
@@ -456,6 +458,16 @@ def _point_caption(index: int, meters: int, unit: str, captions: list | None) ->
     return f"Week {index + 1} · {shown}"
 
 
+def _attribution_line(label: object) -> str:
+    """Visible Garmin line under a chart title. Empty when the chart has no Garmin data."""
+    if not isinstance(label, str):
+        return ""
+    text = " ".join(label.split())
+    if not text:
+        return ""
+    return f'<p class="rio-run-attribution">{_esc(text)}</p>'
+
+
 def _esc(value: object) -> str:
     return escape(str(value), quote=True)
 
@@ -497,6 +509,7 @@ def heart_rate_chart(
     start: date,
     weeks: int,
     captions: dict | None = None,
+    attribution: str = "",
 ) -> str:
     """Dots for matched heart rates on this season. A day with none is blank.
 
@@ -516,6 +529,7 @@ def heart_rate_chart(
     parts = [
         '<div class="rio-heart">',
         '<p class="rio-mark-label">Heart rate · bpm</p>',
+        _attribution_line(attribution),
         (
             f'<svg class="rio-heart-line" viewBox="0 0 {_HR_W} {height}" '
             'role="img" aria-label="Average heart rate" '

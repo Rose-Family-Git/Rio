@@ -31,6 +31,7 @@ import re
 from datetime import date, timedelta
 
 from ui.calendar import session_label
+from ui.garmin_attribution import GARMIN_ATTRIBUTED, garmin_attribution
 from ui.last_session import activity_by_ref, activity_heart_rate, heart_rate_text
 from ui.progress import week_sunday
 from ui.settings import format_date
@@ -138,6 +139,10 @@ def all_activities(activities: object, *, date_format: str = "iso") -> list[dict
                 "start": str(activity.get("start") or ""),
             }
         )
+        label = garmin_attribution(activity)
+        if label:
+            rows[-1]["attribution"] = label
+            rows[-1]["attribution_reason"] = GARMIN_ATTRIBUTED
     rows.sort(key=lambda row: (row["date"], row["start"], row["id"]), reverse=True)
     return rows
 
@@ -387,6 +392,10 @@ def session_rows(
             str(activity.get("start") or ""),
         )
         row["counts"] = counts
+        label = garmin_attribution(activity)
+        if label:
+            row["attribution"] = label
+            row["attribution_reason"] = GARMIN_ATTRIBUTED
         if counted_m is not None:
             row["counted_meters"] = counted_m
         if counted_hr is not None:
