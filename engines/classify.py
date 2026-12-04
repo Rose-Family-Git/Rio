@@ -14,6 +14,19 @@ from engines.pace_config import print_ontology_version as print_pace_ontology
 # rio/v0.1. Every classification carries this.
 ONTOLOGY_VERSION = "v0.1"
 
+# Every family classify() returns. unsure has no row in capacities.yml.
+RULE_FAMILIES = frozenset(
+    {
+        "max_velocity",
+        "speed",
+        "speed_endurance",
+        "aerobic_power",
+        "aerobic",
+        "race_readiness",
+        "unsure",
+    }
+)
+
 # Longer than 2 minutes. Exactly 120 seconds does not match.
 TWO_MINUTES_S = 120
 
@@ -142,6 +155,8 @@ def load_goal_800_seconds(path: Path) -> float:
 
 
 def _result(family: str, reason_codes: list[str]) -> dict:
+    if family not in RULE_FAMILIES:
+        raise ValueError(f"family {family} is not one the rules return")
     confidence = "unsure" if family == "unsure" else "high"
     return {
         "family": family,
