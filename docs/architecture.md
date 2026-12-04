@@ -334,6 +334,8 @@ One clock parser for an 800 and for a leading rep structure. Rules only.
 
 Reads a string. A clock is minutes, seconds from 00 to 59, and an optional fraction. The result is the text that was written, not a rewritten clock. `1:75` is refused with `time_seconds_invalid`. An 800 outside the pace file's range, 1:30 through 4:10, is refused with `An 800 is between 1:30 and 4:10.` and `time_800_out_of_range`. A leading `3 × 800` is structure (`time_read_as_structure`): three reps of 800 m, and not a time. Start, a pace mark, a profile goal, and `goal_seconds()` use it for an 800. A result line uses it for that prefix and for each clock.
 
+`web/lib/time-parse.ts` is those same rules. `StartForm` reads each 800 through it before a season is saved. A field that is not an 800 clock still shows `Enter a time like 2:02.00.` An 800 outside the pace file's range shows the plain sentence. `tests/fixtures/time_parse.json` is the shared fixture. `tests/test_time_parse.py` and `web/lib/time-parse.test.ts` both read that file.
+
 Does not call a model. Does not write `score`, `probability`, or `readiness`. Does not change `ontology_version`.
 
 ### `engines/progress.py`
@@ -652,7 +654,7 @@ Does not write the plan, call `adapt()`, or send notifications.
 
 ## Tests
 
-Tests are plain Python assertions. They do not start Streamlit and they do not call Intervals unless a test patches the HTTP client. Several tests also assert that explain's spend cap constant is still $25.
+Tests are plain Python assertions. They do not start Streamlit and they do not call Intervals unless a test patches the HTTP client. Several tests also assert that explain's spend cap constant is still $25. `tests/test_time_parse.py` and `web/lib/time-parse.test.ts` both read `tests/fixtures/time_parse.json`.
 
 `tests/test_season.py` checks phase lengths, dates, the 10 percent rule, calendar dates, quality weights, a 17-week season, a short season, and adaptation.
 
