@@ -58,9 +58,13 @@ def test_next_session_day_is_today_or_the_last_day() -> None:
 
 
 def test_session_uses_easy_pace_and_states_the_rep_and_the_average(tmp_path: Path) -> None:
-    if FAMILY_FRACTION["aer"] != __import__("decimal").Decimal("1.55"):
+    from engines.pace_config import get_pace_config, number_text
+
+    cfg = get_pace_config()
+    aer_text = number_text(cfg.easy_cutoff)
+    if FAMILY_FRACTION["aer"] != cfg.multipliers["aer"]:
         raise AssertionError("the aerobic fraction was changed")
-    if FAMILY_FRACTION["spd"] != __import__("decimal").Decimal("0.96"):
+    if FAMILY_FRACTION["spd"] != cfg.multipliers["spd"]:
         raise AssertionError("a quality fraction was changed")
     client = _signed(tmp_path / "accounts.json")
     saved = client.patch("/settings", json={"easy_pace": "7:45", "easy_pace_unit": "mi", "timezone": "America/Los_Angeles"})
@@ -95,7 +99,7 @@ def test_session_uses_easy_pace_and_states_the_rep_and_the_average(tmp_path: Pat
     line = (shown.get("prescription") or {}).get("line") or ""
     if not line.startswith("Run at 7:45 per mile"):
         raise AssertionError(line)
-    if "1.55" in line or " m @" in line:
+    if aer_text in line or " m @" in line:
         raise AssertionError(line)
     if shown["quality"] is not False or shown["boxes"] != 0:
         raise AssertionError(shown)
@@ -112,7 +116,7 @@ def test_session_uses_easy_pace_and_states_the_rep_and_the_average(tmp_path: Pat
     average = (card.get("prescription") or {}).get("average") or ""
     if " m @" not in rep_line or not average:
         raise AssertionError((rep_line, average))
-    if "1.55" in rep_line:
+    if aer_text in rep_line:
         raise AssertionError(rep_line)
     if card["quality"] is not True or card["boxes"] < 2:
         raise AssertionError(card)

@@ -25,6 +25,7 @@ import { useAuth } from "@/lib/auth";
 import { activityNotice, displayDistance, formatDate } from "@/lib/plan";
 import type { ActivitiesResponse, RunCard, StravaStatus } from "@/lib/types";
 import { ErrorText } from "./ErrorText";
+import { LogRun } from "./LogRun";
 
 type Mode = "loading" | "missing" | "bad" | "ready" | "error";
 
@@ -226,6 +227,7 @@ function ActivityBody() {
               </div>
             ) : null}
             {stravaProblem ? <ErrorText>{stravaProblem}</ErrorText> : null}
+            <LogRun date={athlete?.today || ""} showReps />
             {body.preview?.status ? <p className="rio-note">{body.preview.status}</p> : null}
             {cards.length ? (
               <>
@@ -398,7 +400,7 @@ function Volume({
         {chart.line ? <polyline points={chart.line} fill="none" stroke="#B5B5B5" strokeWidth="1.75" strokeLinejoin="round" strokeLinecap="round" /> : null}
         {chart.highlight ? <circle cx={chart.highlight.x} cy={chart.highlight.y} r="3.6" fill="#e25a32" /> : null}
         {chart.yLabels.map((label) => (
-          <text key={`y-${label.text}-${label.y}`} x={label.x} y={label.y} textAnchor="end" dominantBaseline="middle" fill="#6B6B6B" fontSize="10">
+          <text key={`y-${label.text}-${label.y}`} x={label.x} y={label.y} textAnchor="end" dominantBaseline="middle" fill="#6B6B6B" fontSize="13">
             {label.text}
           </text>
         ))}
@@ -428,7 +430,7 @@ function Heart({ points }: { points: { date: string; bpm: number }[] }) {
         {chart.ticks.map((tick, index) => (
           <g key={`${tick.text}-${index}`}>
             <line x1={chart.left} y1={tick.y} x2={chart.right} y2={tick.y} stroke="#E4E4E4" strokeWidth="1" />
-            <text x={chart.left - 8} y={tick.y} textAnchor="end" dominantBaseline="middle" fill="#6B6B6B" fontSize="11">
+            <text x={chart.left - 8} y={tick.y} textAnchor="end" dominantBaseline="middle" fill="#6B6B6B" fontSize="13">
               {tick.text}
             </text>
           </g>
@@ -441,7 +443,7 @@ function Heart({ points }: { points: { date: string; bpm: number }[] }) {
           </circle>
         ))}
         {chart.dates.map((label, index) => (
-          <text key={`${label.text}-${label.x}-${index}`} x={label.x} y={label.y} textAnchor="middle" fill="#6B6B6B" fontSize="11">
+          <text key={`${label.text}-${label.x}-${index}`} x={label.x} y={label.y} textAnchor="middle" fill="#6B6B6B" fontSize="13">
             {label.text}
           </text>
         ))}
@@ -452,7 +454,7 @@ function Heart({ points }: { points: { date: string; bpm: number }[] }) {
 
 function AxisText({ label }: { label: ChartLabel }) {
   return (
-    <text x={label.x} y={label.y} textAnchor={label.anchor} fill="#6B6B6B" fontSize="10">
+    <text x={label.x} y={label.y} textAnchor={label.anchor} fill="#6B6B6B" fontSize="13">
       {label.text}
     </text>
   );
