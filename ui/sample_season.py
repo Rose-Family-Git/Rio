@@ -24,8 +24,6 @@ GOAL_DAY = "2027-03-08"
 # Eight weeks after the first day of training, fixed so a later clock does not
 # change the runs.
 CUTOFF = date(2026, 11, 3)
-_FAST = Decimal("0.90")
-_SLOW = Decimal("1.12")
 
 
 class TestSeasonError(ValueError):
@@ -206,7 +204,8 @@ def _matched_runs(sessions: list, start: date, goal_day: date) -> list[dict]:
         if not isinstance(prescribed, dict) or not prescribed.get("reps"):
             index += 1
             continue
-        factor = _FAST if fast else _SLOW
+        fast_factor, slow_factor = _pace_factors()
+        factor = fast_factor if fast else slow_factor
         heart = None if index % 7 == 6 else 138 + (index % 5) * 4
         laps = []
         for rep in prescribed["reps"]:
@@ -221,6 +220,14 @@ def _matched_runs(sessions: list, start: date, goal_day: date) -> list[dict]:
         runs.append(_run(text, f"TEST {template}", template, True, laps, heart, index))
         index += 1
     return runs
+
+
+def _pace_factors() -> tuple[Decimal, Decimal]:
+    """Faster and slower than the prescribed rep, from the shared pace table."""
+    from engines.pace_config import get_pace_config
+
+    cfg = get_pace_config()
+    return cfg.race_rep_floor, cfg.multipliers["ap"]
 
 
 def _extra_runs(sessions: list, planned: set[str]) -> list[dict]:

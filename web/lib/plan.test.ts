@@ -164,6 +164,12 @@ test("a week with no logged work does not invent meters", () => {
   assert.equal(bikeLine({ minutes: 70, meters: 0, zone2Seconds: 0, zoneSeconds: 0, units: "km" }), "1h 10m");
   assert.equal(bikeLine({ minutes: 0, meters: 0, zone2Seconds: 0, zoneSeconds: 0, units: "miles" }), null);
   assert.equal(distancesFromRows([{ date: "2026-11-10", meters: 400 }, { date: "2026-11-11", meters: null }])["2026-11-10"], 400);
+  const mixed = distancesFromRows([
+    { date: "2026-11-10", meters: 5000, counts: false },
+    { date: "2026-11-12", meters: 800, counts: true },
+  ]);
+  assert.equal(mixed["2026-11-10"], undefined);
+  assert.equal(mixed["2026-11-12"], 800);
 });
 
 test("reasons are plain words, and an unknown code keeps its words", () => {

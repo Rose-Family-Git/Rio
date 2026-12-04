@@ -144,6 +144,8 @@ def _pace_logs(season) -> list[PaceLog]:
     logs: list[PaceLog] = []
     actuals = season.actuals if isinstance(season.actuals, dict) else {}
     activities = season.activities if isinstance(season.activities, list) else []
+    from engines.activity_source import counts_toward_number
+
     by_day: dict[str, dict] = {}
     for row in activities:
         if isinstance(row, dict) and isinstance(row.get("date"), str) and row["date"] not in by_day:
@@ -168,7 +170,7 @@ def _pace_logs(season) -> list[PaceLog]:
             numbers = _positive(saved.get("numbers")) or _positive(saved.get("slots"))
         if not numbers:
             match = by_day.get(text)
-            if isinstance(match, dict):
+            if isinstance(match, dict) and counts_toward_number(match):
                 numbers = _positive(match.get("reps"))
         if not numbers:
             continue
@@ -487,9 +489,19 @@ def home_view(
     from engines.heart_targets import training_logs
 
     heart = training_profile(principal, directory)
+    from engines.activity_source import counting_rows, stamp_reason, strava_left_out
     from engines.pace_learn import ranges_for_activities
 
-    learned = ranges_for_activities(season.activities, streams or {}, heart.get("zones") if heart else [], easy_unit) if heart else None
+    learned = (
+        ranges_for_activities(
+            counting_rows(season.activities),
+            streams or {},
+            heart.get("zones") if heart else [],
+            easy_unit,
+        )
+        if heart
+        else None
+    )
     logs = training_logs(_pace_logs(season), heart)
     ready_next = json_ready(shown)
     if isinstance(ready_next, dict):
@@ -559,6 +571,7 @@ def home_view(
         "logging": "done" if prefs["prefs"].get("no_watch") is True else "times",
         "next_session": next_session_day(sessions, today),
     }
+    stamp_reason(body, strava_left_out(season.activities if isinstance(season.activities, list) else []))
     body["next_session"] = body["season"]["next_session"]
     day = body["season"]["next"].get("date") if isinstance(body["season"].get("next"), dict) else None
     actuals = season.actuals if isinstance(season.actuals, dict) else {}
@@ -820,7 +833,9 @@ def activity_view(season, today: date, prefs: dict, easy_pace: str, easy_unit: s
     summary = week_summary(cards, today, unit)
     groups = group_weeks(cards, today)
     matched = session_rows(activities, sessions, date_format=date_format)
-    return {
+    from engines.activity_source import stamp_reason, strava_left_out
+
+    body = {
         "rows": matched,
         "all": all_activities(activities, date_format=date_format),
         "cards": json_ready(cards),
@@ -834,6 +849,7 @@ def activity_view(season, today: date, prefs: dict, easy_pace: str, easy_unit: s
         "start_date": start.isoformat(),
         "goal_date": goal_day.isoformat(),
     }
+    return stamp_reason(body, strava_left_out(activities))
 
 
 def profile_view(season, resolved: dict, override: str | None = None) -> dict:

@@ -3,7 +3,7 @@
 """Easy and long runs use Zone 2. Threshold uses Zone 4. Aerobic power
 has no heart-rate zone. Short reps and race-pace work stay on pace.
 
-Aerobic power is faster than threshold (1.12 against 1.18). Zone 3 on
+Aerobic power is a faster fraction than threshold. Zone 3 on
 that family would be a lower zone than threshold's Zone 4, so the
 ordering rule withholds it. No faster family is given a lower zone than
 a slower family.

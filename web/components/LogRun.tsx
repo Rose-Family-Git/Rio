@@ -1,0 +1,197 @@
+"use client";
+
+import { useEffect, useRef, useState, type FormEvent } from "react";
+import { ApiError, api, previewing } from "@/lib/api";
+import { SAFETY_NOTE } from "@/lib/heart-rate";
+import {
+  DATE_LABEL,
+  DELETE_LABEL,
+  DISTANCE_LABEL,
+  ELAPSED_LABEL,
+  HR_HINT,
+  HR_LABEL,
+  LOGGED_LABEL,
+  LOG_RUN_TITLE,
+  REPS_HINT,
+  REPS_LABEL,
+  logRunBody,
+  type ManualRun,
+} from "@/lib/log-run";
+import { ErrorText } from "./ErrorText";
+
+/** Log a rio-owned run. Heart rate is optional and is sent only when typed. */
+export function LogRun({
+  date,
+  lockDate = false,
+  showReps = false,
+}: {
+  date: string;
+  lockDate?: boolean;
+  showReps?: boolean;
+}) {
+  const [day, setDay] = useState(date);
+  const [distance, setDistance] = useState("");
+  const [elapsed, setElapsed] = useState("");
+  const [heart, setHeart] = useState("");
+  const [reps, setReps] = useState("");
+  const [rows, setRows] = useState<ManualRun[]>([]);
+  const [problem, setProblem] = useState("");
+  const [busy, setBusy] = useState(false);
+  const revision = useRef(0);
+  const stamp = lockDate ? date : day;
+
+  useEffect(() => {
+    let live = true;
+    const seen = revision.current;
+    api
+      .manualRuns()
+      .then((body) => {
+        if (live && revision.current === seen) setRows(body.activities || []);
+      })
+      .catch(() => {
+        if (live && revision.current === seen) setRows([]);
+      });
+    return () => {
+      live = false;
+    };
+  }, []);
+
+  const shown = rows
+    .filter((row) => !lockDate || row.date === date)
+    .slice()
+    .sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : a.id < b.id ? 1 : -1));
+
+  async function save(event: FormEvent) {
+    event.preventDefault();
+    if (busy || previewing()) return;
+    const parsed = logRunBody({ date: stamp, distance, elapsed, heart, reps: showReps ? reps : "" });
+    if (!parsed.ok) {
+      setProblem(parsed.error);
+      return;
+    }
+    setBusy(true);
+    setProblem("");
+    try {
+      const saved = await api.logRun(parsed.body);
+      revision.current += 1;
+      setRows(saved.activities || []);
+      setDistance("");
+      setElapsed("");
+      setHeart("");
+      setReps("");
+    } catch (caught) {
+      setProblem(caught instanceof ApiError ? caught.message : "That run could not be saved.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function remove(id: string) {
+    if (busy || previewing()) return;
+    setBusy(true);
+    setProblem("");
+    try {
+      const saved = await api.deleteRun(id);
+      revision.current += 1;
+      setRows(saved.activities || []);
+    } catch (caught) {
+      setProblem(caught instanceof ApiError ? caught.message : "That run could not be deleted.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <section className="rio-card rio-log-run" aria-label={LOG_RUN_TITLE}>
+      <p className="rio-mark-label">{LOG_RUN_TITLE}</p>
+      {shown.map((row) => (
+        <article className="rio-logged-run" key={row.id}>
+          <p className="rio-mark-label">{LOGGED_LABEL}</p>
+          <p className="rio-note">
+            {DATE_LABEL} {row.date}
+          </p>
+          <p className="rio-note">
+            {DISTANCE_LABEL} {row.distance_m}
+          </p>
+          <p className="rio-note">
+            {ELAPSED_LABEL} {row.elapsed_seconds}
+          </p>
+          {row.laps?.length ? (
+            <p className="rio-note">
+              {REPS_LABEL} {row.laps.map((lap) => lap.elapsed_seconds).join(", ")}
+            </p>
+          ) : null}
+          {typeof row.average_hr === "number" ? (
+            <p className="rio-note">
+              {HR_LABEL} {row.average_hr}
+            </p>
+          ) : null}
+          <button type="button" className="rio-secondary" disabled={busy || previewing()} onClick={() => void remove(row.id)}>
+            {DELETE_LABEL}
+          </button>
+        </article>
+      ))}
+      <form onSubmit={(event) => void save(event)} noValidate>
+        <label htmlFor={`log-run-date-${date || "new"}`}>{DATE_LABEL}</label>
+        <input
+          id={`log-run-date-${date || "new"}`}
+          type="date"
+          value={stamp}
+          readOnly={lockDate}
+          required
+          onChange={(event) => {
+            if (!lockDate) setDay(event.target.value);
+          }}
+        />
+        <label htmlFor={`log-run-distance-${date || "new"}`}>{DISTANCE_LABEL}</label>
+        <input
+          id={`log-run-distance-${date || "new"}`}
+          inputMode="decimal"
+          value={distance}
+          required
+          onChange={(event) => setDistance(event.target.value)}
+        />
+        <label htmlFor={`log-run-elapsed-${date || "new"}`}>{ELAPSED_LABEL}</label>
+        <input
+          id={`log-run-elapsed-${date || "new"}`}
+          inputMode="numeric"
+          value={elapsed}
+          required
+          onChange={(event) => setElapsed(event.target.value)}
+        />
+        {showReps ? (
+          <>
+            <label htmlFor={`log-run-reps-${date || "new"}`}>{REPS_LABEL}</label>
+            <input
+              id={`log-run-reps-${date || "new"}`}
+              inputMode="numeric"
+              value={reps}
+              aria-describedby={`log-run-reps-hint-${date || "new"}`}
+              onChange={(event) => setReps(event.target.value)}
+            />
+            <p className="rio-note" id={`log-run-reps-hint-${date || "new"}`}>
+              {REPS_HINT}
+            </p>
+          </>
+        ) : null}
+        <label htmlFor={`log-run-hr-${date || "new"}`}>{HR_LABEL}</label>
+        <input
+          id={`log-run-hr-${date || "new"}`}
+          inputMode="numeric"
+          value={heart}
+          aria-describedby={`log-run-hr-hint-${date || "new"}`}
+          autoComplete="off"
+          onChange={(event) => setHeart(event.target.value)}
+        />
+        <p className="rio-note" id={`log-run-hr-hint-${date || "new"}`}>
+          {HR_HINT}
+        </p>
+        <p className="rio-note">{SAFETY_NOTE}</p>
+        <button className="rio-primary" type="submit" disabled={busy || previewing()}>
+          {LOG_RUN_TITLE}
+        </button>
+      </form>
+      {problem ? <ErrorText>{problem}</ErrorText> : null}
+    </section>
+  );
+}

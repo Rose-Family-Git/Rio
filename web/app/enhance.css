@@ -36,11 +36,10 @@
 .rio-eyebrow {
   margin: 0 0 8px;
   color: var(--accent-text);
-  font-size: 12px;
+  font-size: var(--fs-eyebrow);
   font-weight: 600;
   letter-spacing: 0.12em;
-  line-height: 16px;
-  text-transform: uppercase;
+  line-height: 18px;
 }
 .rio-eyebrow.is-quiet { color: var(--ink-2); }
 
@@ -93,11 +92,10 @@
 .rio-v3 .rio-plan-hero .rio-kicker {
   margin: 0 0 8px;
   color: #ffd2c2;
-  font-size: 12px;
+  font-size: var(--fs-eyebrow);
   font-weight: 600;
   letter-spacing: 0.12em;
-  line-height: 16px;
-  text-transform: uppercase;
+  line-height: 18px;
 }
 @media (min-width: 768px) {
   .rio-v3 .rio-hero,
@@ -342,7 +340,7 @@
   align-items: center;
   gap: 6px;
   color: var(--success);
-  font-size: 12px;
+  font-size: var(--fs-floor);
   font-weight: 600;
   line-height: 16px;
 }
@@ -402,7 +400,7 @@
   background: rgba(18, 17, 16, 0.55);
   backdrop-filter: blur(12px);
 }
-.rio-v3.page-home .rio-hero .rio-mark-label { color: rgba(255, 255, 255, 0.86); font-size: 12px; line-height: 16px; letter-spacing: 0; text-transform: none; }
+.rio-v3.page-home .rio-hero .rio-mark-label { color: rgba(255, 255, 255, 0.86); font-size: var(--fs-floor); line-height: 16px; letter-spacing: 0; text-transform: none; }
 .rio-v3.page-home .rio-stat-value { color: #fff; font-size: 22px; line-height: 28px; }
 .rio-v3.page-home .rio-glossary { position: relative; z-index: 1; margin-top: 12px; background: transparent; border: 0; box-shadow: none; color: #fff; }
 .rio-v3.page-home .rio-hero { order: 1; }
@@ -547,7 +545,7 @@
 @media (max-width: 767px) {
   .rio-v3 .rio-phase-bar { overflow-x: auto; scroll-snap-type: x mandatory; min-width: 0; max-width: 100%; }
   .rio-v3 .rio-phase { min-width: 96px; scroll-snap-align: start; }
-  .rio-v3 .rio-cal-label { font-size: 11px; line-height: 14px; }
+  .rio-v3 .rio-cal-label { font-size: var(--fs-floor); line-height: 18px; }
 }
 .rio-v3 .rio-plan-view { animation: none; opacity: 1; scroll-margin-top: calc(var(--nav-h) + 12px); }
 .rio-v3 .rio-plan-view.is-next { animation: rio-slide-next 260ms var(--rio-ease-out); }
@@ -597,14 +595,14 @@
 .rio-lib-focus-sets, .rio-lib-focus-purpose, .rio-lib-focus-pace { margin: 15.2px 0 0; line-height: 1.4; }
 .rio-lib-focus-sets .rio-eyebrow, .rio-lib-focus-purpose .rio-eyebrow, .rio-lib-focus-pace .rio-eyebrow { display: block; margin-bottom: 3.2px; }
 .rio-lib-focus-steps { margin: 15.2px 0 0; }
-.rio-lib-focus-steps h3 { margin: 0 0 5.6px; font-size: 0.72rem; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: var(--muted); }
+.rio-lib-focus-steps h3 { margin: 0 0 5.6px; font-size: var(--fs-floor); font-weight: 700; letter-spacing: 0.14em; color: var(--muted); }
 .rio-lib-focus-steps ol { margin: 0; padding-left: 18.4px; line-height: 1.45; }
 @media (min-width: 720px) {
   .rio-lib-focus { place-items: center; }
   .rio-lib-focus-panel { border-radius: var(--radius-card); max-height: min(80dvh, 40rem); }
 }
-.rio-v3 .rio-lib-cap { display: inline-flex; margin-top: 8px; padding: 2px 8px; border-radius: var(--radius-pill); background: var(--tag); color: var(--ink); font-size: 12px; font-weight: 600; line-height: 16px; }
-.rio-v3 .rio-lib-id { font-family: ui-monospace, monospace; font-size: 12px; }
+.rio-v3 .rio-lib-cap { display: inline-flex; margin-top: 8px; padding: 2px 8px; border-radius: var(--radius-pill); background: var(--tag); color: var(--ink); font-size: var(--fs-floor); font-weight: 600; line-height: 16px; }
+.rio-v3 .rio-lib-id { font-family: ui-monospace, monospace; font-size: var(--fs-floor); }
 .page-library.is-compact .rio-lib-row { padding: 12px; }
 @media (min-width: 768px) { .rio-v3 .rio-lib { grid-template-columns: 1fr 1fr; } }
 @media (min-width: 1280px) {
@@ -715,7 +713,7 @@
 /* More, profile, settings, past, guide */
 .rio-v3 .rio-more-list { display: grid; gap: 16px; }
 .rio-v3 .rio-more-row { min-height: 132px; padding: 20px; }
-.rio-v3 .rio-more-row .rio-mark-label { color: var(--accent-text); font-size: 12px; letter-spacing: 0.12em; }
+.rio-v3 .rio-more-row .rio-mark-label { color: var(--accent-text); font-size: var(--fs-floor); letter-spacing: 0.02em; }
 @media (min-width: 768px) { .rio-v3 .rio-more-list { grid-template-columns: 1fr 1fr; } }
 @media (min-width: 1280px) { .rio-v3 .rio-more-list { grid-template-columns: repeat(3, 1fr); } }
 .rio-v3 .rio-profile-grid { display: grid; gap: 24px; }
@@ -739,8 +737,8 @@
 @media (min-width: 1280px) { .rio-v3 .rio-past-list { grid-template-columns: repeat(3, 1fr); } }
 .rio-v3 .rio-past-feature { grid-column: 1 / -1; border-left: 4px solid var(--button); }
 .rio-v3 .rio-past-earlier { grid-column: 1 / -1; }
-.rio-v3 .rio-guide-layout { display: grid; gap: 24px; }
-.rio-v3 .rio-guide-read { max-width: 680px; font-size: 17px; line-height: 28px; }
+.rio-v3 .rio-guide-layout { display: grid; gap: 24px; min-width: 0; }
+.rio-v3 .rio-guide-read { max-width: 680px; min-width: 0; font-size: 17px; line-height: 28px; overflow-wrap: anywhere; }
 .rio-v3 .rio-guide-read section { scroll-margin-top: calc(var(--nav-h) + 72px); }
 .rio-v3 .rio-quality { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-card); padding: 12px 16px; }
 .rio-v3 .rio-guide-contents { position: sticky; top: var(--nav-h); z-index: 4; background: var(--paper); padding: 8px 0; display: flex; flex-wrap: wrap; gap: 8px; }
@@ -1029,7 +1027,8 @@
 .rio-splash-copy > :not(.rio-splash-strip) { position: relative; z-index: 1; }
 .rio-splash-strip .rio-contact p { margin: 0; }
 @media (max-width: 767px) {
-  .rio-v3 .rio-guide-contents { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin-inline: calc(-1 * var(--gutter)); padding-inline: var(--gutter); }
+  .page-guide.rio-v3 main { overflow-x: clip; }
+  .rio-v3 .rio-guide-contents { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; min-width: 0; max-width: 100%; margin-inline: calc(-1 * var(--gutter)); padding-inline: var(--gutter); }
   .rio-v3 .rio-guide-contents a { flex: none; white-space: nowrap; }
 }
 
@@ -1484,10 +1483,8 @@
 
 .rio-v3.page-profile :is(.rio-easy-kicker, .rio-profile-group .rio-mark-label, .rio-profile-race .rio-mark-label) {
   color: var(--accent-text);
-  font-size: 12px;
+  font-size: var(--fs-floor);
   font-weight: 600;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
 }
 .rio-v3.page-profile :is(.rio-easy-form label, .rio-profile-edit label, .rio-k, .rio-unit legend) {
   color: var(--ink);
@@ -1596,7 +1593,7 @@
     flex: 1 1 0;
     min-width: 0;
     min-height: 56px;
-    font-size: 12px;
+    font-size: var(--fs-floor);
     font-weight: 600;
     line-height: 16px;
   }
@@ -1608,5 +1605,34 @@
     font-size: 13px;
     font-weight: 600;
     line-height: 16px;
+  }
+}
+
+/* Uppercase rule 1 of 2. Eyebrows and kickers share this declaration. */
+.rio-eyebrow,
+.rio-type-eyebrow,
+.rio-easy-kicker,
+.rio-intro-kicker,
+.rio-danger-kicker,
+.rio-meaning-kicker,
+.rio-summary-kicker,
+.rio-hello-plan,
+.rio-plan-hero .rio-kicker,
+.rio-lib-focus-steps h3 {
+  text-transform: uppercase;
+}
+
+/* Uppercase rule 2 of 2. The section index. */
+.rio-index {
+  text-transform: uppercase;
+}
+
+/* D13. On a phone, the hero eyebrow is 16px and white. */
+@media (max-width: 720px) {
+  .rio-v3 .rio-hero :is(.rio-eyebrow, .rio-type-eyebrow, .rio-hello-plan, .rio-easy-kicker, .rio-intro-kicker),
+  .rio-v3 .rio-plan-hero :is(.rio-eyebrow, .rio-type-eyebrow, .rio-kicker, .rio-hello-plan) {
+    font-size: var(--fs-eyebrow-phone);
+    line-height: 22px;
+    color: #fff;
   }
 }

@@ -1,0 +1,41 @@
+# reserved_words.txt — starter reserved-word list for review.
+# One word per line. Blank lines and # lines are ignored.
+# The handle is the folded word: letters and digits, any case.
+# A folded entry of 10 or more characters also matches inside a longer handle.
+# Shorter entries match the whole handle only, so "rio" does not refuse "prior".
+
+abuse
+admin
+administrator
+anonymous
+api
+founder
+guest
+helpdesk
+iaaf
+legal
+moderator
+ncaa
+noreply
+null
+official
+olympics
+owner
+postmaster
+privacy
+rio
+riorun
+riorunning
+riotraining
+root
+security
+staff
+support
+system
+teamrio
+terms
+undefined
+usatf
+verified
+webmaster
+worldathletics

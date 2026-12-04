@@ -9,7 +9,6 @@ No production Supabase. The model is not called.
 from __future__ import annotations
 
 import sys
-from decimal import Decimal
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -146,9 +145,13 @@ def test_saving_a_goal_does_not_rebuild_and_a_bad_time_is_refused(tmp_path: Path
 
 
 def test_changing_easy_pace_updates_the_phrase_and_leaves_the_plan(tmp_path: Path) -> None:
-    if FAMILY_FRACTION["aer"] != Decimal("1.55"):
+    from engines.pace_config import get_pace_config, number_text
+
+    cfg = get_pace_config()
+    aer_text = number_text(cfg.easy_cutoff)
+    if FAMILY_FRACTION["aer"] != cfg.multipliers["aer"]:
         raise AssertionError("the aerobic fraction was changed")
-    if FAMILY_FRACTION["spd"] != Decimal("0.96"):
+    if FAMILY_FRACTION["spd"] != cfg.multipliers["spd"]:
         raise AssertionError("a quality fraction was changed")
     client = _signed(tmp_path / "accounts.json")
     first = client.patch("/settings", json={"easy_pace": "7:25", "easy_pace_unit": "mi"})
@@ -174,7 +177,7 @@ def test_changing_easy_pace_updates_the_phrase_and_leaves_the_plan(tmp_path: Pat
     line = (shown.json().get("prescription") or {}).get("line") or ""
     if not line.startswith("Run at 5:00 per kilometer"):
         raise AssertionError(line)
-    if "1.55" in line:
+    if aer_text in line:
         raise AssertionError(line)
     home = client.get("/home")
     lines = _pace_lines(home.json().get("season"))
@@ -187,7 +190,7 @@ def test_changing_easy_pace_updates_the_phrase_and_leaves_the_plan(tmp_path: Pat
     )
     hard = client.get(f"/sessions/{quality['date']}")
     hard_line = (hard.json().get("prescription") or {}).get("line") or ""
-    if " m @" not in hard_line or "per kilometer" in hard_line or "1.55" in hard_line:
+    if " m @" not in hard_line or "per kilometer" in hard_line or aer_text in hard_line:
         raise AssertionError(hard_line)
     refused = client.patch("/settings", json={"easy_pace": "fast", "easy_pace_unit": "km"})
     if refused.status_code != 400 or refused.json()["detail"] != "Enter a pace like 7:25.":
