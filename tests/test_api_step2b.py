@@ -330,16 +330,15 @@ def test_sync_uses_the_stored_base_and_a_failure_does_not_stick(monkeypatch) -> 
         raise AssertionError(full.text)
     if not seen["after"] or not (seen["after"][-2] > seen["after"][-1]):
         raise AssertionError(seen["after"])
+    _age_last_sync(client)
     stuck = client.get("/strava/status").json()["last_sync_at"]
     client.app.state.strava_get = lambda *_args, **_kwargs: (_ for _ in ()).throw(StravaError("Strava could not be reached."))
-    _age_last_sync(client)
     failed = client.post("/strava/sync", json={"scope": "recent"})
     if failed.status_code != 200 or failed.json()["synced"] is not False:
         raise AssertionError(failed.text)
     if client.get("/strava/status").json()["last_sync_at"] != stuck:
         raise AssertionError("a failed import moved last_sync_at")
     client.app.state.strava_gate.per_quarter = 0
-    _age_last_sync(client)
     blocked = client.post("/strava/sync", json={"scope": "recent"})
     if blocked.status_code != 429:
         raise AssertionError(blocked.text)
