@@ -133,9 +133,9 @@ Reviews use no captcha (D-RV5). The form loads no captcha script, and these rout
 | `GET` | `/username` | Cookie required. This account's username, or an empty username when none is set. This route stays open when reviews are off. |
 | `PUT` | `/username` | Cookie required. The body is `username`. Replaces this account's handle and returns one `reason_code`. This route stays open when reviews are off. |
 
-`POST /auth/delete` with `confirm: true` removes the username and the review with the profile, through `on delete cascade`. Deleting one season, and `POST /seasons/reset`, leave both rows in place.
+`POST /auth/delete` with `confirm: true` removes the username with the profile (`on delete cascade`). A review that is not kept is removed with the profile. A kept review stays and `user_id` is set null. Deleting one season, and `POST /seasons/reset`, leave the username and the review in place.
 
-One review row per account. The unique `user_id` and the 1 to 500 character check are migration 029. The username primary key and the unique handle are migration 028. Both numbers are reserved. This PR adds no migration.
+One review row per account. The unique `user_id` and the 1 to 500 character check are in `supabase/migrations/029_reviews.sql`. The username primary key and the unique handle are in `supabase/migrations/028_usernames.sql`. The review routes in the table above are not registered yet.
 
 A body or response with `score`, `probability`, or `readiness` is rejected. `reject_score` is unchanged. The write calls no model.
 
