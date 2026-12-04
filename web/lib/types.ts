@@ -30,6 +30,7 @@ export type Athlete = {
   id: string;
   email: string;
   display_name: string;
+  username?: string;
   role: string;
   kind: "hosted" | "local" | string;
   today: string;
@@ -202,6 +203,7 @@ export type InjuryState = {
     level: number;
     level_now: number;
     level_name: "easy" | "medium" | "hard";
+    reason_codes?: string[];
   }[];
   completions: { date: string; block_id: string }[];
 };
@@ -625,5 +627,16 @@ export type AuthResult = {
   display_name: string;
   kind: string;
   confirm?: boolean;
+  message?: string;
+  username?: string;
+  needs_username?: boolean;
+};
+
+export type UsernameState = {
+  username: string;
+  can_change: boolean;
+  next_change_on: string | null;
+  needs_username?: boolean;
+  reason_code?: string;
   message?: string;
 };

@@ -36,7 +36,7 @@ export function GoogleCallback() {
     }
     void (async () => {
       try {
-        await api.googleFinish(back.code, back.flow);
+        const finished = await api.googleFinish(back.code, back.flow);
         warmDestinationReads();
         const signedIn = await refresh();
         const stuck = afterSignIn(signedIn);
@@ -45,6 +45,10 @@ export function GoogleCallback() {
           return;
         }
         clearGoogleReturn();
+        if (finished.needs_username) {
+          router.replace("/username");
+          return;
+        }
         router.replace(await destinationAfterSignIn(signedIn!));
       } catch (caught) {
         fail("google-failed");

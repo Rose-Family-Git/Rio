@@ -5,7 +5,8 @@
  * Rebuild and plyo blocks stay off a hard day and the long run. Hard days are the plan's
  * quality sessions. The weekday does not decide them. The 14 days before an 800 use the
  * easy dose and leave the jumps out.
- * Level dates stay in step with engines/injury.py.
+ * Level dates stay in step with engines/injury.py. A date does not raise a level.
+ * A check-in does.
  */
 
 import { classifyDay, weekStart, type DayKind, type StretchSession } from "./stretch-content.ts";
@@ -43,6 +44,18 @@ export const BLOCK_PLYO_FREE = "block_plyo_free";
 export const PRE_RACE_CAP_DAYS = 14;
 
 export const PRE_RACE_NOTE = "Easy dose before the race. Jumps stay off.";
+
+/** A check-in raised the stored level by one step (MB6). */
+export const INJURY_LEVEL_CHECK_IN = "injury_level_check_in";
+
+/** 14 days have passed and the stored level is still the old one. */
+export const INJURY_LEVEL_WAITING = "injury_level_waiting";
+
+/** A step back stored one level lower and restarted the 14 days. */
+export const INJURY_STEP_BACK = "injury_step_back";
+
+/** Days at a stored level before a check-in may raise it. The anchor day is day 0. */
+export const LEVEL_PERIOD_DAYS = 14;
 
 export type InjuryExercise = {
   id: string;
@@ -264,12 +277,28 @@ export function daysBetween(start: string, end: string): number {
   return daysSinceEpoch(end) - daysSinceEpoch(start);
 }
 
-/** Same 14-day steps as engines/injury.py level_index. */
+/** The stored level. A date does not raise it. Same rule as engines/injury.py level_index. */
 export function levelOn(stored: number, anchorOn: string, on: string): LevelName {
   if (stored !== 0 && stored !== 1 && stored !== 2) return "easy";
-  const days = daysBetween(anchorOn, on);
-  const periods = days < 0 ? 0 : Math.floor(days / 14);
-  return LEVELS[Math.min(2, stored + periods)];
+  void anchorOn;
+  void on;
+  return LEVELS[stored];
+}
+
+/** True when a check-in may raise the level. Same cut as engines/injury.py level_due. */
+export function levelDue(stored: number, anchorOn: string, on: string): boolean {
+  if (stored !== 0 && stored !== 1) return false;
+  if (!ISO.test(anchorOn) || !ISO.test(on)) return false;
+  return daysBetween(anchorOn, on) >= LEVEL_PERIOD_DAYS;
+}
+
+/** Waiting when the read includes that code. With no reason codes, the 14-day cut decides. */
+export function areaWaiting(
+  area: { level: number; anchor_on: string; reason_codes?: readonly string[] },
+  today: string,
+): boolean {
+  if (Array.isArray(area.reason_codes)) return area.reason_codes.includes(INJURY_LEVEL_WAITING);
+  return levelDue(area.level, area.anchor_on, today);
 }
 
 function weekdayOffset(date: string): number {

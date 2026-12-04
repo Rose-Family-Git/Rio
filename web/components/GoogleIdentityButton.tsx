@@ -97,12 +97,16 @@ export function GoogleIdentityButton({
           void (async () => {
             try {
               onPhaseRef.current?.("submitting");
-              await api.googleIdToken(token, pair.raw);
+              const finished = await api.googleIdToken(token, pair.raw);
               warmDestinationReads();
               const signedIn = await refresh();
               const stuck = afterSignIn(signedIn);
               if (stuck) {
                 onErrorRef.current(stuck);
+                return;
+              }
+              if (finished.needs_username) {
+                router.replace("/username");
                 return;
               }
               onPhaseRef.current?.("opening");

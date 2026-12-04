@@ -21,6 +21,7 @@ type Area = {
   level: number;
   level_now: number;
   level_name: "easy" | "medium" | "hard";
+  reason_codes?: string[];
 };
 
 function state(areas: Area[], completions: { date: string; block_id: string }[]) {
@@ -282,4 +283,105 @@ test("rebuild and plyo stay off a hard day, and the two weeks before a race drop
   await expect(taper.getByText("Isometric calf-raise holds")).toBeVisible();
   await expect(taper.getByText("Pogo hops")).toHaveCount(0);
   await expect(taper.getByRole("heading", { name: "Plyometrics" })).toHaveCount(0);
+});
+
+test("a due area stays easy until the runner checks in", async ({ page }) => {
+  const today = "2026-11-08";
+  const anchor = "2026-10-11";
+  const areas: Area[] = [
+    {
+      area_id: "achilles",
+      anchor_on: anchor,
+      level: 0,
+      level_now: 0,
+      level_name: "easy",
+      reason_codes: ["injury_level_waiting"],
+    },
+  ];
+  const plan = [{ date: today, day_of_week: "Sunday", template_id: "aer_5000_r0_x1", reason_codes: [] }];
+  await page.route("**/*", async (route) => {
+    const url = new URL(route.request().url());
+    if (url.port !== "8000") {
+      await route.continue();
+      return;
+    }
+    const path = url.pathname;
+    const method = route.request().method();
+    if (path === "/auth/me") return json(route, { ...athlete, today, next_session: today });
+    if (path === "/auth/sign-out") return json(route, { ok: true });
+    if (path === "/seasons/current") {
+      return json(route, {
+        today,
+        inputs: { current_time: "2:05.0", start_date: "2026-11-01", goal_time: "1:58.0", goal_date: "2026-12-19" },
+        plan: { sessions: plan },
+      });
+    }
+    if (path === "/sessions/2026-11-08") {
+      return json(route, {
+        date: today,
+        session: { ...plan[0], week_number: 1 },
+        actual: null,
+        quality: false,
+        note: null,
+        viewed: true,
+        digest: "digest-1",
+        label: "5 km easy",
+        structure: "One continuous easy run.",
+        target: "Stay easy.",
+        reasons: ["Easy day"],
+        shown_date: today,
+        prescription: { line: "Run easy", tolerance: "", block: "", average: "" },
+        logging: "times",
+        confirm_adapt: false,
+        show_id: false,
+        boxes: 0,
+        seed: [],
+        summary: "",
+        match: null,
+        heart_rate: "",
+      });
+    }
+    if (path === "/injury" && method === "GET") return json(route, { today, areas, completions: [] });
+    if (path === "/injury/areas/achilles/check-in" && method === "POST") {
+      areas[0] = {
+        area_id: "achilles",
+        anchor_on: today,
+        level: 1,
+        level_now: 1,
+        level_name: "medium",
+        reason_codes: ["injury_level_check_in"],
+      };
+      return json(route, { today, areas, completions: [] });
+    }
+    return json(route, { detail: "Not mocked." }, 404);
+  });
+
+  await page.goto("/recovery");
+  await page.getByRole("button", { name: "Achilles & soleus" }).click();
+  await page.getByRole("button", { name: /Achilles tendon/ }).click();
+  await expect(page.getByRole("heading", { name: "Isometric calf-raise holds" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Double-leg straight-leg calf raises" })).toHaveCount(0);
+  await expect(page.getByRole("heading", { name: "Weighted bent-knee calf raises" })).toHaveCount(0);
+  await expect(page.getByText("It moves up every two weeks")).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Check in and move up a level" })).toBeVisible();
+
+  await page.goto(`/session?date=${today}`);
+  await page.getByRole("button", { name: "Injury prevention", exact: true }).click();
+  const block = page.getByRole("region", { name: "Injury prevention" });
+  await expect(block.getByText("Isometric calf-raise holds")).toBeVisible();
+  await expect(block.getByText("Double-leg straight-leg calf raises")).toHaveCount(0);
+  await expect(block.getByText("Weighted bent-knee calf raises")).toHaveCount(0);
+  await expect(block.getByText("Pogo hops")).toHaveCount(0);
+  await block.getByRole("button", { name: "Check in and move up a level" }).click();
+  await expect(block.getByText("Double-leg straight-leg calf raises")).toBeVisible();
+  await expect(block.getByText("Isometric calf-raise holds")).toHaveCount(0);
+  await expect(block.getByText("Weighted bent-knee calf raises")).toHaveCount(0);
+  await expect(block.getByRole("button", { name: "Check in and move up a level" })).toHaveCount(0);
+
+  await page.goto("/recovery");
+  await page.getByRole("button", { name: "Achilles & soleus" }).click();
+  await page.getByRole("button", { name: /Achilles tendon/ }).click();
+  await expect(page.getByRole("heading", { name: "Double-leg straight-leg calf raises" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Weighted bent-knee calf raises" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Check in and move up a level" })).toHaveCount(0);
 });

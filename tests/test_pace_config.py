@@ -18,6 +18,7 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 from engines.pace import FAMILY_FRACTION, PACE_ONTOLOGY_VERSION, WEEKLY_CAP, parse_mark
+from engines.time_parse import TIME_800_OUT_OF_RANGE, TimeError
 from engines.pace_config import (
     DEFAULT_PATH,
     PaceConfigError,
@@ -91,8 +92,8 @@ def test_the_shipped_file_is_the_table() -> None:
     for seconds in (cfg.plausible_min - 1, cfg.plausible_max + 1):
         try:
             parse_mark(_mark(seconds))
-        except ValueError as exc:
-            if "plausible" not in str(exc):
+        except TimeError as exc:
+            if exc.reason != TIME_800_OUT_OF_RANGE or str(exc) != "An 800 is between 1:30 and 4:10.":
                 raise AssertionError(exc) from exc
         else:
             raise AssertionError(seconds)
