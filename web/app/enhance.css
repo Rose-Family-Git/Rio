@@ -920,6 +920,10 @@
   html { scroll-behavior: auto !important; }
   .rio-activity-preview span,
   .rio-skel { animation: none !important; }
+  .rio-nav-top {
+    transition-property: none !important;
+    transition-duration: 0s !important;
+  }
 }
 
 @media (max-width: 720px) {
