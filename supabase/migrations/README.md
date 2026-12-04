@@ -50,6 +50,8 @@ The service role bypasses those policies. The app uses it only on the server, an
 
 `030_review_pr.sql` adds `pr_text` and `pr_label` on `reviews`. The label is `self-reported`. That time is not a pace mark. Running the file writes no rows. Row level security stays on. `anon` and `authenticated` stay revoked. Run it after 029. It is safe to run again. Until it has been run, a hosted account cannot store the self-reported 800 on a review.
 
+`031_review_reasons.sql` allows `link`, `personal`, `abuse`, `confidential`, `fake`, and `medical` on `reviews.reason_code`, beside `published` and `held_medical`. `published` is the public row. Running the file writes no rows. Row level security stays on. `anon` and `authenticated` stay revoked. Run it after 030. It is safe to run again. Until it has been run, a hosted hold cannot store those reasons. A report does not change `reason_code`.
+
 After the SQL:
 
 1. Authentication, URL configuration. Site URL: `https://www.riorunning.com`. The live Render values of `RIO_FRONTEND_ORIGIN` and `RIO_CALLBACK_BASE_URL` are that origin, scheme and host, no path, no trailing slash. Strava's Authorization Callback Domain is `www.riorunning.com`.
