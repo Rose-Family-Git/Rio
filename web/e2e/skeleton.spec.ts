@@ -190,7 +190,7 @@ test("Home and Plan stay inside the throttled budgets", async ({ page }) => {
 
   const planBegan = Date.now();
   await page.goto("/plan");
-  await expect(page.getByRole("heading", { name: /week|Plan/i }).first()).toBeVisible({ timeout: 5_000 });
+  await expect(page.getByRole("heading", { name: "1 week" })).toBeVisible({ timeout: 5_000 });
   const planMs = Date.now() - planBegan;
   expect(planMs).toBeLessThanOrEqual(2_500);
   console.log(`throttled home ${homeMs}ms plan ${planMs}ms`);
