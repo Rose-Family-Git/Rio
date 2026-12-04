@@ -14,7 +14,7 @@ import { nextSessionDate, sessionHref } from "@/lib/session";
 const NAV = [
   { href: "/home", label: "Home" },
   { href: "/plan", label: "Plan" },
-  { href: "/library", label: "Training" },
+  { href: "/library", label: "Library" },
   { href: "/activity", label: "Activity" },
   { href: "/more", label: "More" },
 ];
@@ -56,7 +56,6 @@ export function Nav({ active, pending = false }: { active?: string; pending?: bo
     path === "/core" ||
     path === "/foam" ||
     path === "/training" ||
-    active === "Training" ||
     active === "Library" ||
     active === "Stretching" ||
     active === "Recovery" ||
@@ -119,14 +118,22 @@ export function Nav({ active, pending = false }: { active?: string; pending?: bo
         const bar = row.querySelector<HTMLElement>(":scope > .rio-nav-indicator");
         const current = row.querySelector<HTMLElement>(":scope > a.is-active");
         if (!bar) return;
+        // The active tab is already marked in CSS. This bar takes over after it has a width,
+        // and the first placement does not slide in from zero.
+        bar.style.transition = "none";
         if (!current) {
           bar.style.width = "0px";
+          bar.classList.remove("is-set");
           return;
         }
         const parent = row.getBoundingClientRect();
         const box = current.getBoundingClientRect();
         bar.style.width = `${box.width}px`;
         bar.style.transform = `translate3d(${box.left - parent.left}px, 0, 0)`;
+        bar.classList.add("is-set");
+        window.requestAnimationFrame(() => {
+          bar.style.transition = "";
+        });
       });
     };
     place();
@@ -235,7 +242,7 @@ export function Nav({ active, pending = false }: { active?: string; pending?: bo
           <span className="rio-nav-indicator" aria-hidden="true" />
           {NAV.map((item) => {
             const on =
-              item.label === "Training"
+              item.label === "Library"
                 ? trainingOpen
                 : item.label === "More"
                   ? moreOpen
@@ -289,7 +296,7 @@ export function Nav({ active, pending = false }: { active?: string; pending?: bo
           </div>
         </nav>
       {trainingOpen ? (
-        <nav className="rio-subnav" aria-label="Training">
+        <nav className="rio-subnav" aria-label="Library">
           <span className="rio-nav-indicator" aria-hidden="true" />
           {TRAINING.map((item) => {
             const on = path === item.href || active === item.label;

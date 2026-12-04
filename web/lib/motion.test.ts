@@ -8,6 +8,7 @@ import {
   navShouldArm,
   pageMovesWithViewTransitions,
   pageNeedsFallback,
+  keyframeProperties,
   pageShouldRise,
   shouldPlayPageEnter,
   viewTransitionOverages,
@@ -68,5 +69,20 @@ describe("page transitions", () => {
     assert.equal(PAGE_MOTION_CEILING_MS, 250);
     assert.deepEqual(viewTransitionOverages(enhance), []);
     assert.deepEqual(viewTransitionOverages("::view-transition-new(.rio-enter) { animation-duration: 320ms; }"), ["320ms"]);
+  });
+
+  it("moves a day card and a saved-rep ring inside the same ceiling", () => {
+    const enhance = fs.readFileSync(path.join(appDir, "enhance.css"), "utf8");
+    assert.match(enhance, /\.page-plan \.rio-daycard \{[^}]*animation: rio-daycard-in var\(--rio-dur-page\)/);
+    assert.match(enhance, /label\.is-rep-saved::after \{[^}]*animation: rio-rep-ring var\(--rio-dur-page\)/);
+    assert.match(enhance, /rio-slide-next var\(--rio-dur-page\)/);
+    assert.match(enhance, /rio-slide-prev var\(--rio-dur-page\)/);
+    assert.equal(enhance.includes("260ms"), false);
+    assert.deepEqual(keyframeProperties(enhance, "rio-daycard-in").sort(), ["opacity", "transform"]);
+    assert.deepEqual(keyframeProperties(enhance, "rio-rep-ring").sort(), ["opacity", "transform"]);
+    assert.deepEqual(keyframeProperties("/* missing */", "rio-daycard-in"), []);
+    const sample = "@keyframes rio-rep-ring { from { opacity: 1; transform: scale(1); } to { opacity: 0; transform: scale(1.04); } }";
+    const parsed = keyframeProperties(sample, "rio-rep-ring");
+    assert.deepEqual(parsed.sort(), ["opacity", "transform"]);
   });
 });

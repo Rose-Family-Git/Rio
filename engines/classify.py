@@ -14,7 +14,7 @@ import re
 from datetime import date, datetime
 from pathlib import Path
 
-from engines.pace import reference_800
+from engines.pace import family_fraction, reference_800
 from engines.pace_config import get_pace_config
 from engines.pace_config import print_ontology_version as print_pace_ontology
 
@@ -82,7 +82,7 @@ def classify(payload: dict | list, athlete: object = None, on: object = None) ->
     if _interval_rests(laps) is None:
         return _result("unsure", ["rest_missing"])
 
-    ratios = _ratios_against_reference(laps, payload, athlete, on)
+    ratios, reference_s = _ratios_against_reference(laps, payload, athlete, on)
     matched: list[dict] = []
 
     # Most of the work steps are 60–150 m and rest is longer than 2 minutes.
@@ -120,7 +120,12 @@ def classify(payload: dict | list, athlete: object = None, on: object = None) ->
     # Work steps are 600–1000 m, at or slower than the aerobic-power line,
     # and not slower than the private strong cap. The anaerobic share is
     # faster than that line, so it is not this label.
-    if _all_in_range(laps, 600, 1000) and ratios is not None and _all_aerobic_power(ratios):
+    if (
+        _all_in_range(laps, 600, 1000)
+        and ratios is not None
+        and reference_s is not None
+        and _all_aerobic_power(ratios, reference_s)
+    ):
         matched.append(_result("aerobic_power", _aerobic_power_codes()))
 
     # One continuous easy run. The easy cutoff is the shared band.
@@ -150,8 +155,11 @@ def _ratios_against_reference(
     payload: object,
     athlete: object,
     on: object,
-) -> list[float] | None:
-    """Rep pace divided by the reference 800 pace. 1.0 is the race band."""
+) -> tuple[list[float] | None, float | None]:
+    """Rep pace divided by the reference 800 pace, and that 800 in seconds.
+
+    1.0 is the race band. The aerobic-power line is read at these seconds.
+    """
     who = athlete if athlete is not None else _athlete_from_payload(payload)
     if who is None:
         who = {"profile_mark": _paper_profile_mark()}
@@ -159,8 +167,9 @@ def _ratios_against_reference(
     if day is None:
         day = date.today()
     reference = reference_800(who, day)
-    pace = float(reference["seconds"]) / 800.0
-    return _pace_ratios(laps, pace)
+    seconds = float(reference["seconds"])
+    pace = seconds / 800.0
+    return _pace_ratios(laps, pace), seconds
 
 
 def _athlete_from_payload(payload: object) -> dict | None:
@@ -246,14 +255,15 @@ def _all_near_reference(ratios: list[float]) -> bool:
     return all(abs(ratio - center) <= limit for ratio in ratios)
 
 
-def _all_aerobic_power(ratios: list[float]) -> bool:
+def _all_aerobic_power(ratios: list[float], reference_s: float) -> bool:
     """At or slower than the aerobic-power line, and inside the strong cap.
 
-    The line is the fast edge. A ratio faster than it, including the
-    anaerobic share, is not aerobic power. The private cap is the slow edge.
-    The pace is still slower than the near-race band.
+    The line is family_fraction for aerobic power at the reference 800.
+    A ratio faster than it, including the anaerobic share, is not aerobic
+    power. The private cap is the slow edge. The pace is still slower than
+    the near-race band.
     """
-    line = float(get_pace_config().lines["aerobic_power"])
+    line = float(family_fraction("ap", reference_s))
     near = _race_center() + NEAR_REFERENCE_TOLERANCE
     cap = STRONG_SLOWER_MAX + 1e-9
     return all(ratio > near and ratio + 1e-9 >= line and ratio <= cap for ratio in ratios)

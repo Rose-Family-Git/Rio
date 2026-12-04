@@ -23,7 +23,7 @@ from db.load import parse_fixture
 from engines.classify import classify
 from engines.ledger import Ledger
 from engines.normalize import normalize
-from engines.pace import reference_800
+from engines.pace import family_fraction, reference_800
 from engines.pace_config import get_pace_config
 
 ON = date(2026, 10, 16)
@@ -81,7 +81,8 @@ def test_an_600_at_real_shares_is_not_aerobic_power() -> None:
     if routed["family"] == "aerobic_power":
         raise AssertionError(routed)
 
-    ap_seconds = _share_seconds(reference["seconds"], pace.multipliers["ap"], 600)
+    ap_share = family_fraction("ap", reference["seconds"])
+    ap_seconds = _share_seconds(reference["seconds"], ap_share, 600)
     ap_payload = {
         "source": "fixture",
         "laps": 3,
