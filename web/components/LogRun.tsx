@@ -71,14 +71,16 @@ export function LogRun({
     }
     setBusy(true);
     setProblem("");
+    const sent = { distance, elapsed, heart, reps: showReps ? reps : "" };
     try {
       const saved = await api.logRun(parsed.body);
       revision.current += 1;
       setRows(saved.activities || []);
-      setDistance("");
-      setElapsed("");
-      setHeart("");
-      setReps("");
+      // A keystroke during the save is the next run. Leave that text in place.
+      setDistance((current) => (current === sent.distance ? "" : current));
+      setElapsed((current) => (current === sent.elapsed ? "" : current));
+      setHeart((current) => (current === sent.heart ? "" : current));
+      setReps((current) => (current === sent.reps ? "" : current));
     } catch (caught) {
       setProblem(caught instanceof ApiError ? caught.message : "That run could not be saved.");
     } finally {
