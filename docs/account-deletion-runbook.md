@@ -8,11 +8,11 @@ Do not paste secrets, tokens, passwords, heart-rate samples, activity payloads, 
 
 ## 1. Verify the requester
 
-1. Take the request from the privacy contact address on the draft privacy page (`riorunning.app@gmail.com`), or from another channel Chase already uses for legal requests.
+1. Take the request from the privacy contact address on the privacy page (`riorunning.app@gmail.com`), or from another channel Chase already uses for legal requests.
 2. Match the address in the request to the signed-in account email. In Supabase Auth, find the user by that email and copy the user id. In `public.profiles`, the same id is `profiles.id` and the email is `profiles.email`.
 3. If the request names a different address than the account, stop. Ask the person to send the request from the account email, or to prove control of that mailbox, before any delete.
 4. A Google-only account still has one email on the Auth user and on `profiles`. Match that email the same way.
-5. Under-13 requests follow the draft privacy line: delete the account on request once the account is identified. Still complete verification and the confirmation step below.
+5. Under-13 requests follow the privacy page: delete the account on request once the account is identified. Still complete verification and the confirmation step below.
 6. Do not use Admin, a coach link, or another athlete's session to “look around” for the account. Service-role SQL and the Auth admin UI are the operator tools.
 
 If no Auth user and no `profiles` row match the email, tell the requester that RIO has no account for that address. Stop. Do not invent a delete.

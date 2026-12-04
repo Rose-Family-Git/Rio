@@ -22,7 +22,7 @@ Migrations 021 and 026 stay reserved. The later files are idempotent, turn on ro
 
 This section is the contract for the coach-mode code PRs. It is not a description of the running app. This change adds no route, no table, no flag check, and no branch in `adapt()`. The pathways below still describe the code as it runs. `profiles.role` may already be `athlete`, `coach`, or `admin`, and migration 002 keeps a signed-in user from changing that column. Nothing in the API treats `coach` as a caller with another athlete's plan.
 
-Coach mode is adults only. A team link exists only when the coach and the athlete are both 18 or older, and both accounts have that confirmation stored. The draft terms still describe the product as 13 and up. An athlete who is not on a team follows those terms. The app does not collect a birth date today. The age confirmation lands with the team tables. Those tables are reserved for migrations 023 and 024. This note adds no migration.
+Coach mode is adults only. A team link exists only when the coach and the athlete are both 18 or older, and both accounts have that confirmation stored. The terms describe the product as 13 and up. An athlete who is not on a team follows those terms. The app does not collect a birth date today. The age confirmation lands with the team tables. Those tables are reserved for migrations 023 and 024. This note adds no migration.
 
 The pilot flag is the rollout control. Coach routes and coach screens exist only when `RIO_FEATURE_TEAMS` is on, `NEXT_PUBLIC_RIO_TEAMS_ENABLED` is on, and, if `RIO_FEATURE_TEAMS_USERS` is set, the account is on that list. The list is the server allowlist for the first coach and one or two adult athletes. With any of those gates closed, a coach path is missing: the same response as an unknown path, and no coach fields on an athlete payload. Layout C is the decided coach screen (D3). This note does not draw it.
 
@@ -136,7 +136,7 @@ The athlete can delete their own review and keep the account. That delete requir
 
 After a publish, a hold, a review delete, a username replace shown on a published review, or an account delete, the server drops the cached public render with `REVIEWS_REVALIDATE_SECRET`. Retention follows the table. The next public read returns the rows that are still stored.
 
-The public page look is P11 and lands in a later PR. The route names are in `api/README.md`. They are not registered. The draft privacy and terms pages do not yet describe a public username or a public review. That wording is a later PR. It does not gate `REVIEWS_ENABLED`.
+The public page look is P11 and lands in a later PR. The route names are in `api/README.md`. They are not registered. The privacy and terms pages do not yet describe a public username or a public review. That wording is a later PR. It does not gate `REVIEWS_ENABLED`.
 
 ## TB-02 impact note: marks, grading and adaptation
 

@@ -19,7 +19,7 @@ No billing account is required for the Google client.
 3. If Google asks for the user type, choose **External**.
 4. Set the app name to `RIO`. Set the user support email to your own email. Under authorized domains, add `riorunning.com`. Set the developer contact email to your own email.
 5. Add only these scopes: `openid`, `email`, and `profile`. Do not add extra scopes.
-6. If Google asks for a privacy policy and terms before you can publish, use `https://www.riorunning.com/privacy` and `https://www.riorunning.com/terms`. Those pages are drafts.
+6. If Google asks for a privacy policy and terms before you can publish, use `https://www.riorunning.com/privacy` and `https://www.riorunning.com/terms`.
 7. Open **Clients** (older consoles: **APIs & Services → Credentials**) and create an OAuth client ID. The application type is **Web application**.
 8. Under **Authorized JavaScript origins**, add `https://www.riorunning.com` and `https://riorunning.com`. Do not add a Vercel preview host. Those hosts are not where the official button runs. The laptop redirect fallback does not need a JavaScript origin.
 9. Under **Authorized redirect URIs**, add the Supabase callback and nothing else. Copy it from the Supabase Google provider page in step 2. It is exactly:
