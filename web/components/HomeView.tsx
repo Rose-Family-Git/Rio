@@ -19,7 +19,7 @@ import { useAuth } from "@/lib/auth";
 import { takeIntroMark } from "@/lib/enter";
 import { HR_PROMPT_KEY, heartPromptOpen, heartRateSatisfied, subscribeHeartRate } from "@/lib/landing";
 import { pageShouldRise } from "@/lib/motion";
-import { linkError } from "@/lib/plan";
+import { linkError, phaseLine } from "@/lib/plan";
 import { shownName } from "@/lib/settings";
 import type { HomeResponse, WorkoutCard } from "@/lib/types";
 import { ErrorText, LoadError } from "./ErrorText";
@@ -31,9 +31,7 @@ const MARKS: Record<string, string> = {
 };
 
 function phaseText(phase: string | undefined): string {
-  const text = (phase || "").trim();
-  if (!text || text === "—") return "—";
-  return `Phase ${text}`;
+  return phaseLine(phase || "") || "—";
 }
 
 function markText(mark: { week?: number; mark?: string } | null | undefined): string {
@@ -350,9 +348,15 @@ function HomeMain({
       {showedPhase && season.phase ? (
         <section className="rio-home-phase">
           <p className="rio-index rio-index-pad">01  /  Current phase</p>
-          <Expander className="rio-phase-details" title={season.phase.collapsed} defaultOpen>
+          <Expander className="rio-phase-details" title={season.phase.phase_line || season.phase.collapsed || ""} defaultOpen>
             <div className="rio-phase-panel">
               {panel?.headline ? <p className="rio-phase-headline">{panel.headline}</p> : null}
+              {season.phase.phase_length || season.phase.season_week ? (
+                <p className="rio-phase-facts">
+                  {season.phase.phase_length ? <span>{season.phase.phase_length}</span> : null}
+                  {season.phase.season_week ? <span>{season.phase.season_week}</span> : null}
+                </p>
+              ) : null}
               {panel?.focus ? <p className="rio-phase-focus">{panel.focus}</p> : null}
               {panel?.days && panel.days.length > 0 ? (
                 <ol className="rio-week-strip" aria-label="This week">

@@ -128,6 +128,9 @@ export type HomeSeason = {
   };
   phase: {
     collapsed?: string;
+    phase_line?: string;
+    phase_length?: string;
+    season_week?: string;
     panel?: {
       headline?: string;
       focus?: string;

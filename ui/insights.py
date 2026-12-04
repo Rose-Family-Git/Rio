@@ -122,6 +122,24 @@ def phase_line(phase: int) -> str:
     return PHASES[phase - 1][2]
 
 
+def phase_facts(phase: int, weeks: int = 0, season_week: int = 0) -> dict[str, str]:
+    """One phase line, plus the phase length and the season week as their own strings.
+
+    The phase line does not carry a week count. A 2-week phase stays
+    distinct from season week 12.
+    """
+    name = phase_name(phase) if isinstance(phase, int) and not isinstance(phase, bool) else ""
+    line = f"Phase {phase} — {name}" if name else ""
+    length = ""
+    if isinstance(weeks, int) and not isinstance(weeks, bool) and weeks >= 1:
+        noun = "week" if weeks == 1 else "weeks"
+        length = f"Phase length {weeks} {noun}"
+    week_line = ""
+    if isinstance(season_week, int) and not isinstance(season_week, bool) and season_week >= 1:
+        week_line = f"Season week {season_week}"
+    return {"phase_line": line, "phase_length": length, "season_week": week_line}
+
+
 def phase_rest(phase: int) -> str:
     if not 1 <= phase <= 8:
         return ""
@@ -376,8 +394,9 @@ def phase_story(
 ) -> dict | None:
     """Where this week sits, what the phase does, then the phase on either side.
 
-    The collapsed line is the because. The sentences are the expand.
-    Times stay off this card. None when the phase is not one of the eight.
+    The collapsed line is the one phase line. Phase length and the season
+    week are separate fields. Times stay off this card. None when the phase
+    is not one of the eight.
     """
     name = phase_name(phase)
     primary, _secondary = capacities(phase)
@@ -386,17 +405,9 @@ def phase_story(
     if isinstance(week, bool) or not isinstance(week, int):
         week = -1
     span = _phase_weeks(sessions, phase)
-    if week in span and len(span) == 1:
-        place = ", the only week of this phase,"
-    elif week in span:
-        place = f", week {span.index(week) + 1} of {len(span)},"
-    else:
-        place = ""
-    collapsed = (
-        f"This week sits in phase {phase}{place} "
-        f"because the season still needs {primary}."
-    )
-    sentences = []
+    facts = phase_facts(phase, len(span), week if week >= 1 else 0)
+    collapsed = facts["phase_line"]
+    sentences = [f"This phase is here because the season still needs {primary}."]
     doing = phase_line(phase)
     aim = phase_rest(phase)
     if doing:
@@ -439,7 +450,9 @@ def phase_story(
     if phase < 8:
         steps.append({"label": "Next", "text": f"Phase {phase + 1}, {phase_name(phase + 1)}"})
     panel = {
-        "headline": f"Phase {phase} — {name}",
+        "headline": facts["phase_line"],
+        "phase_length": facts["phase_length"],
+        "season_week": facts["season_week"],
         "focus": " ".join(focus_parts),
         "days": days,
         "steps": steps,
@@ -449,7 +462,14 @@ def phase_story(
         ),
         "note": THIN if thin else "",
     }
-    return {"collapsed": collapsed, "sentences": sentences, "panel": panel}
+    return {
+        "collapsed": collapsed,
+        "phase_line": facts["phase_line"],
+        "phase_length": facts["phase_length"],
+        "season_week": facts["season_week"],
+        "sentences": sentences,
+        "panel": panel,
+    }
 
 
 def _phase_in(sessions: list) -> int | None:

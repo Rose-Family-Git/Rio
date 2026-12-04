@@ -2362,13 +2362,19 @@ def _week_option(start: date, week_number: int) -> str:
     return f"Week {week_number} · {_date_text(sunday)} — {_date_text(saturday)}"
 
 
-def _weekly_hero(week_number: int, start: date, days: list[dict]) -> str:
+def _weekly_hero(week_number: int, start: date, days: list[dict], phase_weeks: int = 0) -> str:
     sunday = _week_sunday(start, week_number)
     saturday = sunday + timedelta(days=6)
     phase = _phase_number(days)
     span = f"{_date_text(sunday)} — {_date_text(saturday)}"
-    subtitle = span if phase == "—" else f"Phase {phase} · {span}"
-    hero = _page_hero(f"Week {week_number}", "SYNTHETIC / DEMO", subtitle)
+    line = _shown_phase_line(phase)
+    length = ""
+    if len(phase) == 1 and phase in "12345678":
+        from ui.insights import phase_facts
+
+        length = phase_facts(int(phase), phase_weeks, 0)["phase_length"]
+    subtitle = ". ".join(bit for bit in (line, length, span) if bit)
+    hero = _page_hero(_season_week_line(week_number), "SYNTHETIC / DEMO", subtitle)
     return hero.replace('class="rio-hero"', 'class="rio-hero rio-hero-week"', 1)
 
 
@@ -3198,9 +3204,8 @@ def _render_schedule(plan: dict, generation: int) -> None:
             st.markdown(
                 '<div class="rio-week-head">'
                 '<h2 class="rio-week-title">'
-                f'<span class="rio-week-num">Week {number}</span>'
-                '<span class="rio-week-sep">·</span>'
-                f'<span class="rio-week-phase">Phase {_esc(_phase_number(days))}</span>'
+                f'<span class="rio-week-num">{_esc(_season_week_line(number))}</span>'
+                f'<span class="rio-week-phase">{_esc(_shown_phase_line(_phase_number(days)))}</span>'
                 "</h2>"
                 f"{mark}"
                 "</div>",
@@ -3364,12 +3369,13 @@ def _progress_html(row: dict) -> str:
         volume = "No runs logged"
     else:
         volume = display_distance(row.get("volume") or "—", _prefs()["units"])
+    phase = _shown_phase_line(row["phase"]) or f"Phase {row['phase']}"
     return (
         f'<div class="rio-progress rio-progress-{kind}">'
         '<span class="rio-progress-tick"></span>'
-        f'<div class="rio-progress-week">Week {_esc(row["week"])}</div>'
+        f'<div class="rio-progress-week">{_esc(_season_week_line(row["week"]))}</div>'
         '<div class="rio-progress-phase">'
-        f'Phase {_esc(row["phase"])}'
+        f"{_esc(phase)}"
         f'<div class="rio-progress-volume">{_esc(volume)}</div>'
         "</div>"
         f'<div class="rio-progress-status">{_esc(status)}</div>'
@@ -3378,11 +3384,27 @@ def _progress_html(row: dict) -> str:
     )
 
 
-def _phase_text(phase: object) -> str:
+def _season_week_line(week: object) -> str:
+    """The season week, on its own. Not the length of the phase."""
+    if isinstance(week, bool) or not isinstance(week, int) or week < 1:
+        return ""
+    return f"Season week {week}"
+
+
+def _shown_phase_line(phase: object) -> str:
+    """The one phase line. Week number and phase length stay off this string."""
     text = str(phase or "").strip()
+    if len(text) == 1 and text in "12345678":
+        from ui.insights import phase_facts
+
+        return phase_facts(int(text))["phase_line"]
     if not text or text == "—":
-        return "—"
+        return ""
     return f"Phase {text}"
+
+
+def _phase_text(phase: object) -> str:
+    return _shown_phase_line(phase) or "—"
 
 
 def _mark_text(mark: dict | None) -> str:
@@ -3820,9 +3842,12 @@ def _phase_timeline(start: date, length: int, sessions: list) -> str:
     for number in range(1, length + 1):
         phase = _phase_number(grouped.get(number, []))
         kind = " rio-phase-now" if number == current else ""
+        label = ". ".join(
+            bit for bit in (_season_week_line(number), _shown_phase_line(phase)) if bit
+        )
         cells.append(
-            f'<div class="rio-phase{kind}">'
-            f'<div class="rio-phase-week">W{number}</div>'
+            f'<div class="rio-phase{kind}" title="{_esc(label)}">'
+            f'<div class="rio-phase-week">{number}</div>'
             f'<div class="rio-phase-num">{_esc(phase)}</div>'
             "</div>"
         )
@@ -3944,6 +3969,12 @@ def _phase_panel_html(story: dict) -> str:
     headline = str(panel.get("headline") or "").strip()
     if headline:
         parts.append(f'<p class="rio-phase-headline">{_esc(headline)}</p>')
+    length = str(panel.get("phase_length") or "").strip()
+    if length:
+        parts.append(f'<p class="rio-phase-caption">{_esc(length)}</p>')
+    season_week = str(panel.get("season_week") or "").strip()
+    if season_week:
+        parts.append(f'<p class="rio-phase-caption">{_esc(season_week)}</p>')
     focus = str(panel.get("focus") or "").strip()
     if focus:
         parts.append(f'<p class="rio-phase-focus">{_esc(focus)}</p>')
@@ -4258,8 +4289,9 @@ def page_dashboard() -> None:
     session is today, the section says Today's workout. The track shows
     that session's distance, pace, rest, and reps. The training block, the
     last timed effort, this week's focus, and the progress status sit under
-    the track. The phase story is this week's place in the current phase,
-    then the phase before and the phase after. The phase and the one-line
+    the track. The phase story is one phase line, with the phase length and
+    the season week shown separately, then the phase before and the phase
+    after. The phase and the one-line
     focus are that week's, from reason codes already stored. The last mark
     is the latest week mark, when one exists. Opening this page reads the
     last 14 days and matches each activity to that date. An unmarked quality
@@ -4773,10 +4805,13 @@ def page_weekly() -> None:
     picked = st.session_state.get(key, default)
     if isinstance(picked, bool) or not isinstance(picked, int) or picked not in numbers:
         picked = default
-    days = dict(_weeks(plan["sessions"])).get(picked, [])
+    grouped = dict(_weeks(plan["sessions"]))
+    days = grouped.get(picked, [])
+    phase = _phase_number(days)
+    phase_weeks = sum(1 for rows in grouped.values() if _phase_number(rows) == phase)
 
     with hero:
-        st.markdown(_weekly_hero(picked, start, days), unsafe_allow_html=True)
+        st.markdown(_weekly_hero(picked, start, days, phase_weeks), unsafe_allow_html=True)
         with st.container(key="rio-pick-week", gap=None):
             st.selectbox(
                 "Week",
@@ -6228,12 +6263,20 @@ def page_plan() -> None:
         f'<p class="rio-note rio-after-hero">Pace status {_esc(_pace_status_label())}.</p>',
         unsafe_allow_html=True,
     )
-    phase = _phase_number(
-        dict(_weeks(sessions)).get(_week_containing(start, length, _athlete_today()), [])
-    )
+    current_week = _week_containing(start, length, _athlete_today())
+    grouped = dict(_weeks(sessions))
+    phase = _phase_number(grouped.get(current_week, []))
     note = ""
-    if phase != "—":
-        note = f'<p class="rio-note">This week is phase {_esc(phase)}.</p>'
+    if len(phase) == 1 and phase in "12345678":
+        from ui.insights import phase_facts
+
+        count = sum(1 for rows in grouped.values() if _phase_number(rows) == phase)
+        facts = phase_facts(int(phase), count, current_week)
+        note = "".join(
+            f'<p class="rio-note">{_esc(facts[key])}</p>'
+            for key in ("phase_line", "phase_length", "season_week")
+            if facts[key]
+        )
     st.markdown(
         '<div class="rio-card rio-card-tight">'
         + _label("Phases")

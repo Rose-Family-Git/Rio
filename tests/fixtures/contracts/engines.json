@@ -13074,8 +13074,12 @@
     ]
   },
   "phase_story_week_1": {
-    "collapsed": "This week sits in phase 1, week 1 of 10, because the season still needs aerobic.",
+    "collapsed": "Phase 1 \u2014 Base + spark",
+    "phase_line": "Phase 1 \u2014 Base + spark",
+    "phase_length": "Phase length 10 weeks",
+    "season_week": "Season week 1",
     "sentences": [
+      "This phase is here because the season still needs aerobic.",
       "Mostly easy aerobic, short max-velocity and speed.",
       "Builds the engine. Short fast reps stay short.",
       "Tuesday and Thursday are hard.",
@@ -13089,6 +13093,8 @@
     ],
     "panel": {
       "headline": "Phase 1 \u2014 Base + spark",
+      "phase_length": "Phase length 10 weeks",
+      "season_week": "Season week 1",
       "focus": "Mostly easy aerobic, short max-velocity and speed. Builds the engine. Short fast reps stay short.",
       "days": [
         {
