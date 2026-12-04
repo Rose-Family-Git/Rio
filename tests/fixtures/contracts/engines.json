@@ -13882,7 +13882,7 @@
       "reason_codes": [
         "work_300_500m",
         "rest_60_120s",
-        "pace_near_goal_800"
+        "pace_near_reference_800"
       ],
       "confidence": "high",
       "ontology_version": "v0.1"
@@ -13892,7 +13892,7 @@
       "family": "aerobic_power",
       "reason_codes": [
         "work_600_1000m",
-        "pace_strong_slower_than_goal_800"
+        "pace_strong_slower_than_reference_800"
       ],
       "confidence": "high",
       "ontology_version": "v0.1"

@@ -37,10 +37,12 @@ from ui.result import filled_times, goal_seconds, judge, result_box_count
 FIXTURES = ROOT / "tests" / "fixtures" / "intervals"
 RECOVERY = FIXTURES / "synthetic_se_400_with_recovery.json"
 AUTOSPLIT = FIXTURES / "synthetic_autosplit_no_rest.json"
-SPEED_ENDURANCE = {
-    "family": "speed_endurance",
-    "reason_codes": ["work_300_500m", "rest_60_120s", "pace_near_goal_800"],
-    "confidence": "high",
+# 57.5 s is 400 m at a 1:55 goal. The profile reference is 2:02.90, more than
+# 5% slower, so this file is not race pace for that runner.
+OFF_THE_REFERENCE = {
+    "family": "unsure",
+    "reason_codes": ["no_pattern"],
+    "confidence": "unsure",
     "ontology_version": "v0.1",
 }
 REST_MISSING = {
@@ -91,9 +93,9 @@ def test_synthetic_file_uses_the_same_fields() -> None:
         raise AssertionError((recovery["date"], autosplit["date"]))
     if recovery["laps"] != [_work(90.0)] * 6:
         raise AssertionError(recovery["laps"])
-    if recovery["classification"] != SPEED_ENDURANCE:
+    if recovery["classification"] != OFF_THE_REFERENCE:
         raise AssertionError(recovery["classification"])
-    if "speed endurance" not in recovery["prose"].lower():
+    if "unsure" not in recovery["prose"].lower() or "pattern" not in recovery["prose"].lower():
         raise AssertionError(recovery["prose"])
     if autosplit["laps"] != [_work(None)] * 6:
         raise AssertionError(autosplit["laps"])

@@ -1,13 +1,20 @@
 # classify.py — deterministic session labels from normalized laps. No LLM.
 
-"""Plain if-thens. No language model. If a session matches none of the rules, say unsure."""
+"""Plain if-thens. No language model. If a session matches none of the rules, say unsure.
+
+Pace is compared with the runner's reference 800, the number
+reference_800() returns. The race band and the easy cutoff come from
+rio/v0.3/pace.yml. The goal file is not read.
+"""
 
 from __future__ import annotations
 
 import importlib
 import re
+from datetime import date, datetime
 from pathlib import Path
 
+from engines.pace import reference_800
 from engines.pace_config import get_pace_config
 from engines.pace_config import print_ontology_version as print_pace_ontology
 
@@ -30,21 +37,22 @@ RULE_FAMILIES = frozenset(
 # Longer than 2 minutes. Exactly 120 seconds does not match.
 TWO_MINUTES_S = 120
 
-# "Near" the Target 800 pace in docs/goal.md: within 5%, faster or slower.
-NEAR_GOAL_TOLERANCE = 0.05
+# Near the reference 800: within 5% of the race band, faster or slower.
+NEAR_REFERENCE_TOLERANCE = 0.05
 
 # "Strong but slower": slower than that near band, and not slower than this.
-# 1.40 x 1:55 pace is about 3:21/km. Slower than that is not called strong.
+# 1.40 x reference pace is the private limit. It is not in the pace file.
 STRONG_SLOWER_MAX = 1.40
 
-# "Could be done while talking": 1.9 x goal 800 pace is roughly 7:15/mile at a 1:55 goal.
-# The gap between strong and talkable matches no rule.
+# "Could be done while talking": 1.9 x the reference 800. The private limit.
+# A continuous run at the easy cutoff is easy even when it is faster than this.
 TALKABLE_PACE_RATIO = 1.9
 
-_TARGET_800 = re.compile(r"Target\s+800\s*:\s*(\d+):(\d+(?:\.\d+)?)")
+_EASY_REASON = "pace_easy_cutoff_1_55"
+_ISO_DAY = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 
 ROOT = Path(__file__).resolve().parent.parent
-GOAL_PATH = ROOT / "docs" / "goal.md"
+PROFILE_MARK_PATH = ROOT / "rio" / "v0.1" / "goal.yml"
 
 try:
     normalize = importlib.import_module("engines.normalize").normalize
@@ -57,17 +65,14 @@ def print_ontology_version() -> None:
     print_pace_ontology()
 
 
-def classify(payload: dict | list, goal_path: Path | None = None) -> dict:
+def classify(payload: dict | list, athlete: object = None, on: object = None) -> dict:
     """Return family, reason_codes, confidence, and ontology_version.
 
     Confidence is "high" when one rule matches, and "unsure" when the family is unsure.
+    Pace rules use reference_800(athlete, on) and the bands in the pace file.
     """
     get_pace_config()
     laps = normalize(payload)["laps"]
-    path = GOAL_PATH if goal_path is None else Path(goal_path)
-    goal_seconds = load_goal_800_seconds(path)
-    goal_pace = goal_seconds / 800.0
-    ratios = _pace_ratios(laps, goal_pace)
 
     if not laps:
         return _result("unsure", ["no_pattern"])
@@ -76,64 +81,61 @@ def classify(payload: dict | list, goal_path: Path | None = None) -> dict:
     if _interval_rests(laps) is None:
         return _result("unsure", ["rest_missing"])
 
+    ratios = _ratios_against_reference(laps, payload, athlete, on)
     matched: list[dict] = []
 
     # Most of the work steps are 60–150 m and rest is longer than 2 minutes.
     if _most_in_range(laps, 60, 150) and _rest_longer_than(laps, TWO_MINUTES_S):
         matched.append(_result("max_velocity", ["work_60_150m", "rest_gt_2min"]))
 
-    # Work steps are 200–300 m, rest is longer than 2 minutes, pace is near goal 800 pace.
+    # Work steps are 200–300 m, rest is longer than 2 minutes, pace is near the reference 800.
     if (
         _all_in_range(laps, 200, 300)
         and _rest_longer_than(laps, TWO_MINUTES_S)
         and ratios is not None
-        and _all_near_goal(ratios)
+        and _all_near_reference(ratios)
     ):
         matched.append(
             _result(
                 "speed",
-                ["work_200_300m", "rest_gt_2min", "pace_near_goal_800"],
+                ["work_200_300m", "rest_gt_2min", "pace_near_reference_800"],
             )
         )
 
-    # Work steps are 300–500 m, rest is 60–120 seconds, pace is near goal 800 pace.
+    # Work steps are 300–500 m, rest is 60–120 seconds, pace is near the reference 800.
     if (
         _all_in_range(laps, 300, 500)
         and _rest_between(laps, 60, 120)
         and ratios is not None
-        and _all_near_goal(ratios)
+        and _all_near_reference(ratios)
     ):
         matched.append(
             _result(
                 "speed_endurance",
-                ["work_300_500m", "rest_60_120s", "pace_near_goal_800"],
+                ["work_300_500m", "rest_60_120s", "pace_near_reference_800"],
             )
         )
 
-    # Work steps are 600–1000 m and the pace is strong but slower than goal 800 pace.
+    # Work steps are 600–1000 m and the pace is strong but slower than the reference 800.
     if _all_in_range(laps, 600, 1000) and ratios is not None and _all_strong_slower(ratios):
         matched.append(
             _result(
                 "aerobic_power",
-                ["work_600_1000m", "pace_strong_slower_than_goal_800"],
+                ["work_600_1000m", "pace_strong_slower_than_reference_800"],
             )
         )
 
-    # One continuous easy run that could be done while talking.
-    if (
-        len(laps) == 1
-        and laps[0]["rest_s"] == 0
-        and ratios is not None
-        and _all_talkable(ratios)
-    ):
-        matched.append(_result("aerobic", ["continuous_easy", "talkable"]))
+    # One continuous easy run. The easy cutoff is the shared band.
+    easy_codes = _easy_reason_codes(laps, ratios)
+    if easy_codes is not None:
+        matched.append(_result("aerobic", easy_codes))
 
-    # A single 800 m race effort: one 800 m at or faster than the near-goal band.
+    # A single 800 m race effort: one 800 m at or faster than the near band.
     if (
         len(laps) == 1
         and _is_800_m(laps[0]["distance_m"])
         and ratios is not None
-        and ratios[0] <= 1 + NEAR_GOAL_TOLERANCE + 1e-9
+        and ratios[0] <= _race_center() + NEAR_REFERENCE_TOLERANCE + 1e-9
     ):
         matched.append(_result("race_readiness", ["single_800m", "race_effort"]))
 
@@ -145,13 +147,63 @@ def classify(payload: dict | list, goal_path: Path | None = None) -> dict:
     return _result("unsure", ["no_pattern"])
 
 
-def load_goal_800_seconds(path: Path) -> float:
-    """Target 800 from docs/goal.md, in seconds. 1:55.0 is 115 seconds."""
-    text = path.read_text(encoding="utf-8")
-    match = _TARGET_800.search(text)
-    if not match:
-        raise ValueError(f"Target 800 not found in {path}")
-    return int(match.group(1)) * 60 + float(match.group(2))
+def _ratios_against_reference(
+    laps: list[dict],
+    payload: object,
+    athlete: object,
+    on: object,
+) -> list[float] | None:
+    """Rep pace divided by the reference 800 pace. 1.0 is the race band."""
+    who = athlete if athlete is not None else _athlete_from_payload(payload)
+    if who is None:
+        who = {"profile_mark": _paper_profile_mark()}
+    day = on if on is not None else _payload_day(payload)
+    if day is None:
+        day = date.today()
+    reference = reference_800(who, day)
+    pace = float(reference["seconds"]) / 800.0
+    return _pace_ratios(laps, pace)
+
+
+def _athlete_from_payload(payload: object) -> dict | None:
+    if not isinstance(payload, dict):
+        return None
+    nested = payload.get("athlete")
+    if isinstance(nested, dict):
+        return nested
+    picked = {}
+    for key in ("profile_mark", "current_mark", "current_800", "efforts", "marks"):
+        if key in payload:
+            picked[key] = payload[key]
+    return picked or None
+
+
+def _paper_profile_mark() -> str:
+    """The Profile mark on rio/v0.1/goal.yml. The target time is not read."""
+    text = PROFILE_MARK_PATH.read_text(encoding="utf-8")
+    for raw in text.splitlines():
+        line = raw.strip()
+        if not line.startswith("current_mark:"):
+            continue
+        value = line.split(":", 1)[1].strip().strip("\"'")
+        if value:
+            return value
+    raise ValueError("profile mark is missing")
+
+
+def _payload_day(payload: object):
+    if not isinstance(payload, dict):
+        return None
+    raw = payload.get("date")
+    if raw is None:
+        raw = payload.get("on")
+    if isinstance(raw, datetime):
+        return raw.date()
+    if isinstance(raw, date):
+        return raw
+    if isinstance(raw, str) and _ISO_DAY.fullmatch(raw.strip()):
+        return raw.strip()
+    return None
 
 
 def _result(family: str, reason_codes: list[str]) -> dict:
@@ -166,9 +218,9 @@ def _result(family: str, reason_codes: list[str]) -> dict:
     }
 
 
-def _pace_ratios(laps: list[dict], goal_pace: float) -> list[float] | None:
-    """Rep seconds-per-meter divided by goal 800 seconds-per-meter. 1.0 is goal pace."""
-    if goal_pace <= 0:
+def _pace_ratios(laps: list[dict], reference_pace: float) -> list[float] | None:
+    """Rep seconds-per-meter divided by reference seconds-per-meter."""
+    if reference_pace <= 0:
         return None
     ratios: list[float] = []
     for lap in laps:
@@ -181,24 +233,41 @@ def _pace_ratios(laps: list[dict], goal_pace: float) -> list[float] | None:
             or seconds <= 0
         ):
             return None
-        ratios.append((seconds / distance_m) / goal_pace)
+        ratios.append((seconds / distance_m) / reference_pace)
     return ratios
 
 
-def _all_near_goal(ratios: list[float]) -> bool:
-    limit = NEAR_GOAL_TOLERANCE + 1e-9
-    return all(abs(ratio - 1.0) <= limit for ratio in ratios)
+def _race_center() -> float:
+    """The race band from the pace file. The bands multiply the reference 800."""
+    return float(get_pace_config().bands["race"])
+
+
+def _all_near_reference(ratios: list[float]) -> bool:
+    center = _race_center()
+    limit = NEAR_REFERENCE_TOLERANCE + 1e-9
+    return all(abs(ratio - center) <= limit for ratio in ratios)
 
 
 def _all_strong_slower(ratios: list[float]) -> bool:
-    slow_edge = 1 + NEAR_GOAL_TOLERANCE
+    slow_edge = _race_center() + NEAR_REFERENCE_TOLERANCE
     return all(slow_edge < ratio <= STRONG_SLOWER_MAX + 1e-9 for ratio in ratios)
 
 
-def _all_talkable(ratios: list[float]) -> bool:
-    """Talkable, and not faster than the shared easy cutoff."""
+def _easy_reason_codes(laps: list[dict], ratios: list[float] | None) -> list[str] | None:
+    """One continuous run at or slower than the easy cutoff.
+
+    The cutoff is the shared easy band. The fallback easy pace is that
+    band times the reference 800, and it classifies as easy. A run that
+    is also at the private talkable limit keeps that label.
+    """
+    if len(laps) != 1 or laps[0]["rest_s"] != 0 or ratios is None:
+        return None
     cutoff = float(get_pace_config().easy_cutoff)
-    return all(ratio >= TALKABLE_PACE_RATIO and ratio + 1e-9 >= cutoff for ratio in ratios)
+    if not all(ratio + 1e-9 >= cutoff for ratio in ratios):
+        return None
+    if all(ratio + 1e-9 >= TALKABLE_PACE_RATIO for ratio in ratios):
+        return ["continuous_easy", "talkable"]
+    return ["continuous_easy", _EASY_REASON]
 
 
 def _most_in_range(laps: list[dict], low: float, high: float) -> bool:

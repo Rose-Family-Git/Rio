@@ -306,7 +306,7 @@ The two JSON files in `tests/fixtures/intervals/` are synthetic. A file whose na
 
 `rio/v0.1/adaptations.yml` lists useful, fade, recovery, and evidence notes per capacity. No Python file reads it. Season adaptation is the code in `adapt()`, not this file.
 
-`docs/goal.md` is a paper goal still stored for `classify()` and the admin Goal page: current 2:02.9 on 4.19.26, target 1:55.0 on 3.19.27, meet Stanford Invitational qualifying standard, secondary event 400 m unscored, limiting capacity written as Speed Endurance. `classify()` reads the `Target 800` line and uses it as the pace the rules compare against. The season builder does not read this file. `show_season()` prints only the four values the caller passes. Start leaves the times blank. Editing `docs/goal.md` changes classification pace. It does not change a generated season unless someone types the new values into Start.
+`docs/goal.md` is a paper note: current 2:02.9 on 4.19.26, target 1:55.0 on 3.19.27, meet Stanford Invitational qualifying standard, secondary event 400 m unscored, limiting capacity written as Speed Endurance. No code reads it. `classify()` compares pace with the runner's reference 800 from `reference_800()`. That number is the fastest rio-owned time trial in the anchor window, or the Profile mark when the window is empty. The Profile mark on the paper goal is `current_mark` in `rio/v0.1/goal.yml`. The target time is not the reference. The season builder does not read `docs/goal.md`. `show_season()` prints only the four values the caller passes. Start leaves the times blank. Editing `docs/goal.md` does not change classification or a generated season.
 
 Activity data labels distance, elapsed time, and pace in code. There is no separate field-map file.
 
@@ -335,6 +335,8 @@ Builds rep times from the current 800, the goal 800, and the logs. Rules only.
 Reads the current mark, the goal mark, the start date, the goal date, the day, and optional logs. A continuous easy run can also read a saved easy pace. Family fractions, the tolerance, the weekly log share, the race-rep floor, and the plausible 800 range are read from `rio/v0.3/pace.yml`.
 
 Writes the scheduled 800, the log-corrected 800, and one time per rep. On the start date the scheduled time is the current mark. On the goal date it is the goal. Between those dates the time moves in a straight line by calendar day. Each ISO week of logs can move the factor by at most 1 percent. The easy fraction is the fallback when no easy pace is saved. A ladder or pyramid on the menu prints the stored `distances` list. An id that is not on the menu still steps evenly from the first meter to the last.
+
+`reference_800(athlete, on)` is the 800 the bands multiply. It is the fastest rio-owned time trial in the 56-day window, else the Profile mark on the athlete. A Strava-derived time, a typed rep, and a race are left out. Race re-anchoring stays off. A support session does not supply the anchor. The goal time is not read. The result carries `pace_anchor_rio_800` or `pace_anchor_profile_mark`, plus `pace_strava_excluded`, `progress_typed_rep_excluded`, or `progress_race_reanchor_off` when a faster row of that kind was left out, and `ontology_version` `rio/v0.3`.
 
 Does not classify a session, build the season, or call a model. Does not store a score. The v0.3 contract in `docs/pace-bands.md` is the replacement for the straight line and for the weekly log cap: the anchor, the ceiling, the flat hold, the shared lines, the race-rep floor, steady (MB1), and the support domain (PA8). Those numbers are in `rio/v0.3/pace.yml`. This file still runs the straight-line schedule and spends the weekly log share. A race-rep multiplier slower than the floor is raised to the floor. An 800 is read by `engines/time_parse.py`. Outside 1:30–4:10 the refusal is `An 800 is between 1:30 and 4:10.`
 
@@ -410,18 +412,18 @@ Does not build a season, call `adapt()`, classify a workout, call a model, call 
 
 Labels one normalized session. If-then rules. No model.
 
-Reads the laps `normalize()` returns, the `Target 800` line in `docs/goal.md`, and the easy cutoff from `rio/v0.3/pace.yml`. Near goal pace is within 5 percent. Strong but slower is slower than that band and at most 1.40 times goal pace. Talkable is at least 1.90 times goal pace, and not faster than the shared easy cutoff. The v0.3 contract in `docs/pace-bands.md` is the shared aerobic-power line, the threshold line, and that easy cutoff. This file still uses `1.40` and `1.90` for the two private labels. It prints the pace file's ontology version.
+Reads the laps `normalize()` returns, the reference 800 from `reference_800()`, and the race band and easy cutoff from `rio/v0.3/pace.yml`. It does not read `docs/goal.md`. When the caller passes no athlete, the Profile mark is `current_mark` in `rio/v0.1/goal.yml`. Near the reference 800 is within 5 percent of the race band. Strong but slower is slower than that band and at most 1.40 times the reference. Talkable is at least 1.90 times the reference. A continuous run at or slower than the easy cutoff is easy, including the fallback easy pace, which is the easy band times the reference. The v0.3 contract in `docs/pace-bands.md` is the shared bands. This file still uses `1.40` and `1.90` for the two private labels. It prints the pace file's ontology version. The stored classification version stays `v0.1`.
 
 Writes `family`, `reason_codes`, `confidence`, and `ontology_version`. Confidence is `high` when one rule matches and `unsure` when the family is `unsure`.
 
 The rules, in the order they are tested:
 
 - Most work steps 60–150 m and rest longer than 2 minutes: max velocity.
-- All work steps 200–300 m, rest longer than 2 minutes, pace near goal 800: speed.
-- All work steps 300–500 m, rest 60–120 seconds, pace near goal 800: speed endurance.
-- All work steps 600–1000 m, pace strong but slower than goal 800: aerobic power.
-- One lap, rest 0, pace talkable: aerobic.
-- One 800 m at or faster than the near-goal band: race readiness.
+- All work steps 200–300 m, rest longer than 2 minutes, pace near the reference 800: speed.
+- All work steps 300–500 m, rest 60–120 seconds, pace near the reference 800: speed endurance.
+- All work steps 600–1000 m, pace strong but slower than the reference 800: aerobic power.
+- One lap, rest 0, pace at or slower than the easy cutoff: aerobic.
+- One 800 m at or faster than the near band around the race band: race readiness.
 
 Empty laps are `unsure` / `no_pattern`. Missing rest is `unsure` / `rest_missing`. Two rules at once is `unsure` / `conflicting_rules`. Anything else is `unsure` / `no_pattern`.
 
