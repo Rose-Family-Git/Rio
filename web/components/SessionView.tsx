@@ -19,6 +19,7 @@ import { createSaveQueue } from "@/lib/save-queue";
 import { useAuth } from "@/lib/auth";
 import { CORE_DISCLAIMER } from "@/lib/core-content";
 import { weekdayName } from "@/lib/plan";
+import { postelOutbound } from "@/lib/postel-time";
 import {
   acceptTimeKey,
   confirmCopy,
@@ -545,7 +546,8 @@ function Watchless({ session, onSaved }: { session: SessionResponse; onSaved: ()
     const flight = queue.current.push(missed, "once", async (flag) => {
       setError("");
       try {
-        await api.watchless({ date: session.date, outcome: choice, time, missed: flag });
+        const spoken = postelOutbound(time);
+        await api.watchless({ date: session.date, outcome: choice, time: spoken === null ? time : spoken, missed: flag });
         setPending(false);
         onSaved();
       } catch (caught) {
