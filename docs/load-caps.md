@@ -1,0 +1,160 @@
+# Load caps and support training
+
+Ontology `rio/v0.3` for the season rows a later code PR writes under this contract. The engines on `main` still store `v0.1`. This note is the contract for taper volume (LF1), the 10% cap on total weekly distance (MB7), the separate hard-session cap (MB9), hold placement (MB4), the weekly strength set (E3), block spacing (MB5), and injury levels that change only after a check-in (MB6).
+
+Source pages 26, 35–38, and 10–11 of the build PDF are not in the repo. The numbers below are the ones the season, injury, and support code already use, with the three changes the item names require: the distance cap counts every planned work meter, a refused step is marked on the day that held, and an injury level moves only when the athlete checks in.
+
+The same inputs return the same week. Nothing here is a model, a score, a probability, or a readiness value. `reject_score` is unchanged.
+
+```yaml
+ontology_version: rio/v0.3
+
+taper: # LF1
+  phase: 8
+  weeks: 2
+  one_week_when_season_weeks: [1, 8]
+  shorter_than_sessions: 6
+  sessions_written: 2
+  long_run: false
+  banned_families: [speed_endurance, anaerobic_capacity]
+  non_final:
+    tuesday: mv_60_r120_x10 # 600 m
+    thursday: rr_300_r180_x3 # 900 m
+    work_m: 1500
+  final:
+    tuesday: mv_60_r120_x10 # 600 m
+    saturday: rr_800_r0_x1 # 800 m
+    work_m: 1400
+  drop_allowed: true
+
+distance_cap: # MB7
+  rise_max: 0.10
+  test: "new * 10 <= previous * 11"
+  meters: planned_work # reps times rep length, every session in the week
+  week: sunday_saturday
+
+hard_session_cap: # MB9
+  separate_from: distance_cap
+  rise_max: 0.10
+  test: "new * 10 <= previous * 11"
+  counts: non_aerobic_sessions
+  quality_days: [Tuesday, Thursday]
+  max_quality_days: 2
+
+hold: # MB4
+  day: Saturday
+  keeps: previous_long_rung
+  fallback_easy_day: aer_4000_r0_x1
+  reason: ten_percent_hold
+
+strength: # E3
+  set: general_prevention_four
+  dose: easy
+  running_meters: 0
+  hard_sessions: 0
+
+blocks: # MB5
+  week_start: Sunday
+  general_even: [Monday, Wednesday, Friday]
+  general_odd: [Monday, Thursday]
+  rebuilding: [Tuesday, Thursday, Saturday]
+  clear_template: rr_800_r0_x1 # that day and the day before
+
+injury_level: # MB6
+  levels: [easy, medium, hard]
+  period_days: 14
+  advances_on: check_in
+```
+
+## Taper volume (LF1)
+
+Phase 8 is the taper. It is the last two weeks when the season has them. It is one week when the season is one week or eight weeks. A two-week season is two taper weeks.
+
+The shape check rejects a taper week of six or more sessions. The weeks this contract writes have two. The non-final taper week is Tuesday `mv_60_r120_x10` (60 m × 10 = 600 m) and Thursday `rr_300_r180_x3` (300 m × 3 = 900 m). Work volume is 1500 m. The final taper week, including the only taper week of a one-week or eight-week season, is Tuesday `mv_60_r120_x10` (600 m) and Saturday `rr_800_r0_x1` (800 m). Work volume is 1400 m. Tuesday records `capacity_weight` because max velocity outweighs race readiness. Thursday does not.
+
+Those weeks include no long run, no easy run, and no speed-endurance or anaerobic-capacity session. `rr_200_r180_x4` stays on the phase 8 menu. These two week shapes do not place it.
+
+A drop against the previous week is allowed. Freshness wins, and the cap below is a ceiling on a rise. The second taper week at 1400 m against 1500 m is a drop. Each phase 8 session carries `phase_8`, `phase_8_freshness`, `phase_8_no_hard_se_or_an`, and `taper_volume`.
+
+## Distance cap (MB7)
+
+Total weekly distance is the sum of planned work meters for every session in the Sunday–Saturday week. Work meters are the rep length times the rep count in the template id. The sum includes quality reps. Easy days and the long run are part of the same sum.
+
+From one week to the next that sum may rise by at most 10 percent. The test is integer: `new * 10 <= previous * 11`. A smaller new week passes. The first week has no previous week, so the cap does not cut it.
+
+Week 1 is judged as the full Sunday–Saturday week. Days before the start date are left off the emitted plan. Week 2 is compared with that full week, including the days that were not emitted.
+
+`engines/season.py` today sums easy and long meters only, and leaves quality meters outside `_easy_long`. The later code PR sums every planned work meter. A phase change that lengthens quality reps can then refuse the next long-run step even when the easy and long meters would have fit. `adapt()` rebuilds later weeks under the same cap. The judged week stays as written. A cut emits `weekly_distance_cap`. It also keeps `ten_percent_easier_template`, so the existing "Easier" label still matches.
+
+## Hard-session cap (MB9)
+
+The hard-session cap is its own test. A hard session is one whose family is not aerobic. The count uses the same integer test, `new * 10 <= previous * 11`, on the count alone. Distance does not enter it. A week can pass the distance cap and fail the hard-session cap, and the other way around.
+
+A training week places at most two quality sessions, Tuesday then Thursday. A third hard session is not placed. With two hard sessions, the next week may stay at two (`20 <= 22`) and may not go to three (`30 > 22`). With one, the next week stays at one (`10 <= 11`) and may not go to two (`20 > 11`). With zero, a hard session does not fit. The taper's one or two touches may fall.
+
+Secondary work is dropped before primary work. The hard trim runs before the distance cap chooses the long run. A hard trim emits `hard_session_cap`.
+
+## Hold placement (MB4)
+
+When the distance cap refuses the next 500 m Saturday step, Saturday stays on the previous rung. The step does not skip ahead. That Saturday carries `ten_percent_hold` together with `weekly_distance_cap`. Sunday, Monday, and Wednesday stay `aer_5000_r0_x1`. Tuesday and Thursday stay quality. The hard-session cap is what trims those days.
+
+If Saturday is already on the 5 km rung and the week still misses the distance cap, one easy day may become `aer_4000_r0_x1`. That easy day carries `ten_percent_hold`. A week of `aer_5000_r0_x1` is preferred whenever it fits. The hold is not moved onto Tuesday or Thursday.
+
+The 20 km end of the ladder is `weekly_aerobic_long_run` without `ten_percent_hold`. The first week has no previous rung, so it carries no hold.
+
+`_pack` today stores an empty hold set, so `ten_percent_hold` is defined and never written. The later code PR writes it on the Saturday that stayed, or on the `aer_4000_r0_x1` easy day when that day is what fit.
+
+## Weekly strength set (E3)
+
+The weekly strength set is the general-prevention four in `web/lib/injury-content.ts`: four ids from `GENERAL_IDS`, easy doses, rotating with the week (`weekIndex * 3 + slot * 4`). The set is shown on the general-prevention days in the block spacing below. A day that shows it carries `weekly_strength_set`.
+
+A rebuilding area keeps its own easy, medium, and hard doses on rebuilding days. Bone stress is the walk-run message and is not this set. The daily core circuit in `web/lib/core-content.ts` and the three-round core note in `engines/warmup.py` stay as they are. They are not this set.
+
+The set contributes 0 m to total weekly distance and 0 to the hard-session count. It does not move the 800 pace anchor. Exercise text stays in the app. A done mark, when a later PR stores one, is the athlete and the date, on the pattern of `core_completions`: row level security on, anon revoked. This note adds no table. A later migration takes the next free number after `ls supabase/migrations` and leaves 021–029 reserved.
+
+## Block spacing (MB5)
+
+The week starts on Sunday. The week index is the count of those Sundays since the Unix epoch, `floor(days / 7)` of that Sunday.
+
+Even week index: general prevention on Monday, Wednesday, and Friday. Odd week index: general prevention on Monday and Thursday. Rebuilding blocks are Tuesday, Thursday, and Saturday, every week. An odd-week Thursday can carry the general set and the rebuilding blocks. A general exercise whose area is being rebuilt that day is left off the general block.
+
+A day is clear when that day’s template is `rr_800_r0_x1`, or the next day’s template is `rr_800_r0_x1`. Other race-readiness reps stay on the calendar. A clear day has no general set and no rebuilding block, and it carries `block_race_clear`. A day that shows a block on its spaced day carries `block_spacing`.
+
+The spacing does not move a run. It does not spend the distance cap or the hard-session cap.
+
+## Injury levels (MB6)
+
+Levels are easy, medium, and hard, stored as 0, 1, and 2. A newly selected area starts at easy, with the anchor on that day.
+
+The stored level is the level the doses use. It changes when the athlete checks in.
+
+A check-in may raise the level by one step when `(today - anchor).days >= 14` and the stored level is below hard. The anchor day is day 0. The first eligible day is the anchor plus 14 days, the same cut `level_index` uses today (`2026-11-01` stays easy through `2026-11-14` and is eligible on `2026-11-15`). The check-in stores the new level and sets the anchor to that day. It emits `injury_level_check_in`. The route is `POST /injury/areas/{area_id}/check-in`. A check-in before that day, or at hard, is refused, and the stored level stays.
+
+Until that check-in is stored, a due area stays at the stored level and the read emits `injury_level_waiting`.
+
+Step back is the check-in that lowers the level. `POST /injury/areas/{area_id}/step-back` stores one level below the stored level and sets the anchor to today. It emits `injury_step_back`. It subtracts from the stored level. The 14-day count does not raise the level before that subtraction. Easy refuses a step back, as it does today.
+
+`engines/injury.py` `level_index` and `web/lib/injury-content.ts` `levelOn` still add a level on every 14 days at read time. The later code PR stops that. Both copies move together. A sore-spot check-in on the stretch record is a different row. It does not move an injury level, and an injury check-in does not clear a sore spot.
+
+## Reason codes
+
+| Code | When it fires |
+| --- | --- |
+| `taper_volume` | A phase 8 session, at the 1500 m or 1400 m taper volume (LF1) |
+| `weekly_distance_cap` | The 10% total-distance cap cut the week (MB7) |
+| `hard_session_cap` | The hard-session count cap cut the week (MB9) |
+| `ten_percent_hold` | Saturday kept the previous long-run rung, or an easy day became `aer_4000_r0_x1`, because of that distance cap (MB4) |
+| `weekly_strength_set` | The general-prevention four are on this day (E3) |
+| `block_spacing` | A general or rebuilding block is on its spaced day (MB5) |
+| `block_race_clear` | The 800 race, or the day before it, cleared the blocks |
+| `injury_level_check_in` | A check-in raised the stored level by one step (MB6) |
+| `injury_level_waiting` | 14 days have passed and the stored level is still the old one |
+| `injury_step_back` | A step back stored one level lower and restarted the 14 days |
+
+`phase_8_freshness`, `phase_8_no_hard_se_or_an`, and `ten_percent_easier_template` stay on the sessions that already carry them.
+
+## Version tag
+
+Season rows this contract writes store `ontology_version: rio/v0.3`. The tag is that string. `engines/ledger.py` still sets `ONTOLOGY_VERSION` from `rio/v0.1`. This note does not change that constant, a template, a constraint, or a weight.
+
+The contract does not write `score`, `probability`, or `readiness`.
