@@ -21,6 +21,17 @@ import { CORE_DISCLAIMER } from "@/lib/core-content";
 import { markOnResult } from "@/lib/motion";
 import { weekdayName } from "@/lib/plan";
 import {
+  PASTE_CHIPS_LABEL,
+  PASTE_CLEAR,
+  PASTE_CONFIRM,
+  PASTE_HINT,
+  PASTE_LABEL,
+  confirmedPasteValues,
+  pasteStatusNote,
+  placePaste,
+  readPastedSplits,
+} from "@/lib/paste-splits";
+import {
   acceptTimeKey,
   confirmCopy,
   filledTimes,
@@ -422,6 +433,7 @@ function ResultForm({ session, onSaved }: { session: SessionResponse; onSaved: (
   const seeded = (session.seed || []).map((slot) => (slot == null ? "" : String(slot)));
   while (seeded.length < count) seeded.push("");
   const [values, setValues] = useState(seeded.slice(0, count));
+  const [draft, setDraft] = useState("");
   const [pending, setPending] = useState<{ text: string; slots: (number | null)[] } | null>(null);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
@@ -450,6 +462,28 @@ function ResultForm({ session, onSaved }: { session: SessionResponse; onSaved: (
       }
       requestSave(text, slots, "queue");
     }, 350);
+  }
+
+  function takePaste(text: string) {
+    if (timer.current) window.clearTimeout(timer.current);
+    setDraft(text);
+    setPending(null);
+  }
+
+  function confirmPaste() {
+    const reading = readPastedSplits(draft);
+    if (!reading.ok) return;
+    const placed = confirmedPasteValues(true, reading.splits, count);
+    if (!placed.ok || previewing()) return;
+    if (timer.current) window.clearTimeout(timer.current);
+    setValues(placed.values);
+    setDraft("");
+    setPending(null);
+    const text = filledTimes(placed.values);
+    const slots = slotsFrom(placed.values);
+    handled.current = text;
+    if (!text) return;
+    requestSave(text, slots, "once");
   }
 
   function requestSave(text: string, slots: (number | null)[], mode: "once" | "queue") {
@@ -481,12 +515,50 @@ function ResultForm({ session, onSaved }: { session: SessionResponse; onSaved: (
     void flight.then(() => setBusy(false));
   }
 
+  const reading = draft.trim() ? readPastedSplits(draft) : null;
+  const placed = reading && reading.ok ? placePaste(reading.splits, count) : null;
+  const pasteNote = pasteStatusNote(reading, placed);
+
   return (
     <section className="rio-result">
       <p className="rio-settings-note">Times save as you type.</p>
       <p className="rio-mark-label">Result</p>
       {count > 1 ? <p className="rio-rep-note">Enter the time for each rep.</p> : null}
       <p className="rio-settings-note">{timeFormatLine(session.targets)}</p>
+      <label className="rio-paste" htmlFor={`paste-splits-${session.date}`}>
+        {PASTE_LABEL}
+        <textarea
+          id={`paste-splits-${session.date}`}
+          rows={3}
+          value={draft}
+          aria-describedby={`paste-splits-hint-${session.date}`}
+          onChange={(event) => takePaste(event.target.value)}
+        />
+      </label>
+      <p className="rio-settings-note" id={`paste-splits-hint-${session.date}`}>
+        {PASTE_HINT}
+      </p>
+      {reading && reading.ok && reading.splits.length ? (
+        <ul className="rio-split-chips" aria-label={PASTE_CHIPS_LABEL}>
+          {reading.splits.map((split, index) => (
+            <li className="rio-split-chip" key={`${split.text}-${index}`}>
+              {split.text}
+              {split.text.includes(":") ? <span className="rio-split-seconds"> {split.seconds} s</span> : null}
+            </li>
+          ))}
+        </ul>
+      ) : null}
+      {pasteNote ? <p className="rio-settings-note">{pasteNote}</p> : null}
+      {draft.trim() ? (
+        <div className="rio-paste-actions">
+          <button type="button" className="rio-primary" disabled={busy || !placed?.ok} onClick={confirmPaste}>
+            {PASTE_CONFIRM}
+          </button>
+          <button type="button" className="rio-secondary" onClick={() => setDraft("")}>
+            {PASTE_CLEAR}
+          </button>
+        </div>
+      ) : null}
       <div className={count > 1 ? "rio-result-grid" : "rio-result-one"}>
         {values.map((value, index) => (
           <label key={index} className={ring && value.trim() ? "is-rep-saved" : undefined}>
@@ -496,6 +568,12 @@ function ResultForm({ session, onSaved }: { session: SessionResponse; onSaved: (
               aria-label={count > 1 ? `Rep ${index + 1}` : "Time"}
               placeholder={session.targets?.[index] || undefined}
               value={value}
+              onPaste={(event) => {
+                const text = event.clipboardData.getData("text");
+                if (!text.trim()) return;
+                event.preventDefault();
+                takePaste(text);
+              }}
               onChange={(event) => {
                 const next = acceptTimeKey(value, event.target.value);
                 const nextValues = values.map((item, itemIndex) => (itemIndex === index ? next : item));

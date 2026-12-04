@@ -11,7 +11,7 @@ const athlete = {
   prefs: { easy_pace: "7:45", easy_pace_unit: "mi", intro_seen: true, no_watch: false, confirm_adapt: true },
 };
 
-function sessionBody(kind: "quality" | "easy" | "done") {
+function sessionBody(kind: "quality" | "easy" | "done", confirmAdapt = true) {
   const quality = kind === "quality";
   return {
     date: quality || kind === "done" ? "2026-11-10" : "2026-11-12",
@@ -36,7 +36,7 @@ function sessionBody(kind: "quality" | "easy" | "done") {
         ? { line: "6 × 400 m @ 71.2 s, 90 s rest", tolerance: "68.0-74.4 s", block: "12:06.0", average: "71.2 s" }
         : { line: "Run at 7:45 per mile", tolerance: "", block: "", average: "" },
     logging: kind === "done" ? "done" : "times",
-    confirm_adapt: true,
+    confirm_adapt: confirmAdapt,
     show_id: false,
     boxes: quality ? 6 : 0,
     targets: quality ? ["71.2", "71.2", "71.2", "71.2", "71.2", "71.2"] : [],
@@ -57,7 +57,8 @@ async function install(
   options: {
     session?: "quality" | "easy" | "done" | "missing" | "bad" | "rest";
     role?: string;
-    posted?: { count: number };
+    posted?: { count: number; texts?: string[] };
+    confirmAdapt?: boolean;
     watchless?: { count: number };
     delay?: number;
     hold?: { go: boolean };
@@ -123,7 +124,7 @@ async function install(
           heart_rate: "",
         });
       }
-      const body = sessionBody(options.session || "quality");
+      const body = sessionBody(options.session || "quality", options.confirmAdapt !== false);
       if (viewed) body.viewed = true;
       if (options.summary) body.summary = options.summary;
       return json(route, body);
@@ -136,7 +137,13 @@ async function install(
       });
     }
     if (path === "/seasons/current/results") {
-      if (options.posted) options.posted.count += 1;
+      if (options.posted) {
+        options.posted.count += 1;
+        if (options.posted.texts) {
+          const sent = route.request().postDataJSON() as { text?: string };
+          options.posted.texts.push(typeof sent.text === "string" ? sent.text : "");
+        }
+      }
       return json(route, { committed: true, digest: "digest-2", insight: { status: "skipped" }, inputs: {} });
     }
     if (path === "/seasons/current/notes") {
@@ -257,7 +264,7 @@ test("a quality day states the rep time, the average, and asks before it saves",
   await expect.poll(() => posted.count).toBe(0);
   await page.getByLabel("Rep 1").fill("71");
   await expect(page.getByText("Confirm this result before the plan changes.")).toBeVisible();
-  await page.getByRole("button", { name: "Confirm" }).click();
+  await page.getByRole("button", { name: "Confirm", exact: true }).click();
   await expect.poll(() => posted.count).toBe(1);
 });
 
@@ -363,6 +370,55 @@ test("reduced motion shows the rare-win number with no spring", async ({ page })
   await expect(page.locator(".rio-win-burst")).toHaveCount(0);
   const transform = await figure.evaluate((el) => getComputedStyle(el).transform);
   expect(transform === "none" || transform === "matrix(1, 0, 0, 1, 0, 0)").toBeTruthy();
+});
+
+test("pasted splits show as chips and do not save until they are confirmed", async ({ page }) => {
+  const posted = { count: 0, texts: [] as string[] };
+  await install(page, { session: "quality", posted, confirmAdapt: false });
+  await signIn(page);
+  await page.goto("/session?date=2026-11-10");
+  await page.getByRole("button", { name: "Got it" }).click();
+  await page.getByLabel("Rep 1").fill("70");
+  await expect.poll(() => posted.count).toBe(1);
+
+  await page.getByLabel("Paste splits").fill("70.5, 71.0, 72");
+  const chips = page.getByRole("list", { name: "Pasted splits" });
+  await expect(chips.getByRole("listitem")).toHaveText(["70.5", "71.0", "72"]);
+  await expect(page.getByText("Paste the rep times. Nothing is saved until you confirm.")).toBeVisible();
+  await page.waitForTimeout(500);
+  await expect.poll(() => posted.count).toBe(1);
+  await page.getByRole("button", { name: "Confirm splits" }).click();
+  await expect.poll(() => posted.count).toBe(2);
+  await expect.poll(() => posted.texts[1]).toBe("70.5, 71, 72");
+  await expect(page.getByLabel("Rep 1")).toHaveValue("70.5");
+  await expect(page.getByLabel("Rep 2")).toHaveValue("71");
+  await expect(page.getByLabel("Rep 3")).toHaveValue("72");
+  await expect(chips).toHaveCount(0);
+
+  await page.getByLabel("Rep 1").focus();
+  await page.getByLabel("Rep 1").evaluate((el, text) => {
+    const data = new DataTransfer();
+    data.setData("text/plain", text);
+    const event = new ClipboardEvent("paste", { bubbles: true, cancelable: true });
+    Object.defineProperty(event, "clipboardData", { value: data });
+    el.dispatchEvent(event);
+  }, "1:12.4, 1:13.0");
+  await expect(page.getByLabel("Rep 1")).toHaveValue("70.5");
+  await expect(page.getByRole("list", { name: "Pasted splits" }).getByRole("listitem").first()).toContainText("1:12.4");
+  await expect.poll(() => posted.count).toBe(2);
+  await page.locator(".rio-result").getByRole("button", { name: "Clear" }).click();
+  await expect(page.getByRole("list", { name: "Pasted splits" })).toHaveCount(0);
+  await expect.poll(() => posted.count).toBe(2);
+
+  await page.getByLabel("Paste splits").fill("1:12, 1:75");
+  await expect(page.getByText("That is not a time.")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Confirm splits" })).toBeDisabled();
+  await expect.poll(() => posted.count).toBe(2);
+
+  await page.getByLabel("Paste splits").fill("71 72 73 74 75 76 77");
+  await expect(page.getByText("This workout has 6 reps.")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Confirm splits" })).toBeDisabled();
+  await expect.poll(() => posted.count).toBe(2);
 });
 
 test("an extra activity has no Done form", async ({ page }) => {

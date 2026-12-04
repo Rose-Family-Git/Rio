@@ -56,6 +56,7 @@ class GenerateBody(BaseModel):
     goal_time: str
     goal_date: str
     usual_long_m: int | None = None
+    weekly_km: float | None = None
 
 
 class ResultBody(BaseModel):

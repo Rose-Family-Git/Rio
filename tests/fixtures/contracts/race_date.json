@@ -6,7 +6,7 @@
       "goal_date": "2026-06-28",
       "weekday": "Sunday",
       "season_length_weeks": 11,
-      "ontology_version": "v0.1",
+      "ontology_version": "rio/v0.3",
       "race": {
         "date": "2026-06-28",
         "day_of_week": "Sunday",
@@ -52,12 +52,12 @@
         {
           "date": "2026-06-20",
           "day_of_week": "Saturday",
-          "template_id": "aer_13500_r0_x1"
+          "template_id": "aer_9000_r0_x1"
         },
         {
           "date": "2026-06-21",
           "day_of_week": "Sunday",
-          "template_id": "aer_5000_r0_x1"
+          "template_id": "aer_4000_r0_x1"
         },
         {
           "date": "2026-06-22",
@@ -96,7 +96,7 @@
       "goal_date": "2026-06-29",
       "weekday": "Monday",
       "season_length_weeks": 11,
-      "ontology_version": "v0.1",
+      "ontology_version": "rio/v0.3",
       "race": {
         "date": "2026-06-29",
         "day_of_week": "Monday",
@@ -137,12 +137,12 @@
         {
           "date": "2026-06-20",
           "day_of_week": "Saturday",
-          "template_id": "aer_13500_r0_x1"
+          "template_id": "aer_9000_r0_x1"
         },
         {
           "date": "2026-06-21",
           "day_of_week": "Sunday",
-          "template_id": "aer_5000_r0_x1"
+          "template_id": "aer_4000_r0_x1"
         },
         {
           "date": "2026-06-22",
@@ -186,7 +186,7 @@
       "goal_date": "2026-06-30",
       "weekday": "Tuesday",
       "season_length_weeks": 11,
-      "ontology_version": "v0.1",
+      "ontology_version": "rio/v0.3",
       "race": {
         "date": "2026-06-30",
         "day_of_week": "Tuesday",
@@ -222,12 +222,12 @@
         {
           "date": "2026-06-20",
           "day_of_week": "Saturday",
-          "template_id": "aer_13500_r0_x1"
+          "template_id": "aer_9000_r0_x1"
         },
         {
           "date": "2026-06-21",
           "day_of_week": "Sunday",
-          "template_id": "aer_5000_r0_x1"
+          "template_id": "aer_4000_r0_x1"
         },
         {
           "date": "2026-06-22",
@@ -276,7 +276,7 @@
       "goal_date": "2026-07-01",
       "weekday": "Wednesday",
       "season_length_weeks": 11,
-      "ontology_version": "v0.1",
+      "ontology_version": "rio/v0.3",
       "race": {
         "date": "2026-07-01",
         "day_of_week": "Wednesday",
@@ -307,12 +307,12 @@
         {
           "date": "2026-06-20",
           "day_of_week": "Saturday",
-          "template_id": "aer_13500_r0_x1"
+          "template_id": "aer_9000_r0_x1"
         },
         {
           "date": "2026-06-21",
           "day_of_week": "Sunday",
-          "template_id": "aer_5000_r0_x1"
+          "template_id": "aer_4000_r0_x1"
         },
         {
           "date": "2026-06-22",
@@ -366,7 +366,7 @@
       "goal_date": "2026-07-02",
       "weekday": "Thursday",
       "season_length_weeks": 11,
-      "ontology_version": "v0.1",
+      "ontology_version": "rio/v0.3",
       "race": {
         "date": "2026-07-02",
         "day_of_week": "Thursday",
@@ -392,12 +392,12 @@
         {
           "date": "2026-06-20",
           "day_of_week": "Saturday",
-          "template_id": "aer_13500_r0_x1"
+          "template_id": "aer_9000_r0_x1"
         },
         {
           "date": "2026-06-21",
           "day_of_week": "Sunday",
-          "template_id": "aer_5000_r0_x1"
+          "template_id": "aer_4000_r0_x1"
         },
         {
           "date": "2026-06-22",
@@ -456,7 +456,7 @@
       "goal_date": "2026-07-03",
       "weekday": "Friday",
       "season_length_weeks": 11,
-      "ontology_version": "v0.1",
+      "ontology_version": "rio/v0.3",
       "race": {
         "date": "2026-07-03",
         "day_of_week": "Friday",
@@ -477,12 +477,12 @@
         {
           "date": "2026-06-20",
           "day_of_week": "Saturday",
-          "template_id": "aer_13500_r0_x1"
+          "template_id": "aer_9000_r0_x1"
         },
         {
           "date": "2026-06-21",
           "day_of_week": "Sunday",
-          "template_id": "aer_5000_r0_x1"
+          "template_id": "aer_4000_r0_x1"
         },
         {
           "date": "2026-06-22",
@@ -541,7 +541,7 @@
       "goal_date": "2026-07-04",
       "weekday": "Saturday",
       "season_length_weeks": 11,
-      "ontology_version": "v0.1",
+      "ontology_version": "rio/v0.3",
       "race": {
         "date": "2026-07-04",
         "day_of_week": "Saturday",
@@ -562,12 +562,12 @@
         {
           "date": "2026-06-20",
           "day_of_week": "Saturday",
-          "template_id": "aer_13500_r0_x1"
+          "template_id": "aer_9000_r0_x1"
         },
         {
           "date": "2026-06-21",
           "day_of_week": "Sunday",
-          "template_id": "aer_5000_r0_x1"
+          "template_id": "aer_4000_r0_x1"
         },
         {
           "date": "2026-06-22",
@@ -626,7 +626,7 @@
       "goal_date": "2027-03-19",
       "weekday": "Friday",
       "season_length_weeks": 48,
-      "ontology_version": "v0.1",
+      "ontology_version": "rio/v0.3",
       "race": {
         "date": "2027-03-19",
         "day_of_week": "Friday",
@@ -711,7 +711,7 @@
       "goal_date": "2026-04-19",
       "weekday": "Sunday",
       "season_length_weeks": 1,
-      "ontology_version": "v0.1",
+      "ontology_version": "rio/v0.3",
       "race": {
         "date": "2026-04-19",
         "day_of_week": "Sunday",

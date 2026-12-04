@@ -53,13 +53,14 @@ _PHASE_CLOSE = (
     "taper, then phases 7, 6, and 5, and compresses phases 1–4.",
 )
 _TEN_PERCENT = (
-    "From one week to the next, easy and long-run distance and the number of hard "
-    "sessions may rise by at most 10%. Hard sessions are the ones that are "
-    "not easy runs. A rise fits when the new week times 10 is still no more "
-    "than the previous week times 11.",
+    "From one week to the next, total weekly distance may rise by at most 10%. "
+    "Total weekly distance is every planned run in the week. Week 1 starts from "
+    "the weekly distance you enter on Start. A rise fits when the new week times 10 "
+    "is still no more than the previous week times 11.",
     "If the week as written would climb faster, the plan holds or uses an "
     "easier session. The taper may drop. The same cap still applies after a "
-    "mark changes later weeks.",
+    "mark changes later weeks. Hard sessions are the ones that are not easy runs, "
+    "and that count is a separate cap.",
 )
 _CLASSIFICATION = (
     "Classification is rules, not AI. The rules read each rep's distance, "
@@ -120,10 +121,11 @@ def phase_rows() -> list[tuple[str, str]]:
 # check of the full text still finds them. The page shows these instead.
 _SHOWN = {
     "10% rule": (
-        "From one week to the next, easy and long-run distance and the number of hard sessions "
-        "can rise by at most 10%. Hard sessions are the ones that are not "
-        "easy runs. If a week would climb faster, the plan holds or picks an "
-        "easier session. The taper may drop.",
+        "From one week to the next, total weekly distance can rise by at most 10%. "
+        "That is every planned run in the week. Week 1 starts from the weekly distance "
+        "you enter on Start. Hard sessions are the ones that are not easy runs, and "
+        "that count is a separate cap. If a week would climb faster, the plan holds "
+        "or picks an easier session. The taper may drop.",
     ),
     "Classification": (
         "RIO labels each session with rules. It reads how far the rep is, "

@@ -223,7 +223,7 @@ def test_a_local_password_and_email_change_still_open_the_file(tmp_path: Path) -
     if changed.status_code != 200:
         raise AssertionError(changed.text)
     generated = _generate(client)
-    if generated["plan"]["ontology_version"] != "v0.1":
+    if generated["plan"]["ontology_version"] != "rio/v0.3":
         raise AssertionError("the new seal could not save a season")
     overridden = client.put("/profile/goal", json={"goal_time": "1:54.0"})
     if overridden.status_code != 200 or overridden.json()["goal_override"] != "1:54.0":

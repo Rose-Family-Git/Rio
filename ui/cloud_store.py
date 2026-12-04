@@ -3050,6 +3050,14 @@ def _plan_row(plan: dict, user_id: str) -> dict:
     return saved
 
 
+def _missing_weekly_km(exc: BaseException) -> bool:
+    """True when plans.weekly_km has not been added yet."""
+    text = _exc_text(exc).lower()
+    return "weekly_km" in text and (
+        "column" in text or "schema" in text or "pgrst204" in text or "could not find" in text
+    )
+
+
 def _missing_plan_key(exc: BaseException) -> bool:
     """True when the season unique index has not been created yet."""
     text = _exc_text(exc)
@@ -3069,10 +3077,18 @@ def _missing_delete_season(exc: BaseException) -> bool:
 
 
 def _save_plan(client, saved: dict) -> None:
-    """Update the season in place. Fall back to an insert if the key is not there yet."""
+    """Update the season in place. Fall back to an insert if the key is not there yet.
+
+    weekly_km stays on the plan jsonb when the column has not been added.
+    """
     try:
         client.table("plans").upsert(saved, on_conflict=PLAN_CONFLICT).execute()
     except Exception as exc:
+        if _missing_weekly_km(exc) and "weekly_km" in saved:
+            reduced = dict(saved)
+            reduced.pop("weekly_km", None)
+            _save_plan(client, reduced)
+            return
         if not _missing_plan_key(exc):
             raise
         import logging
