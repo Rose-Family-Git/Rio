@@ -33,6 +33,7 @@ test("the guide states the week, the paces, and the lines from the season rules"
   assert.ok(words <= 1800, `guide is ${words} words`);
   assert.ok(words >= 700, `guide is ${words} words`);
   assert.match(text, /9\.5 km/);
+  assert.match(text, /Strava runs stay listed to you/);
   assert.match(text, /500 m/);
   assert.match(text, /20 km/);
   assert.match(text, /at most 10%/);

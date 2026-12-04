@@ -44,6 +44,8 @@ The service role bypasses those policies. The app uses it only on the server, an
 
 `015_heart_rate.sql` adds `heart_rate`. One row per athlete stores resting heart rate, max heart rate, whether they use a heart rate monitor, and any zone boundaries they edited. Empty boundaries mean the Karvonen defaults. A signed-in athlete can read and write only their own row, scoped to `auth.uid()`. Run it after 014. It is safe to run again. Until it has been run, a hosted account cannot save heart rate. `004` was never added; `005` runs after `003`, so this file is `015`.
 
+`028_usernames.sql` stores one public username per account. The handle is lowercase letters and digits, 1 to 40 characters, with at least one letter. `username_key` is that handle, and it is unique, so a second account cannot take the same letters in another case. `username_history` has no unique key, and this file inserts no rows. A signed-in athlete can read and write only their own `usernames` row, scoped to `auth.uid()`. `anon` has no grant. `username_history` is granted to the service role only. Run it after 020. It is safe to run again. Until it has been run, a hosted account cannot save a username. The word lists live in `data/`, not in this file. `004` stays unused. `021` through `027` stay reserved.
+
 After the SQL:
 
 1. Authentication, URL configuration. Site URL: `https://www.riorunning.com`. The live Render values of `RIO_FRONTEND_ORIGIN` and `RIO_CALLBACK_BASE_URL` are that origin, scheme and host, no path, no trailing slash. Strava's Authorization Callback Domain is `www.riorunning.com`.

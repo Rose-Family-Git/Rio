@@ -106,8 +106,10 @@ def test_the_goal_date_and_after_it_stay_on_the_goal() -> None:
 
 
 def test_a_faster_log_tightens_and_a_slower_log_eases() -> None:
-    """Each ISO week can move the 800 by at most one percent."""
-    if WEEKLY_CAP != Decimal("0.01"):
+    """Each ISO week can move the 800 by at most the weekly log share."""
+    from engines.pace_config import get_pace_config
+
+    if WEEKLY_CAP != get_pace_config().weekly_log_cap:
         raise AssertionError(WEEKLY_CAP)
     fast = PaceLog(date(2026, 1, 3), 10, target_seconds=20)
     ahead = _project(MID, [fast])
@@ -168,7 +170,9 @@ def test_a_fast_log_still_applies_after_the_goal_date() -> None:
 
 def test_rep_splits_tolerance_and_block() -> None:
     """Flat reps, a pyramid, a ladder, and one block time."""
-    if FAMILY_FRACTION["spd"] != Decimal("0.96"):
+    from engines.pace_config import get_pace_config
+
+    if FAMILY_FRACTION["spd"] != get_pace_config().multipliers["spd"]:
         raise AssertionError(FAMILY_FRACTION["spd"])
     speed = _workout("spd_150_r150_x8", START)
     if speed is None:
