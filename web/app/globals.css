@@ -573,6 +573,15 @@ a .rio-mini:hover, a.rio-daycard:hover, .rio-hit:hover .rio-mini {
   letter-spacing: 0.14em;
   text-transform: uppercase;
 }
+.rio-purpose {
+  margin: 0.35rem 0 0;
+  color: var(--muted);
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+.page-session .rio-hero .rio-purpose { color: var(--on-nav); margin-top: 0.55rem; }
 .rio-stat-value {
   margin: 0.35rem 0 0;
   color: var(--on-nav);

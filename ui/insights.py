@@ -301,6 +301,38 @@ def _session_role(session: dict) -> str:
     return "hard"
 
 
+# Race readiness is "the race, or a short sharpen." Max-velocity rows say the same.
+# Speed is not sharpening: adding reps to a race-readiness touch makes it speed.
+_SHARPEN_RACE = "rr_800_r0_x1"
+
+
+def session_purpose(session: object) -> tuple[str, str]:
+    """Exactly one purpose, and the reason code that chose it.
+
+    Recover is an off day or an easy day. Build is the long run or other
+    capacity work, including speed. Sharpen is the race, another race-readiness
+    touch, or max velocity. An extra-easy day recovers even when the template
+    is a sharpen. The stored plan is not changed.
+    """
+    if not isinstance(session, dict):
+        return "recover", "purpose_recover_off"
+    role = _session_role(session)
+    template = str(session.get("template_id") or "").strip()
+    if role == "off":
+        return "recover", "purpose_recover_off"
+    if role == "race" or template == _SHARPEN_RACE:
+        return "sharpen", "purpose_sharpen_race"
+    if role == "long":
+        return "build", "purpose_build_long"
+    if role == "easy":
+        return "recover", "purpose_recover_easy"
+    if template.startswith("mv_"):
+        return "sharpen", "purpose_sharpen_velocity"
+    if template.startswith("rr_"):
+        return "sharpen", "purpose_sharpen_readiness"
+    return "build", "purpose_build_quality"
+
+
 def _phase_weeks(sessions: list, phase: int) -> list[int]:
     grouped: dict[int, list] = {}
     for session in sessions or []:

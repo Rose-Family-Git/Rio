@@ -24,7 +24,7 @@ from ui.cloud_store import CloudAuthError
 from ui.dashboard import current_week, dashboard_view, session_facts
 from ui.settings import display_training, format_date
 from ui.workout_text import WORKOUT_TEXT
-from ui.insights import no_plan_copy, phase_story
+from ui.insights import no_plan_copy, phase_story, session_purpose
 from ui.library import filter_workouts, library_rows
 from ui.no_watch import next_open_workout
 from ui.profile import profile_fields, profile_key, shown_goal
@@ -81,6 +81,20 @@ def next_session_day(plan_or_sessions, today: date) -> str | None:
         if day >= today_text:
             return day
     return days[-1]
+
+
+def _plan_session(sessions: list, card: dict) -> dict:
+    """The stored row behind a home summary.
+
+    The summary keeps the day and the template id. Purpose reads the
+    reason codes on the stored row, including the long-run code.
+    """
+    text = card.get("date")
+    if isinstance(text, str):
+        for session in sessions:
+            if isinstance(session, dict) and session.get("date") == text:
+                return session
+    return card
 
 
 def _upcoming(sessions: list, today: date, count: int = 3) -> list[dict]:
@@ -194,7 +208,10 @@ def _present_session(
     heart: dict | None = None,
     learned: dict | None = None,
 ) -> dict:
-    """The card copy, the facts, and the clock line. The stored plan is not changed."""
+    """The card copy, the facts, the clock line, and one purpose tag.
+
+    Purpose is build, recover, or sharpen. The stored plan is not changed.
+    """
     shown = dict(session)
     template = str(session.get("template_id") or "").strip()
     raw = WORKOUT_TEXT.get(template, template)
@@ -274,6 +291,9 @@ def _present_session(
                     "heart": overlay,
                 }
     shown["prescription"] = prescription
+    purpose, reason = session_purpose(session)
+    shown["purpose"] = purpose
+    shown["purpose_reason"] = reason
     return shown
 
 
@@ -312,6 +332,7 @@ def easy_pace_phrase_or_ask(easy_pace: str, easy_unit: str) -> str:
 
 
 def _blank_day(day: date, date_format: str) -> dict:
+    purpose, reason = session_purpose({"template_id": "", "reason_codes": []})
     return {
         "date": day.isoformat(),
         "shown_date": format_date(day, date_format),
@@ -320,6 +341,8 @@ def _blank_day(day: date, date_format: str) -> dict:
         "label": "—",
         "facts": None,
         "prescription": None,
+        "purpose": purpose,
+        "purpose_reason": reason,
     }
 
 
@@ -466,7 +489,7 @@ def home_view(
     if isinstance(ready_next, dict):
         ready_next = _drop_speed_block(
             _present_session(
-                ready_next,
+                _plan_session(sessions, ready_next),
                 season,
                 units=units,
                 date_format=date_format,
@@ -1107,6 +1130,8 @@ def session_view(
         "viewed": viewed,
         "digest": season.digest,
         "label": presented.get("label") or "—",
+        "purpose": presented.get("purpose") or "recover",
+        "purpose_reason": presented.get("purpose_reason") or "purpose_recover_off",
         "structure": _structure_text(template, units),
         "target": target or "—",
         "reasons": _reason_lines(found.get("reason_codes") or []),
