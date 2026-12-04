@@ -54,8 +54,8 @@ All of these require the cookie.
 | `GET` | `/seasons/current` | Plan, marks, actuals, digest, notes, and the saved prefs. |
 | `POST` | `/seasons` | Generate. Body is `current_time`, `start_date`, `goal_time`, `goal_date`, the same four Start fields. Calls `sequence()`. |
 | `POST` | `/seasons/current/results` | One result. Calls `judge`, then `adapt`. |
-| `POST` | `/seasons/current/watchless` | A Done mark. Body is `date`, `outcome` (`Behind`, `On target`, or `Ahead`), and an optional `time`. |
-| `POST` | `/seasons/current/marks` | One week mark: `week` and `choice` (`on_track`, `not_hitting`, or `smashing`). |
+| `POST` | `/seasons/current/watchless` | A Done completion. Body is `date`, `outcome` (`Behind`, `On target`, or `Ahead`), and an optional `time`. TB-02 keeps the route. The `outcome` string is not a mark once the code PR lands. A time is graded. Done with no time does not store a mark. |
+| `POST` | `/seasons/current/marks` | Removed by TB-02. The process still registers it until the code PR. Body today is `week` and `choice` (`on_track`, `not_hitting`, or `smashing`). After that PR the route is not registered. |
 | `POST` | `/seasons/current/notes` | Save a note for a date. This does not call the model. |
 | `GET` | `/seasons/past` | Seasons whose goal date is before today. |
 | `POST` | `/seasons/reset` | Delete every stored season. `confirm` must be true. The account stays. |
@@ -138,6 +138,33 @@ Reviews use no captcha (D-RV5). The form loads no captcha script, and these rout
 One review row per account. The unique `user_id` and the 1 to 500 character check are migration 029. The username primary key and the unique handle are migration 028. Both numbers are reserved. This PR adds no migration.
 
 A body or response with `score`, `probability`, or `readiness` is rejected. `reject_score` is unchanged. The write calls no model.
+
+## TB-02 marks, grading and adaptation
+
+`docs/architecture.md` holds the rule. The routes in the table above are the ones this process registers today. The code PR unregisters `POST /seasons/current/marks` and updates `docs/migration/api-contract.md`.
+
+A mark is stored only when grading produces it. The removed route is `POST /seasons/current/marks`. Its body, `week` and `choice` (`on_track`, `not_hitting`, or `smashing`), is not accepted on a replacement route.
+
+The code PR emits these reason codes and no others for this rule. Grade and target codes are stored on the actual. The rest are stored on the session `reason_codes`.
+
+| Code | Where |
+| --- | --- |
+| `grade_on_shown_target` | Actual. Inside the shown window. Mark `on_track`. |
+| `grade_short_of_shown_target` | Actual. Slower or shorter than the shown target. Mark `not_hitting`. |
+| `grade_past_shown_target` | Actual. Faster or longer than the shown target. Mark `smashing`. |
+| `target_family_fraction` | Actual. The shown target was the family's fraction of the scheduled 800. |
+| `target_prescribed_distance` | Actual. The shown target was the meters in the template id. |
+| `race_on_goal_date` | Session. `rr_800_r0_x1` is on the goal date. |
+| `slid_one_week` | Session. A `not_hitting` mark slid later training by one week. |
+| `slide_cap_reached` | Session. A further `not_hitting` mark did not slide. Three slides are already used. |
+| `race_adjusted_to_goal_date` | Session. A race adjustment moved the race onto the goal date. |
+| `race_adjustment_bound` | Session. A race adjustment changed no template and no date. |
+| `too_hard_eased_next` | Session. Too hard stepped this quality session one rung down. |
+| `too_hard_bound` | Session. Too hard changed no template. |
+| `quick_check_today_only` | Session. Quick check recorded this day only. |
+| `quick_check_bound` | Session. Quick check changed nothing. |
+
+Grading compares a logged rep with the per-rep time already shown for that family (`engines/pace.py`: scheduled 800, family fraction, shown window of half a percent and at least 0.2 seconds). A distance-only log uses the template meters and the existing 3 percent band. A `not_hitting` week slides later training one week, at most three distinct weeks in the season, and leaves the race on the goal date. `on_track` leaves later weeks. `smashing` stays the one-phase advance. Race adjustment, Too hard, and Quick check each stop at the bound in `docs/architecture.md`. No new model call, and no `score`, `probability`, or `readiness` field.
 
 ## The rest of the routes
 
