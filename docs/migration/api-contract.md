@@ -182,13 +182,17 @@ Cookie. Body: `{"username": ""}`. `200` `{"username": "", "can_change": false, "
 
 ## Reviews
 
-`REVIEWS_ENABLED` defaults on. Unset means on. `0`, `false`, or `off` is a missing path (`404`, `reason_code` `reviews_disabled`) on these routes. Username routes stay open. `GET /reviews` (the public list) is not registered.
+`REVIEWS_ENABLED` defaults on. Unset means on. `0`, `false`, or `off` is a missing path (`404`, `reason_code` `reviews_disabled`) on these routes. Username routes stay open. `GET /reviews` is public and does not use the cookie.
 
 `REVIEWS_FORM_SECRET` signs `form_token`. `GET /reviews/me` returns it. A write while the secret is unset stores nothing and returns `form_refused`. The token is bound to the signed-in account and expires. `REVIEWS_REVALIDATE_SECRET` authorizes a cache drop after a stored change. The browser does not receive either secret.
 
 The 800 is `pr`. The LF4 parser reads it. A time outside 1:30–4:10, and a clock such as `1:75`, is `pr_refused`. A stored 800 is labeled `self-reported`. It is not a pace mark.
 
 A refusal is `400` `{"detail": "", "reason_code": ""}` and stores nothing, including the text. `published` and `held_medical` are the codes that store a row. A body with `score`, `probability`, `readiness`, or `readiness_score` is `400`. An unknown key, including a captcha token, is dropped and is not stored. `401` when there is no session.
+
+### `GET /reviews`
+
+No cookie. `200` `{"reviews": [], "total": 0, "page": 1, "page_size": 20, "sort": "newest"}`. Each review is `username`, `body`, `created_at`, `pr`, and `pr_label` (`self-reported`). Only a `published` row whose account still has a username is included. A `held_medical` row, a deleted row, and a kept row with no username are left out. `sort` is `newest`, `oldest`, `fastest`, or `slowest`. Anything else is `newest`. `page` is 1-based. A page has 20 reviews. `404` `{"detail": "Not found.", "reason_code": "reviews_disabled"}` when reviews are off. The response has no `score`, `probability`, or `readiness`.
 
 ### `GET /reviews/me`
 
