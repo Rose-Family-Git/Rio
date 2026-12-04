@@ -8,6 +8,9 @@ import importlib
 import re
 from pathlib import Path
 
+from engines.pace_config import get_pace_config
+from engines.pace_config import print_ontology_version as print_pace_ontology
+
 # rio/v0.1. Every classification carries this.
 ONTOLOGY_VERSION = "v0.1"
 
@@ -36,11 +39,17 @@ except ModuleNotFoundError:
     normalize = importlib.import_module("normalize").normalize
 
 
+def print_ontology_version() -> None:
+    """The pace contract version. The prescriber and the ledger print this line."""
+    print_pace_ontology()
+
+
 def classify(payload: dict | list, goal_path: Path | None = None) -> dict:
     """Return family, reason_codes, confidence, and ontology_version.
 
     Confidence is "high" when one rule matches, and "unsure" when the family is unsure.
     """
+    get_pace_config()
     laps = normalize(payload)["laps"]
     path = GOAL_PATH if goal_path is None else Path(goal_path)
     goal_seconds = load_goal_800_seconds(path)
@@ -172,7 +181,9 @@ def _all_strong_slower(ratios: list[float]) -> bool:
 
 
 def _all_talkable(ratios: list[float]) -> bool:
-    return all(ratio >= TALKABLE_PACE_RATIO for ratio in ratios)
+    """Talkable, and not faster than the shared easy cutoff."""
+    cutoff = float(get_pace_config().easy_cutoff)
+    return all(ratio >= TALKABLE_PACE_RATIO and ratio + 1e-9 >= cutoff for ratio in ratios)
 
 
 def _most_in_range(laps: list[dict], low: float, high: float) -> bool:
