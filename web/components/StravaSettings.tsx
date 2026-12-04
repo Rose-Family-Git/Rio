@@ -8,6 +8,7 @@ import { ErrorText } from "./ErrorText";
 export function StravaPanel({ flag }: { flag: string }) {
   const [status, setStatus] = useState<StravaStatus | null>(null);
   const [problem, setProblem] = useState(flag === "error" ? "Strava could not be connected." : "");
+  const [flash, setFlash] = useState("");
   const [busy, setBusy] = useState(false);
 
   async function load() {
@@ -26,6 +27,7 @@ export function StravaPanel({ flag }: { flag: string }) {
   async function disconnect() {
     setBusy(true);
     setProblem("");
+    setFlash("");
     try {
       await api.stravaDisconnect();
       await load();
@@ -39,6 +41,7 @@ export function StravaPanel({ flag }: { flag: string }) {
   async function connect() {
     setBusy(true);
     setProblem("");
+    setFlash("");
     try {
       const body = await api.stravaConnect();
       if (body.url) {
@@ -48,6 +51,26 @@ export function StravaPanel({ flag }: { flag: string }) {
       setProblem("Strava could not be connected.");
     } catch (caught) {
       setProblem(caught instanceof ApiError ? caught.message : "Strava could not be connected.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function importHistory() {
+    setBusy(true);
+    setProblem("");
+    setFlash("");
+    try {
+      const outcome = await api.stravaSync("all");
+      if (outcome.notice) {
+        setProblem(outcome.notice);
+        return;
+      }
+      const count = typeof outcome.count === "number" ? outcome.count : 0;
+      setFlash(count === 1 ? "Imported 1 run." : `Imported ${count} runs.`);
+      await load();
+    } catch (caught) {
+      setProblem(caught instanceof ApiError ? caught.message : "Strava could not be reached.");
     } finally {
       setBusy(false);
     }
@@ -64,6 +87,10 @@ export function StravaPanel({ flag }: { flag: string }) {
           {status.connected ? (
             <>
               <p className="rio-settings-note">Connected as {name}.</p>
+              <p className="rio-note">Import full history pulls every stored run. Activity only syncs recent ones.</p>
+              <button type="button" className="rio-settings-button" disabled={busy} onClick={() => void importHistory()}>
+                Import full history
+              </button>
               <button type="button" className="rio-settings-button" disabled={busy} onClick={() => void disconnect()}>
                 Disconnect
               </button>
@@ -75,6 +102,7 @@ export function StravaPanel({ flag }: { flag: string }) {
           )}
         </>
       ) : null}
+      {flash ? <p className="rio-settings-flash">{flash}</p> : null}
       {problem ? <ErrorText>{problem}</ErrorText> : null}
     </>
   );

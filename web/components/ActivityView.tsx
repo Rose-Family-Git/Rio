@@ -15,6 +15,7 @@ import {
   heartChart,
   summaryTiles,
   shownWeeks,
+  stravaSyncDue,
   syncEpoch,
   volumeChart,
   zoneName,
@@ -46,9 +47,10 @@ function ActivityBody() {
   const [problem, setProblem] = useState("");
   const [stravaProblem, setStravaProblem] = useState("");
   const [busy, setBusy] = useState(false);
+  const [syncing, setSyncing] = useState(false);
   const [rise, setRise] = useState(false);
 
-  async function load(scope: "recent" | "all" | "read") {
+  async function load(scope: "recent" | "read", options: { force?: boolean } = {}) {
     if (typeof window !== "undefined" && new URLSearchParams(window.location.search).get("preview") === "test") {
       window.sessionStorage.setItem("rio_test_preview", "1");
     }
@@ -89,22 +91,35 @@ function ActivityBody() {
       setMode("ready");
     }
     let strava: StravaStatus | null = first?.strava ?? null;
+    let pulled = false;
     if (scope !== "read") {
       if (!strava) strava = await api.stravaStatus();
       if (strava.connected) {
-        try {
-          const outcome = await api.stravaSync(scope === "all" ? "all" : "recent");
-          setStravaProblem(stravaSentence(outcome.notice || ""));
-        } catch (caught) {
-          const message = caught instanceof ApiError ? caught.message : "Strava could not be reached.";
-          setStravaProblem(stravaSentence(message) || message);
+        const due = options.force === true || stravaSyncDue(strava.last_sync_at);
+        if (due) {
+          setSyncing(true);
+          try {
+            const outcome = await api.stravaSync("recent");
+            setStravaProblem(stravaSentence(outcome.notice || ""));
+            pulled = true;
+          } catch (caught) {
+            const message = caught instanceof ApiError ? caught.message : "Strava could not be reached.";
+            setStravaProblem(stravaSentence(message) || message);
+            pulled = true;
+          } finally {
+            setSyncing(false);
+          }
+        } else {
+          setStravaProblem("");
         }
-      } else if (scope === "recent") {
+      } else {
         setStravaProblem("");
+        setSyncing(false);
       }
     }
     if (first && scope === "read") return;
     if (first && scope !== "read" && !strava?.connected) return;
+    if (first && scope !== "read" && !pulled) return;
     const next = await api.activities();
     if (typeof next.length === "number" && next.length <= 0) {
       setMode("bad");
@@ -132,7 +147,8 @@ function ActivityBody() {
     setBusy(true);
     setProblem("");
     try {
-      await load("all");
+      // Quiet Refresh asks for a recent pull. Full history lives in Settings.
+      await load("recent", { force: true });
     } catch (caught) {
       fail(caught, setMode, setProblem);
     } finally {
@@ -175,12 +191,18 @@ function ActivityBody() {
         {mode === "ready" && body ? (
           <>
             {connected ? (
-              <section className="rio-refresh">
-                <p className="rio-mark-label">Refresh from Strava</p>
-                <p className="rio-note">Pulls the latest runs.</p>
-                <button type="button" className="rio-secondary" disabled={busy} onClick={() => void refresh()}>
-                  Refresh
-                </button>
+              <section className="rio-activity-sync" aria-live="polite">
+                <p className="rio-note">
+                  {syncing ? "Syncing" : synced || "Runs update when you open this page."}
+                  {busy || syncing ? null : (
+                    <>
+                      {" "}
+                      <button type="button" className="rio-text-link rio-activity-refresh" disabled={busy || syncing} onClick={() => void refresh()}>
+                        Refresh
+                      </button>
+                    </>
+                  )}
+                </p>
               </section>
             ) : (
               <section className="rio-refresh">
@@ -205,7 +227,6 @@ function ActivityBody() {
             ) : null}
             {stravaProblem ? <ErrorText>{stravaProblem}</ErrorText> : null}
             {body.preview?.status ? <p className="rio-note">{body.preview.status}</p> : null}
-            {synced && !body.preview?.active ? <p className="rio-note">{synced}</p> : null}
             {cards.length ? (
               <>
                 <div className="rio-stat-row rio-activity-stats">
@@ -242,7 +263,11 @@ function ActivityBody() {
             ) : connected ? (
               <div className="rio-card rio-card-tight">
                 <p className="rio-mark-label">No runs yet</p>
-                <p className="rio-note">Refresh from Strava. This week&apos;s runs, distance, and heart rate will show up here.</p>
+                <p className="rio-note">
+                  {syncing
+                    ? "Syncing. This week&apos;s runs, distance, and heart rate will show up here."
+                    : "Open this page again after a run, or import full history in Settings."}
+                </p>
               </div>
             ) : null}
             {(body.groups || [])

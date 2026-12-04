@@ -84,12 +84,19 @@ async function install(
     cards?: boolean;
     role?: string;
     configured?: boolean;
+    lastSyncAt?: number | null;
     sync?: { status: number; body: unknown };
     delaySync?: Promise<void>;
   },
 ) {
   let signed = false;
   const calls: string[] = [];
+  const lastSync =
+    options.lastSyncAt !== undefined
+      ? options.lastSyncAt
+      : options.connected
+        ? 1794295800
+        : null;
   await page.route("**/*", async (route) => {
     const url = new URL(route.request().url());
     if (url.port !== "8000") {
@@ -119,7 +126,7 @@ async function install(
         configured: options.configured !== false,
         connected: options.connected === true,
         athlete_name: options.connected ? "Ada Lovelace" : "",
-        last_sync_at: options.connected ? 1794295800 : null,
+        last_sync_at: lastSync,
         count: options.connected ? 1 : undefined,
         redirect_uri: "http://localhost:3000/strava/callback",
       });
@@ -127,7 +134,7 @@ async function install(
     if (path === "/strava/sync") {
       if (options.delaySync) await options.delaySync;
       if (options.sync) return json(route, options.sync.body, options.sync.status);
-      return json(route, { synced: true, notice: null, count: 1 });
+      return json(route, { synced: true, notice: null, count: 1, scope: "recent" });
     }
     if (path === "/strava/connect") {
       return json(route, { url: "https://www.strava.com/oauth/authorize?client_id=test&redirect_uri=http%3A%2F%2Flocalhost%3A3000%2Fstrava%2Fcallback&response_type=code&scope=read%2Cactivity%3Aread_all&state=strava%3Aada", redirect_uri: "http://localhost:3000/strava/callback" });
@@ -136,7 +143,7 @@ async function install(
     if (path === "/strava/callback") return json(route, { connected: true, athlete_name: "Ada Lovelace" });
     if (path === "/activities") {
       if (options.season === "none") return json(route, { detail: "No current season." }, 404);
-      return json(route, activities({ connected: options.connected, notice: options.notice, cards: options.cards, last: options.connected ? 1794295800 : null }));
+      return json(route, activities({ connected: options.connected, notice: options.notice, cards: options.cards, last: lastSync }));
     }
     if (path === "/fixtures") return json(route, { fixtures: ["race_800"] });
     if (path === "/fixtures/session") {
@@ -250,9 +257,11 @@ test("a connected empty week names the sync in the saved zone", async ({ page })
   await sign(page);
   await page.goto("/activity");
   await expect(page.getByRole("button", { name: "Refresh" })).toBeVisible();
-  await expect(page.getByText("Pulls the latest runs.", { exact: true })).toBeVisible();
+  await expect(page.getByText("Refresh from Strava")).toHaveCount(0);
+  await expect(page.getByText("Pulls the latest runs.", { exact: true })).toHaveCount(0);
   await expect(page.getByText(/Last synced Nov 9,/)).toBeVisible();
   await expect(page.getByText("No runs yet", { exact: true })).toBeVisible();
+  await expect(page.getByText("Open this page again after a run, or import full history in Settings.")).toBeVisible();
   await expect(page.getByText("TEST season")).toHaveCount(0);
 });
 
@@ -265,8 +274,29 @@ test("stored runs show while Strava sync is still running", async ({ page }) => 
   await sign(page);
   await page.goto("/activity");
   await expect(page.getByRole("heading", { name: "6 × 400 m" })).toBeVisible();
+  await expect(page.getByText("Syncing", { exact: true })).toBeVisible();
   release();
   await expect(page.getByRole("button", { name: "Refresh" })).toBeVisible();
+});
+
+test("a second open inside five minutes makes no Strava sync call", async ({ page }) => {
+  const recent = Math.floor(Date.now() / 1000) - 60;
+  const calls = await install(page, { connected: true, notice: null, cards: true, lastSyncAt: recent });
+  await sign(page);
+  await page.goto("/activity");
+  await expect(page.getByRole("heading", { name: "6 × 400 m" })).toBeVisible();
+  await expect(page.getByText("Syncing", { exact: true })).toHaveCount(0);
+  expect(calls.filter((call) => call === "POST /strava/sync")).toEqual([]);
+});
+
+test("a manual-only athlete sees no syncing chrome", async ({ page }) => {
+  const calls = await install(page, { connected: false, notice: "Strava is not configured." });
+  await sign(page);
+  await page.goto("/activity");
+  await expect(page.getByText("Strava isn't connected")).toBeVisible();
+  await expect(page.getByText("Syncing", { exact: true })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Refresh" })).toHaveCount(0);
+  expect(calls.some((call) => call.includes("/strava/sync"))).toBe(false);
 });
 
 test("runs, the heart chart, and the hidden tables", async ({ page }) => {
