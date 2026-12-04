@@ -116,6 +116,7 @@ Type values only in the Vercel and Render dashboards. The repo keeps the names.
 | `NEXT_PUBLIC_RIO_API_URL` | The literal `/api`. Not a secret. Same origin as the Vercel URL. |
 | `RIO_API_ORIGIN` | The Render service URL from step 2. |
 | `NEXT_PUBLIC_PASSWORD_RESET_ENABLED` | The string `true` after Resend SMTP is sending. Not a secret. Leave it unset until then. **Forgot password?** stays hidden. See `docs/resend-email-setup.md`. A new production deployment is what picks the value up. |
+| `NEXT_PUBLIC_RIO_TEAMS_ENABLED` | The string `true` (or `1`) for the coach-mode pilot. Not a secret. Leave unset until then. Every `/teams` path stays a 404 and no Team UI renders. |
 
 ### Render (repository root)
 
@@ -135,6 +136,8 @@ Type values only in the Vercel and Render dashboards. The repo keeps the names.
 | `RIO_EXPLAIN_BASE_URL` | The provider base URL already used with that key. Leave unset with the key. |
 | `RIO_EXPLAIN_INPUT_USD_PER_MILLION` | Optional. Unset uses the built-in price. |
 | `RIO_EXPLAIN_OUTPUT_USD_PER_MILLION` | Optional. Unset uses the built-in price. |
+| `RIO_FEATURE_TEAMS` | Coach-mode pilot. Leave unset (off) until the pilot. Not a secret. |
+| `RIO_FEATURE_TEAMS_USERS` | Optional allowlist of emails or user ids, comma-separated. Leave unset until the pilot names the first coach and athletes. |
 
 ### Leave unset on Render
 

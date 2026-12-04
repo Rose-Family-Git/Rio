@@ -42,3 +42,7 @@ services:
         sync: false
       - key: RIO_EXPLAIN_OUTPUT_USD_PER_MILLION
         sync: false
+      - key: RIO_FEATURE_TEAMS
+        sync: false
+      - key: RIO_FEATURE_TEAMS_USERS
+        sync: false
