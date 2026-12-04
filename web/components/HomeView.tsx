@@ -464,7 +464,7 @@ function DayCard({ card }: { card: WorkoutCard }) {
       <HeartPace heart={card.prescription?.heart} compact />
     </div>
   );
-  if (!card.template_id || !card.date) return body;
+  if (!card.date) return body;
   return (
     <Link className="rio-hit" href={`/session?date=${card.date}`}>
       {body}

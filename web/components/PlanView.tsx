@@ -538,18 +538,19 @@ function CalCell({ cell }: { cell: PlanDay }) {
       {cell.in_month && !cell.template_id ? <div className="rio-rest">Rest</div> : null}
     </>
   );
-  if (!cell.in_month || !cell.template_id) {
+  if (!cell.in_month || !cell.date) {
     return (
       <div className={classes.join(" ")} data-date={cell.in_month ? cell.date : undefined}>
         {body}
       </div>
     );
   }
+  const name = cell.template_id ? `${cell.day}${label ? ` ${label}` : ""}, ${cell.date}` : `${cell.day} Rest day, ${cell.date}`;
   return (
     <Link
       className={classes.join(" ")}
       href={`/session?date=${cell.date}`}
-      aria-label={`${cell.day}${label ? ` ${label}` : ""}, ${cell.date}`}
+      aria-label={name}
       data-date={cell.date}
       data-today={cell.today ? "true" : "false"}
     >

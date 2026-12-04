@@ -1,3 +1,5 @@
+import { weekdayName } from "./plan.ts";
+
 /** Session page copy and the result boxes. Pace stays on GET /sessions.
 
 Easy-day warm-up matches engines/warmup.py. The same session always gets the same notes.
@@ -121,6 +123,23 @@ const OUTCOME: Record<string, string> = {
 export function sessionHref(next: string | null | undefined): string {
   if (typeof next === "string" && /^\d{4}-\d{2}-\d{2}$/.test(next)) return `/session?date=${next}`;
   return "/session";
+}
+
+const ISO_DAY = /^\d{4}-\d{2}-\d{2}$/;
+
+/** Weekday and date from the URL, before the session request returns. */
+export function sessionDateHeading(date: string): { title: string; range: string } {
+  const text = (date || "").trim();
+  if (!ISO_DAY.test(text)) return { title: "Session", range: "" };
+  const title = weekdayName(text);
+  if (!title) return { title: "Session", range: "" };
+  return { title, range: text };
+}
+
+/** One format line for the rep boxes. The example is the first target. */
+export function timeFormatLine(targets: readonly string[] | null | undefined): string {
+  const sample = (targets || []).map((item) => item.trim()).find((item) => item.length > 0) || "71.2";
+  return `Seconds, like ${sample}.`;
 }
 
 /** The next planned day from a season payload, or the last day when the season is over. */

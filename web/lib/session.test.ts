@@ -1,6 +1,16 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { prepFor, acceptTimeKey, confirmCopy, filledTimes, nextSessionDate, sessionHref, sessionKind, watchlessSummary } from "./session.ts";
+import { prepFor, acceptTimeKey, confirmCopy, filledTimes, nextSessionDate, sessionDateHeading, sessionHref, sessionKind, timeFormatLine, watchlessSummary } from "./session.ts";
+
+test("the session date heading is known before the session loads", () => {
+  assert.deepEqual(sessionDateHeading("2026-11-10"), { title: "Tuesday", range: "2026-11-10" });
+  assert.deepEqual(sessionDateHeading("2026-11-13"), { title: "Friday", range: "2026-11-13" });
+  assert.deepEqual(sessionDateHeading(""), { title: "Session", range: "" });
+  assert.deepEqual(sessionDateHeading("not-a-date"), { title: "Session", range: "" });
+  assert.equal(timeFormatLine(["71.2", "72.0"]), "Seconds, like 71.2.");
+  assert.equal(timeFormatLine([]), "Seconds, like 71.2.");
+  assert.equal(timeFormatLine(undefined), "Seconds, like 71.2.");
+});
 
 test("start session uses the next planned day", () => {
   assert.equal(sessionHref("2026-11-10"), "/session?date=2026-11-10");

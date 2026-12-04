@@ -346,6 +346,9 @@
   font-weight: 600;
   line-height: 16px;
 }
+.rio-saved-word[hidden] {
+  display: none !important;
+}
 .rio-tick { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-dasharray: 20; stroke-dashoffset: 0; animation: rio-draw 320ms var(--rio-ease-out); }
 .rio-spin {
   width: 16px;

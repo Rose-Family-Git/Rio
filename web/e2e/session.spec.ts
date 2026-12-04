@@ -39,6 +39,8 @@ function sessionBody(kind: "quality" | "easy" | "done") {
     confirm_adapt: true,
     show_id: false,
     boxes: quality ? 6 : 0,
+    targets: quality ? ["71.2", "71.2", "71.2", "71.2", "71.2", "71.2"] : [],
+    rest: false,
     seed: quality ? [null, null, null, null, null, null] : [],
     summary: "",
     match: quality ? { reps: "70, 71", work: "2,400 m", heart_rate: "150 bpm" } : null,
@@ -53,11 +55,12 @@ async function json(route: Route, body: unknown, status = 200) {
 async function install(
   page: Page,
   options: {
-    session?: "quality" | "easy" | "done" | "missing" | "bad";
+    session?: "quality" | "easy" | "done" | "missing" | "bad" | "rest";
     role?: string;
     posted?: { count: number };
     watchless?: { count: number };
     delay?: number;
+    hold?: { go: boolean };
   },
 ) {
   let signed = false;
@@ -87,8 +90,38 @@ async function install(
       return json(route, { today: athlete.today, inputs: {}, digest: "digest-1" });
     }
     if (path.startsWith("/sessions/")) {
+      if (options.hold) {
+        while (!options.hold.go) await new Promise((resolve) => setTimeout(resolve, 20));
+      }
       if (options.session === "missing") return json(route, { detail: "No current season." }, 404);
       if (options.session === "bad") return json(route, { detail: "That day is not in this season." }, 404);
+      if (options.session === "rest") {
+        return json(route, {
+          date: "2026-11-13",
+          rest: true,
+          session: { date: "2026-11-13", day_of_week: "Friday", template_id: "" },
+          actual: null,
+          quality: false,
+          note: null,
+          viewed: false,
+          digest: "digest-1",
+          label: "Rest day",
+          structure: "",
+          target: "",
+          reasons: [],
+          shown_date: "2026-11-13",
+          prescription: null,
+          logging: "times",
+          confirm_adapt: false,
+          show_id: false,
+          boxes: 0,
+          targets: [],
+          seed: [],
+          summary: "",
+          match: null,
+          heart_rate: "",
+        });
+      }
       const body = sessionBody(options.session || "quality");
       if (viewed) body.viewed = true;
       return json(route, body);
@@ -141,6 +174,33 @@ test("a session with no plan, no date, or a bad date has no result form", async 
   await expect(page.getByLabel("Rep 1")).toHaveCount(0);
 });
 
+test("the date heading is there before the session loads", async ({ page }) => {
+  const hold = { go: false };
+  await install(page, { session: "quality", hold });
+  await signIn(page);
+  await page.goto("/session?date=2026-11-10");
+  await expect(page.getByRole("heading", { name: "Tuesday" })).toBeVisible();
+  await expect(page.locator(".rio-range").first()).toHaveText("2026-11-10");
+  await expect(page.getByText("6 × 400 m near goal 800 pace, 90 s rest")).toHaveCount(0);
+  await expect(page.getByText("That session is not in this plan.")).toHaveCount(0);
+  hold.go = true;
+  await expect(page.getByText("6 × 400 m near goal 800 pace, 90 s rest")).toBeVisible();
+  await expect(page.locator(".rio-range").first()).toHaveText("2026-11-10");
+});
+
+test("a rest day says Rest day", async ({ page }) => {
+  await install(page, { session: "rest" });
+  await signIn(page);
+  await page.goto("/session?date=2026-11-13");
+  await expect(page.getByRole("heading", { name: "Friday" })).toBeVisible();
+  await expect(page.locator(".rio-range").first()).toHaveText("2026-11-13");
+  await expect(page.getByText("Rest day")).toBeVisible();
+  await expect(page.getByText("not in this plan")).toHaveCount(0);
+  await expect(page.getByText("404")).toHaveCount(0);
+  await expect(page.getByText("Result")).toHaveCount(0);
+  await expect(page.getByLabel("Rep 1")).toHaveCount(0);
+});
+
 test("a bad date does not open the result form", async ({ page }) => {
   await install(page, { session: "bad" });
   await signIn(page);
@@ -179,6 +239,11 @@ test("a quality day states the rep time, the average, and asks before it saves",
   await page.getByRole("button", { name: "Got it" }).click();
   await expect(page.getByText("On track today")).toHaveCount(0);
   await expect(page.getByText("Times save as you type.")).toBeVisible();
+  await expect(page.getByText("Seconds, like 71.2.")).toBeVisible();
+  const reps = page.getByRole("region", { name: "Workout" });
+  await expect(reps.getByLabel("Rep 1")).toHaveAttribute("placeholder", "71.2");
+  await expect(reps.getByLabel("Rep 6")).toHaveAttribute("placeholder", "71.2");
+  await expect(page.getByText("Saved", { exact: true })).toBeHidden();
   await expect(page.locator(".rio-session-log")).toHaveCount(0);
   await expect(page.getByRole("region", { name: "Workout" }).getByLabel("Rep 1")).toBeVisible();
   await page.getByLabel("Rep 1").fill("70");

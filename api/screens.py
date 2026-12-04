@@ -999,6 +999,97 @@ def logged_activities(activities: object, units: str) -> list[dict]:
     return rows
 
 
+def _seconds_placeholder(value: object) -> str:
+    """The seconds a rep box shows as its target. Blank when it is not a time."""
+    from decimal import Decimal
+
+    if isinstance(value, Decimal):
+        number = value
+    elif isinstance(value, bool) or not isinstance(value, (int, float)):
+        return ""
+    else:
+        number = Decimal(str(value))
+    if not number.is_finite() or number <= 0:
+        return ""
+    return f"{number:.1f}"
+
+
+def _rep_targets(clock: object, count: int) -> list[str]:
+    """One placeholder per box, in seconds, from the prescribed rep times."""
+    if count <= 0 or not isinstance(clock, dict):
+        return []
+    reps = clock.get("reps")
+    if not isinstance(reps, list):
+        return []
+    found: list[str] = []
+    for row in reps:
+        if not isinstance(row, dict):
+            continue
+        text = _seconds_placeholder(row.get("seconds"))
+        if text:
+            found.append(text)
+    if len(found) >= count:
+        return found[:count]
+    if len(found) == 1:
+        return found * count
+    return found
+
+
+def _season_window(season) -> tuple[date, date] | None:
+    try:
+        start = date.fromisoformat(str(season.inputs[1]))
+        goal = date.fromisoformat(str(season.inputs[3]))
+    except (AttributeError, IndexError, TypeError, ValueError):
+        return None
+    if goal < start:
+        return None
+    return start, goal
+
+
+def _rest_payload(season, day: str, date_format: str) -> dict | None:
+    """A day inside the season with no workout. Outside the season stays missing."""
+    window = _season_window(season)
+    if window is None:
+        return None
+    try:
+        on = date.fromisoformat(day)
+    except ValueError:
+        return None
+    start, goal = window
+    if on < start or on > goal:
+        return None
+    return {
+        "date": day,
+        "rest": True,
+        "session": {
+            "date": day,
+            "day_of_week": _WEEKDAYS[on.weekday()],
+            "template_id": "",
+            "reason_codes": [],
+        },
+        "actual": None,
+        "quality": False,
+        "note": None,
+        "viewed": None,
+        "digest": season.digest,
+        "label": "Rest day",
+        "structure": "",
+        "target": "",
+        "reasons": [],
+        "shown_date": format_date(day, date_format),
+        "prescription": None,
+        "logging": "times",
+        "confirm_adapt": False,
+        "show_id": False,
+        "boxes": 0,
+        "seed": [],
+        "summary": "",
+        "match": None,
+        "heart_rate": "",
+        "targets": [],
+    }
+
+
 def session_view(
     season,
     day: str,
@@ -1010,6 +1101,8 @@ def session_view(
 
     Easy and long runs use the saved easy pace. Quality families keep the
     fractions workout_times already applied. The prep notes are not stored.
+    A day inside the season with no workout is a rest day. A day outside
+    the season is missing.
     """
     from engines.pace import average_rep_text, effort_pace, pace_unit, workout_recipe, workout_times
     from services.season_commit import quality_day
@@ -1017,6 +1110,10 @@ def session_view(
     from ui.last_session import fit_slots
     from ui.result import result_box_count
 
+    resolved = resolved or {}
+    prefs = resolved.get("prefs") if isinstance(resolved.get("prefs"), dict) else {}
+    units = str(prefs.get("units") or "miles")
+    date_format = str(prefs.get("date_format") or "iso")
     sessions = season.plan.get("sessions") if isinstance(season.plan, dict) else []
     found = None
     if isinstance(sessions, list):
@@ -1024,12 +1121,8 @@ def session_view(
             if isinstance(session, dict) and str(session.get("date") or "") == day:
                 found = session
                 break
-    if found is None:
-        return None
-    resolved = resolved or {}
-    prefs = resolved.get("prefs") if isinstance(resolved.get("prefs"), dict) else {}
-    units = str(prefs.get("units") or "miles")
-    date_format = str(prefs.get("date_format") or "iso")
+    if not isinstance(found, dict) or not str(found.get("template_id") or "").strip():
+        return _rest_payload(season, day, date_format)
     easy_pace = str(resolved.get("easy_pace") or "")
     easy_unit = str(resolved.get("easy_pace_unit") or "mi")
     from engines.heart_targets import training_logs
@@ -1053,6 +1146,7 @@ def session_view(
     match = matched_on(activities, day)
     block = _match_block(match, units)
     prescription = presented.get("prescription")
+    clock = None
     if isinstance(prescription, dict):
         prescription = dict(prescription)
         if recipe and recipe.get("speed"):
@@ -1122,6 +1216,8 @@ def session_view(
         "match": block,
         "heart_rate": extra_hr,
         "activity_id": str(match.get("id") or "") if isinstance(match, dict) else "",
+        "targets": _rep_targets(clock, count),
+        "rest": False,
     }
 
 
