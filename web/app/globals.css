@@ -3926,3 +3926,68 @@ button.rio-text-link:disabled {
     padding-right: 5.6px;
   }
 }
+
+/* Consent bar. Fixed, so it does not shift the page. Entrance is rio-rise: opacity and transform only. */
+.rio-analytics {
+  position: fixed;
+  z-index: 60;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem 1.25rem;
+  padding: 0.85rem var(--gutter) calc(0.85rem + env(safe-area-inset-bottom));
+  background: var(--surface);
+  color: var(--ink);
+  border-top: 1px solid var(--line);
+  animation: rio-rise var(--rio-dur-m) var(--rio-ease-out) both;
+}
+.rio-analytics p {
+  margin: 0;
+  max-width: 40rem;
+  font-size: 1rem;
+  line-height: 1.45;
+}
+.rio-analytics a {
+  color: var(--accent-text);
+  font-weight: 600;
+}
+.rio-analytics-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+.rio-analytics-actions button {
+  min-height: 44px;
+  min-width: 7rem;
+  padding: 0.45rem 1.1rem;
+  border-radius: var(--radius-pill);
+  font: inherit;
+  font-size: 1rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+.rio-analytics-accept {
+  background: var(--button);
+  color: #fff;
+  border: 1px solid var(--button);
+}
+.rio-analytics-accept:hover { background: var(--button-hover); border-color: var(--button-hover); }
+.rio-analytics-decline {
+  background: var(--surface);
+  color: var(--ink);
+  border: 1px solid var(--line);
+}
+.rio-analytics-decline:hover { border-color: var(--ink); }
+@media (max-width: 720px) {
+  body:has(.rio-links) .rio-analytics {
+    bottom: calc(var(--rio-bottom-bar) + env(safe-area-inset-bottom));
+    padding-bottom: 0.85rem;
+  }
+  body:has(.rio-subnav) .rio-analytics {
+    bottom: calc(var(--rio-bottom-bar) + 48px + env(safe-area-inset-bottom));
+  }
+}

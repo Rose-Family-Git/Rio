@@ -7,6 +7,7 @@ import { ONE_MESSAGE } from "./product-message.ts";
  * Do not add a section about model notes.
  */
 
+import { ANALYTICS_PRIVACY_SENTENCE } from "./analytics.ts";
 import { GOOGLE_PRIVACY_SENTENCE } from "./google-auth.ts";
 import { INTERVALS_DISCONNECT, INTERVALS_NOT_OFFERED, INTERVALS_PERMISSION } from "./intervals-permission.ts";
 
@@ -198,7 +199,7 @@ export const PRIVACY: LegalPage = {
         },
         {
           kind: "p",
-          text: "This version of the web app does not load a third-party analytics script or an advertising script, and it does not set an analytics cookie.",
+          text: ANALYTICS_PRIVACY_SENTENCE,
         },
       ],
     },
