@@ -1,0 +1,8 @@
+source: fixture
+note: Practice sample only. Nobody ran this.
+detail: 3 x 600 m at the anaerobic share of the profile reference, 180 s rest.
+laps: 3
+distance_m: 600
+seconds: 97.7055
+rest_s: 180
+expected_family: unsure

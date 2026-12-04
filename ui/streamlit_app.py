@@ -261,6 +261,17 @@ def _parameter_rows(parameters: dict) -> list[dict]:
     return rows
 
 
+def _session_day(payload: dict):
+    """The session date, when the payload has a calendar day."""
+    text = _payload_date(payload).strip()
+    if len(text) >= 10 and text[4] == "-" and text[7] == "-":
+        try:
+            return date.fromisoformat(text[:10])
+        except ValueError:
+            return None
+    return None
+
+
 def render_session(payload: dict) -> None:
     """Show one session. Labels are whatever classify returns. The paragraph is explain."""
     normalized = normalize(payload)
@@ -268,7 +279,7 @@ def render_session(payload: dict) -> None:
     laps = found if isinstance(found, list) else []
     units = _prefs()["units"]
     rows = _lap_rows(laps, units)
-    result = classify(payload)
+    result = classify(payload, None, _session_day(payload))
     codes = result.get("reason_codes") or []
     when = _payload_date(payload)
     _card(_label("Laps"), _table(rows) if rows else _empty_lap_table(units))

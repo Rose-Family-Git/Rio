@@ -11,17 +11,26 @@ if str(ROOT) not in sys.path:
 
 from db.load import parse_fixture
 from engines.classify import classify
-from engines.normalize import normalize
 
 FIXTURES_DIR = ROOT / "tests" / "fixtures"
 
 
-def classify_fixtures() -> None:
+def _paths() -> list[Path]:
     paths = sorted(FIXTURES_DIR.glob("*.yml"))
-    for path in paths:
+    shares = FIXTURES_DIR / "shares"
+    if shares.is_dir():
+        paths.extend(sorted(shares.glob("*.yml")))
+    return paths
+
+
+def classify_fixtures() -> None:
+    for path in _paths():
         payload = parse_fixture(path.read_text(encoding="utf-8"))
         result = classify(payload)
+        expected = str(payload.get("expected_family") or "").strip()
         print(f"{path.stem}: {result['family']} {result['reason_codes']}")
+        if expected and result["family"] != expected:
+            raise AssertionError((path.name, result["family"], expected))
 
 
 def test_classify_fixtures() -> None:
