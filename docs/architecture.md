@@ -2,21 +2,35 @@
 
 This is the code as it stands. RIO is a local running-intelligence layer for one 800 m season. Rules choose workouts and labels. A model is allowed only to rephrase a paragraph that the rules already wrote. The app does not compute a goal probability or a readiness score. A season plan that contains either field is rejected.
 
-Strava is the only activity source. When it is not connected, the app shows a connect prompt and does not fetch runs from anywhere else. The product is the season, the menu, and the labels.
+Activity sources follow the impact note below. A rio-owned manual run counts. Intervals.icu is the hub behind a flag. Strava stays connected and is demoted. Nothing derived from Strava counts. The running app still treats Strava as the only live source: when it is not connected, the page says so and does not fetch runs. The product is the season, the menu, and the labels.
+
+## Activity sources (impact note)
+
+This section is the contract for the activity-source code PRs. It is not a description of the running app. This change adds no client, no table, no flag check, and no branch in `apply_activity_marks`. The pathways below still describe the code as it runs. `services/activity_pull.py` still restores stored Strava rows. `api/strava_flow.py` still calls `apply_activity_marks` after a successful Strava sync, and that calls `auto_adapt` on a matched quality day. `adapters/` still has no activity client. The two JSON files in `tests/fixtures/intervals/` are still synthetic local files.
+
+A number counts in a mark, a completion, a recap, a chart, or a total only when it is a rio record or a row the runner confirmed (Q3, strict). A rio record is a value rio stored because the runner entered it. That already includes a typed session result (`judge()`), a watchless Done (`ui/no_watch.py`), and a week mark from the week buttons. E6 adds the rio-owned manual run: the runner logs the run in rio, with the calendar date, distance in meters, elapsed time in seconds, and optional rep times on a quality day. Optional heart rate counts only when the runner typed it. The row's source is `rio`. It carries reason code `activity_manual_run`. It can match a planned day and supply that day's WORK meters, rep times, and completion. A quality day's rep times still go through `judge()`. The manual-run table is reserved for migration 021. This note adds no migration.
+
+Intervals.icu is the activity hub when the server flag `RIO_FEATURE_INTERVALS` is on. The flag defaults off. Off means rio does not call Intervals.icu and does not accept its webhook. On means rio can read that athlete's activities from Intervals.icu and can write a rio-owned manual run to that athlete's Intervals account. The hub copy of a manual run is the same rio record. An activity that arrives from the hub is stored and waits. It counts after the runner confirms it, with reason code `activity_runner_confirmed`. Reason code `activity_intervals_hub` records that Intervals.icu moved the row while the flag was on. That code does not by itself make the row count. Reason code `activity_intervals_flag_off` records that the flag was off, so rio left Intervals.icu alone. The client id, client secret, webhook secret, and redirect URI are `RIO_INTERVALS_CLIENT_ID`, `RIO_INTERVALS_CLIENT_SECRET`, `RIO_INTERVALS_WEBHOOK_SECRET`, and `RIO_INTERVALS_REDIRECT_URI`. They are server env vars. The code PR that adds the client puts empty names in `.env.example`. This note does not. The Intervals tables are reserved for migration 026. This note adds no migration.
+
+Strava stays. Connect, `strava_tokens`, `strava_oauth`, and `strava_activities` stay, and so does a ride stored from Strava on `bike_sessions`. Strava is demoted: it is not the hub, and a Strava sync does not apply a mark. A stored Strava row can be shown so the runner can confirm it. Confirmation writes a rio record, and later reads use that record. Distance, time, pace, heart rate, laps, streams, and zone seconds that are still derived from Strava stay out of marks, completions, recaps, charts, and totals (F6). That includes WORK meters, the weekly volume line, heart-rate dots, recap volume, a completion filled from a Strava match, a mark from `apply_activity_marks`, and the minutes, distance, heart rate, and zone seconds on a bike row a Strava ride filled. The same exclusion holds when Intervals.icu forwarded a value that is still a Strava derivation. Reason code `activity_strava_excluded` names each time one of those surfaces leaves a Strava-derived number out. The follow-on work is TB-10, TB-39, NF-07, NF-23, NF-24, and NF-26. This note does not change those screens.
+
+Each of those rules emits the reason code named above. A manual run and a confirmation store the plan's current `ontology_version`. This note changes no template, constraint, or weight, so it does not bump that version. It does not call a model. It does not write `score`, `probability`, or `readiness`. `reject_score` stays. Marks stay `on_track`, `not_hitting`, and `smashing` from `judge()`, the watchless buttons, and the week buttons.
+
+Migrations 021 and 026 stay reserved. The later files are idempotent, turn on row level security, and revoke anon. They do not use the 004 gap. This note adds no SQL.
 
 ## Pathways
 
 These are the paths that exist. They do not all meet.
 
-1. **Season plan.** Start takes four inputs: current 800 time, start date, goal 800 time, goal date. `sequence()` builds an ordered list of sessions from the frozen menu and the locked 800 m weights. The four inputs go in the URL. Marks, entered results, and pulled activities stay in this browser. Season and Weekly can mark a week `on_track`, `not_hitting`, or `smashing`. `adapt()` then rewrites only the weeks after that week. Session can enter rep times, and the same adapt runs. The Next app does not fill those boxes from a local JSON file. Opening Dashboard, Weekly, Session, Progress, or Activity data can do that automatically for a matched Tuesday or Thursday that does not already have a mark. The stored times fill that day's boxes and stay editable.
+1. **Season plan.** Start takes four inputs: current 800 time, start date, goal 800 time, goal date. `sequence()` builds an ordered list of sessions from the frozen menu and the locked 800 m weights. The four inputs go in the URL. Marks, entered results, and pulled activities stay in this browser. Season and Weekly can mark a week `on_track`, `not_hitting`, or `smashing`. `adapt()` then rewrites only the weeks after that week. Session can enter rep times, and the same adapt runs. The Next app does not fill those boxes from a local JSON file. Opening Dashboard, Weekly, Session, Progress, or Activity data can do that automatically for a matched Tuesday or Thursday that does not already have a mark. The stored times fill that day's boxes and stay editable. The activity-sources impact note stops a Strava match from storing that mark. This path still can.
 
-2. **Classify a session.** A fixture YAML file becomes laps in `normalize()`. `classify()` applies if-then rules and returns one family, reason codes, a confidence word (`high` or `unsure`), and `ontology_version` `v0.1`. Last Session shows that. The CLI prints it. The ledger can store it in memory. This path does not change the season plan. The shared API does not read a live activity service other than Strava.
+2. **Classify a session.** A fixture YAML file becomes laps in `normalize()`. `classify()` applies if-then rules and returns one family, reason codes, a confidence word (`high` or `unsure`), and `ontology_version` `v0.1`. Last Session shows that. The CLI prints it. The ledger can store it in memory. This path does not change the season plan. The shared API does not read a live activity service other than Strava. The activity-sources impact note names Intervals.icu as the hub behind `RIO_FEATURE_INTERVALS`. This path does not call it.
 
 3. **Prescribe the next one to three days.** `prescribe()` reads the in-memory ledger, `constraints.yml`, and every template file. It returns one to three menu ids. Next shows that for one fixture. Accept can write the first row to a planned YAML file. Decisions reads that file. This path does not call `sequence()` or `adapt()`, and it does not call Intervals.
 
 4. **Explain.** Last Session, Next, and Decisions ask `explain.py` for one paragraph. If the explain API is configured and recorded spend is under $25, the paragraph may be rephrased. A rephrase that changes the family, the template id, or the reasons is dropped. The rules text remains. No other page calls the model.
 
-5. **Pull activities.** Strava is the only source. Opening Dashboard, Weekly, Session, Progress, or Activity data restores stored Strava rows. When Strava is not connected, the page says so and does not fetch runs. Marks are applied when a Strava sync succeeds. The reduced rows are saved with the marks. The full activity JSON is not stored.
+5. **Pull activities.** Strava is the only source in the running app. Opening Dashboard, Weekly, Session, Progress, or Activity data restores stored Strava rows. When Strava is not connected, the page says so and does not fetch runs. Marks are applied when a Strava sync succeeds. The reduced rows are saved with the marks. The full activity JSON is not stored. The activity-sources impact note is the later rule: a Strava sync does not apply a mark, and a number derived from Strava does not count. This path still applies marks when a Strava sync succeeds.
 
 6. **Load fixtures into SQLite.** `db/load.py` can create `data/rio.sqlite` from `db/schema.sql` and the four YAML fixtures. The Streamlit app does not open that database.
 
@@ -170,7 +184,7 @@ Does not choose the workout. Does not write the ledger. Does not call Intervals.
 
 ### `adapters/__init__.py`
 
-The package no longer contains an activity client. Strava is the activity source.
+The package no longer contains an activity client. Strava is the activity source in the running app. The activity-sources impact note names Intervals.icu as the hub behind a flag and keeps Strava demoted. This package still has no client.
 
 ### Local workout files
 
@@ -261,7 +275,7 @@ Does not write a file, an account, or the network. Does not call a model. The Ja
 
 ### `ui/activities.py`
 
-Match stored activities by date. Strava is the only source.
+Match stored activities by date. Strava is the only source in the running app. The activity-sources impact note is the later rule: only a rio record or a runner-confirmed row counts. This module still matches stored Strava rows.
 
 Reads the plan's sessions, today's date, and optional stored rows. Uses `work_elapsed`, `work_distance`, `activity_distance`, and `activity_heart_rate` from `last_session.py` on rows already in memory. It does not call an activity service.
 
@@ -393,7 +407,7 @@ There is no test module for `db/load.py`. There is no separate test module for `
 
 ## What is wired, and what is only on disk
 
-Wired into the running app: the season builder and `adapt()`, the menu, the weights file, the browser store, the activity pull, matching, auto-adapt on Dashboard, Weekly, Session, Progress, and Activity data, hand-entered results, local Intervals JSON for Last Session and for Session boxes, classify and normalize on Last Session, prescribe on Next, the planned YAML file on Decisions, the in-memory ledger on Ledger, `goal.yml` on Goal, and explain on the three prose pages.
+Wired into the running app: the season builder and `adapt()`, the menu, the weights file, the browser store, the activity pull, matching, auto-adapt on Dashboard, Weekly, Session, Progress, and Activity data, hand-entered results, local Intervals JSON for Last Session and for Session boxes, classify and normalize on Last Session, prescribe on Next, the planned YAML file on Decisions, the in-memory ledger on Ledger, `goal.yml` on Goal, and explain on the three prose pages. The activity-sources impact note is not wired. A Strava sync can still apply a mark. There is no manual-run table and no Intervals.icu client.
 
 Present and used by a script, not by a page: `db/load.py`, `engines/accept.py` as a writer (the page only reads what it wrote), and the stdout helpers on season and prescribe.
 
