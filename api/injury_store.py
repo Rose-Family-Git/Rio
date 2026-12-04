@@ -17,7 +17,16 @@ from datetime import date, datetime
 
 from api.errors import ApiError
 from api.identity import Principal
-from engines.injury import AREAS, BLOCKS, level_index, level_name
+from engines.injury import (
+    AREAS,
+    BLOCKS,
+    REASON_CHECK_IN,
+    REASON_STEP_BACK,
+    level_due,
+    level_index,
+    level_name,
+    reason_codes,
+)
 from ui.accounts import AccountError, last_key, read_record, write_record
 from ui.cloud_store import CloudAuthError, MemoryDirectory
 
@@ -60,7 +69,7 @@ def _stored_level(value: object) -> int | None:
     return value
 
 
-def _public(today: date, state: dict) -> dict:
+def _public(today: date, state: dict, fired: dict | None = None) -> dict:
     areas = []
     for row in state.get("areas") or []:
         if not isinstance(row, dict):
@@ -73,6 +82,7 @@ def _public(today: date, state: dict) -> dict:
         try:
             anchor_day = date.fromisoformat(anchor)
             now = level_index(level, anchor_day, today)
+            codes = reason_codes(level, anchor_day, today, (fired or {}).get(area_id))
         except ValueError:
             continue
         areas.append(
@@ -82,6 +92,7 @@ def _public(today: date, state: dict) -> dict:
                 "level": level,
                 "level_now": now,
                 "level_name": level_name(level, anchor_day, today),
+                "reason_codes": codes,
             }
         )
     areas.sort(key=lambda row: row["area_id"])
@@ -214,32 +225,32 @@ def _save_hosted_completion(directory, token: str, today: date, block_id: str, r
         raise ApiError(503, "Injury prevention could not be saved. Run migration 017.") from exc
 
 
-def load_state(principal: Principal, directory, today: date) -> dict:
+def load_state(principal: Principal, directory, today: date, fired: dict | None = None) -> dict:
     if principal.kind == "local":
-        return _public(today, _local_state(principal))
+        return _public(today, _local_state(principal), fired)
     if not isinstance(principal.token, str) or not principal.token:
         raise ApiError(401, "Sign in again.")
     if _hosted(directory):
-        return _public(today, _hosted_state(directory, principal.token))
-    return _public(today, _memory_state(directory, principal.token))
+        return _public(today, _hosted_state(directory, principal.token), fired)
+    return _public(today, _memory_state(directory, principal.token), fired)
 
 
-def _mutate(principal: Principal, directory, today: date, change) -> dict:
+def _mutate(principal: Principal, directory, today: date, change, fired: dict | None = None) -> dict:
     try:
         if principal.kind == "local":
             state = _local_state(principal)
             change(state)
             _save_local(principal, state)
-            return _public(today, state)
+            return _public(today, state, fired)
         if not isinstance(principal.token, str) or not principal.token:
             raise ApiError(401, "Sign in again.")
         if _hosted(directory):
             change(None)
-            return load_state(principal, directory, today)
+            return load_state(principal, directory, today, fired)
         state = _memory_state(directory, principal.token)
         change(state)
         _save_memory(directory, principal.token, state)
-        return _public(today, state)
+        return _public(today, state, fired)
     except CloudAuthError as exc:
         raise ApiError(401, str(exc)) from exc
     except AccountError as exc:
@@ -301,10 +312,9 @@ def step_back(principal: Principal, directory, today: date, area_id: object) -> 
         level = _stored_level(found.get("level"))
         if not anchor or level is None:
             raise ApiError(400, "That area has no level.")
-        current = level_index(level, date.fromisoformat(anchor), today)
-        if current <= 0:
+        if level <= 0:
             raise ApiError(400, "This area is already at easy.")
-        updated = {"area_id": area_id, "anchor_on": today.isoformat(), "level": current - 1}
+        updated = {"area_id": area_id, "anchor_on": today.isoformat(), "level": level - 1}
         if state is None:
             _save_hosted_area(directory, principal.token, updated, area_id)
             return
@@ -312,7 +322,37 @@ def step_back(principal: Principal, directory, today: date, area_id: object) -> 
         rows.append(updated)
         state["areas"] = rows
 
-    return _mutate(principal, directory, today, change)
+    return _mutate(principal, directory, today, change, {area_id: [REASON_STEP_BACK]})
+
+
+def check_in(principal: Principal, directory, today: date, area_id: object) -> dict:
+    """Raise the stored level by one step. The runner's check-in is the only rise."""
+    if not isinstance(area_id, str) or area_id not in AREAS:
+        raise ApiError(400, "That area is not in the library.")
+
+    def change(state):
+        source = _hosted_state(directory, principal.token) if state is None else state
+        found = _find_area(source, area_id)
+        if found is None:
+            raise ApiError(404, "That area is not selected.")
+        anchor = _iso(found.get("anchor_on"))
+        level = _stored_level(found.get("level"))
+        if not anchor or level is None:
+            raise ApiError(400, "That area has no level.")
+        anchor_day = date.fromisoformat(anchor)
+        if level >= 2:
+            raise ApiError(400, "This area is already at hard.")
+        if not level_due(level, anchor_day, today):
+            raise ApiError(400, "This area is not ready to move up.")
+        updated = {"area_id": area_id, "anchor_on": today.isoformat(), "level": level + 1}
+        if state is None:
+            _save_hosted_area(directory, principal.token, updated, area_id)
+            return
+        rows = [row for row in state.get("areas") or [] if isinstance(row, dict) and row.get("area_id") != area_id]
+        rows.append(updated)
+        state["areas"] = rows
+
+    return _mutate(principal, directory, today, change, {area_id: [REASON_CHECK_IN]})
 
 
 def _wants_removed(present: bool, done: object) -> bool:

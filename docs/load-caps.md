@@ -138,13 +138,13 @@ Levels are easy, medium, and hard, stored as 0, 1, and 2. A newly selected area 
 
 The stored level is the level the doses use. It changes when the athlete checks in.
 
-A check-in may raise the level by one step when `(today - anchor).days >= 14` and the stored level is below hard. The anchor day is day 0. The first eligible day is the anchor plus 14 days, the same cut `level_index` uses today (`2026-11-01` stays easy through `2026-11-14` and is eligible on `2026-11-15`). The check-in stores the new level and sets the anchor to that day. It emits `injury_level_check_in`. The route is `POST /injury/areas/{area_id}/check-in`. A check-in before that day, or at hard, is refused, and the stored level stays.
+A check-in may raise the level by one step when `(today - anchor).days >= 14` and the stored level is below hard. The anchor day is day 0. The first eligible day is the anchor plus 14 days (`2026-11-01` stays easy through `2026-11-14` and is eligible on `2026-11-15`). The check-in stores the new level and sets the anchor to that day. It emits `injury_level_check_in`. The route is `POST /injury/areas/{area_id}/check-in`. A check-in before that day, or at hard, is refused, and the stored level stays.
 
 Until that check-in is stored, a due area stays at the stored level and the read emits `injury_level_waiting`.
 
 Step back is the check-in that lowers the level. `POST /injury/areas/{area_id}/step-back` stores one level below the stored level and sets the anchor to today. It emits `injury_step_back`. It subtracts from the stored level. The 14-day count does not raise the level before that subtraction. Easy refuses a step back, as it does today.
 
-`engines/injury.py` `level_index` and `web/lib/injury-content.ts` `levelOn` still add a level on every 14 days at read time. The later code PR stops that. Both copies move together. A sore-spot check-in on the stretch record is a different row. It does not move an injury level, and an injury check-in does not clear a sore spot.
+`engines/injury.py` `level_index` and `web/lib/injury-content.ts` `levelOn` return the stored level. A date does not raise it. `level_due` and `levelDue` share the 14-day cut. The check-in route stores the new level. A sore-spot check-in on the stretch record is a different row. It does not move an injury level, and an injury check-in does not clear a sore spot.
 
 ## Reason codes
 
