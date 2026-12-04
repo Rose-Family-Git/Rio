@@ -362,6 +362,8 @@ Reads a string. A clock is minutes, seconds from 00 to 59, and an optional fract
 
 `web/lib/time-parse.ts` is those same rules. `StartForm` reads each 800 through it before a season is saved. A field that is not an 800 clock still shows `Enter a time like 2:02.00.` An 800 outside the pace file's range shows the plain sentence. `tests/fixtures/time_parse.json` is the shared fixture. `tests/test_time_parse.py` and `web/lib/time-parse.test.ts` both read that file.
 
+`read_paste` reads a pasted list of splits. A clock uses this reader. A bare number is seconds. `3 × 800` is structure and is not a split. An integer before `x` or `×` that is not structure is a rep count and is not a split. A lap, rep, or split index is not a split. An integer with only spaces, commas, or semicolons between it and a later clock on the same line is that row's index. A distance with a unit is not a split. `1:75` is refused with `time_seconds_invalid`. No split is `paste_empty`. One or more is `paste_splits`, and each split is `paste_split`. The text on a split is what was written. `web/lib/time-parse.ts` `readPaste` is the same rule. `tests/fixtures/paste_splits.json` is the shared fixture. `tests/test_paste_splits.py` and `web/lib/paste-splits.test.ts` both read that file. The reading is not saved.
+
 Does not call a model. Does not write `score`, `probability`, or `readiness`. Does not change `ontology_version`.
 
 ### `engines/progress.py`
@@ -562,7 +564,7 @@ Does not classify inside the season pages. Does not call explain except on Last 
 
 **Season** (`/season`). The plan grouped by week, Sunday through Saturday, with the calendar date. A row opens Session. Reason codes are in an expander. The mark buttons call `adapt()`. Does not record workouts by itself.
 
-**Session** (`/session`). One planned day, or an extra activity opened by id. Shows the plain workout text, the recipe structure, the target outcome, then fixed pre-warm-up, warm-up, cool-down, and core notes. Those notes are the same on every session and are not stored on the session, so `adapt()` never reads them. Tuesday and Thursday quality, other than an `aer_` id, take one time per rep. A continuous session takes one time. The numbers stay editable. Filled times go through `judge()`. Opening the page reads the last 14 days. A matched quality day's stored WORK times fill the boxes and stay editable. A matched activity shows those rep times, the completed WORK distance, and the average heart rate beside the template, under Logged run. The Next page does not offer a local JSON file. The parked Streamlit page still can. Does not call explain.
+**Session** (`/session`). One planned day, or an extra activity opened by id. Shows the plain workout text, the recipe structure, the target outcome, then fixed pre-warm-up, warm-up, cool-down, and core notes. Those notes are the same on every session and are not stored on the session, so `adapt()` never reads them. Tuesday and Thursday quality, other than an `aer_` id, take one time per rep. A continuous session takes one time. The numbers stay editable. Filled times go through `judge()`. A pasted list of splits is read by `read_paste` and shown as chips. Nothing from that paste is saved until the athlete confirms the chips. A paste into a rep box uses that same confirm. Typed times still save as you type, and still ask first when confirm before adapt is on. Opening the page reads the last 14 days. A matched quality day's stored WORK times fill the boxes and stay editable. A matched activity shows those rep times, the completed WORK distance, and the average heart rate beside the template, under Logged run. The Next page does not offer a local JSON file. The parked Streamlit page still can. Does not call explain.
 
 **Settings** (`/settings`). The display preferences above. Confirm sits in front of a hand-entered result and a hand-entered week mark. Nothing here is written onto the plan.
 
@@ -680,7 +682,7 @@ Does not write the plan, call `adapt()`, or send notifications.
 
 ## Tests
 
-Tests are plain Python assertions. They do not start Streamlit and they do not call Intervals unless a test patches the HTTP client. Several tests also assert that explain's spend cap constant is still $25. `tests/test_time_parse.py` and `web/lib/time-parse.test.ts` both read `tests/fixtures/time_parse.json`.
+Tests are plain Python assertions. They do not start Streamlit and they do not call Intervals unless a test patches the HTTP client. Several tests also assert that explain's spend cap constant is still $25. `tests/test_time_parse.py` and `web/lib/time-parse.test.ts` both read `tests/fixtures/time_parse.json`. `tests/test_paste_splits.py` and `web/lib/paste-splits.test.ts` both read `tests/fixtures/paste_splits.json`.
 
 `tests/test_season.py` checks phase lengths, dates, the 10 percent rule, calendar dates, quality weights, a 17-week season, a short season, and adaptation.
 
