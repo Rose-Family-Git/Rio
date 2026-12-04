@@ -34,6 +34,7 @@ import {
   usualLongUnitLabel,
   type DistanceUnits,
 } from "@/lib/usual-long";
+import { WEEKLY_KM_HELP, WEEKLY_KM_LABEL, parseWeeklyKm, weeklyKmPlaceholder } from "@/lib/weekly-km";
 import { ErrorText } from "./ErrorText";
 
 const SCORE = "season plan has a score";
@@ -174,6 +175,7 @@ function StartFields({
   const [goalTime, setGoalTime] = useState(defaults.goalTime);
   const [goalDate, setGoalDate] = useState(suggested?.goalDate ?? defaults.goalDate);
   const [usual, setUsual] = useState(usualMeters == null ? "" : formatUsualLong(usualMeters, units));
+  const [weekly, setWeekly] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
 
@@ -198,13 +200,19 @@ function StartFields({
       setError(parsedUsual.error);
       return;
     }
-    const submitted: SeasonInputs & { usual_long_m: number | null } = {
+    const parsedWeekly = parseWeeklyKm(weekly, units);
+    if (parsedWeekly && typeof parsedWeekly === "object") {
+      setError(parsedWeekly.error);
+      return;
+    }
+    const submitted: SeasonInputs & { usual_long_m: number | null; weekly_km?: number } = {
       current_time: currentRead.text,
       start_date: startDate.trim(),
       goal_time: goalRead.text,
       goal_date: goalDate.trim(),
       usual_long_m: parsedUsual,
     };
+    if (typeof parsedWeekly === "number") submitted.weekly_km = parsedWeekly;
     setBusy(true);
     setError("");
     try {
@@ -298,6 +306,21 @@ function StartFields({
               aria-describedby="goal-date-help"
               onChange={(event) => setGoalDate(event.target.value)}
               onClick={openDatePicker}
+            />
+          </Field>
+          <Field
+            id="weekly-km"
+            label={`${WEEKLY_KM_LABEL} (${usualLongUnitLabel(units)})`}
+            help={WEEKLY_KM_HELP}
+          >
+            <input
+              id="weekly-km"
+              placeholder={weeklyKmPlaceholder(units)}
+              inputMode="decimal"
+              value={weekly}
+              autoComplete="off"
+              aria-describedby="weekly-km-help"
+              onChange={(event) => setWeekly(event.target.value)}
             />
           </Field>
           <Field

@@ -17,8 +17,8 @@ Quality days use the locked 800 m capacity weights. The phase menu is the
 allowed set. The six-day week places Tuesday and Thursday quality, one
 Saturday long run, and three aer_5000 recovery days. With no usual long
 run saved, Saturday starts at 9.5 km. A saved usual can start as low as
-5 km. It steps up 500 m a week to 20 km. The 10% distance cap counts easy
-and long running.
+5 km. It steps up 500 m a week to 20 km. The 10% distance cap counts
+every planned work meter. Current weekly km on Start is the week-1 baseline.
 Quality stays at two hard days. When a quality day has more than one
 eligible template, the higher primary-capacity weight wins, and that
 session records capacity_weight.
@@ -32,6 +32,7 @@ This file does not write the exam file.
 
 from __future__ import annotations
 
+import math
 import re
 import sys
 from datetime import date, datetime, timedelta
@@ -45,9 +46,16 @@ from engines.ledger import ONTOLOGY_VERSION, load_paper
 from engines.prescribe import load_menu, plan_taper_volume, taper_aerobic_meters
 from engines.time_parse import require_800
 
+# Season rows this file writes. The ledger constant stays v0.1.
+SEASON_ONTOLOGY = "rio/v0.3"
+_SEASON_VERSIONS = frozenset({ONTOLOGY_VERSION, SEASON_ONTOLOGY})
+
 # new * 10 <= previous * 11  is a rise of at most 10%.
 _RISE_NUM = 11
 _RISE_DEN = 10
+# Current weekly distance on Start. Blank is no baseline.
+_WEEKLY_KM_MIN = 1
+_WEEKLY_KM_MAX = 200
 
 # Saturday long run, shortest to longest. 500 m apart. Frozen menu ids.
 # No usual long run starts at 9.5 km. The ladder itself runs 5–20 km.
@@ -256,6 +264,8 @@ _REASON_ORDER = (
     "capacity_weight",
     "ten_percent_hold",
     "ten_percent_easier_template",
+    "weekly_distance_cap",
+    "week_1_current_volume",
     "extra_easy_day",
     "extra_easy_week",
     "harder_template",
@@ -487,7 +497,36 @@ def _rotate_early(lengths: list[int], rest: int) -> None:
         index += 1
 
 
-def sequence(current_time, start_date, goal_time, goal_date, long_start_m=None) -> dict:
+def coerce_weekly_km(weekly_km: object) -> int | float | None:
+    """Kilometers, or None when Start left the field blank.
+
+    One decimal place. The range is 1 to 200 km. A whole number stays an int.
+    """
+    if weekly_km is None:
+        return None
+    if isinstance(weekly_km, bool) or not isinstance(weekly_km, (int, float)):
+        raise ValueError("weekly_km is not a distance")
+    if isinstance(weekly_km, float) and not math.isfinite(weekly_km):
+        raise ValueError("weekly_km is not a distance")
+    scaled = round(float(weekly_km) * 10)
+    if abs(float(weekly_km) * 10 - scaled) > 1e-6:
+        raise ValueError("Current weekly distance uses one decimal place.")
+    if scaled < _WEEKLY_KM_MIN * 10 or scaled > _WEEKLY_KM_MAX * 10:
+        raise ValueError("Current weekly distance is between 1 and 200 km.")
+    if scaled % 10 == 0:
+        return scaled // 10
+    return scaled / 10
+
+
+def weekly_km_meters(weekly_km: object) -> int | None:
+    """Meters for the week-1 baseline. None when Start left the field blank."""
+    km = coerce_weekly_km(weekly_km)
+    if km is None:
+        return None
+    return int(round(float(km) * 1000))
+
+
+def sequence(current_time, start_date, goal_time, goal_date, long_start_m=None, weekly_km=None) -> dict:
     """Build the season.
 
     The current time and the goal time are 800 m marks. They do not change
@@ -496,6 +535,10 @@ def sequence(current_time, start_date, goal_time, goal_date, long_start_m=None) 
 
     long_start_m is the week-1 Saturday rung in meters. None is 9.5 km.
     The value is stored on the plan so a later replay builds the same ladder.
+
+    weekly_km is the current weekly distance from Start, in kilometers.
+    None leaves week 1 without a previous week. A number is the baseline
+    week 1 may rise from, by at most 10% of total distance.
 
     The race is rr_800_r0_x1 on the goal date, on that date's weekday, and
     it carries race_on_goal_date. It is the only session that day. Days
@@ -509,16 +552,19 @@ def sequence(current_time, start_date, goal_time, goal_date, long_start_m=None) 
     menu = _menu()
     phases = _expand(phase_lengths(weeks))
     rung = _coerce_start_rung(long_start_m)
-    built = _assemble(phases, menu, long_start_m=rung)
+    km = coerce_weekly_km(weekly_km)
+    built = _assemble(phases, menu, long_start_m=rung, weekly_km_m=weekly_km_meters(km))
     sessions = _seat_race(_sessions(built, goal, menu, start), start, goal_day)
     plan = {
-        "ontology_version": ONTOLOGY_VERSION,
+        "ontology_version": SEASON_ONTOLOGY,
         "season_length_weeks": weeks,
         "start_date": start.isoformat(),
         "goal_date": goal_day.isoformat(),
         "long_run_start_m": rung,
         "sessions": sessions,
     }
+    if km is not None:
+        plan["weekly_km"] = km
     _check(plan, menu)
     _check_phases(plan, phases)
     return plan
@@ -579,6 +625,7 @@ def adapt(plan: dict, week_number: int, outcome) -> dict:
     # to that full week, so a rebuild of the following week uses the full week.
     rebuild_first = week_number == 1 and start > _sunday_on_or_before(start)
     rung = _coerce_start_rung(plan.get("long_run_start_m") if isinstance(plan, dict) else None)
+    km = coerce_weekly_km(plan.get("weekly_km") if isinstance(plan, dict) else None)
     built = _assemble(
         phases,
         menu,
@@ -586,6 +633,7 @@ def adapt(plan: dict, week_number: int, outcome) -> dict:
         hooks=hooks,
         rebuild_first=rebuild_first,
         long_start_m=rung,
+        weekly_km_m=weekly_km_meters(km),
     )
     # Judged weeks stay as written. Later weeks are rebuilt.
     # The race stays on the goal date when that date is on the plan.
@@ -607,12 +655,14 @@ def adapt(plan: dict, week_number: int, outcome) -> dict:
                     list(session["reason_codes"]) + ["race_adjusted_to_goal_date"]
                 )
     updated = {
-        "ontology_version": copied["ontology_version"],
+        "ontology_version": SEASON_ONTOLOGY,
         "season_length_weeks": weeks,
         "start_date": copied["start_date"],
         "long_run_start_m": rung,
         "sessions": sessions,
     }
+    if km is not None:
+        updated["weekly_km"] = km
     if isinstance(goal_text, str) and goal_text.strip():
         updated["goal_date"] = _as_date(goal_text, "goal_date").isoformat()
     if isinstance(repaired_on, str) and repaired_on.strip():
@@ -806,13 +856,14 @@ def _assemble(
     hooks=None,
     rebuild_first: bool = False,
     long_start_m=None,
+    weekly_km_m: int | None = None,
 ) -> list[dict]:
     """One dict per week: phase, ids, hold ids, and extra reason codes.
 
     `rebuild_first` rebuilds a calendar-cut week 1 so the 10% baseline stays
     the full week. The caller still emits the cut sessions.
-    `long_start_m` is the week-1 Saturday rung. The distance cap that follows
-    counts easy and long meters, not quality.
+    `long_start_m` is the week-1 Saturday rung. The distance cap counts every
+    planned work meter. `weekly_km_m` is that baseline for week 1, in meters.
     """
     locked = list(locked or [])
     hooks = dict(hooks or {})
@@ -821,14 +872,15 @@ def _assemble(
     naturals = [_natural_volume(slot, menu, rung) for slot in slots]
     needs = _volume_needs(slots, menu)
     built: list[dict] = []
-    prev_volume = None
+    prev_volume = weekly_km_m
     prev_hard = None
     prev_long = None
     # Last full training week. Both taper weeks cut from this, not from each other.
     anchor_work = None
     anchor_long = None
     for index, slot in enumerate(slots):
-        if index < len(locked) and not (rebuild_first and index == 0):
+        built_this = not (index < len(locked) and not (rebuild_first and index == 0))
+        if not built_this:
             ids = list(locked[index])
             row = {
                 "phase": slot["phase"],
@@ -873,12 +925,27 @@ def _assemble(
                     )
                 except ValueError as exc:
                     if str(exc) != "no week fits the 10% rule" or phase_try <= 1:
+                        if (
+                            str(exc) == "no week fits the 10% rule"
+                            and index == 0
+                            and weekly_km_m is not None
+                        ):
+                            raise ValueError(
+                                "Week 1 is more than 10% above your current weekly distance."
+                            ) from exc
                         raise
                     phase_try -= 1
                     hook_try = ""
                     need_try = 0
+            if row["phase"] != slot["phase"]:
+                # The scheduled phase did not fit the total-distance cap.
+                # The lower phase is what fit. The cap wins over the phase move.
+                row["codes"].add("weekly_distance_cap")
+                row["codes"].add("ten_percent_easier_template")
+            if index == 0 and weekly_km_m is not None:
+                row["codes"].add("week_1_current_volume")
         built.append(row)
-        prev_volume = _easy_long(row["ids"], menu)
+        prev_volume = _work(row["ids"])
         prev_hard = _hard(row["ids"], menu)
         prev_long = _long_in(row["ids"])
         if row["phase"] < 8:
@@ -913,12 +980,15 @@ def _build_week(
         if hook == "extra_easy_week" and taper is not None:
             eased = _step_down_taper(ids)
             # Skip the extra step when the next week's natural volume could
-            # not return within 10%. The cap wins.
+            # not return within 10%. The cap is total planned work.
             if eased != ids and _fits(eased, prev_volume, prev_hard, menu) and (
-                nxt is None or nxt * _RISE_DEN <= _easy_long(eased, menu) * _RISE_NUM
+                nxt is None or nxt * _RISE_DEN <= _work(eased) * _RISE_NUM
             ):
                 ids = eased
                 codes.add("extra_easy_week")
+        if _over_distance(ids, prev_volume):
+            codes.add("weekly_distance_cap")
+            codes.add("ten_percent_easier_template")
         return _pack(ids, phase, menu, codes, weighted)
 
     required, weighted = _natural_ids(slot, menu)
@@ -928,6 +998,11 @@ def _build_week(
     quality = _cap_quality(required, phase, menu)
     floor = _floor_for(peak)
     base = _work(quality) + 3 * work_meters(_RECOVERY_ID)
+    target = _target_long(prev_long, base, need, start_rung)
+    uncapped = list(quality) + [_RECOVERY_ID, _RECOVERY_ID, _RECOVERY_ID, target]
+    if _over_distance(uncapped, prev_volume):
+        codes.add("weekly_distance_cap")
+        codes.add("ten_percent_easier_template")
     chosen = _best(
         quality,
         phase,
@@ -948,7 +1023,7 @@ def _build_week(
     if hook == "extra_easy_week":
         eased = _ease(chosen, phase, menu, prev_volume, prev_hard, floor)
         # Keep the cut only when the next week can still return within 10%.
-        if eased != chosen and (nxt is None or nxt * _RISE_DEN <= _easy_long(eased, menu) * _RISE_NUM):
+        if eased != chosen and (nxt is None or nxt * _RISE_DEN <= _work(eased) * _RISE_NUM):
             chosen = eased
             codes.add("extra_easy_week")
     return _pack(chosen, phase, menu, codes, weighted)
@@ -1101,9 +1176,9 @@ def _best(
     """Six-session week that keeps both quality days and fits 10%.
 
     The long run is the next 500 m step. It does not skip ahead. The 10%
-    distance cap is easy and long meters. If that step would break the cap,
-    last week's distance stays. Easing walks down one rung at a time and
-    stops at 5 km.
+    distance cap is total planned work meters. If that step would break the
+    cap, last week's distance stays. Easing walks down one rung at a time
+    and stops at 5 km.
     """
     candidates = _candidates(required, phase, prev_long, base, need, start_rung)
     legal = [
@@ -1394,18 +1469,17 @@ def _natural_ids(slot: dict, menu, taper=None) -> tuple[list[str], set[str]]:
 
 
 def _natural_volume(slot: dict, menu, start_rung: int = _LONG_DEFAULT) -> int:
-    """Easy and long meters before the long run steps up.
+    """Total planned work meters before the long run steps up.
 
-    Phases 1–7 count three easy 5 km runs and the start rung. Quality meters
-    are outside the 10% distance cap. Later Saturday distance is decided
-    week by week. Putting 20 km in here would make the floor preload that
-    distance onto the early weeks.
+    Phases 1–7 count quality reps, three easy 5 km runs, and the start rung.
+    Later Saturday distance is decided week by week. Putting 20 km in here
+    would make the floor preload that distance onto the early weeks.
     """
+    ids, _weighted = _natural_ids(slot, menu)
+    quality = _cap_quality(ids, slot["phase"], menu)
     if slot["phase"] >= 8:
-        ids, _weighted = _natural_ids(slot, menu)
-        quality = _cap_quality(ids, slot["phase"], menu)
-        return _easy_long(quality, menu)
-    return 3 * work_meters(_RECOVERY_ID) + start_rung
+        return _work(quality)
+    return _work(quality) + 3 * work_meters(_RECOVERY_ID) + start_rung
 
 
 def _training_base(slot: dict, menu) -> int:
@@ -1587,15 +1661,6 @@ def usual_long_clamp(usual_long_m: object) -> str | None:
     if rung > _LONG_MAX:
         return "high"
     return None
-
-
-def _easy_long(ids, menu) -> int:
-    """Meters of easy and long running. Quality reps are left out."""
-    return sum(
-        work_meters(template_id)
-        for template_id in ids
-        if _family(template_id, menu) == "aerobic"
-    )
 
 
 def _step_long(prev_long: str | None, start_rung: int = _LONG_DEFAULT) -> str:
@@ -1808,24 +1873,30 @@ def _allowed(template_id: str, phase: int, codes: list[str]) -> bool:
     return False
 
 
-def _fits(ids, prev_volume, prev_hard, menu) -> bool:
-    """Easy and long meters, and the hard-session count, rise by at most 10%.
-
-    Quality distance is outside the distance cap. Two hard days still cap
-    the week, and the hard-session count cannot rise by more than 10%.
-    """
-    if prev_volume is None or prev_hard is None:
-        return True
-    if _easy_long(ids, menu) * _RISE_DEN > prev_volume * _RISE_NUM:
+def _over_distance(ids, prev_volume) -> bool:
+    """True when total planned work rises more than 10% from the previous week."""
+    if prev_volume is None:
         return False
-    if _hard(ids, menu) * _RISE_DEN > prev_hard * _RISE_NUM:
+    return _work(ids) * _RISE_DEN > prev_volume * _RISE_NUM
+
+
+def _fits(ids, prev_volume, prev_hard, menu) -> bool:
+    """Total distance, and the hard-session count, rise by at most 10%.
+
+    Total distance is every planned work meter. The hard-session count is a
+    separate test. A missing previous value skips that test. Week 1 can have
+    a distance baseline and no hard-session baseline.
+    """
+    if _over_distance(ids, prev_volume):
+        return False
+    if prev_hard is not None and _hard(ids, menu) * _RISE_DEN > prev_hard * _RISE_NUM:
         return False
     return True
 
 
 def _check(plan: dict, menu) -> None:
-    if plan.get("ontology_version") != ONTOLOGY_VERSION:
-        raise ValueError("ontology_version is not v0.1")
+    if plan.get("ontology_version") not in _SEASON_VERSIONS:
+        raise ValueError("ontology_version is not rio/v0.3")
     if "probability" in plan or "readiness_score" in plan:
         raise ValueError("season plan has a score")
     weeks = plan["season_length_weeks"]
@@ -1929,12 +2000,12 @@ def _check(plan: dict, menu) -> None:
         # was not emitted, so the meter check waits for a full week.
         if phase == 8 and not fragment and not (anchor_work is None and saw_training_fragment):
             _check_taper_cut(number, rows, menu, anchor_work, anchor_long, rung)
-        volume = _easy_long(ids, menu)
+        volume = _work(ids)
         hard = _hard(ids, menu)
         if previous_volume is not None:
             if volume * _RISE_DEN > previous_volume * _RISE_NUM:
                 raise ValueError(
-                    f"week {number} easy and long volume {volume} rises more than 10% from {previous_volume}"
+                    f"week {number} total distance {volume} rises more than 10% from {previous_volume}"
                 )
             if hard * _RISE_DEN > previous_hard * _RISE_NUM:
                 raise ValueError(
@@ -2178,9 +2249,12 @@ def _check_phases(plan: dict, phases: list[int]) -> None:
         phase = _one_phase([session], session["week_number"])
         expected = phases[session["week_number"] - 1]
         if phase != expected:
-            raise ValueError(
-                f"week {session['week_number']} is phase {phase}, expected {expected}"
-            )
+            # A lower phase is the week that fit the total-distance cap.
+            held = phase < expected and "weekly_distance_cap" in session["reason_codes"]
+            if not held:
+                raise ValueError(
+                    f"week {session['week_number']} is phase {phase}, expected {expected}"
+                )
 
 
 def _one_phase(rows: list[dict], number: int) -> int:
@@ -2309,6 +2383,8 @@ def _copy_plan(plan: dict) -> dict:
     start = plan.get("long_run_start_m")
     if isinstance(start, int) and not isinstance(start, bool):
         copied["long_run_start_m"] = start
+    if "weekly_km" in plan:
+        copied["weekly_km"] = coerce_weekly_km(plan.get("weekly_km"))
     goal_text = plan.get("goal_date")
     if isinstance(goal_text, str) and goal_text.strip():
         copied["goal_date"] = goal_text.strip()

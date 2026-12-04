@@ -82,6 +82,10 @@ def plan_for_adapt(plan: dict) -> dict:
     start = plan.get("long_run_start_m")
     if isinstance(start, int) and not isinstance(start, bool):
         copied["long_run_start_m"] = start
+    if "weekly_km" in plan:
+        from engines.season import coerce_weekly_km
+
+        copied["weekly_km"] = coerce_weekly_km(plan.get("weekly_km"))
     goal_text = plan.get("goal_date")
     if isinstance(goal_text, str) and goal_text.strip():
         copied["goal_date"] = goal_text.strip()

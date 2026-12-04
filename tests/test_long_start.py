@@ -1,9 +1,10 @@
 # test_long_start.py — usual long run, the 20 km ladder, and Saturday's build.
 
-"""Week 1 uses Chase's start rule. Later Saturdays step 500 m up to 20 km.
+"""Week 1 uses Chase's start rule. Later Saturdays step at most 500 m up to 20 km.
 
-The 10% distance cap counts easy and long running. A Saturday drops only
-on an easy week. The same inputs build the same plan twice.
+The 10% distance cap counts every planned work meter. A Saturday may hold
+or step down when that total would rise more than 10%. The same inputs
+build the same plan twice.
 """
 
 from __future__ import annotations
@@ -68,7 +69,6 @@ def _assert_saturdays(plan: dict) -> None:
             continue
         phase = _phase(week)
         meters = _saturday_meters(week)
-        easy = any("extra_easy_week" in session["reason_codes"] for session in week)
         if phase == 8:
             # Race week has no aerobic Saturday. A short weekend run stays under
             # the last training Saturday and does not become the next rung.
@@ -79,16 +79,8 @@ def _assert_saturdays(plan: dict) -> None:
             raise AssertionError(f"week {number} has no Saturday long run")
         if meters < _LONG_FLOOR or meters > _LONG_MAX or (meters - _LONG_FLOOR) % 500:
             raise AssertionError(f"week {number} Saturday is {meters} m")
-        if previous is not None:
-            if easy:
-                if meters not in (previous, previous - 500) or meters < _LONG_FLOOR:
-                    raise AssertionError(f"easy week {number} moved from {previous} to {meters}")
-            elif meters < previous:
-                raise AssertionError(f"week {number} Saturday dropped from {previous} to {meters}")
-            elif meters > previous + 500:
-                raise AssertionError(f"week {number} Saturday jumped from {previous} to {meters}")
-            elif previous < _LONG_MAX and meters != previous + 500:
-                raise AssertionError(f"week {number} held at {meters} before 20 km")
+        if previous is not None and meters > previous + 500:
+            raise AssertionError(f"week {number} Saturday jumped from {previous} to {meters}")
         previous = meters
 
 

@@ -1,6 +1,6 @@
 # Load caps and support training
 
-Ontology `rio/v0.3` for the season rows a later code PR writes under this contract. The engines still store `v0.1`. This note is the contract for taper volume (LF1), the 10% cap on total weekly distance (MB7), the separate hard-session cap (MB9), hold placement (MB4), the weekly strength set (E3), block spacing (MB5), and injury levels that change only after a check-in (MB6). LF1 placement is in the season engine. The other rules are still ahead of the code.
+Ontology `rio/v0.3` for the season rows this contract writes. `sequence()` and a rewritten `adapt()` store that tag. The ledger constant stays `v0.1`. LF1 taper placement is in the season engine. This note is the contract for taper volume (LF1), the 10% cap on total weekly distance (MB7), the separate hard-session cap (MB9), hold placement (MB4), the weekly strength set (E3), block spacing (MB5), and injury levels that change only after a check-in (MB6). The distance cap is in the season engine. The hard-session cap and the Saturday hold are still ahead of the code.
 
 Source pages 26, 35–38, and 10–11 of the build PDF are not in the repo. The numbers below are the ones the season, injury, and support code already use, with the three changes the item names require: the distance cap counts every planned work meter, a refused step is marked on the day that held, and an injury level moves only when the athlete checks in.
 
@@ -95,11 +95,13 @@ A drop against the previous week is allowed. Freshness wins, and the cap below i
 
 Total weekly distance is the sum of planned work meters for every session in the Sunday–Saturday week. Work meters are the rep length times the rep count in the template id. The sum includes quality reps. Easy days and the long run are part of the same sum.
 
-From one week to the next that sum may rise by at most 10 percent. The test is integer: `new * 10 <= previous * 11`. A smaller new week passes. The first week has no previous week, so the cap does not cut it.
+From one week to the next that sum may rise by at most 10 percent. The test is integer: `new * 10 <= previous * 11`. A smaller new week passes. With no current weekly distance, the first week has no previous week, so the cap does not cut it.
+
+Start can store `weekly_km`, the current weekly distance in kilometers. That number, converted to meters, is the previous volume for week 1. Week 1 may rise by at most 10 percent from it, on the same total. The week carries `week_1_current_volume`. A blank field leaves week 1 without that baseline.
 
 Week 1 is judged as the full Sunday–Saturday week. Days before the start date are left off the emitted plan. Week 2 is compared with that full week, including the days that were not emitted.
 
-`engines/season.py` today sums easy and long meters only, and leaves quality meters outside `_easy_long`. The later code PR sums every planned work meter. A phase change that lengthens quality reps can then refuse the next long-run step even when the easy and long meters would have fit. `adapt()` rebuilds later weeks under the same cap. The judged week stays as written. A cut emits `weekly_distance_cap`. It also keeps `ten_percent_easier_template`, so the existing "Easier" label still matches.
+`engines/season.py` sums every planned work meter. A phase change that lengthens quality reps can refuse the next long-run step even when the easy and long meters would have fit. `adapt()` rebuilds later weeks under the same cap. The judged week stays as written. A cut emits `weekly_distance_cap`. It also keeps `ten_percent_easier_template`, so the existing "Easier" label still matches.
 
 ## Hard-session cap (MB9)
 
@@ -161,6 +163,7 @@ Step back is the check-in that lowers the level. `POST /injury/areas/{area_id}/s
 | --- | --- |
 | `taper_volume` | A phase 8 session in the 42% then 60% taper cut (LF1) |
 | `weekly_distance_cap` | The 10% total-distance cap cut the week (MB7) |
+| `week_1_current_volume` | Week 1 used the current weekly distance from Start as its baseline (MB7) |
 | `hard_session_cap` | The hard-session count cap cut the week (MB9) |
 | `ten_percent_hold` | Saturday kept the previous long-run rung, or an easy day became `aer_4000_r0_x1`, because of that distance cap (MB4) |
 | `weekly_strength_set` | The general-prevention four are on this day (E3) |
