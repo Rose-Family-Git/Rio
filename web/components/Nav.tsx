@@ -7,6 +7,7 @@ import { WakeHint } from "./LoadingScreen";
 import { api, stopPreview } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { forgetLanding, landingPath, rememberedLanding, rememberLanding } from "@/lib/landing";
+import { PHONE_HEADER_QUERY, stepHeaderScroll } from "@/lib/header-scroll";
 import { navShouldArm } from "@/lib/motion";
 import { nextSessionDate, sessionHref } from "@/lib/session";
 
@@ -40,6 +41,7 @@ export function Nav({ active, pending = false }: { active?: string; pending?: bo
   const router = useRouter();
   const { status, athlete, signOut } = useAuth();
   const [arm, setArm] = useState(false);
+  const [away, setAway] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
   const menuButtonRef = useRef<HTMLButtonElement>(null);
@@ -73,6 +75,41 @@ export function Nav({ active, pending = false }: { active?: string; pending?: bo
     setMenuOpen(false);
     const active = document.querySelector<HTMLElement>(".rio-subnav a.is-active");
     active?.scrollIntoView({ inline: "nearest", block: "nearest" });
+  }, [path]);
+
+  useEffect(() => {
+    const query = window.matchMedia(PHONE_HEADER_QUERY);
+    let frame = 0;
+    let state = stepHeaderScroll({ hidden: false, anchorY: 0 }, window.scrollY, query.matches);
+    // The bar follows the page scroll. A route change reads the new scroll position.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setAway(state.hidden);
+
+    const read = () => {
+      const next = stepHeaderScroll(state, window.scrollY, query.matches);
+      if (next.hidden !== state.hidden) setAway(next.hidden);
+      state = next;
+    };
+    const onScroll = () => {
+      if (frame) return;
+      frame = window.requestAnimationFrame(() => {
+        frame = 0;
+        read();
+      });
+    };
+    const onMode = () => {
+      state = { hidden: false, anchorY: window.scrollY };
+      if (!query.matches) setAway(false);
+      else read();
+    };
+
+    window.addEventListener("scroll", onScroll, { passive: true });
+    query.addEventListener("change", onMode);
+    return () => {
+      window.removeEventListener("scroll", onScroll);
+      query.removeEventListener("change", onMode);
+      if (frame) window.cancelAnimationFrame(frame);
+    };
   }, [path]);
 
   useEffect(() => {
@@ -141,41 +178,50 @@ export function Nav({ active, pending = false }: { active?: string; pending?: bo
     };
   }, [status]);
 
+  const headerClass = ["rio-nav", showApp ? "" : "rio-nav-signed-out", showApp && arm ? "rio-nav-arm" : "", away ? "is-away" : ""]
+    .filter(Boolean)
+    .join(" ");
+
   if (!showApp) {
     return (
-      <header className="rio-nav rio-nav-signed-out">
-        <div className="rio-nav-row">
-          <Link className="rio-brand" href="/">
-            RIO
-          </Link>
-          {status === "loading" || pending ? null : (
-            <Link className="rio-signed-out-login" href="/sign-in">
-              Log in
+      <header className={headerClass}>
+        <div className="rio-nav-top" inert={away ? true : undefined}>
+          <div className="rio-nav-row">
+            <Link className="rio-brand" href="/">
+              RIO
             </Link>
-          )}
+            {status === "loading" || pending ? null : (
+              <Link className="rio-signed-out-login" href="/sign-in">
+                Log in
+              </Link>
+            )}
+          </div>
         </div>
       </header>
     );
   }
 
   return (
-    <header className={arm ? "rio-nav rio-nav-arm" : "rio-nav"}>
-      <WakeHint />
-      <div className="rio-nav-row">
-        <Link
-          className="rio-brand"
-          href={status === "in" ? brand : "/"}
-          onClick={(event) => {
-            if (status !== "in") return;
-            const target = rememberedLanding() || (brand === "/home" || brand === "/start" ? brand : null);
-            if (!target) return;
-            event.preventDefault();
-            router.push(target);
-          }}
-        >
-          RIO
-        </Link>
-        <nav className="rio-links" aria-label="Pages">
+    <header className={headerClass}>
+      <div className="rio-nav-top" inert={away ? true : undefined}>
+        <WakeHint />
+        <div className="rio-nav-row">
+          <Link
+            className="rio-brand"
+            href={status === "in" ? brand : "/"}
+            onClick={(event) => {
+              if (status !== "in") return;
+              const target = rememberedLanding() || (brand === "/home" || brand === "/start" ? brand : null);
+              if (!target) return;
+              event.preventDefault();
+              router.push(target);
+            }}
+          >
+            RIO
+          </Link>
+        </div>
+      </div>
+      <nav className="rio-links" aria-label="Pages">
           <span className="rio-nav-indicator" aria-hidden="true" />
           {NAV.map((item) => {
             const on =
@@ -209,6 +255,12 @@ export function Nav({ active, pending = false }: { active?: string; pending?: bo
               Menu
             </button>
             <div className="rio-overflow-panel" id="rio-account-menu">
+              <Link className={path === "/settings" ? "rio-account-link is-active" : "rio-account-link"} href="/settings" aria-current={path === "/settings" ? "page" : undefined}>
+                Settings
+              </Link>
+              <Link className={path === "/profile" ? "rio-account-link is-active" : "rio-account-link"} href="/profile" aria-current={path === "/profile" ? "page" : undefined}>
+                Profile
+              </Link>
               <Link className="rio-start-session" href={startSession}>
                 Start session
               </Link>
@@ -229,7 +281,6 @@ export function Nav({ active, pending = false }: { active?: string; pending?: bo
             </div>
           </div>
         </nav>
-      </div>
       {trainingOpen ? (
         <nav className="rio-subnav" aria-label="Training">
           <span className="rio-nav-indicator" aria-hidden="true" />
