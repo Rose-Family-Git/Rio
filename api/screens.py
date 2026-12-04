@@ -25,7 +25,7 @@ from ui.dashboard import current_week, dashboard_view, session_facts
 from ui.settings import display_training, format_date
 from ui.workout_text import WORKOUT_TEXT
 from ui.insights import no_plan_copy, phase_story
-from ui.library import filter_workouts, library_rows
+from ui.library import filter_workouts, focus_card, library_rows
 from ui.no_watch import next_open_workout
 from ui.profile import profile_fields, profile_key, shown_goal
 from ui.progress import progress_weeks
@@ -724,6 +724,16 @@ def _library_haystack(row: dict, units: str) -> str:
         str(row.get("capacity") or ""),
     )
     return " ".join(parts).casefold()
+
+
+def library_focus_view(template_id: str, units: str = "miles") -> dict:
+    try:
+        card = focus_card(template_id, units=units)
+    except ValueError as exc:
+        raise ApiError(500, str(exc)) from exc
+    if card is None:
+        raise ApiError(404, "That workout is not on the menu.")
+    return card
 
 
 def _figure_heart(points: list) -> str:

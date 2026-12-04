@@ -560,6 +560,17 @@ export type LibraryResponse = {
   families: { id: string; label: string }[];
 };
 
+/** GET /library/{id}. Order on the focus card: name, description, sets and reps, Steps, purpose, pace. */
+export type LibraryFocus = {
+  id: string;
+  name: string;
+  description: string;
+  sets_and_reps: string;
+  steps: string[] | null;
+  purpose: string;
+  pace: string;
+};
+
 export type ProfileField = {
   label: string;
   value: string;

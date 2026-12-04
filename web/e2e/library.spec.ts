@@ -97,6 +97,21 @@ async function install(page: Page, options: { showIds?: boolean; fail?: string; 
       }
       return json(route, menu(rows));
     }
+    if (path.startsWith("/library/")) {
+      const id = decodeURIComponent(path.slice("/library/".length));
+      const row = workouts.find((item) => item.id === id);
+      if (!row) return json(route, { detail: "That workout is not on the menu." }, 404);
+      const steps = id.includes("_up_") ? ["40 m", "60 m", "80 m", "120 m"] : null;
+      return json(route, {
+        id,
+        name: row.description,
+        description: row.description,
+        sets_and_reps: row.description,
+        steps,
+        purpose: row.family === "aerobic" ? "recover" : row.family === "race_readiness" ? "sharpen" : "build",
+        pace: row.family === "aerobic" ? "Easy" : "Near goal 800",
+      });
+    }
     return json(route, { detail: "Not mocked." }, 404);
   });
 }
@@ -180,6 +195,34 @@ test("template ids show only when the setting is on", async ({ page }) => {
   await page.goto("/library");
   await expect(page.getByText("aer_10000_r0_x1")).toBeVisible();
   await expect(page.getByText("rr_800_r0_x1")).toBeVisible();
+});
+
+test("a focus card opens over the library and closes every way", async ({ page }) => {
+  await install(page);
+  await page.goto("/library");
+  await page.getByRole("button", { name: /6 × 400 m, 90 s rest/ }).click();
+  const dialog = page.getByTestId("library-focus");
+  await expect(dialog).toBeVisible();
+  await expect(dialog.getByRole("heading", { name: "6 × 400 m, 90 s rest" })).toBeVisible();
+  await expect(dialog.getByText("Sets and reps")).toBeVisible();
+  await expect(dialog.getByText("Purpose")).toBeVisible();
+  await expect(dialog.getByText("Pace")).toBeVisible();
+  await expect(dialog.getByText("Add to today")).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Previous workout" })).toHaveAttribute("aria-disabled", "false");
+  await expect(page.getByRole("button", { name: "Next workout" })).toHaveAttribute("aria-disabled", "true");
+  await page.keyboard.press("Escape");
+  await expect(dialog).toHaveCount(0);
+  await page.getByRole("button", { name: /Easy 50–60 min/ }).click();
+  await expect(page.getByRole("button", { name: "Previous workout" })).toHaveAttribute("aria-disabled", "true");
+  await page.getByTestId("library-focus").getByRole("button", { name: "Close" }).click();
+  await expect(page.getByTestId("library-focus")).toHaveCount(0);
+  await page.getByRole("button", { name: /800 m race/ }).click();
+  await page.locator(".rio-lib-focus-backdrop").click({ position: { x: 8, y: 8 }, force: true });
+  await expect(page.getByTestId("library-focus")).toHaveCount(0);
+  await page.getByRole("button", { name: /6 × 400 m, 90 s rest/ }).click();
+  await expect(page.getByTestId("library-focus")).toBeVisible();
+  await page.goBack();
+  await expect(page.getByTestId("library-focus")).toHaveCount(0);
 });
 
 test("More still lists its pages under the nav", async ({ page }) => {
