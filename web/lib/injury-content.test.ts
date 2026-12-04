@@ -21,8 +21,10 @@ import {
   generalExerciseIds,
   generalOffsets,
   inPreRaceCap,
+  areaWaiting,
   isGeneralDay,
   isRebuildingDay,
+  levelDue,
   levelOn,
   rebuildingDates,
 } from "./injury-content.ts";
@@ -71,14 +73,22 @@ test("every exercise has three doses and a one-line how-to, and every area is re
   }
 });
 
-test("a level stays easy for 13 days, then steps up every 14 days", () => {
+test("a level stays at the stored dose until a check-in, including after 14 and 28 days", () => {
   assert.equal(levelOn(0, "2026-11-01", "2026-11-01"), "easy");
   assert.equal(levelOn(0, "2026-11-01", "2026-11-14"), "easy");
-  assert.equal(levelOn(0, "2026-11-01", "2026-11-15"), "medium");
-  assert.equal(levelOn(0, "2026-11-01", "2026-11-29"), "hard");
-  assert.equal(levelOn(1, "2026-11-10", "2026-11-10"), "medium");
+  assert.equal(levelOn(0, "2026-11-01", "2026-11-15"), "easy");
+  assert.equal(levelOn(0, "2026-11-01", "2026-11-29"), "easy");
+  assert.equal(levelOn(1, "2026-11-10", "2026-12-20"), "medium");
   assert.equal(levelOn(2, "2026-11-10", "2026-12-20"), "hard");
   assert.equal(levelOn(0, "2026-12-01", "2026-11-01"), "easy");
+  assert.equal(levelDue(0, "2026-11-01", "2026-11-14"), false);
+  assert.equal(levelDue(0, "2026-11-01", "2026-11-15"), true);
+  assert.equal(levelDue(0, "2026-11-01", "2026-11-29"), true);
+  assert.equal(levelDue(2, "2026-11-01", "2026-12-31"), false);
+  assert.equal(levelDue(1, "2026-12-01", "2026-11-01"), false);
+  assert.equal(areaWaiting({ level: 0, anchor_on: "2026-11-01", reason_codes: [] }, "2026-11-29"), false);
+  assert.equal(areaWaiting({ level: 0, anchor_on: "2026-11-01", reason_codes: ["injury_level_waiting"] }, "2026-11-02"), true);
+  assert.equal(areaWaiting({ level: 0, anchor_on: "2026-10-04" }, "2026-11-01"), true);
 });
 
 test("the weekly strength set is Monday and Thursday, and rebuilding uses three open days", () => {

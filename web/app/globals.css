@@ -3642,6 +3642,7 @@ button.rio-text-link:disabled {
   margin: 0.55rem 0 0.2rem;
 }
 .rio-recover-level .rio-secondary { width: auto; margin-top: 0; }
+.page-session .rio-done-row .rio-check-in { grid-column: 1 / -1; }
 .rio-level-list { list-style: none; margin: 0.35rem 0 0.45rem; padding: 0; }
 .rio-level-list li { display: flex; justify-content: space-between; gap: 1rem; max-width: 18rem; margin: 0.12rem 0; }
 .rio-level-list span:first-child { color: var(--muted); font-weight: 700; }

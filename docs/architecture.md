@@ -49,7 +49,7 @@ No Strava row reaches a coach (D1 option a). The rows are `strava_tokens`, `stra
 
 ## Load caps and support training (impact note)
 
-`docs/load-caps.md` is the contract for taper volume (LF1), the 10% cap on total weekly distance (MB7), the separate hard-session cap (MB9), hold placement (MB4), the weekly strength set (E3), block spacing (MB5), and injury levels that change only after a check-in (MB6). Later code PRs implement it. The season still stores `v0.1`. The distance sum in `engines/season.py` is still easy and long meters. `level_index` still adds a level every 14 days on read. `_pack` still stores an empty hold set.
+`docs/load-caps.md` is the contract for taper volume (LF1), the 10% cap on total weekly distance (MB7), the separate hard-session cap (MB9), hold placement (MB4), the weekly strength set (E3), block spacing (MB5), and injury levels that change only after a check-in (MB6). Later code PRs implement the taper, the caps, and the hold. The season still stores `v0.1`. The distance sum in `engines/season.py` is still easy and long meters. `level_index` returns the stored level. A check-in on `POST /injury/areas/{area_id}/check-in` raises it by one step after 14 days. Until that check-in, a due read emits `injury_level_waiting`. `_pack` still stores an empty hold set.
 
 The taper volumes, the two caps, the Saturday hold, the general-prevention strength set, the block days, and the check-in gate are written out in that file. Each rule there names its reason code. Season rows the later PR writes store `ontology_version: rio/v0.3`. They do not store a score, a probability, or a readiness value.
 
@@ -326,7 +326,15 @@ Reads the current mark, the goal mark, the start date, the goal date, the day, a
 
 Writes the scheduled 800, the log-corrected 800, and one time per rep. On the start date the scheduled time is the current mark. On the goal date it is the goal. Between those dates the time moves in a straight line by calendar day. Each ISO week of logs can move the factor by at most 1 percent. The easy fraction is the fallback when no easy pace is saved. A ladder or pyramid on the menu prints the stored `distances` list. An id that is not on the menu still steps evenly from the first meter to the last.
 
-Does not classify a session, build the season, or call a model. Does not store a score. The v0.3 contract in `docs/pace-bands.md` is the replacement for the straight line and for the weekly log cap: the anchor, the ceiling, the flat hold, the shared lines, the race-rep floor, steady (MB1), and the support domain (PA8). Those numbers are in `rio/v0.3/pace.yml`. This file still runs the straight-line schedule and spends the weekly log share. A race-rep multiplier slower than the floor is raised to the floor. An 800 outside the plausible range is refused.
+Does not classify a session, build the season, or call a model. Does not store a score. The v0.3 contract in `docs/pace-bands.md` is the replacement for the straight line and for the weekly log cap: the anchor, the ceiling, the flat hold, the shared lines, the race-rep floor, steady (MB1), and the support domain (PA8). Those numbers are in `rio/v0.3/pace.yml`. This file still runs the straight-line schedule and spends the weekly log share. A race-rep multiplier slower than the floor is raised to the floor. An 800 is read by `engines/time_parse.py`. Outside 1:30–4:10 the refusal is `An 800 is between 1:30 and 4:10.`
+
+### `engines/time_parse.py`
+
+One clock parser for an 800 and for a leading rep structure. Rules only.
+
+Reads a string. A clock is minutes, seconds from 00 to 59, and an optional fraction. The result is the text that was written, not a rewritten clock. `1:75` is refused with `time_seconds_invalid`. An 800 outside the pace file's range, 1:30 through 4:10, is refused with `An 800 is between 1:30 and 4:10.` and `time_800_out_of_range`. A leading `3 × 800` is structure (`time_read_as_structure`): three reps of 800 m, and not a time. Start, a pace mark, a profile goal, and `goal_seconds()` use it for an 800. A result line uses it for that prefix and for each clock.
+
+Does not call a model. Does not write `score`, `probability`, or `readiness`. Does not change `ontology_version`.
 
 ### `engines/progress.py`
 
@@ -360,7 +368,7 @@ Week 1 is the Sunday–Saturday week that contains the start date. Days before t
 
 `season_start_sundays()` takes a race date and returns three Sunday start dates, for 24, 16, and 8 weeks. Each Sunday opens that many Sunday–Saturday weeks through the week that contains the race, so `season_length_weeks` is that count and `phase_lengths` of the count is the phase table. The reason code is `season_start_sunday`. The page is `/when-to-start`. A date that cannot hold those Sundays raises ValueError and the page does not invent a start. This does not build a plan, change a template, a constraint, or a weight, or store `score`, `probability`, or `readiness`.
 
-Quality days take the higher primary-capacity weight when more than one template is eligible. A tie is not recorded as `capacity_weight`. Same-weight templates rotate by week index. Volume and hard-session count may not rise more than 10 percent from the previous week (`new * 10 <= previous * 11`). The distance sum is easy and long meters. Quality meters stay outside it. The hold set on each built week is empty, so `ten_percent_hold` is never written. `docs/load-caps.md` is the contract for the total-distance cap, the separate hard-session cap, the Saturday hold, and the phase 8 volumes. The current time and the goal time do not pick the template. The goal time is written into target outcomes that mention goal pace.
+Quality days take the higher primary-capacity weight when more than one template is eligible. A tie is not recorded as `capacity_weight`. Same-weight templates rotate by week index. Volume and hard-session count may not rise more than 10 percent from the previous week (`new * 10 <= previous * 11`). The distance sum is easy and long meters. Quality meters stay outside it. The hold set on each built week is empty, so `ten_percent_hold` is never written. `docs/load-caps.md` is the contract for the total-distance cap, the separate hard-session cap, the Saturday hold, and the phase 8 volumes. The current time and the goal time do not pick the template. Both are read by `engines/time_parse.py`, and the goal text written into a target outcome is the text that was read. The goal time is written into target outcomes that mention goal pace.
 
 `adapt()` takes `on_track`, `not_hitting`, or `smashing`. A list uses the same order: not hitting wins, then smashing, otherwise on track. On track leaves the plan. Not hitting moves later weeks back one phase, or marks the next week `extra_easy_week` when the phase cannot move back. Smashing moves later weeks forward one phase, stopping at phase 7, or marks later weeks `harder_template` when they cannot advance. Phase 8 stays the taper. The judged week stays as written. The 10 percent rule still applies. A plan that stores `goal_date` keeps `rr_800_r0_x1` on that date when later weeks are rebuilt. TB-02, above, is the rule the code PR implements for a `not_hitting` mark: one-week slide, three times, race left on the goal date. Until that PR, this paragraph is what `adapt()` does for a `not_hitting` mark. The coach mode impact note adds a further rule for the weeks that are rebuilt: a locked day, a race day, and a day with a typed result stay as written. The code does not do that yet.
 
@@ -370,7 +378,7 @@ Does not call prescribe, classify, explain, or Intervals. Does not write a file,
 
 Easy, medium, and hard for one rebuilding area. Rules only.
 
-Reads a stored level 0, 1, or 2 and the anchor date. `level_index` adds one level per 14 days since the anchor and stops at hard. A future anchor stays at the stored level. `api/injury_store.py` shows that computed level. Selecting an area stores easy and anchors today. Step back stores one level lower and anchors today. `web/lib/injury-content.ts` `levelOn` uses the same 14-day steps. Block days and the general-prevention four live in that web module. Rebuild and plyo blocks stay off the plan's hard days and the long run. The 14 days before the 800 use the easy dose and leave plyometrics out. The spacing and the check-in gate are the contract in `docs/load-caps.md`. This file still advances the level on read.
+Reads a stored level 0, 1, or 2 and the anchor date. `level_index` returns that stored level. A date does not raise it. A future anchor stays at the stored level. `level_due` is true when 14 days have passed and the level is below hard. `POST /injury/areas/{area_id}/check-in` stores one level higher, sets the anchor to that day, and emits `injury_level_check_in`. A check-in before that day, or at hard, is refused and the stored level stays. Until the check-in is stored, a due read emits `injury_level_waiting` and the doses keep the stored level. Step back stores one level below the stored level, anchors today, and emits `injury_step_back`. It does not add the 14-day count before that subtraction. Easy refuses a step back. Selecting an area stores easy and anchors today. `web/lib/injury-content.ts` `levelOn` returns the stored level. `levelDue` uses the same 14-day cut. Block days and the general-prevention four live in that web module. Rebuild and plyo blocks stay off the plan's hard days and the long run. The 14 days before the 800 use the easy dose and leave plyometrics out. A sore-spot check-in does not move an injury level.
 
 Does not build a season, call a model, or store a score.
 
@@ -500,7 +508,7 @@ Does not classify inside the season pages. Does not call explain except on Last 
 
 ### Pages
 
-**Start** (`page_start`, default). Four inputs. Generate season calls `sequence()` and opens Season with those inputs in the URL. A bad input stays on the page with the error. Does not adapt. Does not read `docs/goal.md`.
+**Start** (`page_start`, default). Four inputs. Generate season calls `sequence()` and opens Season with those inputs in the URL. A bad input stays on the page with the error. `1:75` is refused. An 800 outside 1:30–4:10 shows `An 800 is between 1:30 and 4:10.` Does not adapt. Does not read `docs/goal.md`.
 
 **Dashboard** (`/dashboard`). From the stored plan: the next session on or after today, days until the goal, the current phase, the last week mark, and one focus line from this week's primary templates. Extra activities in the last 14 days are listed. Opening the page reads those 14 days and can store a mark for an unmarked quality day before the page draws. Does not call explain.
 
@@ -568,7 +576,7 @@ Does not call Intervals. Does not call a model. Does not mark recovery days, lon
 
 Turns one entered result into `on_track`, `not_hitting`, or `smashing`.
 
-Reads a template id, a text result, and a goal 800 time. The id's trailing `_meters_rrest_xreps` supplies the rep length and the box count. Text may be times, one distance, or a distance with times. `goal_seconds()` accepts `m:ss` or `m:ss.s`.
+Reads a template id, a text result, and a goal 800 time. The id's trailing `_meters_rrest_xreps` supplies the rep length and the box count. Text may be times, one distance, or a distance with times. `goal_seconds()` reads an 800 through `engines/time_parse.py`. A leading `3 × 800` is structure and is not graded as a time.
 
 Writes `{numbers, mark}` or `None`. `None` means empty or unreadable, and the caller ignores it. Times are compared with goal 800 pace over the rep, or over the distance written in the text. The average of the times is the actual. A distance alone is compared with the rep length. Within 3 percent is on track. The 3 percent line itself stays on track. Slower or shorter is not hitting. Faster or longer is smashing.
 

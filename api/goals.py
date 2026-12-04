@@ -14,7 +14,7 @@ from api.errors import ApiError
 from api.identity import Principal
 from ui.accounts import AccountError, last_key, read_record, write_record
 from ui.cloud_store import CloudAuthError
-from ui.profile import clean_goal
+from ui.profile import clean_goal, goal_error
 
 # Not a plan key, so past seasons and Streamlit's plan list leave it alone.
 GOAL_RECORD = "rio.api.goal.v1"
@@ -51,9 +51,10 @@ def read_override(principal: Principal, directory, profile_key: str) -> str | No
 
 def write_override(principal: Principal, directory, profile_key: str, goal_time: object) -> str:
     """Store one goal time. A bad time is refused and nothing is written."""
+    problem = goal_error(goal_time)
     cleaned = clean_goal(goal_time)
-    if cleaned is None or not profile_key:
-        raise ApiError(400, "goal_time is not an 800 time")
+    if problem is not None or cleaned is None or not profile_key:
+        raise ApiError(400, problem or "goal_time is not an 800 time")
     try:
         if principal.kind == "hosted":
             if directory is None or not isinstance(principal.token, str):

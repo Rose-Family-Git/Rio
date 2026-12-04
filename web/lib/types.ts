@@ -203,6 +203,7 @@ export type InjuryState = {
     level: number;
     level_now: number;
     level_name: "easy" | "medium" | "hard";
+    reason_codes?: string[];
   }[];
   completions: { date: string; block_id: string }[];
 };
