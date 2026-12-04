@@ -1,6 +1,8 @@
 - Strava is the only activity source.
 - AI writes prose only. Classification is rules, not a model.
-- Every classification stores ontology_version.
+- Every classification stores ontology_version. Load-cap season rows use `rio/v0.3` (`docs/load-caps.md`).
+- Total weekly distance rises by at most 10%. The hard-session cap is a separate test. A refused long-run step holds on Saturday.
+- Phase 8 taper volume is the short week in `docs/load-caps.md`. A drop is allowed. Injury levels change only after a check-in. The weekly strength set adds no running meters and no hard session.
 - No goal probability and no readiness score.
 - 800m is the only scored event in this phase.
 - Never commit .env or API keys.
