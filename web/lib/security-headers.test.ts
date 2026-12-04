@@ -9,7 +9,8 @@ test("html security headers enforce CSP, allow Google sign-in, and report violat
   const policy = headers["Content-Security-Policy"];
   assert.match(policy, /default-src 'self'/);
   assert.match(policy, /frame-ancestors 'none'/);
-  assert.match(policy, /font-src 'self' https:\/\/fonts\.gstatic\.com/);
+  assert.match(policy, /font-src 'self'/);
+  assert.equal(policy.includes("fonts.gstatic.com"), false);
   assert.match(policy, /style-src 'self' 'unsafe-inline' https:\/\/accounts\.google\.com/);
   assert.match(policy, /https:\/\/vercel\.live/);
   assert.match(policy, /report-uri \/csp-report/);

@@ -58,7 +58,7 @@ test("html and font responses set security headers without a wildcard origin", a
   expect(policy).toContain("default-src 'self'");
   expect(policy).toContain("frame-ancestors 'none'");
   expect(policy).toContain("https://accounts.google.com");
-  expect(policy).toContain("https://fonts.gstatic.com");
+  expect(policy).not.toContain("https://fonts.gstatic.com");
   expect(policy).toContain("report-uri /csp-report");
   expect(headers["reporting-endpoints"]).toContain("/csp-report");
   expect(headers["permissions-policy"]).toContain("camera=()");

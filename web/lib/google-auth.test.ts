@@ -4,6 +4,7 @@ import { describe, it } from "node:test";
 import { api, refreshSession } from "./api.ts";
 import {
   GOOGLE_FAILED,
+  GOOGLE_PRIVACY_SENTENCE,
   clearGoogleReturn,
   googleAuthEnabled,
   googleAuthorizeUrl,
@@ -108,12 +109,18 @@ describe("google auth flag", () => {
     assert.match(screen, /if \(!enabled\) return null/);
     assert.match(screen, /googleAuthEnabled\(\)/);
     assert.match(screen, /Continue with Google/);
+    assert.match(screen, /GOOGLE_PRIVACY_SENTENCE/);
+    assert.match(screen, /setGis\(true\)/);
+    assert.equal(screen.includes('setMode(gis ? "gis"'), false);
     assert.equal(screen.includes("GOOGLE_CLIENT_SECRET"), false);
+    assert.match(GOOGLE_PRIVACY_SENTENCE, /only after you tap Continue with Google/);
+    assert.match(GOOGLE_PRIVACY_SENTENCE, /email and name/);
     assert.match(callback, /destinationAfterSignIn\(signedIn!\)/);
     assert.match(callback, /api\.googleFinish\(back\.code, back\.flow\)/);
     assert.match(button, /destinationAfterSignIn\(signedIn!\)/);
     assert.match(button, /nonce: pair\.hashed/);
     assert.match(button, /api\.googleIdToken\(token, pair\.raw\)/);
+    assert.match(button, /accounts\.google\.com\/gsi\/client/);
     const flow = readFileSync(new URL("../../api/account_flow.py", import.meta.url), "utf8");
     assert.match(flow, /origin \+ "\/auth\/callback"/);
     assert.match(flow, /sign_in_with_id_token/);
