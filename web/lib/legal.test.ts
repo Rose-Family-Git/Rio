@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 import { DRAFT_NOTE, PRIVACY, TERMS, legalPlainText } from "./legal-copy.ts";
+import { ONE_MESSAGE } from "./product-message.ts";
 
 const pages = [PRIVACY, TERMS];
 
@@ -104,6 +105,6 @@ test("the terms draft does not invent a contract", () => {
   const text = legalPlainText(TERMS);
   assert.match(text, /does not make it a contract/);
   assert.match(text, /activity:read_all/);
-  assert.match(text, /any runner/);
+  assert.match(text, new RegExp(ONE_MESSAGE));
   assert.equal(/you agree to/i.test(text), false);
 });

@@ -5,12 +5,12 @@ import { OldHomeNote } from "@/components/OldHomeNote";
 import { ThemeSync } from "@/components/ThemeSync";
 import { AuthProvider } from "@/lib/auth";
 import { LIVE_ORIGIN } from "@/lib/old-host";
+import { SITE_DESCRIPTION } from "@/lib/product-message";
 import { THEME_BOOT } from "@/lib/theme";
 import "./globals.css";
 import "./enhance.css";
 
-const description =
-  "RIO is a training plan for any runner, built from the times you enter and the runs you log. Your race, your plan, your result.";
+const description = SITE_DESCRIPTION;
 
 /** Same-origin `/api` only. A laptop talks to localhost and does not ping Render. */
 function wakeTarget(): string | null {

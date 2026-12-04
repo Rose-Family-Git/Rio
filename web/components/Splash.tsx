@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useRef } from "react";
+import { SPLASH_LINE } from "@/lib/product-message";
 import { Footer, PhotoCredit } from "./Footer";
 
 const GIANT = "https://www.pexels.com/@giantasparagus/";
@@ -41,7 +42,7 @@ export function Splash({ onContinue }: { onContinue: () => void }) {
           Your Result
         </h1>
         <p className="rio-reason-line">Every rep has a reason</p>
-        <p>A training plan for any runner, built from your own times.</p>
+        <p>{SPLASH_LINE}</p>
         <div className="rio-splash-actions">
           <button type="button" className="rio-primary rio-splash-go" onClick={onContinue}>
             Get started
