@@ -139,6 +139,16 @@ function SettingsBody() {
   const [clearOk, setClearOk] = useState(false);
   const [hasSeason, setHasSeason] = useState<boolean | null>(null);
   const [busy, setBusy] = useState(false);
+  const [choiceSaved, setChoiceSaved] = useState(false);
+  const choiceTimer = useRef(0);
+
+  function flashChoice() {
+    setChoiceSaved(true);
+    window.clearTimeout(choiceTimer.current);
+    choiceTimer.current = window.setTimeout(() => setChoiceSaved(false), 1600);
+  }
+
+  useEffect(() => () => window.clearTimeout(choiceTimer.current), []);
 
   useEffect(() => {
     const key = "rio-motion-page";
@@ -342,6 +352,7 @@ function SettingsBody() {
     }
     const stored = saved.prefs.theme;
     setTheme(stored === "light" || stored === "dark" || stored === "system" ? stored : next);
+    flashChoice();
   }
 
   async function commitPace(next: Pace) {
@@ -349,6 +360,7 @@ function SettingsBody() {
     setPace(next);
     const saved = await save({ pace_units: next });
     if (!saved) setPace(previous);
+    else flashChoice();
   }
 
   async function commitNoWatch(next: boolean) {
@@ -362,6 +374,7 @@ function SettingsBody() {
     setStartOn(next);
     const saved = await save({ start_date: next });
     if (!saved) setStartOn(previous);
+    else flashChoice();
   }
 
   async function commitIds(next: boolean) {
@@ -381,6 +394,7 @@ function SettingsBody() {
     setDates(next);
     const saved = await save({ date_format: next });
     if (!saved) setDates(previous);
+    else flashChoice();
   }
 
   async function commitConfirm(next: boolean) {
@@ -658,6 +672,9 @@ function SettingsBody() {
         </Expander>
 
         <Expander id="toc-preferences" title="Preferences">
+          <p className="rio-save-status" role="status">
+            {choiceSaved ? "Saved" : ""}
+          </p>
           <fieldset className="rio-choice-set">
             <legend>Appearance</legend>
             <div className="rio-appearance" role="presentation">
@@ -677,7 +694,7 @@ function SettingsBody() {
           </fieldset>
           <fieldset className="rio-choice-set">
             <legend>Pace units</legend>
-            <div className="rio-choice">
+            <div className="rio-segments">
               <label>
                 <input type="radio" name="settings-pace" checked={pace === "mi"} onChange={() => void commitPace("mi")} /> per mile
               </label>
@@ -701,7 +718,7 @@ function SettingsBody() {
           </div>
           <fieldset className="rio-choice-set">
             <legend>Default start date</legend>
-            <div className="rio-choice">
+            <div className="rio-segments">
               <label>
                 <input type="radio" name="settings-start" checked={startOn === "today"} onChange={() => void commitStart("today")} /> Today
               </label>
@@ -723,7 +740,7 @@ function SettingsBody() {
           </label>
           <fieldset className="rio-choice-set">
             <legend>Date format</legend>
-            <div className="rio-choice">
+            <div className="rio-segments">
               <label>
                 <input type="radio" name="settings-dates" checked={dates === "iso"} onChange={() => void commitDates("iso")} /> ISO
               </label>

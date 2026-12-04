@@ -348,7 +348,7 @@
 .rio-saved-word[hidden] {
   display: none !important;
 }
-.rio-tick { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-dasharray: 20; stroke-dashoffset: 0; animation: rio-draw 320ms var(--rio-ease-out); }
+.rio-tick { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; transform-origin: center; animation: rio-tick-in 320ms var(--rio-ease-out); }
 .rio-spin {
   width: 16px;
   height: 16px;
@@ -357,7 +357,7 @@
   border-radius: 50%;
   animation: rio-spin 800ms linear infinite;
 }
-@keyframes rio-draw { from { stroke-dashoffset: 20; } }
+@keyframes rio-tick-in { from { opacity: 0; transform: scale(0.6); } }
 @keyframes rio-spin { to { transform: rotate(360deg); } }
 .rio-saved-inline { margin-left: 8px; }
 
@@ -529,8 +529,54 @@
   background: var(--surface);
   border: var(--hairline);
 }
-.rio-v3 .rio-segments label { min-height: 36px; border-radius: var(--radius-pill); padding: 0 14px; }
-.rio-v3 .rio-segments label.is-selected { background: var(--chip-on-bg); color: var(--chip-on-ink); }
+.rio-v3 .rio-segments label { min-height: 44px; border-radius: var(--radius-pill); padding: 0 14px; }
+.rio-v3 .rio-segments label.is-selected,
+.rio-v3 .rio-segments label:has(input:checked) { background: var(--chip-on-bg); color: var(--chip-on-ink); }
+.rio-v3.page-settings .rio-choice-set .rio-segments {
+  width: 100%;
+  max-width: 28rem;
+  margin-top: 8px;
+}
+.rio-v3.page-settings .rio-choice-set .rio-segments label {
+  flex: 1 1 0;
+  justify-content: center;
+  min-height: 44px;
+}
+.rio-v3 .rio-done-choices {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 0;
+  width: fit-content;
+  max-width: 100%;
+  margin-top: 8px;
+  padding: 4px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-pill);
+  background: var(--surface);
+}
+.rio-v3 .rio-done-choices button {
+  min-height: 44px;
+  margin: 0;
+  padding: 0 14px;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: var(--ink);
+  box-shadow: none;
+}
+.rio-v3 .rio-done-choices button[aria-pressed="true"] {
+  background: var(--chip-on-bg);
+  color: var(--chip-on-ink);
+}
+.rio-save-status {
+  min-height: 18px;
+  margin: 8px 0 0;
+  color: var(--success);
+  font-size: var(--fs-floor);
+  font-weight: 600;
+  line-height: 18px;
+}
+.rio-save-status:empty { display: none; }
 .rio-v3 .rio-cal { gap: 8px; }
 .rio-v3 .rio-cal-day {
   min-height: 56px;

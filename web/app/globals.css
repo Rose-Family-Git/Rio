@@ -1982,6 +1982,7 @@ button.rio-text-link:disabled {
   line-height: 1.5;
 }
 .page-session .rio-prep-list { margin: 0.28rem 0 0.15rem; padding-left: 1.15rem; }
+.rio-prep-list.rio-chunk + .rio-prep-list.rio-chunk { margin-top: 12px; }
 .page-session .rio-prep-list li { margin: 0.16rem 0; color: var(--ink); font-size: 0.95rem; line-height: 1.45; }
 .page-session .rio-prep-list li::marker { color: var(--muted); }
 .page-session .rio-settings-note,
