@@ -146,7 +146,7 @@ The Pathways section is the code in this tree. This section is the rule the code
 
 Rules only. That code PR adds no model call and no `score`, `probability`, `readiness`, or `readiness_score` field. `reject_score` stays the check it already is on a note. A plan that contains `probability` or `readiness_score` is still rejected. Templates, constraints, and weights stay as they are, so `ontology_version` stays `v0.1`. That code PR does not add `rio/v0.3`.
 
-Which Strava rows count is unchanged here. Repairing a stored season, and the "Fix my race date" button, are later items. They use the race-adjustment codes below.
+Which Strava rows count is unchanged here. A stored season whose 800 is not on the goal date is repaired with the race-adjustment codes below. `POST /seasons/current/race-date` is that request. An open season with no marks is repaired on the first read, with no prompt. A season with any mark stays as stored until the athlete taps "Fix my race date", and that repair keeps the weeks before today aside from the race itself. Home shows the repaired-date notice for 14 days, counting the repair day. A request that finds the race already on the goal date, or that would change the goal time or add a second race, changes no template and no date.
 
 ### Marks come only from rules
 

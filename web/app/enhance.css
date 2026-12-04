@@ -405,12 +405,25 @@
 .rio-v3.page-home .rio-glossary { position: relative; z-index: 1; margin-top: 12px; background: transparent; border: 0; box-shadow: none; color: #fff; }
 .rio-v3.page-home .rio-hero { order: 1; }
 .rio-v3.page-home .rio-hr-prompt,
-.rio-v3.page-home .rio-strava-offer { order: 2; }
+.rio-v3.page-home .rio-strava-offer,
+.rio-v3.page-home .rio-race-notice { order: 2; }
 .rio-v3.page-home .rio-home-pair,
 .rio-v3.page-home .rio-home-tail,
 .rio-v3.page-home .rio-insight { order: 3; }
 .rio-v3.page-home .rio-meaning { order: 4; }
 .rio-v3.page-home .rio-contact { order: 5; }
+.rio-v3.page-home .rio-race-notice {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  margin: 24px 0 0;
+  padding: 12px 16px;
+  border-left: 4px solid var(--button);
+  background: var(--paper);
+}
+.rio-v3.page-home .rio-race-notice p { margin: 0; max-width: 68ch; }
+.rio-v3.page-home .rio-race-notice .rio-secondary { margin: 0; }
 .rio-v3.page-home .rio-hr-prompt {
   display: flex;
   align-items: center;
