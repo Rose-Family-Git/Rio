@@ -100,12 +100,12 @@ from ui.accounts import (
     change_password,
     create_account,
     delete_account,
-    hey,
+    home_greeting,
+    home_plan_title,
     issue_session,
     last_key,
     normalize_name,
     open_session,
-    plan_title,
     read_local,
     read_record,
     record_keys,
@@ -4275,25 +4275,28 @@ def page_dashboard() -> None:
         _render_nav("Home")
     _maybe_strava_prompt()
     named = _display_name()
-    hello = hey(named)
-    title = plan_title(named)
+    hello = home_greeting(named)
+    title = home_plan_title(named)
+    name_html = (
+        f'<p class="rio-hello">{_esc(hello)}</p>'
+        f'<p class="rio-hello-plan">{_esc(title)}</p>'
+    )
 
     plan, start, goal, error = _stored_season()
     if plan is None or start is None or goal is None:
         with hero:
             if error:
-                greet = f'<p class="rio-hello">{_esc(hello)}</p>' if hello else ""
                 st.markdown(
                     '<header class="rio-hero">'
-                    ''
                     "<h1>Home</h1>"
-                    f"{greet}"
+                    f"{name_html}"
                     f'<p class="rio-error">{_esc(error)}</p></header>',
                     unsafe_allow_html=True,
                 )
             else:
                 st.markdown(
-                    _page_hero("Home", "SYNTHETIC / DEMO", hello or None),
+                    '<header class="rio-hero"><h1>Home</h1>'
+                    f"{name_html}</header>",
                     unsafe_allow_html=True,
                 )
         if not error:
@@ -4308,7 +4311,8 @@ def page_dashboard() -> None:
     if isinstance(length, bool) or not isinstance(length, int) or length <= 0:
         with hero:
             st.markdown(
-                _page_hero("Home", "SYNTHETIC / DEMO", hello or None),
+                '<header class="rio-hero"><h1>Home</h1>'
+                f"{name_html}</header>",
                 unsafe_allow_html=True,
             )
         st.markdown('<p class="rio-empty">—</p>', unsafe_allow_html=True)
