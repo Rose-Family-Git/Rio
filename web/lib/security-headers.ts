@@ -2,8 +2,11 @@
 
 The policy is enforced. Google Identity Services needs accounts.google.com
 for its script, stylesheet, iframe, and connect endpoints (the hosts in
-Google's own CSP guide). Site fonts are self-hosted, so fonts.gstatic.com
-stays out. Violations POST to `/csp-report` and the body is discarded.
+Google's own CSP guide). Google Analytics 4, after the visitor accepts,
+needs www.googletagmanager.com plus the collect hosts in Google's no-ads
+list. Ads hosts (doubleclick, googlesyndication, googleadservices) stay
+out. Site fonts are self-hosted, so fonts.gstatic.com stays out.
+Violations POST to `/csp-report` and the body is discarded.
 
 `frame-ancestors` is in the same policy, with `X-Frame-Options` for older
 browsers.
@@ -19,8 +22,20 @@ export const SITE_ORIGIN = "https://www.riorunning.com";
 export const CSP_REPORT_PATH = "/csp-report";
 
 function contentSecurityPolicy(dev: boolean): string {
-  const script = ["'self'", "'unsafe-inline'", "https://vercel.live", "https://accounts.google.com"];
-  const connect = ["'self'", "https://rio-api.onrender.com", "https://vercel.live", "https://accounts.google.com"];
+  const script = ["'self'", "'unsafe-inline'", "https://vercel.live", "https://accounts.google.com", "https://www.googletagmanager.com"];
+  const connect = [
+    "'self'",
+    "https://rio-api.onrender.com",
+    "https://vercel.live",
+    "https://accounts.google.com",
+    "https://www.googletagmanager.com",
+    "https://www.google-analytics.com",
+    "https://*.google-analytics.com",
+    "https://analytics.google.com",
+    "https://*.analytics.google.com",
+    "https://www.google.com",
+  ];
+  const img = ["'self'", "data:", "blob:", "https://www.googletagmanager.com", "https://www.google-analytics.com", "https://*.google-analytics.com"];
   // Next dev rebuilds with eval, and Playwright talks to the API on port 8000.
   if (dev) {
     script.push("'unsafe-eval'");
@@ -33,7 +48,7 @@ function contentSecurityPolicy(dev: boolean): string {
     "frame-ancestors 'none'",
     `script-src ${script.join(" ")}`,
     "style-src 'self' 'unsafe-inline' https://accounts.google.com",
-    "img-src 'self' data: blob:",
+    `img-src ${img.join(" ")}`,
     "font-src 'self'",
     `connect-src ${connect.join(" ")}`,
     "frame-src https://vercel.live https://accounts.google.com",

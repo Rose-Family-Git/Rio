@@ -14,7 +14,7 @@ import { nextSessionDate, sessionHref } from "@/lib/session";
 const NAV = [
   { href: "/home", label: "Home" },
   { href: "/plan", label: "Plan" },
-  { href: "/library", label: "Training" },
+  { href: "/library", label: "Library" },
   { href: "/activity", label: "Activity" },
   { href: "/more", label: "More" },
 ];
@@ -56,7 +56,6 @@ export function Nav({ active, pending = false }: { active?: string; pending?: bo
     path === "/core" ||
     path === "/foam" ||
     path === "/training" ||
-    active === "Training" ||
     active === "Library" ||
     active === "Stretching" ||
     active === "Recovery" ||
@@ -119,14 +118,22 @@ export function Nav({ active, pending = false }: { active?: string; pending?: bo
         const bar = row.querySelector<HTMLElement>(":scope > .rio-nav-indicator");
         const current = row.querySelector<HTMLElement>(":scope > a.is-active");
         if (!bar) return;
+        // The active tab is already marked in CSS. This bar takes over after it has a width,
+        // and the first placement does not slide in from zero.
+        bar.style.transition = "none";
         if (!current) {
           bar.style.width = "0px";
+          bar.classList.remove("is-set");
           return;
         }
         const parent = row.getBoundingClientRect();
         const box = current.getBoundingClientRect();
         bar.style.width = `${box.width}px`;
         bar.style.transform = `translate3d(${box.left - parent.left}px, 0, 0)`;
+        bar.classList.add("is-set");
+        window.requestAnimationFrame(() => {
+          bar.style.transition = "";
+        });
       });
     };
     place();
@@ -183,6 +190,15 @@ export function Nav({ active, pending = false }: { active?: string; pending?: bo
     .filter(Boolean)
     .join(" ");
 
+  const onSignOut = () => {
+    stopPreview();
+    forgetLanding();
+    void signOut().then(() => {
+      router.replace("/sign-in");
+      router.refresh();
+    });
+  };
+
   if (!showApp) {
     return (
       <header className={headerClass}>
@@ -226,7 +242,7 @@ export function Nav({ active, pending = false }: { active?: string; pending?: bo
           <span className="rio-nav-indicator" aria-hidden="true" />
           {NAV.map((item) => {
             const on =
-              item.label === "Training"
+              item.label === "Library"
                 ? trainingOpen
                 : item.label === "More"
                   ? moreOpen
@@ -244,16 +260,24 @@ export function Nav({ active, pending = false }: { active?: string; pending?: bo
               Admin
             </Link>
           ) : null}
+          <Link className="rio-start-session rio-desktop-cta" href={startSession}>
+            Start session
+          </Link>
+          <button type="button" className="rio-logout rio-desktop-logout" onClick={onSignOut}>
+            Log out
+          </button>
           <div className={menuOpen ? "rio-overflow is-open" : "rio-overflow"} ref={menuRef}>
             <button
               type="button"
               className="rio-overflow-toggle"
               ref={menuButtonRef}
               aria-expanded={menuOpen}
+              aria-haspopup="menu"
               aria-controls="rio-account-menu"
               onClick={() => setMenuOpen((open) => !open)}
             >
-              Menu
+              <span className="rio-menu-phone">Menu</span>
+              <span className="rio-menu-desk">Account</span>
             </button>
             <div className="rio-overflow-panel" id="rio-account-menu">
               <Link className={path === "/settings" ? "rio-account-link is-active" : "rio-account-link"} href="/settings" aria-current={path === "/settings" ? "page" : undefined}>
@@ -265,25 +289,14 @@ export function Nav({ active, pending = false }: { active?: string; pending?: bo
               <Link className="rio-start-session" href={startSession}>
                 Start session
               </Link>
-              <button
-                type="button"
-                className="rio-logout"
-                onClick={() => {
-                  stopPreview();
-                  forgetLanding();
-                  void signOut().then(() => {
-                    router.replace("/sign-in");
-                    router.refresh();
-                  });
-                }}
-              >
+              <button type="button" className="rio-logout" onClick={onSignOut}>
                 Log out
               </button>
             </div>
           </div>
         </nav>
       {trainingOpen ? (
-        <nav className="rio-subnav" aria-label="Training">
+        <nav className="rio-subnav" aria-label="Library">
           <span className="rio-nav-indicator" aria-hidden="true" />
           {TRAINING.map((item) => {
             const on = path === item.href || active === item.label;

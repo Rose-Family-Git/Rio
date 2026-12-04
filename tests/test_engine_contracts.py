@@ -36,9 +36,11 @@ GOAL_DAY = date(2027, 3, 19)
 INPUTS = ("2:02.9", "2026-04-19", "1:55.0", "2027-03-19")
 ON = date(2026, 6, 1)
 def _fractions() -> dict[str, str]:
-    from engines.pace_config import get_pace_config, number_text
+    from engines.pace import family_fraction
+    from engines.pace_config import get_pace_config
 
-    return {key: number_text(value) for key, value in get_pace_config().multipliers.items()}
+    sample = get_pace_config().plausible_min
+    return {key: format(family_fraction(key, sample), "f") for key in FAMILY_FRACTION}
 PACE_IDS = (
     "mv_60_r120_x10",
     "spd_200_r180_x6",

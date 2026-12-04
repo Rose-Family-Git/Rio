@@ -444,7 +444,7 @@ function PlanReady({
         ))}
       </fieldset>
       <div className="rio-plan-gap" />
-      <Expander className="rio-weeks" title="Weeks">
+      <Expander className="rio-weeks" title={<span className="rio-weeks-label">Weeks</span>}>
         {emptyWeeks ? (
           <p className="rio-note">No runs logged yet. A week shows distance after a workout is saved.</p>
         ) : null}
@@ -876,7 +876,7 @@ function ExtraCard({
   row,
   format,
 }: {
-  row: { date?: string; name?: string; id?: string; shown_date?: string };
+  row: { date?: string; name?: string; id?: string; shown_date?: string; attribution?: string };
   format: string;
 }) {
   const day = row.date || "";
@@ -887,11 +887,13 @@ function ExtraCard({
       <div className="rio-daycard-dow">{weekday}</div>
       <div className="rio-daycard-date">{row.shown_date || formatDate(day, format)}</div>
       <div className="rio-daycard-work">{name}</div>
+      {row.attribution ? <div className="rio-daycard-attribution">{row.attribution}</div> : null}
     </div>
   );
   if (!row.id) return card;
+  const label = row.attribution ? `${weekday} ${day}. ${name}. ${row.attribution}` : `${weekday} ${day}. ${name}`;
   return (
-    <Link className="rio-hit" href={`/session?activity=${encodeURIComponent(row.id)}`} aria-label={`${weekday} ${day}. ${name}`}>
+    <Link className="rio-hit" href={`/session?activity=${encodeURIComponent(row.id)}`} aria-label={label}>
       {card}
     </Link>
   );
@@ -1004,5 +1006,6 @@ function matchedDetail(activities: ActivitiesResponse | null, date: string): str
   const parts: string[] = [];
   if (row.work && row.work !== "—") parts.push(row.work);
   if (row.hr && row.hr !== "—") parts.push(row.hr);
+  if (row.attribution) parts.push(row.attribution);
   return parts.join(" · ");
 }

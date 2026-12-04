@@ -49,19 +49,19 @@ No Strava row reaches a coach (D1 option a). The rows are `strava_tokens`, `stra
 
 ## Load caps and support training (impact note)
 
-`docs/load-caps.md` is the contract for taper volume (LF1), the 10% cap on total weekly distance (MB7), the separate hard-session cap (MB9), hold placement (MB4), the weekly strength set (E3), block spacing (MB5), and injury levels that change only after a check-in (MB6). The distance cap in `engines/season.py` sums every planned work meter. Week 1 uses the current weekly kilometers from Start when that input is stored. `sequence()` and a rewritten `adapt()` store `ontology_version: rio/v0.3`. The hard-session cap stays its own test. The Saturday hold code and the phase 8 volume shapes are still the later items in that file. `level_index` returns the stored level. A check-in on `POST /injury/areas/{area_id}/check-in` raises it by one step after 14 days. Until that check-in, a due read emits `injury_level_waiting`. `_pack` still stores an empty hold set.
+`docs/load-caps.md` is the contract for taper volume (LF1), the 10% cap on total weekly distance (MB7), the separate hard-session cap (MB9), hold placement (MB4), the weekly strength set (E3), block spacing (MB5), and injury levels that change only after a check-in (MB6). LF1 taper placement is in the season engine. The distance cap sums every planned work meter. Week 1 uses the current weekly kilometers from Start when that input is stored. `sequence()` and a rewritten `adapt()` store `ontology_version: rio/v0.3`. The hard-session cap and the Saturday hold are still ahead of the code. Injury levels change only after a check-in. `level_index` returns the stored level. A check-in on `POST /injury/areas/{area_id}/check-in` raises it by one step after 14 days. Until that check-in, a due read emits `injury_level_waiting`. `_pack` still stores an empty hold set.
 
-The taper volumes, the two caps, the Saturday hold, the general-prevention strength set, the block days, and the check-in gate are written out in that file. Each rule there names its reason code. Season rows the later PR writes store `ontology_version: rio/v0.3`. They do not store a score, a probability, or a readiness value.
+The taper volumes, the two caps, the Saturday hold, the general-prevention strength set, the block days, and the check-in gate are written out in that file. Each rule there names its reason code. The season engine places the LF1 taper: easy days and a short weekend run stay, and volume is cut by about 42% then 60%. They do not store a score, a probability, or a readiness value.
 
 ## Pace contract (impact note)
 
-The pace contract is ontology `rio/v0.3`. The numbers are in `rio/v0.3/pace.yml`, explained in `docs/pace-bands.md`. `engines/pace_config.py` loads that file. Ledger entries still store `v0.1`. Season rows from `sequence()` and a rewritten `adapt()` store `rio/v0.3`. `engines/pace.py` still draws a straight line from the current 800 to the goal 800 and still caps a log correction at the weekly log share in the pace file. The ceiling, the hold, and the anchor window are in that file. `engines/progress.py` reads those three from the same file. It implements plan weeks, today's 800 from the start point to the goal at the start of phase 7, the anchor, the ceiling, the flat hold, no decay, and a reset on a new proven 800. It stores `ontology_version: rio/v0.3`. Race re-anchoring stays off until NF-14. Band labels are not applied to prescription yet.
+The pace contract is ontology `rio/v0.3`. The numbers are in `rio/v0.3/pace.yml`, explained in `docs/pace-bands.md`. `engines/pace_config.py` loads that file. A ledger entry stores the version on the classification: `v0.1`, or `rio/v0.3` when the classification names it. An entry already stored as `v0.1` stays `v0.1`. Season rows from `sequence()` and a rewritten `adapt()` store `rio/v0.3`. `engines/pace.py` still draws a straight line from the current 800 to the goal 800 and still caps a log correction at the weekly log share in the pace file. The ceiling, the hold, and the anchor window are in that file. `engines/progress.py` reads those three from the same file. It implements plan weeks, today's 800 from the start point to the goal at the start of phase 7, the anchor, the ceiling, the flat hold, no decay, and a reset on a new proven 800. It stores `ontology_version: rio/v0.3`. Race re-anchoring stays off until NF-14. Band labels are not applied to prescription yet.
 
 The anchor is the fastest rio-owned 800 in eight weeks (56 days, counting the day itself). A rio-owned 800 is a time rio recorded for 800 m, or an 800 m row the runner confirmed. A time derived from Strava does not count. When the window has no qualifying 800, the anchor is the Profile mark, the current 800 time on Profile. The bands multiply that anchor. They do not multiply the goal time.
 
 The pace in use gets faster by at most 0.5 percent across any seven days (`0.005`). After it changes, it holds that same time for 21 days. The weekly step waits out the hold.
 
-The aerobic-power line is `1.12`. The threshold line is `1.18`. Easy has one cutoff, `1.55`. A race-rep target is never faster than `0.90` times the anchor. The eight family fractions already in `engines/pace.py` stay the shared band targets. Steady is band MB1: strictly slower than `1.18` and strictly faster than `1.55`. Support sessions are the PA8 support domain. They do not move the anchor, spend the ceiling, or start the hold.
+The aerobic-power line and the threshold line are `intercept − per_second × s` in `rio/v0.3/pace.yml`, where `s` is the 800 time in seconds. Aerobic power is faster than threshold for every whole second from 90 through 250. Easy has one cutoff, `1.55`, at every `s`. A race-rep target is never faster than `0.90` times the anchor. Max velocity and speed use the short-rep goal-pace table: the goal 800 times the family multiplier, from the first day. The other family fractions stay the shared band targets. Steady is band MB1: strictly slower than the threshold line and strictly faster than `1.55`. Support sessions are the PA8 support domain. They do not move the anchor, spend the ceiling, or start the hold.
 
 Each of those rules emits the reason code named in `docs/pace-bands.md`. The rows this contract writes store `ontology_version: rio/v0.3`. They do not store a score, a probability, or a readiness value.
 
@@ -73,7 +73,7 @@ This section is the contract for the reviews and usernames code PRs. It is not a
 
 Reviews use no captcha (D-RV5). The form loads no captcha script, and the API reads no captcha token. A captcha key on the body is an unknown key. Unknown keys are dropped and are not stored.
 
-`REVIEWS_FORM_SECRET` and `REVIEWS_REVALIDATE_SECRET` are server environment variables. A later PR adds the empty names to `.env.example`. This process does not read them yet. The values stay out of git. The form secret signs the token a signed-in review post sends. The revalidate secret authorizes a cache drop of the public page after a stored review changes or a public username changes. The browser does not receive either secret. A review write while the form secret is unset stores nothing.
+`REVIEWS_FORM_SECRET` and `REVIEWS_REVALIDATE_SECRET` are server environment variables. The empty names are in `.env.example`. The values stay out of git. The form secret signs the token `GET /reviews/me` returns and a signed-in review write sends back. The revalidate secret authorizes a cache drop of the public page after a stored review changes or a public username changes. The browser does not receive either secret. A review write while the form secret is unset stores nothing. The public page that consumes the drop is a later PR. This process does not send the secret off the server.
 
 ### Public usernames
 
@@ -89,9 +89,9 @@ A public review shows the account's current username. The private display name, 
 
 ### Review data and retention
 
-One review per account, stored in Supabase. `supabase/migrations/029_reviews.sql` is that table. The row is `id`, a unique `user_id` referencing `profiles(id)`, `body`, `reason_code`, `kept`, and `created_at`. `kept` defaults false. Account delete removes a review that is not kept. A kept review stays, and that delete sets `user_id` null (RV9), so the row has no account. `body` is trimmed text. SQL checks `char_length` from 1 to 500. The row holds the account id, the text, the reason code, the kept flag, and the time. Email, display name, Strava fields, the plan, heart rate, the form token, and any captcha payload stay off the row. The log stores a reason code and no body. A reply stores its own text.
+One review per account, stored in Supabase. `supabase/migrations/029_reviews.sql` is that table. The row is `id`, a unique `user_id` referencing `profiles(id)`, `body`, `reason_code`, `kept`, and `created_at`. `kept` defaults false. Account delete removes a review that is not kept. A kept review stays, and that delete sets `user_id` null (RV9), so the row has no account. `body` is trimmed text. SQL checks `char_length` from 1 to 500. `supabase/migrations/030_review_pr.sql` adds `pr_text` and `pr_label`. `pr_text` is the clock the runner wrote. `pr_label` is `self-reported`. The LF4 parser in `engines/time_parse.py` reads that clock, and the pace file's 90–250 second range refuses the rest. That time is not a pace mark and it does not change the Profile mark. The row holds the account id, the text, the reason code, the kept flag, the time, and that self-reported 800. Email, display name, Strava fields, the plan, heart rate, the form token, and any captcha payload stay off the row. The log stores a reason code and no body. A reply stores its own text.
 
-A stored `reason_code` is `published` or `held_medical`. `published` is on the public page. `held_medical` stays in the table and stays off the public page. The public read joins the current username and returns that username, the body, and `created_at`. The service role runs the read. The query keeps rows whose `reason_code` is `published` and whose account has a username. A null `user_id` has no username, so a kept review is off that page. `anon` has no grant. `authenticated` has no grant. Another athlete has no table read. The service role is the only role granted the reviews tables.
+A stored `reason_code` is `published`, `held_medical`, or a hold reason from `REASONS` in `ui/reviews.py` (`link`, `personal`, `abuse`, `confidential`, `fake`, `medical`). `published` is on the public page. Every other stored code stays in the table and stays off the public page. The public read joins the current username and returns that username, the body, and `created_at`. The service role runs the read. The query keeps rows whose `reason_code` is `published` and whose account has a username. A null `user_id` has no username, so a kept review is off that page. `anon` has no grant. `authenticated` has no grant. Another athlete has no table read. The service role is the only role granted the reviews tables. A report count is not a column and is not an input to that query.
 
 A published or held review stays until the athlete deletes that review. Deleting the account removes it when `kept` is false. A kept review stays, with `user_id` null. Turning `REVIEWS_ENABLED` off keeps the rows and closes the public page and the form. A refused write stores nothing, including the body. The reviews table is the only copy of that body. The plan, the explain log, SQLite, and fixtures do not receive the text. The row lives here until a delete removes it.
 
@@ -110,16 +110,40 @@ Username saves and review saves share one closed list. A write returns exactly o
 | `username_cooldown` | This account changed the handle less than 30 days ago. Nothing is stored. |
 | `username_set` | The username row is saved. |
 | `reviews_disabled` | `REVIEWS_ENABLED` is off. Nothing is stored. |
-| `form_refused` | The form token is missing or bad. Nothing is stored. |
+| `form_refused` | The form token is missing or bad, or the form secret is unset. Nothing is stored. |
+| `email_unconfirmed` | The account email is not confirmed. Nothing is stored. |
+| `not_used_rio` | The account has no stored season and no logged result. Nothing is stored. |
 | `username_required` | A review write, and the account has no username. Nothing is stored. |
+| `text_invalid` | The review text is empty or longer than 500 characters. Nothing is stored. |
+| `link_refused` | The review text has a link. Nothing is stored. |
+| `email_refused` | The review text has an email address. Nothing is stored. |
+| `phone_refused` | The review text has a phone number. Nothing is stored. |
 | `abuse_refused` | The abuse list matched the handle or the review body. Nothing is stored. |
+| `pr_refused` | The LF4 parser refused the 800. Nothing is stored. The time is not a mark. |
 | `limit_refused` | This account already has a review row. Nothing is stored. |
+| `review_missing` | An edit or a delete, and this account has no review. Nothing is stored. |
+| `confirm_required` | A delete, and `confirm` is not true. Nothing is stored. |
 | `held_medical` | The medical switch is on and the medical rule matched. The row is stored and is not public. |
-| `published` | The row is stored and is public. |
+| `published` | The row is stored and is public. The 800 on it is labeled `self-reported`. |
+| `review_deleted` | This account's review row was removed. The log stores this code and no body. |
+| `reason_refused` | A hold, a report, or a removal named a code outside `REASONS`. Nothing is stored. |
+| `report_noted` | A signed-in account reported a review. The review row stays as it was. |
+| `report_duplicate` | This account already reported that review. Nothing is stored. |
+| `hold_refused` | A medical hold while `REVIEWS_HOLD_MEDICAL` is off. The row stays as it was. |
 
 Username save order is `username_invalid`, `username_reserved`, `username_refused`, `abuse_refused`, `username_taken`, `username_cooldown`, `username_set`.
 
-Review save order is `reviews_disabled`, `form_refused`, `username_required`, `abuse_refused`, `limit_refused`, `held_medical`, `published`.
+Review save order is `reviews_disabled`, `form_refused`, `email_unconfirmed`, `not_used_rio`, `username_required`, `review_missing` on an edit, `text_invalid`, `link_refused`, `email_refused`, `phone_refused`, `abuse_refused`, `pr_refused`, `limit_refused`, `held_medical`, `published`. An edit skips `limit_refused`. Delete order is `reviews_disabled`, `form_refused`, `confirm_required`, `review_missing`, `review_deleted`. A star count on the write is ignored. The same text at 1 star or 5 stars takes the same code.
+
+### Holds, reports, and removals
+
+`REASONS` in `ui/reviews.py` is the one list for a hold, a report, and a removal: `link`, `personal`, `abuse`, `confidential`, `fake`, `medical`. A code outside that tuple is `reason_refused` and writes nothing.
+
+The hold rule reads the text and does not read the star count. `link` matches the link rule. `personal` matches an email address or a phone number. `abuse` matches the abuse list. `confidential` and `fake` are chosen reasons. The text rule does not infer them. `medical` matches only while `REVIEWS_HOLD_MEDICAL` is on. With the switch off, that text is `published`. A link, an email address, a phone number, or an abuse-list match on a write still stores nothing, under `link_refused`, `email_refused`, `phone_refused`, or `abuse_refused`.
+
+`POST /reviews/{id}/report` is any signed-in account. The body is one code from `REASONS`. The row goes on `review_reports`. The review's `reason_code` stays. One report and many reports leave the same visibility. A second report from the same account is `report_duplicate` and adds no row. `report_noted` is the code when the row is stored.
+
+`POST /reviews/{id}/hold` and `POST /reviews/{id}/remove` are the admin account (`RIO_ADMIN_EMAIL`). `confirm` must be true. A hold stores the reason on the review, or `held_medical` when the reason is `medical`, and writes one log line with the reason and no body. A medical hold while the switch is off is `hold_refused` and leaves the row. A removal deletes the row and writes one log line with the reason and no body. The log does not copy the review text.
 
 These rules call no model. A review body or response that carries `score`, `probability`, or `readiness` is rejected. `reject_score` stays the check on the insight routes. This note changes no template, constraint, or weight, so the ontology version stays `v0.1`. A review row does not store `ontology_version`.
 
@@ -142,7 +166,7 @@ The athlete can delete their own review and keep the account. That delete requir
 
 After a publish, a hold, a review delete, a username replace shown on a published review, or an account delete, the server drops the cached public render with `REVIEWS_REVALIDATE_SECRET`. Retention follows the table. The next public read returns the rows that are still stored.
 
-The public page look is P11 and lands in a later PR. The route names are in `api/README.md`. They are not registered. The privacy and terms pages do not yet describe a public username or a public review. That wording is a later PR. It does not gate `REVIEWS_ENABLED`.
+The public page look is P11 and lands in a later PR. `POST`, `PATCH`, and `DELETE /reviews`, `GET /reviews/me`, `POST /reviews/{id}/report`, `POST /reviews/{id}/hold`, and `POST /reviews/{id}/remove` are registered. `GET /reviews` (the public list) is not. The public read keeps `published` and does not read a report count. `supabase/migrations/031_review_reasons.sql` allows the hold reasons on `reviews.reason_code`. The privacy and terms pages do not yet describe a public username or a public review. That wording is a later PR. It does not gate `REVIEWS_ENABLED`.
 
 ## TB-02 impact note: marks, grading and adaptation
 
@@ -166,7 +190,7 @@ The week mark is still one word for the week's graded quality days: `not_hitting
 
 ### Grading uses each family's shown target
 
-The shown target for a rep session is the per-rep time `engines/pace.py` already shows: the scheduled 800 for that date, times the family fraction, times the rep meters, divided by 800. The fractions stay `mv` 0.82, `spd` 0.96, `rr` 1.00, `se` 1.03, `an` 1.06, `ap` 1.12, `thr` 1.18. The window stays the one already shown as the target range: half a percent of that rep time, and at least 0.2 seconds. The edge of the window is inside it.
+The shown target for a rep session is the per-rep time `engines/pace.py` already shows: the 800 that family uses, times `family_fraction(family, s)`, times the rep meters, divided by 800. Max velocity and speed use the goal 800. Threshold and aerobic power use the two lines at the 800 the rep is scaled from. The other fractions stay `mv` 0.82, `spd` 0.96, `rr` 1.00, `se` 1.03, `an` 1.06, and easy `1.55`. The window stays the one already shown as the target range: half a percent of that rep time, and at least 0.2 seconds. The edge of the window is inside it.
 
 The logged actual is the average of the rep times, the same average `judge()` uses today. Inside the window the mark is `on_track`. Slower than the window the mark is `not_hitting`. Faster than the window the mark is `smashing`. The goal 800 time is the comparison target only when that formula already shows it.
 
@@ -280,9 +304,9 @@ The two JSON files in `tests/fixtures/intervals/` are synthetic. A file whose na
 
 ## Paper files
 
-`rio/v0.1/` is ontology version `v0.1`. The folder name is the version string the ledger stores. The pace contract tag is `rio/v0.3`.
+`rio/v0.1/` is ontology version `v0.1`. The folder name is the version the ledger stores when a classification does not name one. The pace contract tag is `rio/v0.3`.
 
-`rio/v0.3/` keeps the v0.1 paper, plus `pace.yml`. A diff of the shared paper files changes only the version string in `constraints.yml`: the comment and `ontology_version` say `rio/v0.3`. `pace.yml` is not in `rio/v0.1/`. `engines/pace_config.py` is the reader for `rio/v0.3/pace.yml`. No engine reads the other files in `rio/v0.3/`. The ledger and prescribe still read `rio/v0.1/` and still store `v0.1`. The season still reads the v0.1 weights and stores `rio/v0.3` on the plan. An entry already stored as `v0.1` stays `v0.1`. The prescriber, the classifier, and the ledger print the pace file's ontology version, which is a different line from the stored `v0.1`.
+`rio/v0.3/` keeps the v0.1 paper, plus `pace.yml`. A diff of the shared paper files changes only the version string in `constraints.yml`: the comment and `ontology_version` say `rio/v0.3`. `pace.yml` is not in `rio/v0.1/`. `engines/pace_config.py` is the reader for `rio/v0.3/pace.yml`. No engine reads the other files in `rio/v0.3/`. The ledger and prescribe still read `rio/v0.1/`. A classification that names `v0.1` is stored as `v0.1`. A classification that names `rio/v0.3` is stored as `rio/v0.3`. An entry already stored keeps that version. Prescribe still writes `v0.1` on its rows. The season still reads the v0.1 weights and stores `rio/v0.3` on the plan. The prescriber, the classifier, and the ledger print the pace file's ontology version, which is a different line from a stored `v0.1`.
 
 `rio/v0.1/capacities.yml` is read by the ledger. Eight capacities: max velocity, speed, speed endurance, anaerobic capacity, aerobic power, threshold, aerobic, race readiness. Each row has a dose, an expression window, a decay window, and a recovery cost. Aerobic dose is 0. The other doses are 1.0. Description text is not copied onto a ledger entry.
 
@@ -296,7 +320,7 @@ The two JSON files in `tests/fixtures/intervals/` are synthetic. A file whose na
 
 `rio/v0.1/adaptations.yml` lists useful, fade, recovery, and evidence notes per capacity. No Python file reads it. Season adaptation is the code in `adapt()`, not this file.
 
-`docs/goal.md` is a paper goal still stored for `classify()` and the admin Goal page: current 2:02.9 on 4.19.26, target 1:55.0 on 3.19.27, meet Stanford Invitational qualifying standard, secondary event 400 m unscored, limiting capacity written as Speed Endurance. `classify()` reads the `Target 800` line and uses it as the pace the rules compare against. The season builder does not read this file. `show_season()` prints only the four values the caller passes. Start leaves the times blank. Editing `docs/goal.md` changes classification pace. It does not change a generated season unless someone types the new values into Start.
+`docs/goal.md` is a paper note: current 2:02.9 on 4.19.26, target 1:55.0 on 3.19.27, meet Stanford Invitational qualifying standard, secondary event 400 m unscored, limiting capacity written as Speed Endurance. No code reads it. `classify()` compares pace with the runner's reference 800 from `reference_800()`. That number is the fastest rio-owned time trial in the anchor window, or the Profile mark when the window is empty. The Profile mark on the paper goal is `current_mark` in `rio/v0.1/goal.yml`. The target time is not the reference. The season builder does not read `docs/goal.md`. `show_season()` prints only the four values the caller passes. Start leaves the times blank. Editing `docs/goal.md` does not change classification or a generated season.
 
 Activity data labels distance, elapsed time, and pace in code. There is no separate field-map file.
 
@@ -308,7 +332,7 @@ Activity data labels distance, elapsed time, and pace in code. There is no separ
 
 `rio/templates/800m/` holds 92 YAML recipes. `load_menu()` reads every `*.yml` in that folder. The id inside the file must match the file name. Each recipe has `id`, `name`, `family`, `primary_stimulus`, `secondary_stimulus`, `default_structure`, and `constraints`. A ladder or pyramid also carries `distances`: the meters of each step, in order. Those meters are track marks this menu already uses for a rep. `load_menu()` refuses the file when that list is missing, does not match the id, the name, and the steps in `default_structure`, or contains a meter outside those marks, including 67, 93, 225, 233, and 317. The refusal reason is `bad_distance_list`. `distances` is not a recipe parameter, so a prescription does not copy it. Constraints, weights, and the stored ontology tag stay `v0.1`.
 
-The season places a subset. Phases 1–7 are a six-day week: Sunday, Monday, and Wednesday are `aer_5000_r0_x1`, Tuesday and Thursday are quality, Saturday is one long run, Friday is off. With no usual long run saved, the first training week uses `aer_9500_r0_x1`. A saved usual can start on any rung from `aer_5000_r0_x1` through `aer_20000_r0_x1`. Each later training week steps up 500 m, holds at `aer_20000_r0_x1`, or steps back one rung on an easier week. The 10% distance cap counts every planned work meter. It does not go below 5 km. The easy days stay `aer_5000_r0_x1` even when Saturday is that same distance. Phase 8 is a shorter taper. `sequence()` places `rr_800_r0_x1` on the goal date and leaves out every day after it. Saturday is the race day when the goal date is a Saturday. A Sunday or Monday goal keeps the taper that falls before that date, about eight days from the last long run for a Sunday and about nine for a Monday. The phase lists name the quality ids the week is allowed to use, plus a few aerobic ids.
+The season places a subset. Phases 1–7 are a six-day week: Sunday, Monday, and Wednesday are `aer_5000_r0_x1`, Tuesday and Thursday are quality, Saturday is one long run, Friday is off. With no usual long run saved, the first training week uses `aer_9500_r0_x1`. A saved usual can start on any rung from `aer_5000_r0_x1` through `aer_20000_r0_x1`. Each later training week steps up 500 m, holds at `aer_20000_r0_x1`, or steps back one rung on an easier week. The 10% distance cap counts every planned work meter. It does not go below 5 km. The easy days stay `aer_5000_r0_x1` even when Saturday is that same distance. Phase 8 keeps those easy days and replaces the long run with a short weekend run. The first taper week is about 42% under the last training week. The race week is about 60% under it. Quality reps stay at the same intensity. `sequence()` places `rr_800_r0_x1` on the goal date and leaves out every day after it. Saturday is the race day when the goal date is a Saturday. A Sunday or Monday goal keeps the taper that falls before that date. The phase lists name the quality ids the week is allowed to use, plus a few aerobic ids.
 
 Ladder and step ids (`*_up_*`, `*_py_*`, `*_dn_*`) and several other recipes stay on the menu for prescribe and the Library. They are not in those phase lists, so a generated season does not place them.
 
@@ -326,6 +350,8 @@ Reads the current mark, the goal mark, the start date, the goal date, the day, a
 
 Writes the scheduled 800, the log-corrected 800, and one time per rep. On the start date the scheduled time is the current mark. On the goal date it is the goal. Between those dates the time moves in a straight line by calendar day. Each ISO week of logs can move the factor by at most 1 percent. The easy fraction is the fallback when no easy pace is saved. A ladder or pyramid on the menu prints the stored `distances` list. An id that is not on the menu still steps evenly from the first meter to the last.
 
+`reference_800(athlete, on)` is the 800 the bands multiply. It is the fastest rio-owned time trial in the 56-day window, else the Profile mark on the athlete. A Strava-derived time, a typed rep, and a race are left out. Race re-anchoring stays off. A support session does not supply the anchor. The goal time is not read. The result carries `pace_anchor_rio_800` or `pace_anchor_profile_mark`, plus `pace_strava_excluded`, `progress_typed_rep_excluded`, or `progress_race_reanchor_off` when a faster row of that kind was left out, and `ontology_version` `rio/v0.3`.
+
 Does not classify a session, build the season, or call a model. Does not store a score. The v0.3 contract in `docs/pace-bands.md` is the replacement for the straight line and for the weekly log cap: the anchor, the ceiling, the flat hold, the shared lines, the race-rep floor, steady (MB1), and the support domain (PA8). Those numbers are in `rio/v0.3/pace.yml`. This file still runs the straight-line schedule and spends the weekly log share. A race-rep multiplier slower than the floor is raised to the floor. An 800 is read by `engines/time_parse.py`. Outside 1:30–4:10 the refusal is `An 800 is between 1:30 and 4:10.`
 
 ### `engines/time_parse.py`
@@ -333,6 +359,8 @@ Does not classify a session, build the season, or call a model. Does not store a
 One clock parser for an 800 and for a leading rep structure. Rules only.
 
 Reads a string. A clock is minutes, seconds from 00 to 59, and an optional fraction. The result is the text that was written, not a rewritten clock. `1:75` is refused with `time_seconds_invalid`. An 800 outside the pace file's range, 1:30 through 4:10, is refused with `An 800 is between 1:30 and 4:10.` and `time_800_out_of_range`. A leading `3 × 800` is structure (`time_read_as_structure`): three reps of 800 m, and not a time. Start, a pace mark, a profile goal, and `goal_seconds()` use it for an 800. A result line uses it for that prefix and for each clock.
+
+`web/lib/time-parse.ts` is those same rules. `StartForm` reads each 800 through it before a season is saved. A field that is not an 800 clock still shows `Enter a time like 2:02.00.` An 800 outside the pace file's range shows the plain sentence. `tests/fixtures/time_parse.json` is the shared fixture. `tests/test_time_parse.py` and `web/lib/time-parse.test.ts` both read that file.
 
 Does not call a model. Does not write `score`, `probability`, or `readiness`. Does not change `ontology_version`.
 
@@ -350,7 +378,7 @@ Does not place a rep target, build the season, classify a session, or call a mod
 
 ### `engines/heart_targets.py`
 
-The heart-rate zone for one workout, or none when the day stays on pace. Rules only. Depends on the pace order in the TB-01 contract: aerobic power `1.12` is faster than threshold `1.18`.
+The heart-rate zone for one workout, or none when the day stays on pace. Rules only. Depends on the pace order: aerobic power is faster than threshold for every 800 from 90 to 250 seconds.
 
 Easy and long continuous runs use Zone 2. Threshold uses Zone 4. Aerobic power has no heart-rate zone. The table before that rule still lists aerobic power at Zone 3. The rule drops it, because Zone 3 is a lower zone than threshold on a faster family. No faster family is given a lower zone than a slower family. Short reps and race-pace work stay on pace. A heart-rate day still shows a pace range. Pace on that day does not move later workouts.
 
@@ -360,7 +388,7 @@ Withholding the zone emits `hr_zone_not_below_slower_family`. Aerobic power also
 
 Builds and adapts the 800 m season. Rules only.
 
-Reads the current 800 time, start date, goal 800 time, and goal date passed in by the caller. Reads `event_weights.yml` and checks it against the locked weights. Reads the template menu through `load_menu()`. Reads `ONTOLOGY_VERSION` from the ledger module.
+Reads the current 800 time, start date, goal 800 time, and goal date passed in by the caller. Reads `event_weights.yml` and checks it against the locked weights. Reads the template menu through `load_menu()`. Reads the taper keep percents through `plan_taper_volume()`. Reads `ONTOLOGY_VERSION` from the ledger module.
 
 Writes a dict: `ontology_version`, `season_length_weeks`, `start_date`, `goal_date`, and `sessions`. Each session has `week_number`, `day_of_week`, `date`, `template_id`, `reason_codes`, and `target_outcome`. `adapt()` returns a new dict. The caller's plan is copied, not edited. `show_season()` prints one line per week to stdout. Running the file as a script does that for the default dates.
 
@@ -368,11 +396,11 @@ Week 1 is the Sunday–Saturday week that contains the start date. Days before t
 
 `season_start_sundays()` takes a race date and returns three Sunday start dates, for 24, 16, and 8 weeks. Each Sunday opens that many Sunday–Saturday weeks through the week that contains the race, so `season_length_weeks` is that count and `phase_lengths` of the count is the phase table. The reason code is `season_start_sunday`. The page is `/when-to-start`. A date that cannot hold those Sundays raises ValueError and the page does not invent a start. This does not build a plan, change a template, a constraint, or a weight, or store `score`, `probability`, or `readiness`.
 
-Quality days take the higher primary-capacity weight when more than one template is eligible. A tie is not recorded as `capacity_weight`. Same-weight templates rotate by week index. Total weekly distance and the hard-session count may not rise more than 10 percent from the previous week (`new * 10 <= previous * 11`). Total weekly distance is every planned work meter, including quality reps. The two tests are separate. Week 1 has no previous week unless Start stored `weekly_km`. That number, in kilometers, is the week-1 baseline, and week 1 may rise by at most 10 percent from it. A cut emits `weekly_distance_cap` and keeps `ten_percent_easier_template`. Week 1 with a stored baseline also emits `week_1_current_volume`. The hold set on each built week is empty, so `ten_percent_hold` is never written. `docs/load-caps.md` is the contract for the total-distance cap, the separate hard-session cap, the Saturday hold, and the phase 8 volumes. Season rows this file writes store `ontology_version: rio/v0.3`. The current time and the goal time do not pick the template. Both are read by `engines/time_parse.py`, and the goal text written into a target outcome is the text that was read. The goal time is written into target outcomes that mention goal pace.
+Quality days take the higher primary-capacity weight when more than one template is eligible. A tie is not recorded as `capacity_weight`. Same-weight templates rotate by week index. Total weekly distance and the hard-session count may not rise more than 10 percent from the previous week (`new * 10 <= previous * 11`). Total weekly distance is every planned work meter, including quality reps. The two tests are separate. Week 1 has no previous week unless Start stored `weekly_km`. That number, in kilometers, is the week-1 baseline, and week 1 may rise by at most 10 percent from it. A cut emits `weekly_distance_cap` and keeps `ten_percent_easier_template`. Week 1 with a stored baseline also emits `week_1_current_volume`. The hold set on each built week is empty, so `ten_percent_hold` is never written. Phase 8 keeps the easy days. The first taper week keeps about 58% of the last training week's total work. The race week keeps about 40%. Quality templates are not scaled. A non-race Saturday is a short aerobic run. `docs/load-caps.md` is the contract for the total-distance cap, the separate hard-session cap, the Saturday hold, and these phase 8 volumes. Season rows this file writes store `ontology_version: rio/v0.3`. The current time and the goal time do not pick the template. Both are read by `engines/time_parse.py`, and the goal text written into a target outcome is the text that was read. The goal time is written into target outcomes that mention goal pace.
 
 `adapt()` takes `on_track`, `not_hitting`, or `smashing`. A list uses the same order: not hitting wins, then smashing, otherwise on track. On track leaves the plan. Not hitting moves later weeks back one phase, or marks the next week `extra_easy_week` when the phase cannot move back. Smashing moves later weeks forward one phase, stopping at phase 7, or marks later weeks `harder_template` when they cannot advance. Phase 8 stays the taper. The judged week stays as written. The 10 percent rule still applies. A plan that stores `goal_date` keeps `rr_800_r0_x1` on that date when later weeks are rebuilt. TB-02, above, is the rule the code PR implements for a `not_hitting` mark: one-week slide, three times, race left on the goal date. Until that PR, this paragraph is what `adapt()` does for a `not_hitting` mark. The coach mode impact note adds a further rule for the weeks that are rebuilt: a locked day, a race day, and a day with a typed result stay as written. The code does not do that yet.
 
-Does not call prescribe, classify, explain, or Intervals. Does not write a file, the exam file, the ledger, or SQLite. Does not read `docs/goal.md`, `goal.yml`, `events.yml`, or `adaptations.yml`. Does not place a score on the plan.
+Does not call `prescribe()`, classify, explain, or Intervals. Does not write a file, the exam file, the ledger, or SQLite. Does not read `docs/goal.md`, `goal.yml`, `events.yml`, or `adaptations.yml`. Does not place a score on the plan.
 
 ### `engines/injury.py`
 
@@ -386,7 +414,7 @@ Does not build a season, call a model, or store a score.
 
 Picks the next one to three days from the ledger. Rules only.
 
-Reads `constraints.yml`, every template in `rio/templates/800m/`, a `Ledger` (its goal, its capacities, and its entries), and `rio/v0.3/pace.yml`. The start day is the `on` argument, or today when that is omitted. `load_menu()` applies the distance-list rule in the Templates section before it returns a recipe. The dict it returns still has the seven parameter fields. `print_ontology_version()` prints the pace file's version. The prescription rows still store the constraints version, `v0.1`.
+Reads `constraints.yml`, every template in `rio/templates/800m/`, a `Ledger` (its goal, its capacities, and its entries), and `rio/v0.3/pace.yml`. The start day is the `on` argument, or today when that is omitted. `load_menu()` applies the distance-list rule in the Templates section before it returns a recipe. The dict it returns still has the seven parameter fields. `print_ontology_version()` prints the pace file's version. The prescription rows still store the constraints version, `v0.1`. A ledger entry tagged `v0.1` or `rio/v0.3` is read and is not rewritten. A support-domain entry is not a recovery deposit and is not a decaying capacity.
 
 Writes a dict with `ontology_version`, the union of reason codes, and `rows`. Each row has `template_id`, the recipe `parameters`, `ontology_version`, `prescribed_on`, and `reason_codes`. A scratch copy of the ledger records the chosen family so the next day can see it. The caller's ledger is left as it was. `show_fixture_prescriptions()` prints ids for the four fixture files. Running the file does that.
 
@@ -398,18 +426,18 @@ Does not build a season, call `adapt()`, classify a workout, call a model, call 
 
 Labels one normalized session. If-then rules. No model.
 
-Reads the laps `normalize()` returns, the `Target 800` line in `docs/goal.md`, and the easy cutoff from `rio/v0.3/pace.yml`. Near goal pace is within 5 percent. Strong but slower is slower than that band and at most 1.40 times goal pace. Talkable is at least 1.90 times goal pace, and not faster than the shared easy cutoff. The v0.3 contract in `docs/pace-bands.md` is the shared aerobic-power line, the threshold line, and that easy cutoff. This file still uses `1.40` and `1.90` for the two private labels. It prints the pace file's ontology version.
+Reads the laps `normalize()` returns, the reference 800 from `reference_800()`, and the race band and easy cutoff from `rio/v0.3/pace.yml`. It does not read `docs/goal.md`. When the caller passes no athlete, the Profile mark is `current_mark` in `rio/v0.1/goal.yml`. Near the reference 800 is within 5 percent of the race band. Strong but slower is slower than that band and at most 1.40 times the reference. Talkable is at least 1.90 times the reference. A continuous run at or slower than the easy cutoff is easy, including the fallback easy pace, which is the easy band times the reference. The v0.3 contract in `docs/pace-bands.md` is the shared bands. This file still uses `1.40` and `1.90` for the two private labels. It prints the pace file's ontology version. The stored classification version stays `v0.1`.
 
 Writes `family`, `reason_codes`, `confidence`, and `ontology_version`. Confidence is `high` when one rule matches and `unsure` when the family is `unsure`.
 
 The rules, in the order they are tested:
 
 - Most work steps 60–150 m and rest longer than 2 minutes: max velocity.
-- All work steps 200–300 m, rest longer than 2 minutes, pace near goal 800: speed.
-- All work steps 300–500 m, rest 60–120 seconds, pace near goal 800: speed endurance.
-- All work steps 600–1000 m, pace strong but slower than goal 800: aerobic power.
-- One lap, rest 0, pace talkable: aerobic.
-- One 800 m at or faster than the near-goal band: race readiness.
+- All work steps 200–300 m, rest longer than 2 minutes, pace near the reference 800: speed.
+- All work steps 300–500 m, rest 60–120 seconds, pace near the reference 800: speed endurance.
+- All work steps 600–1000 m, pace strong but slower than the reference 800: aerobic power.
+- One lap, rest 0, pace at or slower than the easy cutoff: aerobic.
+- One 800 m at or faster than the near band around the race band: race readiness.
 
 Empty laps are `unsure` / `no_pattern`. Missing rest is `unsure` / `rest_missing`. Two rules at once is `unsure` / `conflicting_rules`. Anything else is `unsure` / `no_pattern`.
 
@@ -431,9 +459,9 @@ Holds classifications in a Python list on the `Ledger` object.
 
 Reads `capacities.yml` and `goal.yml` through `load_paper()`. `record_fixture()` reads one YAML fixture with `parse_fixture()`, classifies it, and stores one entry. The session date is the `on` argument, because fixture files have no date. Source is the `source` on the fixture. `record_fixtures()` does that for every `*.yml` directly in `tests/fixtures/` (not the planned or intervals subfolders).
 
-Writes entries in memory. Each entry copies dose, expression window, decay, and recovery cost from the capacity row for that family, plus ontology version, source, date, and reason codes. `deposits_on()` returns which entries are still inside the expression window and which are inside the decay window. Day 0 is the entry date. The spans are inclusive. `load_paper()` is also what the season uses to read the weights file.
+Writes entries in memory. A capacity family copies dose, expression window, decay, and recovery cost from that row, plus ontology version, source, date, and reason codes. Every family `classify()` returns is stored, including `unsure`, which has no capacity row and no dose. The support domain from `rio/v0.3/pace.yml` is stored the same way: no dose, no windows, `domain` `support`, the three flags from that file, and reason code `pace_support_domain`. A family with no capacity row also carries `ledger_family_stored`. A `rio/v0.3` entry carries `ledger_version_kept`. `deposits_on()` returns which capacity deposits are still inside the expression window and which are inside the decay window. Day 0 is the entry date. The spans are inclusive. The support domain and `unsure` are left out of both lists. `load_paper()` is also what the season uses to read the weights file.
 
-Does not write SQLite, even though `db/schema.sql` has `classifications` and `ledger_entries` tables. Does not accept a family that has no capacity row, so `unsure` cannot be recorded. Does not call Intervals. Does not change `goal.yml`. The Goal page and prescribe see `unknown` for target date and limiting capacities because that is what the file says. Each `record()` reads `rio/v0.3/pace.yml`. The stored entry version stays `v0.1`. `print_ontology_version()` prints the pace file's version.
+Does not write SQLite, even though `db/schema.sql` has `classifications` and `ledger_entries` tables. Does not accept a family the classifier, the capacity paper, and the support domain do not name. Does not call Intervals. Does not change `goal.yml`. The Goal page and prescribe see `unknown` for target date and limiting capacities because that is what the file says. Each `record()` reads `rio/v0.3/pace.yml`. The stored version is the one on the classification, `v0.1` or `rio/v0.3`. Recording another entry does not change an older entry's version. `print_ontology_version()` prints the pace file's version. A classification that carries `score`, `probability`, or `readiness` is rejected. `reject_score` is unchanged.
 
 ### `engines/explain.py`
 
@@ -652,7 +680,7 @@ Does not write the plan, call `adapt()`, or send notifications.
 
 ## Tests
 
-Tests are plain Python assertions. They do not start Streamlit and they do not call Intervals unless a test patches the HTTP client. Several tests also assert that explain's spend cap constant is still $25.
+Tests are plain Python assertions. They do not start Streamlit and they do not call Intervals unless a test patches the HTTP client. Several tests also assert that explain's spend cap constant is still $25. `tests/test_time_parse.py` and `web/lib/time-parse.test.ts` both read `tests/fixtures/time_parse.json`.
 
 `tests/test_season.py` checks phase lengths, dates, the 10 percent rule, calendar dates, quality weights, a 17-week season, a short season, and adaptation.
 

@@ -1604,6 +1604,7 @@ _REASON_PLAIN = {
     "advanced_one_phase": "Advanced one phase",
     "phase_8_freshness": "The taper stays fresh",
     "phase_8_no_hard_se_or_an": "No hard speed endurance or anaerobic work",
+    "taper_volume": "Taper volume is cut. Easy days and a short weekend run stay.",
 }
 
 _MENU_BY_ID: dict[str, dict] | None = None
@@ -1638,6 +1639,7 @@ _COMPACT_CSS = """
 .rio-card { padding: 0.85rem 1.1rem 0.7rem; margin-bottom: 0.7rem; }
 .rio-daycard { padding: 0.95rem 1.1rem 0.8rem; margin-bottom: 0.5rem; }
 .rio-daycard-work { margin-top: 0.7rem; font-size: 1.05rem; }
+.rio-daycard-attribution, .rio-run-attribution { margin: 0.15rem 0 0; color: #3C3A36; font-size: 13px; line-height: 1.35; }
 .rio-daycard-target { margin-top: 0.55rem; padding-top: 0.55rem; }
 .rio-day { padding: 0.5rem 0; }
 [class*="st-key-rio-week"] {
@@ -2504,6 +2506,11 @@ def _activity_summary(row: object, *, include_name: bool = True) -> str:
         name = str(row.get("name") or "").strip()
         if name:
             parts.append(name)
+        from ui.garmin_attribution import garmin_attribution
+
+        label = garmin_attribution(row)
+        if label:
+            parts.append(label)
     reps = filled_times(row.get("reps") or [])
     if reps:
         parts.append(reps)
@@ -2535,8 +2542,12 @@ def _render_extras(rows: list) -> None:
 
 def _extra_link(row: dict) -> None:
     """An unmatched activity opens its own session. The plan stays as stored."""
+    from ui.garmin_attribution import garmin_attribution
+
     day = str(row.get("date") or "")
     name = str(row.get("name") or "").strip() or "Activity"
+    shown = garmin_attribution(row) or ""
+    credit = f'<div class="rio-daycard-attribution">{_esc(shown)}</div>' if shown else ""
     detail = _activity_summary(row, include_name=False)
     actual = f'<div class="rio-daycard-actual">{_esc(detail)}</div>' if detail else ""
     html = (
@@ -2544,7 +2555,7 @@ def _extra_link(row: dict) -> None:
         f'<div class="rio-daycard-dow">{_esc(weekday_name(day) or "Extra")}</div>'
         f'<div class="rio-daycard-date">{_esc(_date_text(day))}</div>'
         f'<div class="rio-daycard-work">{_esc(name)}</div>'
-        f"{actual}"
+        f"{credit}{actual}"
         "</div>"
     )
     page = _SESSION_PAGE
@@ -2553,6 +2564,8 @@ def _extra_link(row: dict) -> None:
         st.markdown(html, unsafe_allow_html=True)
         return
     label = f"{weekday_name(day) or 'Extra'} {day}. {name}"
+    if shown:
+        label = f"{label}. {shown}"
     with st.container(key=f"rio-hit-extra-{_activity_token(ident)}", gap=None):
         st.markdown(html, unsafe_allow_html=True)
         st.page_link(
@@ -4746,6 +4759,9 @@ def page_progress() -> None:
             ),
             unsafe_allow_html=True,
         )
+    from ui.garmin_attribution import attribution_for_rows
+
+    stored = _stored_activities()
     if not _EMBEDDING or not st.session_state.get("_rio_volume_shown"):
         current = next(
             (index for index, row in enumerate(rows) if row.get("status") == "current"),
@@ -4756,14 +4772,16 @@ def page_progress() -> None:
             _prefs()["units"],
             [display_distance(str(row.get("volume") or ""), _prefs()["units"]) for row in rows],
             current,
+            attribution_for_rows(stored, "meters"),
         )
         if chart:
             st.markdown(chart, unsafe_allow_html=True)
     if not _EMBEDDING or not st.session_state.get("_rio_heart_shown"):
         heart = heart_rate_chart(
-            matched_heart_rates(_stored_activities()),
+            matched_heart_rates(stored),
             start=start,
             weeks=length,
+            attribution=attribution_for_rows(stored, "heart"),
         )
         if heart:
             st.markdown(heart, unsafe_allow_html=True)
@@ -5373,16 +5391,21 @@ def page_activity() -> None:
         end = min(len(volume_values), max(highlight, 0) + 1)
         shown_meters = volume_values[:end]
         captions = [display_distance(f"{value:,} m", volume_units) for value in shown_meters]
+        from ui.garmin_attribution import chart_attribution
+
         chart = volume_chart(
             shown_meters,
             volume_units,
             captions,
             end - 1,
+            chart_attribution(cards, kind="meters"),
         )
         if chart:
             st.markdown(chart, unsafe_allow_html=True)
             volume_shown = True
-    axis = heart_axis_chart(heart_points(cards))
+    from ui.garmin_attribution import chart_attribution
+
+    axis = heart_axis_chart(heart_points(cards), chart_attribution(cards, kind="heart"))
     if axis:
         st.markdown(axis, unsafe_allow_html=True)
         heart_shown = True
@@ -6104,6 +6127,22 @@ def page_settings() -> None:
 
             render_settings()
             _remember_strava_connected()
+
+    with st.container(key="rio-settings-intervals"):
+        with st.expander("Intervals.icu", expanded=False):
+            from ui.intervals_permission import (
+                INTERVALS_DISCONNECT,
+                INTERVALS_NOT_OFFERED,
+                INTERVALS_PERMISSION,
+            )
+
+            st.markdown(_label("Intervals.icu"), unsafe_allow_html=True)
+            st.markdown(
+                f'<p class="rio-settings-note">{_esc(INTERVALS_PERMISSION)}</p>'
+                f'<p class="rio-settings-note">{_esc(INTERVALS_NOT_OFFERED)}</p>'
+                f'<p class="rio-settings-note">{_esc(INTERVALS_DISCONNECT)}</p>',
+                unsafe_allow_html=True,
+            )
 
     with st.container(key="rio-settings-danger"):
         st.markdown(

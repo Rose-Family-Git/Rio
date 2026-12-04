@@ -1,10 +1,22 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
+import { INTERVALS_DISCONNECT, INTERVALS_NOT_OFFERED, INTERVALS_PERMISSION, INTERVALS_SCOPE } from "./intervals-permission.ts";
 import { PRIVACY, TERMS, legalPlainText } from "./legal-copy.ts";
 import { ONE_MESSAGE } from "./product-message.ts";
 
 const pages = [PRIVACY, TERMS];
+
+test("TB-53 published the pages, so privacy and terms render no draft banner", () => {
+  const doc = readFileSync(new URL("../components/LegalDocument.tsx", import.meta.url), "utf8");
+  const css = readFileSync(new URL("../app/legal.css", import.meta.url), "utf8");
+  assert.equal(doc.includes("DRAFT"), false);
+  assert.equal(doc.includes("rio-legal-draft"), false);
+  assert.equal(doc.includes("not in effect"), false);
+  assert.equal(css.includes("DRAFT"), false);
+  assert.equal(css.includes("rio-legal-draft"), false);
+  assert.match(css, /no draft banner/);
+});
 
 test("privacy and terms name the operator and carry no draft banner", () => {
   for (const page of pages) {
@@ -47,10 +59,24 @@ test("the privacy draft matches the account, cookie, and Strava read", () => {
     "Google's sign-in script loads only after you tap Continue with Google",
     "email and name for the account you pick",
     "g_state cookie",
+    "rio-analytics",
+    "Google Analytics 4",
+    "Decline stores that choice and loads no analytics script",
+    "https://www.googletagmanager.com",
+    INTERVALS_SCOPE,
+    INTERVALS_PERMISSION,
+    INTERVALS_DISCONNECT,
+    INTERVALS_NOT_OFFERED,
+    "RIO reads those activities so your runs can be shown with your plan",
+    "stored with your account in Supabase",
+    "Those activities and that token stay until you disconnect Intervals.icu or delete the account",
+    "A run from a Garmin device is shown as Garmin",
+    "device model when the model is known",
   ]) {
     assert.match(text, new RegExp(phrase.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")));
   }
   assert.equal(text.includes("Log in and Create account load Google's sign-in script and fonts"), false);
+  assert.equal(text.includes("does not load a third-party analytics script"), false);
   assert.equal(text.includes("goal probability"), true);
   assert.equal(/account deletion does not call Strava/i.test(text), false);
   assert.equal(/we sell your data/i.test(text), false);
@@ -110,6 +136,10 @@ test("the terms draft does not invent a contract", () => {
   const text = legalPlainText(TERMS);
   assert.match(text, /does not make it a contract/);
   assert.match(text, /activity:read_all/);
+  assert.match(text, new RegExp(INTERVALS_SCOPE));
+  assert.match(text, /ACTIVITY:READ/);
+  assert.equal(text.includes("ACTIVITY:WRITE"), false);
+  assert.equal(text.includes("WELLNESS:READ"), false);
   assert.match(text, new RegExp(ONE_MESSAGE));
   assert.equal(/you agree to/i.test(text), false);
 });

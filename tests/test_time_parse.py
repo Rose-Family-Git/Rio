@@ -6,6 +6,7 @@ A leading 3 × 800 is structure. The parser returns the text it read.
 
 from __future__ import annotations
 
+import json
 import sys
 from datetime import date
 from decimal import Decimal
@@ -147,6 +148,66 @@ def test_the_parser_returns_the_text_it_read() -> None:
         raise AssertionError(race[0]["target_outcome"])
 
 
+def test_fixture_parity() -> None:
+    """The shared fixture is the contract the TypeScript twin reads too."""
+    payload = json.loads((ROOT / "tests" / "fixtures" / "time_parse.json").read_text(encoding="utf-8"))
+    from engines.pace_config import get_pace_config
+
+    cfg = get_pace_config()
+    bounds = payload["plausible_800_s"]
+    if bounds["min"] != cfg.plausible_min or bounds["max"] != cfg.plausible_max:
+        raise AssertionError((bounds, cfg.plausible_min, cfg.plausible_max))
+    if payload["range_message"] != plain_range_message():
+        raise AssertionError(payload["range_message"])
+    for case in payload["cases"]:
+        _assert_fixture_case(case)
+
+
+def _clock_dict(reading) -> dict:
+    return {
+        "text": reading.text,
+        "minutes": reading.minutes,
+        "seconds": reading.seconds,
+        "fraction": reading.fraction,
+        "total": str(reading.total),
+        "reason": reading.reason,
+    }
+
+
+def _assert_fixture_case(case: dict) -> None:
+    name = case["id"]
+    try:
+        if case["op"] == "parse_line":
+            found = parse_line(case["input"])
+            got = {
+                "text": found.text,
+                "reason": found.reason,
+                "structure": None
+                if found.structure is None
+                else {
+                    "text": found.structure.text,
+                    "count": found.structure.count,
+                    "meters": found.structure.meters,
+                    "reason": found.structure.reason,
+                },
+                "clocks": [_clock_dict(clock) for clock in found.clocks],
+            }
+            expect = case.get("line")
+        elif case["op"] == "require_800":
+            got = _clock_dict(require_800(case["input"], invalid_message=case["invalid_message"]))
+            expect = case.get("clock")
+        else:
+            raise AssertionError((name, case["op"]))
+    except TimeError as exc:
+        if exc.reason != case["error"]["reason"] or str(exc) != case["error"]["message"]:
+            raise AssertionError((name, exc.reason, str(exc), case["error"])) from exc
+        return
+    if "error" in case:
+        raise AssertionError((name, got))
+    if got != expect:
+        raise AssertionError((name, got, expect))
+
+
 def _parse_time_reason(sample: str, name: str) -> str:
     try:
         _parse_time(sample, name)
@@ -168,4 +229,5 @@ if __name__ == "__main__":
     test_an_800_outside_the_range_gets_a_plain_sentence()
     test_structure_prefix_is_not_a_time()
     test_the_parser_returns_the_text_it_read()
+    test_fixture_parity()
     print("time parse ok")

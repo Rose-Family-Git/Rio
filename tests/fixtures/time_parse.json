@@ -1,0 +1,430 @@
+{
+  "plausible_800_s": { "min": 90, "max": 250 },
+  "range_message": "An 800 is between 1:30 and 4:10.",
+  "cases": [
+    {
+      "id": "seconds-175",
+      "op": "parse_line",
+      "input": "1:75",
+      "error": { "reason": "time_seconds_invalid", "message": "That is not a time." }
+    },
+    {
+      "id": "seconds-175-fraction",
+      "op": "parse_line",
+      "input": "1:75.0",
+      "error": { "reason": "time_seconds_invalid", "message": "That is not a time." }
+    },
+    {
+      "id": "seconds-175-padded",
+      "op": "parse_line",
+      "input": " 1:75 ",
+      "error": { "reason": "time_seconds_invalid", "message": "That is not a time." }
+    },
+    {
+      "id": "seconds-60",
+      "op": "parse_line",
+      "input": "1:60",
+      "error": { "reason": "time_seconds_invalid", "message": "That is not a time." }
+    },
+    {
+      "id": "zero-clock",
+      "op": "parse_line",
+      "input": "0:00",
+      "error": { "reason": "time_not_a_clock", "message": "That is not a time." }
+    },
+    {
+      "id": "zero-clock-fraction",
+      "op": "parse_line",
+      "input": "0:00.0",
+      "error": { "reason": "time_not_a_clock", "message": "That is not a time." }
+    },
+    {
+      "id": "blank",
+      "op": "parse_line",
+      "input": "   ",
+      "error": { "reason": "time_not_a_clock", "message": "That is not a time." }
+    },
+    {
+      "id": "words",
+      "op": "parse_line",
+      "input": "nope",
+      "error": { "reason": "time_not_a_clock", "message": "That is not a time." }
+    },
+    {
+      "id": "not-a-string",
+      "op": "parse_line",
+      "input": null,
+      "error": { "reason": "time_not_a_clock", "message": "That is not a time." }
+    },
+    {
+      "id": "short-rep-is-not-structure",
+      "op": "parse_line",
+      "input": "6 x 57.5",
+      "error": { "reason": "time_not_a_clock", "message": "That is not a time." }
+    },
+    {
+      "id": "under-100-without-a-unit",
+      "op": "parse_line",
+      "input": "3 x 50",
+      "error": { "reason": "time_not_a_clock", "message": "That is not a time." }
+    },
+    {
+      "id": "ninety-nine-without-a-unit",
+      "op": "parse_line",
+      "input": "3 x 99",
+      "error": { "reason": "time_not_a_clock", "message": "That is not a time." }
+    },
+    {
+      "id": "leading-zero-count",
+      "op": "parse_line",
+      "input": "03 × 800",
+      "error": { "reason": "time_not_a_clock", "message": "That is not a time." }
+    },
+    {
+      "id": "zero-meters",
+      "op": "parse_line",
+      "input": "3 × 0",
+      "error": { "reason": "time_not_a_clock", "message": "That is not a time." }
+    },
+    {
+      "id": "clock-kept-fraction",
+      "op": "parse_line",
+      "input": " 1:55.0 ",
+      "line": {
+        "text": "1:55.0",
+        "reason": "time_clock",
+        "structure": null,
+        "clocks": [
+          { "text": "1:55.0", "minutes": 1, "seconds": 55, "fraction": ".0", "total": "115.0", "reason": "time_clock" }
+        ]
+      }
+    },
+    {
+      "id": "clock-kept-bare",
+      "op": "parse_line",
+      "input": "1:55",
+      "line": {
+        "text": "1:55",
+        "reason": "time_clock",
+        "structure": null,
+        "clocks": [
+          { "text": "1:55", "minutes": 1, "seconds": 55, "fraction": "", "total": "115", "reason": "time_clock" }
+        ]
+      }
+    },
+    {
+      "id": "clock-hundredths",
+      "op": "parse_line",
+      "input": "2:02.50",
+      "line": {
+        "text": "2:02.50",
+        "reason": "time_clock",
+        "structure": null,
+        "clocks": [
+          { "text": "2:02.50", "minutes": 2, "seconds": 2, "fraction": ".50", "total": "122.50", "reason": "time_clock" }
+        ]
+      }
+    },
+    {
+      "id": "clock-tenth",
+      "op": "parse_line",
+      "input": "2:02.9",
+      "line": {
+        "text": "2:02.9",
+        "reason": "time_clock",
+        "structure": null,
+        "clocks": [
+          { "text": "2:02.9", "minutes": 2, "seconds": 2, "fraction": ".9", "total": "122.9", "reason": "time_clock" }
+        ]
+      }
+    },
+    {
+      "id": "clock-trailing-zeros",
+      "op": "parse_line",
+      "input": "1:30.00",
+      "line": {
+        "text": "1:30.00",
+        "reason": "time_clock",
+        "structure": null,
+        "clocks": [
+          { "text": "1:30.00", "minutes": 1, "seconds": 30, "fraction": ".00", "total": "90.00", "reason": "time_clock" }
+        ]
+      }
+    },
+    {
+      "id": "structure-times",
+      "op": "parse_line",
+      "input": "3 × 800",
+      "line": {
+        "text": "3 × 800",
+        "reason": "time_read_as_structure",
+        "structure": { "text": "3 × 800", "count": 3, "meters": 800, "reason": "time_read_as_structure" },
+        "clocks": []
+      }
+    },
+    {
+      "id": "structure-tight",
+      "op": "parse_line",
+      "input": "3×800",
+      "line": {
+        "text": "3×800",
+        "reason": "time_read_as_structure",
+        "structure": { "text": "3×800", "count": 3, "meters": 800, "reason": "time_read_as_structure" },
+        "clocks": []
+      }
+    },
+    {
+      "id": "structure-ascii-unit",
+      "op": "parse_line",
+      "input": "3 x 800m",
+      "line": {
+        "text": "3 x 800m",
+        "reason": "time_read_as_structure",
+        "structure": { "text": "3 x 800m", "count": 3, "meters": 800, "reason": "time_read_as_structure" },
+        "clocks": []
+      }
+    },
+    {
+      "id": "structure-upper-mark",
+      "op": "parse_line",
+      "input": "3 X 800",
+      "line": {
+        "text": "3 X 800",
+        "reason": "time_read_as_structure",
+        "structure": { "text": "3 X 800", "count": 3, "meters": 800, "reason": "time_read_as_structure" },
+        "clocks": []
+      }
+    },
+    {
+      "id": "structure-upper-unit",
+      "op": "parse_line",
+      "input": "3 x 800M",
+      "line": {
+        "text": "3 x 800M",
+        "reason": "time_read_as_structure",
+        "structure": { "text": "3 x 800M", "count": 3, "meters": 800, "reason": "time_read_as_structure" },
+        "clocks": []
+      }
+    },
+    {
+      "id": "structure-then-clocks",
+      "op": "parse_line",
+      "input": "3 × 800 2:05, 2:08",
+      "line": {
+        "text": "3 × 800 2:05, 2:08",
+        "reason": "time_read_as_structure",
+        "structure": { "text": "3 × 800", "count": 3, "meters": 800, "reason": "time_read_as_structure" },
+        "clocks": [
+          { "text": "2:05", "minutes": 2, "seconds": 5, "fraction": "", "total": "125", "reason": "time_clock" },
+          { "text": "2:08", "minutes": 2, "seconds": 8, "fraction": "", "total": "128", "reason": "time_clock" }
+        ]
+      }
+    },
+    {
+      "id": "structure-then-fraction-clock",
+      "op": "parse_line",
+      "input": "3 × 800 in 2:05.0",
+      "line": {
+        "text": "3 × 800 in 2:05.0",
+        "reason": "time_read_as_structure",
+        "structure": { "text": "3 × 800", "count": 3, "meters": 800, "reason": "time_read_as_structure" },
+        "clocks": [
+          { "text": "2:05.0", "minutes": 2, "seconds": 5, "fraction": ".0", "total": "125.0", "reason": "time_clock" }
+        ]
+      }
+    },
+    {
+      "id": "structure-short-with-unit",
+      "op": "parse_line",
+      "input": "3 x 50m",
+      "line": {
+        "text": "3 x 50m",
+        "reason": "time_read_as_structure",
+        "structure": { "text": "3 x 50m", "count": 3, "meters": 50, "reason": "time_read_as_structure" },
+        "clocks": []
+      }
+    },
+    {
+      "id": "structure-one-hundred",
+      "op": "parse_line",
+      "input": "3 x 100",
+      "line": {
+        "text": "3 x 100",
+        "reason": "time_read_as_structure",
+        "structure": { "text": "3 x 100", "count": 3, "meters": 100, "reason": "time_read_as_structure" },
+        "clocks": []
+      }
+    },
+    {
+      "id": "structure-meters-word",
+      "op": "parse_line",
+      "input": "10 × 200 meters",
+      "line": {
+        "text": "10 × 200 meters",
+        "reason": "time_read_as_structure",
+        "structure": { "text": "10 × 200 meters", "count": 10, "meters": 200, "reason": "time_read_as_structure" },
+        "clocks": []
+      }
+    },
+    {
+      "id": "structure-meters-then-words",
+      "op": "parse_line",
+      "input": "10×200 meters extra",
+      "line": {
+        "text": "10×200 meters extra",
+        "reason": "time_read_as_structure",
+        "structure": { "text": "10×200 meters", "count": 10, "meters": 200, "reason": "time_read_as_structure" },
+        "clocks": []
+      }
+    },
+    {
+      "id": "unit-glued-to-a-clock",
+      "op": "parse_line",
+      "input": "3 x 800m2:05",
+      "line": {
+        "text": "3 x 800m2:05",
+        "reason": "time_read_as_structure",
+        "structure": { "text": "3 x 800", "count": 3, "meters": 800, "reason": "time_read_as_structure" },
+        "clocks": [
+          { "text": "2:05", "minutes": 2, "seconds": 5, "fraction": "", "total": "125", "reason": "time_clock" }
+        ]
+      }
+    },
+    {
+      "id": "structure-trimmed",
+      "op": "parse_line",
+      "input": "  3 × 800  ",
+      "line": {
+        "text": "3 × 800",
+        "reason": "time_read_as_structure",
+        "structure": { "text": "3 × 800", "count": 3, "meters": 800, "reason": "time_read_as_structure" },
+        "clocks": []
+      }
+    },
+    {
+      "id": "structure-then-bad-seconds",
+      "op": "parse_line",
+      "input": "3 × 800 1:75",
+      "error": { "reason": "time_seconds_invalid", "message": "That is not a time." }
+    },
+    {
+      "id": "require-low-edge",
+      "op": "require_800",
+      "input": "1:30",
+      "invalid_message": "current_time is not an 800 time",
+      "clock": { "text": "1:30", "minutes": 1, "seconds": 30, "fraction": "", "total": "90", "reason": "time_clock" }
+    },
+    {
+      "id": "require-low-edge-fraction",
+      "op": "require_800",
+      "input": "1:30.0",
+      "invalid_message": "current_time is not an 800 time",
+      "clock": { "text": "1:30.0", "minutes": 1, "seconds": 30, "fraction": ".0", "total": "90.0", "reason": "time_clock" }
+    },
+    {
+      "id": "require-high-edge",
+      "op": "require_800",
+      "input": "4:10",
+      "invalid_message": "goal_time is not an 800 time",
+      "clock": { "text": "4:10", "minutes": 4, "seconds": 10, "fraction": "", "total": "250", "reason": "time_clock" }
+    },
+    {
+      "id": "require-high-edge-fraction",
+      "op": "require_800",
+      "input": "4:10.0",
+      "invalid_message": "goal_time is not an 800 time",
+      "clock": { "text": "4:10.0", "minutes": 4, "seconds": 10, "fraction": ".0", "total": "250.0", "reason": "time_clock" }
+    },
+    {
+      "id": "require-kept-text",
+      "op": "require_800",
+      "input": " 4:10 ",
+      "invalid_message": "goal_time is not an 800 time",
+      "clock": { "text": "4:10", "minutes": 4, "seconds": 10, "fraction": "", "total": "250", "reason": "time_clock" }
+    },
+    {
+      "id": "require-mark",
+      "op": "require_800",
+      "input": "2:02.9",
+      "invalid_message": "current_time is not an 800 time",
+      "clock": { "text": "2:02.9", "minutes": 2, "seconds": 2, "fraction": ".9", "total": "122.9", "reason": "time_clock" }
+    },
+    {
+      "id": "require-hundredths",
+      "op": "require_800",
+      "input": "2:02.50",
+      "invalid_message": "current_time is not an 800 time",
+      "clock": { "text": "2:02.50", "minutes": 2, "seconds": 2, "fraction": ".50", "total": "122.50", "reason": "time_clock" }
+    },
+    {
+      "id": "require-too-fast",
+      "op": "require_800",
+      "input": "1:29.9",
+      "invalid_message": "goal_time is not an 800 time",
+      "error": { "reason": "time_800_out_of_range", "message": "An 800 is between 1:30 and 4:10." }
+    },
+    {
+      "id": "require-one-second",
+      "op": "require_800",
+      "input": "0:01",
+      "invalid_message": "goal_time is not an 800 time",
+      "error": { "reason": "time_800_out_of_range", "message": "An 800 is between 1:30 and 4:10." }
+    },
+    {
+      "id": "require-just-over",
+      "op": "require_800",
+      "input": "4:10.1",
+      "invalid_message": "goal_time is not an 800 time",
+      "error": { "reason": "time_800_out_of_range", "message": "An 800 is between 1:30 and 4:10." }
+    },
+    {
+      "id": "require-four-eleven",
+      "op": "require_800",
+      "input": "4:11",
+      "invalid_message": "current_time is not an 800 time",
+      "error": { "reason": "time_800_out_of_range", "message": "An 800 is between 1:30 and 4:10." }
+    },
+    {
+      "id": "require-twelve",
+      "op": "require_800",
+      "input": "12:00.50",
+      "invalid_message": "goal_time is not an 800 time",
+      "error": { "reason": "time_800_out_of_range", "message": "An 800 is between 1:30 and 4:10." }
+    },
+    {
+      "id": "require-nine",
+      "op": "require_800",
+      "input": "9:00",
+      "invalid_message": "current_time is not an 800 time",
+      "error": { "reason": "time_800_out_of_range", "message": "An 800 is between 1:30 and 4:10." }
+    },
+    {
+      "id": "require-bad-seconds",
+      "op": "require_800",
+      "input": "1:75",
+      "invalid_message": "current_time is not an 800 time",
+      "error": { "reason": "time_seconds_invalid", "message": "current_time is not an 800 time" }
+    },
+    {
+      "id": "require-words",
+      "op": "require_800",
+      "input": "nope",
+      "invalid_message": "goal_time is not an 800 time",
+      "error": { "reason": "time_not_a_clock", "message": "goal_time is not an 800 time" }
+    },
+    {
+      "id": "require-structure",
+      "op": "require_800",
+      "input": "3 × 800",
+      "invalid_message": "current_time is not an 800 time",
+      "error": { "reason": "time_not_a_clock", "message": "current_time is not an 800 time" }
+    },
+    {
+      "id": "require-null",
+      "op": "require_800",
+      "input": null,
+      "invalid_message": "current_time is not an 800 time",
+      "error": { "reason": "time_not_a_clock", "message": "current_time is not an 800 time" }
+    }
+  ]
+}

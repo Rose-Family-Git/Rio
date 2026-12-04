@@ -85,11 +85,18 @@ def _joined(*parts: str) -> str:
     return "".join(parts)
 
 
+# REV-05. The review store is the one writer. Every other file still fails this check.
+_REVIEW_WRITER = "ui/reviews_store.py"
+
+
 def test_ci_fails_when_a_file_inserts_into_reviews() -> None:
     """A file that writes the reviews table fails this check. Other tables do not."""
     repo_hits = files_that_insert_into_reviews(ROOT)
-    if repo_hits:
-        raise AssertionError(repo_hits)
+    unexpected = [hit for hit in repo_hits if hit != _REVIEW_WRITER]
+    if unexpected:
+        raise AssertionError(unexpected)
+    if _REVIEW_WRITER not in repo_hits:
+        raise AssertionError("the review store does not write a review")
     direct = _joined("insert into ", "reviews (body) values ('x')")
     qualified = _joined("insert into public.", "reviews (body) values ('x')")
     quoted = _joined('insert into "public".', '"reviews" (body) values (\'x\')')
@@ -236,9 +243,18 @@ def test_migration_029_applies_twice_on_postgres() -> None:
 
 def _apply_and_check(prefix: list[str]) -> None:
     setup = """
-    create role anon nologin;
-    create role authenticated nologin;
-    create role service_role nologin;
+    do $$ begin
+      create role anon nologin;
+    exception when duplicate_object then null;
+    end $$;
+    do $$ begin
+      create role authenticated nologin;
+    exception when duplicate_object then null;
+    end $$;
+    do $$ begin
+      create role service_role nologin;
+    exception when duplicate_object then null;
+    end $$;
     create table public.profiles (
       id uuid primary key,
       email text not null default '',

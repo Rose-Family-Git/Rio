@@ -10,7 +10,7 @@ import { SkeletonBlocks } from "./PageSkeleton";
 import { RequireUser } from "./RequireUser";
 import { ApiError, api } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
-import { planQuery, rowLabel, rowValues, seasonKey, seasonRows, unreadableMessage } from "@/lib/past";
+import { oneTimeFormat, planQuery, rowLabel, rowValues, seasonKey, seasonRows, unreadableMessage } from "@/lib/past";
 import type { StoredSeason } from "@/lib/types";
 import { ErrorText, LoadError } from "./ErrorText";
 
@@ -157,7 +157,7 @@ function PastSeasonsBody() {
                       {row.stats.map((stat) => (
                         <div className="rio-past-stat" key={stat.label}>
                           <div className="rio-past-k">{stat.label}</div>
-                          <div className="rio-past-v">{stat.value}</div>
+                          <div className="rio-past-v">{stat.label === "Goal time" ? oneTimeFormat(stat.value) : stat.value}</div>
                         </div>
                       ))}
                       <p className="rio-past-confirm-note">{DELETE_NOTE}</p>

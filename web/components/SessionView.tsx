@@ -35,6 +35,7 @@ import type { BikeOffer, LoggedActivity, SessionResponse } from "@/lib/types";
 import { PurposeTag } from "./PurposeTag";
 import { ErrorText, LoadError } from "./ErrorText";
 import { LogRun } from "./LogRun";
+import { ChunkList } from "./present/ChunkList";
 import { SaveFlash } from "./present/SaveLabel";
 
 type Mode = "loading" | "missing" | "nodate" | "bad" | "ready" | "rest" | "activity" | "error";
@@ -204,6 +205,7 @@ function ActivityCard({ row }: { row: LoggedActivity }) {
     <section className="rio-card">
       <p className="rio-mark-label">Activity</p>
       <p className="rio-name">{row.name || "Activity"}</p>
+      {row.attribution ? <p className="rio-run-attribution">{row.attribution}</p> : null}
       {row.reps ? (
         <>
           <p className="rio-mark-label">Reps</p>
@@ -403,11 +405,9 @@ function PrepBody({ block }: { block: PrepBlock }) {
         <div key={lead}>
           <p className="rio-prep-lead">{lead}</p>
           {(block.groups?.[index] || []).length ? (
-            <ul className="rio-prep-list">
-              {(block.groups?.[index] || []).map((item) => (
-                <li key={item}>{item}</li>
-              ))}
-            </ul>
+            <ChunkList items={block.groups?.[index] || []} itemKey={(item) => item}>
+              {(item) => item}
+            </ChunkList>
           ) : null}
         </div>
       ))}
@@ -424,6 +424,7 @@ function ResultForm({ session, onSaved }: { session: SessionResponse; onSaved: (
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [acknowledged, setAcknowledged] = useState(false);
+  const [ring, setRing] = useState(false);
   const handled = useRef(filledTimes(seeded.slice(0, count)));
   const timer = useRef<number | null>(null);
   const digestRef = useRef(session.digest);
@@ -458,6 +459,12 @@ function ResultForm({ session, onSaved }: { session: SessionResponse; onSaved: (
         if (saved.digest) digestRef.current = saved.digest;
         setPending(null);
         setAcknowledged(Boolean(next.text));
+        if (next.text) {
+          setRing(false);
+          window.requestAnimationFrame(() => setRing(true));
+        } else {
+          setRing(false);
+        }
         onSaved();
         if (saved.insight?.status === "pending") {
           window.setTimeout(onSaved, 700);
@@ -480,7 +487,7 @@ function ResultForm({ session, onSaved }: { session: SessionResponse; onSaved: (
       <p className="rio-settings-note">{timeFormatLine(session.targets)}</p>
       <div className={count > 1 ? "rio-result-grid" : "rio-result-one"}>
         {values.map((value, index) => (
-          <label key={index}>
+          <label key={index} className={ring && value.trim() ? "is-rep-saved" : undefined}>
             {count > 1 ? `Rep ${index + 1}` : "Time"}
             <input
               inputMode="decimal"
@@ -575,7 +582,7 @@ function Watchless({ session, onSaved }: { session: SessionResponse; onSaved: ()
     <section className="rio-watchless">
       {same?.missed ? <p className="rio-settings-note">Saved as couldn&apos;t finish. Finished after all? Tap Done.</p> : null}
       {session.quality ? (
-        <div className="rio-done-choices">
+        <div className="rio-done-choices" role="group" aria-label="How it felt">
           {["Behind", "On track", "Ahead"].map((label) => (
             <button key={label} type="button" className={choice === label ? "rio-primary" : "rio-secondary"} aria-pressed={choice === label} onClick={() => setChoice(label)}>
               {label}

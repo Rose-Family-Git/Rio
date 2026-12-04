@@ -27,7 +27,15 @@ export function WakeHint() {
 }
 
 /** The signed-in shell while a route is still choosing Home or Start. */
-export function LoadingScreen({ label = "Loading", onRetry }: { label?: string; onRetry?: () => void }) {
+export function LoadingScreen({
+  label = "Loading",
+  onRetry,
+  spin = false,
+}: {
+  label?: string;
+  onRetry?: () => void;
+  spin?: boolean;
+}) {
   return (
     <div className="rio-loading">
       <header className="rio-nav">
@@ -36,7 +44,10 @@ export function LoadingScreen({ label = "Loading", onRetry }: { label?: string; 
         </div>
       </header>
       <main>
-        <p className="rio-wait">{label}</p>
+        <p className={spin ? "rio-wait rio-opening" : "rio-wait"}>
+          {spin ? <span className="rio-spin" aria-hidden="true" /> : null}
+          {label}
+        </p>
         <WakeHint />
         {onRetry ? (
           <button type="button" className="rio-primary" onClick={onRetry}>

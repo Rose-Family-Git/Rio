@@ -20,13 +20,19 @@ Scheduled 800
     is the goal on every date.
 
 Pace fractions
-    A rep time is the scheduled 800 pace, scaled by the family fraction
-    in rio/v0.3/pace.yml. The fraction is seconds relative to 800 pace,
-    so race pace is the race multiplier, a smaller number is faster, and
-    a larger number is slower. The family is the first piece of the
+    family_fraction(family, s) is seconds relative to an 800 of s seconds.
+    A smaller fraction is faster. Threshold and aerobic power are the two
+    lines in rio/v0.3/pace.yml: intercept minus per_second times s. Easy
+    is the one cutoff, the easy_cutoff, at every s. The other families
+    are the constant multipliers. The family is the first piece of the
     frozen template id.
 
-        seconds = meters * (scheduled_800 / 800) * fraction
+        seconds = meters * (base_800 / 800) * family_fraction(family, base_800)
+
+    Short-rep families use the goal 800 as that base on every date, including
+    the first. That is the short-rep goal-pace table. A race rep is never
+    written faster than the race-rep floor times the anchor. When the caller
+    does not pass an anchor, the anchor is the scheduled 800.
 
 Distances
     A flat id repeats one distance.
@@ -74,6 +80,13 @@ Athlete easy pace
     Quality families ignore it and keep their fractions. A call that
     does not supply an easy pace still uses the aer fraction. That
     fraction is not the athlete's pace.
+
+Reference 800
+    reference_800(athlete, on) is the 800 the shared bands multiply.
+    It is the fastest rio-owned time trial in the anchor window, else
+    the Profile mark. A Strava-derived time, a typed rep, and a race
+    are not proof. The goal time is not a mark. A support session
+    does not supply the anchor.
 """
 
 from __future__ import annotations
@@ -94,7 +107,6 @@ WEEKLY_CAP = _PACE.weekly_log_cap
 # The tolerance window, and never tighter than the floor on a short rep.
 TOLERANCE_SHARE = _PACE.tolerance_share
 TOLERANCE_FLOOR = _PACE.tolerance_floor_s
-RACE_REP_FLOOR = _PACE.race_rep_floor
 PACE_ONTOLOGY_VERSION = _PACE.ontology_version
 
 # Statute mile. Pace conversion uses this exact length.
@@ -106,8 +118,15 @@ PACE_KM = "km"
 CONTINUOUS_FAMILIES = frozenset({"aer"})
 SPEED_FAMILIES = frozenset({"spd", "mv"})
 
-# Seconds relative to 800 pace. The race family is the race multiplier.
-FAMILY_FRACTION = {key: _PACE.multipliers[key] for key in _FAMILY_ORDER}
+# Closed list for the pace decision on one workout. A code outside it is a bug.
+_PACE_REASONS = (
+    "pace_short_rep_goal",
+    "pace_line_aerobic_power",
+    "pace_line_threshold",
+    "pace_easy_cutoff_1_55",
+    "pace_race_rep_floor_0_90",
+)
+_LINE_FAMILY = {"ap": "aerobic_power", "thr": "threshold"}
 
 STATUS_ON_TRACK = "on track"
 STATUS_AHEAD = "ahead"
@@ -141,6 +160,41 @@ class PaceLog:
     target_seconds: float | None = None
 
 
+def family_fraction(family: str, s: Decimal | int | float) -> Decimal:
+    """Fraction of an 800 of `s` seconds. A smaller fraction is faster.
+
+    Threshold and aerobic power follow the two lines. Easy is the one
+    cutoff at every `s`. The other families are the constant multipliers.
+    """
+    if not isinstance(family, str) or not family:
+        raise ValueError("pace family is not in the table")
+    pace = get_pace_config()
+    seconds = s if isinstance(s, Decimal) else Decimal(str(s))
+    if family == "aer":
+        return pace.easy_cutoff
+    line = _LINE_FAMILY.get(family)
+    if line is not None:
+        formula = pace.lines[line]
+        fraction = formula["intercept"] - formula["per_second"] * seconds
+        if fraction <= 0:
+            raise ValueError("pace fraction is not positive")
+        return fraction
+    if family not in pace.multipliers:
+        raise ValueError("pace family is not in the table")
+    return pace.multipliers[family]
+
+
+def _family_table() -> dict[str, Decimal]:
+    """One fraction per family, for an order check. Lines use the fast edge."""
+    pace = get_pace_config()
+    sample = Decimal(pace.plausible_min)
+    return {key: family_fraction(key, sample) for key in _FAMILY_ORDER}
+
+
+# Samples at the fast edge of the plausible range. Prescription uses family_fraction.
+FAMILY_FRACTION = _family_table()
+
+
 def parse_mark(mark: object) -> Decimal:
     """Seconds in an 800 time such as 1:55.0 or 2:02.9.
 
@@ -148,6 +202,209 @@ def parse_mark(mark: object) -> Decimal:
     the pace file's range raises the plain range sentence.
     """
     return require_800(mark, invalid_message="800 time is not a mark").total
+
+
+# Same proof rule as engines/progress.py. A time trial counts. A race does
+# not, until NF-14. A typed rep does not. A Strava row does not.
+_RIO_SOURCES = frozenset({"rio", "runner_confirmed"})
+_STRAVA_SOURCES = frozenset({"strava", "strava_derived"})
+_ANCHOR_RIO = "pace_anchor_rio_800"
+_ANCHOR_PROFILE = "pace_anchor_profile_mark"
+_STRAVA_EXCLUDED = "pace_strava_excluded"
+_TYPED_EXCLUDED = "progress_typed_rep_excluded"
+_RACE_EXCLUDED = "progress_race_reanchor_off"
+
+
+def reference_800(athlete: object, on: object) -> dict:
+    """The 800 the shared bands multiply on this date.
+
+    The fastest rio-owned time trial in the anchor window, else the Profile
+    mark. The window is that day and the days before it in rio/v0.3/pace.yml.
+    A Strava-derived time, a typed rep, and a race are not proof. Race
+    re-anchoring stays off. A longer run is not an 800. A support session
+    does not supply an anchor. The goal time is not read.
+
+    The same athlete and date always return the same seconds. The result
+    carries the reason codes for the choice. It does not carry a score.
+    """
+    config = get_pace_config()
+    day = _as_date(on)
+    window = config.anchor["window_days"]
+    if isinstance(window, bool) or not isinstance(window, int) or window < 1:
+        raise ValueError("anchor window is empty")
+    first = day.fromordinal(day.toordinal() - (window - 1))
+    qualifying: list[tuple[Decimal, date]] = []
+    strava: list[Decimal] = []
+    typed: list[Decimal] = []
+    races: list[Decimal] = []
+    for effort in _reference_efforts(athlete):
+        if effort["on"] < first or effort["on"] > day:
+            continue
+        if effort["support"] or not _is_reference_800(effort["distance_m"]):
+            continue
+        if effort["proof"]:
+            qualifying.append((effort["seconds"], effort["on"]))
+        elif effort["strava"]:
+            strava.append(effort["seconds"])
+        elif effort["typed_rep"]:
+            typed.append(effort["seconds"])
+        elif effort["race"]:
+            races.append(effort["seconds"])
+    if qualifying:
+        seconds, effort_on = min(
+            qualifying, key=lambda item: (item[0], -item[1].toordinal())
+        )
+        codes = [_ANCHOR_RIO]
+    else:
+        seconds = _profile_mark_seconds(athlete)
+        effort_on = None
+        codes = [_ANCHOR_PROFILE]
+    if any(faster < seconds for faster in strava):
+        codes.append(_STRAVA_EXCLUDED)
+    if any(faster < seconds for faster in typed):
+        codes.append(_TYPED_EXCLUDED)
+    if any(faster < seconds for faster in races):
+        codes.append(_RACE_EXCLUDED)
+    return {
+        "seconds": seconds,
+        "effort_on": effort_on,
+        "reason_codes": codes,
+        "ontology_version": config.ontology_version,
+    }
+
+
+def _reference_efforts(athlete: object) -> list[dict]:
+    raw = _athlete_field(athlete, "efforts", "marks")
+    if raw is None:
+        return []
+    if isinstance(raw, (str, bytes)) or not isinstance(raw, (list, tuple)):
+        raise ValueError("efforts are not a list")
+    rows: list[dict] = []
+    for item in raw:
+        if not isinstance(item, dict):
+            raise ValueError("effort is not a record")
+        when = _effort_day(item)
+        seconds = _effort_seconds(item)
+        if when is None or seconds is None:
+            continue
+        kind, source = _effort_kind_source(item)
+        rows.append(
+            {
+                "on": when,
+                "seconds": seconds,
+                "distance_m": _effort_distance(item),
+                "proof": _effort_is_proof(kind, source),
+                "strava": _effort_is_strava(kind, source),
+                "typed_rep": kind == "typed_rep" and source in _RIO_SOURCES,
+                "race": kind == "race" and source in _RIO_SOURCES,
+                "support": _effort_is_support(item, kind),
+            }
+        )
+    return rows
+
+
+def _profile_mark_seconds(athlete: object) -> Decimal:
+    """The Profile mark. The goal time is not this number."""
+    raw = _athlete_field(athlete, "profile_mark", "current_mark", "current_800")
+    if isinstance(raw, str):
+        return parse_mark(raw)
+    number = _decimal(raw)
+    if number is None or number <= 0 or not get_pace_config().plausible(number):
+        raise ValueError("reference 800 is missing")
+    return number
+
+
+def _athlete_field(athlete: object, *names: str):
+    if athlete is None or isinstance(athlete, (str, bytes, int, float, Decimal, list, tuple)):
+        raise ValueError("reference 800 is missing")
+    for name in names:
+        if isinstance(athlete, dict):
+            if name in athlete:
+                return athlete[name]
+            continue
+        if hasattr(athlete, name):
+            return getattr(athlete, name)
+    return None
+
+
+def _effort_day(item: dict) -> date | None:
+    for key in ("on", "date"):
+        if key not in item:
+            continue
+        try:
+            return _as_date(item[key])
+        except ValueError:
+            return None
+    return None
+
+
+def _effort_seconds(item: dict) -> Decimal | None:
+    for key in ("seconds", "mark", "time"):
+        if key not in item:
+            continue
+        raw = item[key]
+        if isinstance(raw, str):
+            try:
+                return parse_mark(raw.strip())
+            except ValueError:
+                return None
+        number = _decimal(raw)
+        if number is None or number <= 0 or not get_pace_config().plausible(number):
+            return None
+        return number
+    return None
+
+
+def _effort_distance(item: dict) -> Decimal | None:
+    for key in ("distance_m", "distance", "meters"):
+        if key not in item:
+            continue
+        return _decimal(item[key])
+    return Decimal(800)
+
+
+def _is_reference_800(distance: Decimal | None) -> bool:
+    if distance is None:
+        return False
+    return abs(distance - Decimal(800)) <= Decimal(1) / Decimal(100)
+
+
+def _token(value: object) -> str:
+    if not isinstance(value, str):
+        return ""
+    return value.strip().lower().replace("-", "_").replace(" ", "_")
+
+
+def _effort_kind_source(item: dict) -> tuple[str, str]:
+    """kind and source, with a confirmed Strava row read as a rio time trial."""
+    kind = _token(item.get("kind"))
+    source = _token(item.get("source"))
+    if source in {"rio_record", "manual", "activity_manual_run"}:
+        source = "rio"
+    if source in {"confirmed"}:
+        source = "runner_confirmed"
+    if item.get("confirmed") is True and source in _STRAVA_SOURCES | {""}:
+        source = "runner_confirmed"
+        if kind in _STRAVA_SOURCES | {""}:
+            kind = "time_trial"
+    return kind, source
+
+
+def _effort_is_proof(kind: str, source: str) -> bool:
+    return kind == "time_trial" and source in _RIO_SOURCES
+
+
+def _effort_is_strava(kind: str, source: str) -> bool:
+    if _effort_is_proof(kind, source):
+        return False
+    return source in _STRAVA_SOURCES or kind in _STRAVA_SOURCES
+
+
+def _effort_is_support(item: dict, kind: str) -> bool:
+    if item.get("support") is True or kind == "support":
+        return True
+    domain = item.get("domain")
+    return isinstance(domain, str) and domain.strip().lower() == "support"
 
 
 def scheduled_seconds(
@@ -240,6 +497,7 @@ def workout_times(
     logs: list[PaceLog] | tuple[PaceLog, ...] | None = None,
     easy_pace: object = None,
     easy_unit: object = None,
+    anchor_seconds: object = None,
 ) -> dict | None:
     """The line, the tolerance, and the block for one prescribed workout.
 
@@ -250,6 +508,9 @@ def workout_times(
     for a continuous easy or long run. The line is that pace. Quality
     families keep their fractions. An empty pace marks that continuous
     run unset so the aer fraction is not presented as the athlete's pace.
+
+    anchor_seconds is the anchor the race-rep floor multiplies. Omitted,
+    that anchor is the scheduled 800.
     """
     parsed = _parse_id(template_id)
     if parsed is None:
@@ -271,6 +532,7 @@ def workout_times(
     )
     scheduled = scheduled_seconds(current, goal, start_day, goal_day, day)
     effective = scheduled * factor
+    anchor = _as_anchor(anchor_seconds, scheduled)
     family, shape, first, last, rest, reps = parsed
     distances = _distances(shape, first, last, reps, template_id.strip())
     rate = _easy_rate(family, shape, reps, easy_pace, easy_unit)
@@ -283,11 +545,12 @@ def workout_times(
     )
     span = _easy_span(easy_unit)
     rows = []
+    pace_codes: tuple[str, ...] = ()
     for meters in distances:
         if rate is not None:
             raw = Decimal(meters) * rate / span
         else:
-            raw = _work_seconds(meters, effective, scheduled, family)
+            raw, pace_codes = _work_seconds(meters, effective, anchor, goal, family)
         seconds = _tenths(raw)
         half = _tolerance_half(seconds)
         rows.append(
@@ -310,7 +573,12 @@ def workout_times(
         "effective_seconds": effective,
         "factor": factor,
         "status": status_for(factor),
+        "reason_codes": list(pace_codes),
+        "ontology_version": PACE_ONTOLOGY_VERSION,
     }
+    if rate is None and pace_codes:
+        base = goal if "pace_short_rep_goal" in pace_codes else effective
+        result["fraction"] = family_fraction(family, base)
     if rate is not None:
         phrase = easy_pace_phrase(easy_pace, easy_unit)
         result["easy_pace"] = phrase
@@ -760,7 +1028,8 @@ def _log_target(
         return total / Decimal(len(distances))
     total = Decimal(0)
     for meters in distances:
-        total += _work_seconds(meters, effective, scheduled, family)
+        raw, _codes = _work_seconds(meters, effective, scheduled, goal, family)
+        total += raw
     return total / Decimal(len(distances))
 
 
@@ -916,15 +1185,86 @@ def _block(rows: list[dict], rest: int) -> Decimal:
     return total
 
 
-def _work_seconds(meters: int, effective: Decimal, scheduled: Decimal, family: str) -> Decimal:
-    """Rep seconds from the shared multiplier. A race rep stays at or above the floor."""
-    fraction = FAMILY_FRACTION[family]
-    raw = (Decimal(meters) * effective / _METERS) * fraction
-    if family == "rr":
-        floor = (Decimal(meters) * scheduled / _METERS) * RACE_REP_FLOOR
+def short_rep_goal_pace(template_id: object, goal_mark: object) -> str:
+    """The short-rep goal-pace time, or blank when the id is not a short rep.
+
+    The time is the goal 800 times the family multiplier. It does not wait
+    for the scheduled 800 to reach the goal.
+    """
+    recipe = workout_recipe(template_id)
+    if recipe is None:
+        return ""
+    family = str(recipe.get("family") or "")
+    pace = get_pace_config()
+    if family not in pace.short_rep_families or pace.short_rep_pace != "goal":
+        return ""
+    goal = parse_mark(goal_mark)
+    distances = recipe.get("distances") or []
+    if not distances:
+        return ""
+    times = []
+    for meters in distances:
+        raw, _codes = _work_seconds(int(meters), goal, goal, goal, family)
+        times.append(_tenths(raw))
+    if len(set(times)) == 1:
+        return _rep_time_text(times[0])
+    return ", ".join(_rep_time_text(item) for item in times)
+
+
+def _as_anchor(anchor_seconds: object, scheduled: Decimal) -> Decimal:
+    """The anchor the race-rep floor multiplies. The scheduled 800 is the default."""
+    if anchor_seconds is None:
+        return scheduled
+    if isinstance(anchor_seconds, Decimal):
+        if anchor_seconds <= 0:
+            raise ValueError("anchor is not an 800")
+        return anchor_seconds
+    if isinstance(anchor_seconds, bool) or not isinstance(anchor_seconds, (int, float, str)):
+        raise ValueError("anchor is not an 800")
+    if isinstance(anchor_seconds, str):
+        return parse_mark(anchor_seconds)
+    number = Decimal(str(anchor_seconds))
+    if number <= 0:
+        raise ValueError("anchor is not an 800")
+    return number
+
+
+def _work_seconds(
+    meters: int,
+    effective: Decimal,
+    anchor: Decimal,
+    goal: Decimal,
+    family: str,
+) -> tuple[Decimal, tuple[str, ...]]:
+    """Rep seconds, and the reason codes for the rule that set them.
+
+    Short reps use the goal 800. Threshold and aerobic power use the line
+    at the 800 the rep is scaled from. Easy uses the one cutoff. A race rep
+    is never faster than the race-rep floor times the anchor.
+    """
+    pace = get_pace_config()
+    codes: list[str] = []
+    if family in pace.short_rep_families and pace.short_rep_pace == "goal":
+        base = goal
+        codes.append("pace_short_rep_goal")
+    else:
+        base = effective
+    fraction = family_fraction(family, base)
+    raw = (Decimal(meters) * base / _METERS) * fraction
+    if family == "ap":
+        codes.append("pace_line_aerobic_power")
+    elif family == "thr":
+        codes.append("pace_line_threshold")
+    elif family == "aer":
+        codes.append("pace_easy_cutoff_1_55")
+    elif family == "rr":
+        floor = (Decimal(meters) * anchor / _METERS) * pace.race_rep_floor
         if raw < floor:
             raw = floor
-    return raw
+            codes.append("pace_race_rep_floor_0_90")
+    if any(code not in _PACE_REASONS for code in codes):
+        raise ValueError("pace reason code is not in the list")
+    return raw, tuple(codes)
 
 
 def _tolerance_half(seconds: Decimal) -> Decimal:

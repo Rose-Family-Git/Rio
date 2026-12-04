@@ -100,6 +100,9 @@ def day_kind(session: object) -> str:
         return "race"
     codes = session.get("reason_codes") if isinstance(session.get("reason_codes"), list) else []
     dow = str(session.get("day_of_week") or "").strip()
+    # The taper's short weekend run is easy running, not the long-run day.
+    if "taper_volume" in codes and template.startswith("aer_"):
+        return "easy"
     long_coded = "weekly_aerobic_long_run" in codes or template in _LONG_LADDER
     if dow == "Saturday" and long_coded:
         return "long"

@@ -1,4 +1,5 @@
-/* The family and the metric fallback live in globals.css. */
+/* The family and the metric fallback live in globals.css.
+   D-SR1. TB-53 published Privacy and Terms. These pages render no draft banner. */
 .page-legal {
   min-height: 100dvh;
   background-color: var(--paper);
@@ -10,7 +11,7 @@
   text-align: left;
 }
 .rio-legal-top {
-  padding: 0.55rem var(--gutter) 0;
+  padding: 8.8px var(--gutter) 0;
 }
 .rio-legal-top a {
   display: inline-flex;
@@ -23,7 +24,7 @@
   font-size: 1.05rem;
 }
 .page-legal main {
-  padding: 1.4rem var(--gutter) 3.5rem;
+  padding: 22.4px var(--gutter) 56px;
   max-width: 48rem;
 }
 .page-legal h1 {
@@ -35,7 +36,7 @@
   font-size: clamp(2.6rem, 6vw, 4.2rem);
 }
 .rio-legal-updated {
-  margin: 0.75rem 0 0;
+  margin: var(--space-3) 0 0;
   color: var(--muted);
   font-size: 0.95rem;
 }
@@ -43,14 +44,14 @@
   display: flex;
   flex-wrap: wrap;
   gap: 0.45rem;
-  margin: 1.25rem 0 0.4rem;
+  margin: 20px 0 6.4px;
 }
 .rio-legal-contents a,
 .rio-legal-switch a {
   display: inline-flex;
   align-items: center;
   min-height: 44px;
-  padding: 0 0.85rem;
+  padding: 0 13.6px;
   border: var(--hairline);
   border-radius: var(--radius-pill);
   background: var(--surface);
@@ -60,7 +61,7 @@
   text-decoration: none;
 }
 .page-legal section {
-  margin: 1.45rem 0 0;
+  margin: 23.2px 0 0;
 }
 .page-legal h2 {
   margin: 0;
@@ -71,20 +72,20 @@
 }
 .page-legal section p,
 .page-legal section li {
-  margin: 0.55rem 0 0;
+  margin: 8.8px 0 0;
   color: var(--ink-2);
   font-size: 1.02rem;
   line-height: 1.5;
 }
 .page-legal section ul {
-  margin: 0.35rem 0 0;
-  padding-left: 1.2rem;
+  margin: 5.6px 0 0;
+  padding-left: 19.2px;
 }
 .rio-legal-switch {
-  margin: 1.8rem 0 0.4rem;
+  margin: 28.8px 0 6.4px;
 }
 .page-legal .rio-contact {
-  margin-top: 1.4rem;
+  margin-top: 22.4px;
   color: var(--ink-2);
   text-align: left;
 }

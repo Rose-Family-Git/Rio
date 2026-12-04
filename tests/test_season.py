@@ -10,11 +10,12 @@ ROOT = Path(__file__).resolve().parent.parent
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from engines.prescribe import load_menu
+from engines.prescribe import load_menu, plan_taper_volume
 from engines.season import (
     _best,
     _ease,
     _menu,
+    _place_taper,
     adapt,
     phase_lengths,
     season_length_weeks,
@@ -215,14 +216,37 @@ def test_plan_rules() -> None:
                 raise AssertionError(f"week {number} marked an easy day as the long run")
             long_ids.add(saturday["template_id"])
         else:
-            if any(template_id in LONG_RUNS and template_id != RECOVERY for template_id in ids):
-                raise AssertionError(f"taper week {number} kept a long run")
             if any(template_id.startswith(BANNED_TAPER) for template_id in ids):
                 raise AssertionError(f"taper week {number} has hard specific work")
-            if any(template_id not in PHASE_8 for template_id in ids):
-                raise AssertionError(f"taper week {number} left the phase 8 menu")
+            easy = [
+                session
+                for session in week
+                if session["day_of_week"] in EASY_DAYS and session["template_id"] != "rr_800_r0_x1"
+            ]
+            if any(not session["template_id"].startswith("aer_") for session in easy):
+                raise AssertionError(f"taper week {number} dropped an easy day")
+            if number < len(weeks) and len(easy) != 3:
+                raise AssertionError(f"taper week {number} dropped an easy day")
+            saturdays = [session for session in week if session["day_of_week"] == "Saturday"]
+            if saturdays:
+                saturday = saturdays[0]
+                if saturday["template_id"] == "rr_800_r0_x1":
+                    pass
+                elif not saturday["template_id"].startswith("aer_"):
+                    raise AssertionError(f"taper week {number} dropped the short weekend run")
+                elif work_meters(saturday["template_id"]) >= 20000:
+                    raise AssertionError(f"taper week {number} kept the long run")
+            elif not any(session["template_id"] == "rr_800_r0_x1" for session in week):
+                raise AssertionError(f"taper week {number} dropped the short weekend run")
+            for session in week:
+                if session["day_of_week"] not in QUALITY_DAYS:
+                    continue
+                if session["template_id"] not in PHASE_8:
+                    raise AssertionError(f"taper week {number} changed quality intensity")
             if "phase_8_freshness" not in week[0]["reason_codes"]:
                 raise AssertionError("taper week does not name freshness")
+            if "taper_volume" not in week[0]["reason_codes"]:
+                raise AssertionError("taper week does not name its volume")
         _assert_week_shape(number, week, phase, families)
         if "rr_400_r240_x2" in ids and "se_400_r90_x6" in ids:
             raise AssertionError(f"week {number} pairs the sharpen with 6 × 400")
@@ -306,10 +330,23 @@ def _assert_week_shape(number: int, week: list[dict], phase: int, families: dict
     if len(repeated) != len(set(repeated)):
         raise AssertionError(f"week {number} repeats a template")
     if phase == 8:
-        if len(week) >= 6:
-            raise AssertionError(f"taper week {number} is not shorter")
-        if any(template_id in LONG_RUNS and template_id != RECOVERY for template_id in ids):
+        by_day = {session["day_of_week"]: session["template_id"] for session in week}
+        for day in EASY_DAYS:
+            template_id = by_day.get(day)
+            if template_id is None or template_id == "rr_800_r0_x1":
+                continue
+            if not str(template_id).startswith("aer_"):
+                raise AssertionError(f"taper week {number} dropped {day}")
+        saturday = by_day.get("Saturday")
+        if saturday is None and "rr_800_r0_x1" not in by_day.values():
+            raise AssertionError(f"taper week {number} dropped Saturday")
+        if saturday is not None and saturday != "rr_800_r0_x1" and not saturday.startswith("aer_"):
+            raise AssertionError(f"taper week {number} dropped the short weekend run")
+        if saturday is not None and saturday.startswith("aer_") and work_meters(saturday) >= 12000:
             raise AssertionError(f"taper week {number} kept a long run")
+        repeated = [template_id for template_id in ids if not template_id.startswith("aer_")]
+        if len(repeated) != len(set(repeated)):
+            raise AssertionError(f"week {number} repeats a template")
         return
     if days != STANDARD_DAYS:
         raise AssertionError(f"week {number} days are {days}")
@@ -393,21 +430,23 @@ def test_calendar_dates() -> None:
     short = sequence("2:02.9", friday, "1:55.0", goal)
     if short["season_length_weeks"] != 2:
         raise AssertionError("the next Friday was not two calendar weeks")
-    if any(session["week_number"] == 1 for session in short["sessions"]):
-        raise AssertionError("week 1 kept a session before the start date")
-    if short["sessions"][0]["week_number"] != 2:
-        raise AssertionError("training did not resume the next Sunday")
-    if short["sessions"][0]["date"] != "2026-04-28":
-        raise AssertionError("the next week did not open on Tuesday")
+    opener = [session for session in short["sessions"] if session["week_number"] == 1]
+    if [session["day_of_week"] for session in opener] != ["Saturday"]:
+        raise AssertionError("week 1 kept a day before the start date")
+    if opener[0]["date"] != "2026-04-25" or opener[0]["template_id"] != "aer_4000_r0_x1":
+        raise AssertionError("the opening taper week dropped its short Saturday")
+    if short["sessions"][1]["date"] != "2026-04-26":
+        raise AssertionError("the next week did not open on Sunday")
     if short["sessions"][-1]["date"] != goal.isoformat() or short["sessions"][-1]["template_id"] != "rr_800_r0_x1":
         raise AssertionError("the race missed the goal date")
     for session in short["sessions"]:
         if date.fromisoformat(session["date"]) < friday:
             raise AssertionError("a taper session is before the start date")
     if adapt(short, 1, "on track")["sessions"] != short["sessions"]:
-        raise AssertionError("on track changed an empty opener")
+        raise AssertionError("on track changed the opening Saturday")
     moved = adapt(short, 1, "not_hitting")
-    if any(session["week_number"] == 1 for session in moved["sessions"]):
+    moved_opener = [session for session in moved["sessions"] if session["week_number"] == 1]
+    if [session["day_of_week"] for session in moved_opener] != ["Saturday"]:
         raise AssertionError("adaptation restored days before the start date")
     if any(date.fromisoformat(session["date"]) < friday for session in moved["sessions"]):
         raise AssertionError("adaptation dated a session before the start date")
@@ -538,8 +577,9 @@ def test_saturday_long_run_buildup() -> None:
         phase = _phase(week)
         saturday = _saturday(week) if any(session["day_of_week"] == "Saturday" for session in week) else None
         if phase == 8:
-            if saturday and saturday["template_id"] in LONG_RUNS:
-                raise AssertionError(f"taper week {number} kept a long run")
+            if saturday and saturday["template_id"].startswith("aer_"):
+                if distances and work_meters(saturday["template_id"]) >= distances[-1][0]:
+                    raise AssertionError(f"taper week {number} kept a long run")
             continue
         if saturday is None:
             raise AssertionError(f"week {number} has no Saturday")
@@ -592,7 +632,10 @@ def test_saturday_long_run_buildup() -> None:
         raise AssertionError("a three-week season jumped to 20 km")
     for week in short_weeks:
         if _phase(week) == 8 and any(
-            session["template_id"] in LONG_RUNS and session["template_id"] != RECOVERY for session in week
+            session["day_of_week"] == "Saturday"
+            and session["template_id"].startswith("aer_")
+            and work_meters(session["template_id"]) >= 9500
+            for session in week
         ):
             raise AssertionError("the short taper kept a long run")
 
@@ -647,7 +690,9 @@ def test_short_season() -> None:
     if [_phase(week) for week in weeks] != [7, 8, 8]:
         raise AssertionError("14 days was not a training week and two taper weeks")
     if any(
-        session["template_id"] in LONG_RUNS and session["template_id"] != RECOVERY
+        session["day_of_week"] == "Saturday"
+        and session["template_id"].startswith("aer_")
+        and work_meters(session["template_id"]) >= 9500
         for week in weeks
         if _phase(week) == 8
         for session in week
@@ -698,6 +743,100 @@ def test_adaptation() -> None:
         raise AssertionError("adapt moved the race off the goal date")
 
 
+def test_taper_cuts_about_42_then_60_percent() -> None:
+    """LF1. Easy days and a short weekend run stay. Quality reps stay.
+
+    A full season's last training week is the baseline. The first taper week
+    is cut by about 42%. The race week is cut by about 60%. Dropping the easy
+    days and the weekend run was about a 96% cut.
+    """
+    plan = sequence("2:02.9", START, "1:55.0", GOAL_DAY)
+    weeks = _weeks(plan)
+    baseline = _volume(weeks[-3])
+    first = _volume(weeks[-2])
+    race = _volume(weeks[-1])
+    first_cut = (baseline - first) / baseline
+    race_cut = (baseline - race) / baseline
+    if not 0.40 <= first_cut <= 0.45:
+        raise AssertionError(f"first taper cut was {first_cut:.1%}, not about 42%")
+    if not 0.58 <= race_cut <= 0.62:
+        raise AssertionError(f"race-week cut was {race_cut:.1%}, not about 60%")
+    if first_cut > 0.70 or race_cut > 0.70:
+        raise AssertionError("the taper still drops almost the whole week")
+    training_saturday = work_meters(_saturday(weeks[-3])["template_id"])
+    weekend = _saturday(weeks[-2])
+    if not weekend["template_id"].startswith("aer_"):
+        raise AssertionError("the short weekend run was dropped")
+    if work_meters(weekend["template_id"]) >= training_saturday:
+        raise AssertionError("the weekend run was not shortened")
+    race = next(session for session in weeks[-1] if session["template_id"] == "rr_800_r0_x1")
+    if race["date"] != GOAL_DAY.isoformat() or race["day_of_week"] != "Friday":
+        raise AssertionError("the race left the Friday goal")
+    for week in weeks[-2:]:
+        for day in EASY_DAYS:
+            session = next(item for item in week if item["day_of_week"] == day)
+            if not session["template_id"].startswith("aer_"):
+                raise AssertionError(f"{day} did not stay easy")
+            if "taper_volume" not in session["reason_codes"]:
+                raise AssertionError(f"{day} did not record taper volume")
+        tuesday = next(item for item in week if item["day_of_week"] == "Tuesday")
+        if tuesday["template_id"] != "mv_60_r120_x10" or work_meters(tuesday["template_id"]) != 600:
+            raise AssertionError("taper quality intensity changed")
+    thursday = next(item for item in weeks[-2] if item["day_of_week"] == "Thursday")
+    if thursday["template_id"] != "rr_300_r180_x3" or work_meters(thursday["template_id"]) != 900:
+        raise AssertionError("taper Thursday intensity changed")
+
+
+def test_taper_volume_works_for_any_session_count() -> None:
+    """The cut keeps every easy day it is given. It does not assume six sessions."""
+    menu = _menu()
+    quality = ["mv_60_r120_x10", "rr_300_r180_x3"]
+    for easy_count in (1, 2, 3, 4, 5, 6):
+        baseline = easy_count * work_meters(RECOVERY) + 16000 + 1500
+        planned = plan_taper_volume(
+            fixed_meters=1500,
+            easy_count=easy_count,
+            weekend_ceiling=16000,
+            baseline=baseline,
+            race_week=False,
+        )
+        if len(planned["easy_meters"]) != easy_count:
+            raise AssertionError(f"{easy_count} easy days became {planned['easy_meters']}")
+        if planned["weekend_meters"] is None or planned["weekend_meters"] >= 16000:
+            raise AssertionError(f"{easy_count} lost the short weekend run")
+        if planned["keep_percent"] != 58:
+            raise AssertionError("the first taper week is not the 42% cut")
+        total = 1500 + sum(planned["easy_meters"]) + planned["weekend_meters"]
+        if total <= 1500:
+            raise AssertionError("the taper kept only the quality sessions")
+        race = plan_taper_volume(
+            fixed_meters=1400,
+            easy_count=easy_count,
+            weekend_ceiling=None,
+            baseline=baseline,
+            race_week=True,
+        )
+        if len(race["easy_meters"]) != easy_count or race["weekend_meters"] is not None:
+            raise AssertionError(f"race week did not keep {easy_count} easy days")
+        if race["keep_percent"] != 40:
+            raise AssertionError("race week is not the 60% cut")
+        # Two quality days, the easy days, and Saturday fill at most seven days.
+        if easy_count > 4:
+            continue
+        ids = list(quality)
+        for meters in planned["easy_meters"]:
+            ids.append(f"aer_{meters}_r0_x1")
+        ids.append(f"aer_{planned['weekend_meters']}_r0_x1")
+        placed = _place_taper(ids, menu)
+        placed_easy = [day for day, _template in placed if day in ("Sunday", "Monday", "Wednesday", "Friday")]
+        if len(placed_easy) != easy_count:
+            raise AssertionError(f"placement dropped an easy day from {easy_count}")
+        if placed[-1] != ("Saturday", f"aer_{planned['weekend_meters']}_r0_x1"):
+            raise AssertionError(f"placement dropped the weekend run: {placed}")
+        if ("Tuesday", "mv_60_r120_x10") not in placed:
+            raise AssertionError("placement changed the quality session")
+
+
 def _assert_ten_percent(plan: dict) -> None:
     menu = {template["id"]: template["family"] for template in load_menu()}
     weeks = _weeks(plan)
@@ -737,4 +876,6 @@ if __name__ == "__main__":
     test_seventeen_week_season()
     test_short_season()
     test_adaptation()
+    test_taper_cuts_about_42_then_60_percent()
+    test_taper_volume_works_for_any_session_count()
     print("season ok")

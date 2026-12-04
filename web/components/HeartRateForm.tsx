@@ -9,6 +9,7 @@ import { ApiError, api, rememberRead } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { destinationAfterSignIn } from "@/lib/enter";
 import {
+  HEART_RATE_COPY,
   METHOD_SENTENCE,
   SAFETY_NOTE,
   anchorError,
@@ -69,6 +70,7 @@ export function HeartRateForm({ profile, mode }: { profile: HeartRateProfile; mo
   const [paceError, setPaceError] = useState("");
   const savedAnchors = useRef({ resting: profile.resting_hr, max: profile.max_hr });
   const saveGeneration = useRef(0);
+  const zonesRef = useRef(zones);
   const prefilled =
     profile.resting_hr == null &&
     profile.max_hr == null &&
@@ -79,11 +81,14 @@ export function HeartRateForm({ profile, mode }: { profile: HeartRateProfile; mo
     setMax(nextMax);
     const problem = anchorError(parseAnchor(nextResting), parseAnchor(nextMax));
     if (problem) {
+      zonesRef.current = null;
       setZones(null);
       setCustom(false);
       return;
     }
-    setZones(karvonenZones(parseAnchor(nextResting) as number, parseAnchor(nextMax) as number));
+    const drafted = karvonenZones(parseAnchor(nextResting) as number, parseAnchor(nextMax) as number);
+    zonesRef.current = drafted;
+    setZones(drafted);
     setCustom(false);
     setError("");
   }
@@ -99,7 +104,9 @@ export function HeartRateForm({ profile, mode }: { profile: HeartRateProfile; mo
       setNoMonitor(saved.no_monitor);
       if (saved.resting_hr != null) setResting(String(saved.resting_hr));
       if (saved.max_hr != null) setMax(String(saved.max_hr));
-      setZones(draftFrom(saved));
+      const drafted = draftFrom(saved);
+      zonesRef.current = drafted;
+      setZones(drafted);
       setCustom(saved.custom);
       savedAnchors.current = { resting: saved.resting_hr, max: saved.max_hr };
       rememberRead("/heart-rate", saved);
@@ -129,6 +136,7 @@ export function HeartRateForm({ profile, mode }: { profile: HeartRateProfile; mo
   }
 
   async function commitBounds() {
+    const zones = zonesRef.current;
     if (mode !== "settings" || !zones || noMonitor) return;
     const problem = boundsError(zones);
     if (problem) {
@@ -179,6 +187,7 @@ export function HeartRateForm({ profile, mode }: { profile: HeartRateProfile; mo
       return;
     }
     const defaults = karvonenZones(low as number, high as number);
+    zonesRef.current = defaults;
     setZones(defaults);
     setCustom(false);
     setError("");
@@ -311,7 +320,9 @@ export function HeartRateForm({ profile, mode }: { profile: HeartRateProfile; mo
                             if (event.target.value.trim() === "") return;
                             const bpm = Math.round(Number(event.target.value));
                             if (!Number.isFinite(bpm)) return;
-                            setZones((current) => (current ? moveEdge(current, index, "low", bpm) : current));
+                            const next = zonesRef.current ? moveEdge(zonesRef.current, index, "low", bpm) : zonesRef.current;
+                            zonesRef.current = next;
+                            setZones(next);
                             setCustom(true);
                           }}
                           onBlur={(event) => {
@@ -330,7 +341,9 @@ export function HeartRateForm({ profile, mode }: { profile: HeartRateProfile; mo
                             if (event.target.value.trim() === "") return;
                             const bpm = Math.round(Number(event.target.value));
                             if (!Number.isFinite(bpm)) return;
-                            setZones((current) => (current ? moveEdge(current, index, "high", bpm) : current));
+                            const next = zonesRef.current ? moveEdge(zonesRef.current, index, "high", bpm) : zonesRef.current;
+                            zonesRef.current = next;
+                            setZones(next);
                             setCustom(true);
                           }}
                           onBlur={(event) => {
@@ -421,19 +434,10 @@ function HeartRateStepBody() {
   const { athlete } = useAuth();
   const [profile, setProfile] = useState<HeartRateProfile | null>(null);
   const [problem, setProblem] = useState("");
-  const [kicker, setKicker] = useState("");
   const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
     let live = true;
-    void api
-      .currentSeason()
-      .then((season) => {
-        if (live) setKicker(season ? "Your heart rate" : "Start here");
-      })
-      .catch(() => {
-        if (live) setKicker("Start here");
-      });
     api
       .heartRate()
       .then((body) => {
@@ -467,11 +471,7 @@ function HeartRateStepBody() {
           <h1>Heart rate</h1>
         </header>
         <section className="rio-easy">
-          <p className="rio-easy-kicker">{kicker}</p>
-          <p>
-            Resting heart rate is measured lying in bed when you wake up. Max heart rate is the highest you can reach
-            in a hard effort. Both are needed to set your zones. No monitor? Tick the box below.
-          </p>
+          <p>{HEART_RATE_COPY}</p>
         </section>
         {problem ? <LoadError message={problem} onRetry={() => setAttempt((value) => value + 1)} /> : null}
         {!profile && !problem ? <p className="rio-wait">Loading</p> : null}

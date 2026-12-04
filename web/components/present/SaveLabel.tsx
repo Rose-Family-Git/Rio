@@ -69,7 +69,7 @@ export function SaveFlash({ busy, error = "", show = true }: { busy: boolean; er
   }, [busy, error, show]);
 
   return (
-    <span className="rio-saved-word rio-saved-inline" ref={face} hidden aria-hidden="true">
+    <span className="rio-saved-word rio-saved-inline" ref={face} hidden role="status">
       <svg className="rio-tick" viewBox="0 0 16 16" aria-hidden="true">
         <path d="M3 8.2 6.2 11.5 13 4.5" />
       </svg>
