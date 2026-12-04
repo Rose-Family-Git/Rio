@@ -2,21 +2,254 @@
 
 This is the code as it stands. RIO is a local running-intelligence layer for one 800 m season. Rules choose workouts and labels. A model is allowed only to rephrase a paragraph that the rules already wrote. The app does not compute a goal probability or a readiness score. A season plan that contains either field is rejected.
 
-Strava is the only activity source. When it is not connected, the app shows a connect prompt and does not fetch runs from anywhere else. The product is the season, the menu, and the labels.
+Activity sources follow the impact note below. A rio-owned manual run counts. Intervals.icu is the hub behind a flag. Strava stays connected and is demoted. Nothing derived from Strava counts. The running app still treats Strava as the only live source: when it is not connected, the page says so and does not fetch runs. The product is the season, the menu, and the labels.
+
+## Activity sources (impact note)
+
+This section is the contract for the activity-source code PRs. It is not a description of the running app. This change adds no client, no table, no flag check, and no branch in `apply_activity_marks`. The pathways below still describe the code as it runs. `services/activity_pull.py` still restores stored Strava rows. `api/strava_flow.py` still calls `apply_activity_marks` after a successful Strava sync, and that calls `auto_adapt` on a matched quality day. `adapters/` still has no activity client. The two JSON files in `tests/fixtures/intervals/` are still synthetic local files.
+
+A number counts in a mark, a completion, a recap, a chart, or a total only when it is a rio record or a row the runner confirmed (Q3, strict). A rio record is a value rio stored because the runner entered it. That already includes a typed session result (`judge()`), a watchless Done (`ui/no_watch.py`), and a week mark from the week buttons. E6 adds the rio-owned manual run: the runner logs the run in rio, with the calendar date, distance in meters, elapsed time in seconds, and optional rep times on a quality day. Optional heart rate counts only when the runner typed it. The row's source is `rio`. It carries reason code `activity_manual_run`. It can match a planned day and supply that day's WORK meters, rep times, and completion. A quality day's rep times still go through `judge()`. The manual-run table is reserved for migration 021. This note adds no migration.
+
+Intervals.icu is the activity hub when the server flag `RIO_FEATURE_INTERVALS` is on. The flag defaults off. Off means rio does not call Intervals.icu and does not accept its webhook. On means rio can read that athlete's activities from Intervals.icu and can write a rio-owned manual run to that athlete's Intervals account. The hub copy of a manual run is the same rio record. An activity that arrives from the hub is stored and waits. It counts after the runner confirms it, with reason code `activity_runner_confirmed`. Reason code `activity_intervals_hub` records that Intervals.icu moved the row while the flag was on. That code does not by itself make the row count. Reason code `activity_intervals_flag_off` records that the flag was off, so rio left Intervals.icu alone. The client id, client secret, webhook secret, and redirect URI are `RIO_INTERVALS_CLIENT_ID`, `RIO_INTERVALS_CLIENT_SECRET`, `RIO_INTERVALS_WEBHOOK_SECRET`, and `RIO_INTERVALS_REDIRECT_URI`. They are server env vars. The code PR that adds the client puts empty names in `.env.example`. This note does not. The Intervals tables are reserved for migration 026. This note adds no migration.
+
+Strava stays. Connect, `strava_tokens`, `strava_oauth`, and `strava_activities` stay, and so does a ride stored from Strava on `bike_sessions`. Strava is demoted: it is not the hub, and a Strava sync does not apply a mark. A stored Strava row can be shown so the runner can confirm it. Confirmation writes a rio record, and later reads use that record. Distance, time, pace, heart rate, laps, streams, and zone seconds that are still derived from Strava stay out of marks, completions, recaps, charts, and totals (F6). That includes WORK meters, the weekly volume line, heart-rate dots, recap volume, a completion filled from a Strava match, a mark from `apply_activity_marks`, and the minutes, distance, heart rate, and zone seconds on a bike row a Strava ride filled. The same exclusion holds when Intervals.icu forwarded a value that is still a Strava derivation. Reason code `activity_strava_excluded` names each time one of those surfaces leaves a Strava-derived number out. The follow-on work is TB-10, TB-39, NF-07, NF-23, NF-24, and NF-26. This note does not change those screens.
+
+Each of those rules emits the reason code named above. A manual run and a confirmation store the plan's current `ontology_version`. This note changes no template, constraint, or weight, so it does not bump that version. It does not call a model. It does not write `score`, `probability`, or `readiness`. `reject_score` stays. Marks stay `on_track`, `not_hitting`, and `smashing` from `judge()`, the watchless buttons, and the week buttons.
+
+Migrations 021 and 026 stay reserved. The later files are idempotent, turn on row level security, and revoke anon. They do not use the 004 gap. This note adds no SQL.
+
+## Coach mode impact note
+
+This section is the contract for the coach-mode code PRs. It is not a description of the running app. This change adds no route, no table, no flag check, and no branch in `adapt()`. The pathways below still describe the code as it runs. `profiles.role` may already be `athlete`, `coach`, or `admin`, and migration 002 keeps a signed-in user from changing that column. Nothing in the API treats `coach` as a caller with another athlete's plan.
+
+Coach mode is adults only. A team link exists only when the coach and the athlete are both 18 or older, and both accounts have that confirmation stored. The draft terms still describe the product as 13 and up. An athlete who is not on a team follows those terms. The app does not collect a birth date today. The age confirmation lands with the team tables. Those tables are reserved for migrations 023 and 024. This note adds no migration.
+
+The pilot flag is the rollout control. Coach routes and coach screens exist only when `RIO_FEATURE_TEAMS` is on, `NEXT_PUBLIC_RIO_TEAMS_ENABLED` is on, and, if `RIO_FEATURE_TEAMS_USERS` is set, the account is on that list. The list is the server allowlist for the first coach and one or two adult athletes. With any of those gates closed, a coach path is missing: the same response as an unknown path, and no coach fields on an athlete payload. Layout C is the decided coach screen (D3). This note does not draw it.
+
+Chase sets `profiles.role` to `coach` by hand, with the service role (D4). Signup leaves the role `athlete`. There is no screen that grants the coach role. `RIO_ADMIN_EMAIL` stays a separate gate from the coach role.
+
+The coach read set, for a linked athlete, is the display name, the team link, the plan sessions (date, weekday, template id, reason codes, target outcome, `ontology_version`), a result the athlete typed (the numbers and the rules mark on that day), a week mark that came from those typed results or from the week buttons, the exercises, races, events, and workouts this coach wrote, and a pending main-race proposal with its accept state.
+
+The coach write set is four operations:
+
+1. Place a prescribed exercise on a day, taken from the frozen menu, with a reason code and the plan's `ontology_version`.
+2. Place a race or an event. A change to the main race is stored as a proposal. The plan keeps the current main race until the athlete accepts (D7/D8). Any other race or event is written when the coach places it.
+3. Place a coach-picked workout. The template id has to already be on the menu.
+4. Remove the athlete from the team (D5). That drops the link. The account, the plan, and the Strava rows stay.
+
+A coach payload omits health rows while the health toggles are off, which is the default (D2): `heart_rate`, `injury_areas`, `injury_completions`, and `sore_spots`. A later change can turn one toggle on. This note leaves them off.
+
+Marks stay rules. `judge()` and the week buttons still choose `on_track`, `not_hitting`, or `smashing`. A coach exercise, a coach-picked workout, and a coach-placed race do not change a mark (D9). The coach path does not call a model. A coach body or response that carries `score`, `probability`, or `readiness` is rejected. `reject_score` remains the check that already does that. Classification stays if-then rules and still stores `ontology_version`. This note changes no template, constraint, or weight, so it does not bump the ontology version. A later PR that does change one of those bumps the version.
+
+`adapt()` already keeps the judged week and every earlier week as written, then rebuilds the weeks after it. Coach mode adds a day check inside those rebuilt weeks. The day stays as written when it is locked, when it is a race day, or when it has a typed result. A locked day is a session the plan has marked locked. That flag is not on a session today. A race day is `rr_800_r0_x1`, or a race or event the coach placed. A race-readiness workout that is not the race stays eligible for a rebuild. A typed result is a time or a distance the athlete entered and saved on that day. A Strava import is not a typed result, including an import that filled the session boxes. A watchless Done is not a typed result. A week mark is not a typed result. The skip is a rule, so the day it leaves in place carries a reason code naming which of the three checks held. The 10 percent rule still applies to the days that do change. The caller's plan is still copied, not edited.
+
+No Strava row reaches a coach (D1 option a). The rows are `strava_tokens`, `strava_oauth`, `strava_activities`, and `run_hr_streams`, plus `bike_sessions.strava_id` and the minutes, distance, heart rate, and zone seconds on a bike row that a Strava ride filled. The same ban covers the activity id, name, sport, start, distance, times, pace, heart rate, laps, streams, and GPS, and any completion, recap, chart, or total built from a Strava row. A row the athlete confirmed is still a Strava row on a coach view. The athlete's own screens are unchanged by this note, including the Strava import that can still apply a mark for that athlete. `docs/strava-terms.md` records which Strava agreement points were checked and which are unsettled. The product rule does not depend on the unsettled ones.
+
+## Load caps and support training (impact note)
+
+`docs/load-caps.md` is the contract for taper volume (LF1), the 10% cap on total weekly distance (MB7), the separate hard-session cap (MB9), hold placement (MB4), the weekly strength set (E3), block spacing (MB5), and injury levels that change only after a check-in (MB6). Later code PRs implement it. The season still stores `v0.1`. The distance sum in `engines/season.py` is still easy and long meters. `level_index` still adds a level every 14 days on read. `_pack` still stores an empty hold set.
+
+The taper volumes, the two caps, the Saturday hold, the general-prevention strength set, the block days, and the check-in gate are written out in that file. Each rule there names its reason code. Season rows the later PR writes store `ontology_version: rio/v0.3`. They do not store a score, a probability, or a readiness value.
+
+## Pace contract (impact note)
+
+The pace contract is ontology `rio/v0.3`, written out in `docs/pace-bands.md` so it matches the page 16–17 `pace.yml`. The engines still store `v0.1`. `engines/pace.py` still draws a straight line from the current 800 to the goal 800 and still caps a log correction at 1 percent of the 800 in an ISO week. A later pace PR implements this contract. This note does not change that code.
+
+The anchor is the fastest rio-owned 800 in eight weeks (56 days, counting the day itself). A rio-owned 800 is a time rio recorded for 800 m, or an 800 m row the runner confirmed. A time derived from Strava does not count. When the window has no qualifying 800, the anchor is the Profile mark, the current 800 time on Profile. The bands multiply that anchor. They do not multiply the goal time.
+
+The pace in use gets faster by at most 0.5 percent across any seven days (`0.005`). After it changes, it holds that same time for 21 days. The weekly step waits out the hold.
+
+The aerobic-power line is `1.12`. The threshold line is `1.18`. Easy has one cutoff, `1.55`. A race-rep target is never faster than `0.90` times the anchor. The eight family fractions already in `engines/pace.py` stay the shared band targets. Steady is band MB1: strictly slower than `1.18` and strictly faster than `1.55`. Support sessions are the PA8 support domain. They do not move the anchor, spend the ceiling, or start the hold.
+
+Each of those rules emits the reason code named in `docs/pace-bands.md`. The rows this contract writes store `ontology_version: rio/v0.3`. They do not store a score, a probability, or a readiness value.
+
+## Reviews and usernames (impact note)
+
+This section is the contract for the reviews and usernames code PRs. It is not a description of the running app. This change adds no route, no table, no flag check, and no word list. The pathways below still describe the code as it runs. `profiles.display_name` stays the private name Settings already saves. `normalizeName` accepts that name trimmed, from 1 to 40 characters. A username is a separate public handle.
+
+`REVIEWS_ENABLED` defaults on. Unset in the server environment means on. `0`, `false`, or `off` turns it off. It is a kill switch. With it off, review reads and review writes are closed, and the stored rows stay. Username reads and writes stay available. `REVIEWS_HOLD_MEDICAL` defaults off. Unset means off. `1`, `true`, or `on` turns it on. The lawyer review gates nothing in this feature. Both flags ship on the defaults above.
+
+Reviews use no captcha (D-RV5). The form loads no captcha script, and the API reads no captcha token. A captcha key on the body is an unknown key. Unknown keys are dropped and are not stored.
+
+`REVIEWS_FORM_SECRET` and `REVIEWS_REVALIDATE_SECRET` are server environment variables. A later PR adds the empty names to `.env.example`. This process does not read them yet. The values stay out of git. The form secret signs the token a signed-in review post sends. The revalidate secret authorizes a cache drop of the public page after a stored review changes or a public username changes. The browser does not receive either secret. A review write while the form secret is unset stores nothing.
+
+### Public usernames
+
+One username per account, stored in Supabase. Migration 028 is reserved for that table. This note adds no SQL. The row is `user_id` referencing `profiles(id)` with `on delete cascade`, plus the username text. `user_id` is the primary key. A unique index on `lower(username)` keeps one handle for the whole site. Row level security is on. The signed-in role can read and write only its own row. `anon` has no grant. The public page reads through the service role.
+
+The athlete sets the username while signed in. That save works while `REVIEWS_ENABLED` is off. The save replaces the account's row. The previous handle is not kept as history. The format rule trims, lowercases, and accepts 1 to 40 characters of letters and digits, including at least one letter. Forty characters is the same bound `normalizeName` already uses for the private name.
+
+Three word lists are rules on that save: the username list, the reserved-athlete list, and the abuse list. The source PDFs contain no word list, so this note writes none. REV-02 adds the lists as drafted. A list with no entries matches nothing. An abuse-list match on the handle returns `abuse_refused`.
+
+A public review shows the account's current username. The private display name, the email, and the account id stay off that page.
+
+### Review data and retention
+
+One review per account, stored in Supabase. Migration 029 is reserved for that table. This note adds no SQL. The row is a unique `user_id` referencing `profiles(id)` with `on delete cascade`, a `body`, a `reason_code`, and `created_at`. `body` is trimmed text. SQL checks `char_length` from 1 to 500. The row holds the account id, the text, the reason code, and the time. Email, display name, Strava fields, the plan, heart rate, the form token, and any captcha payload stay off the row.
+
+A stored `reason_code` is `published` or `held_medical`. `published` is on the public page. `held_medical` stays in the table and stays off the public page. The public read joins the current username and returns that username, the body, and `created_at`. The service role runs the read. The query keeps rows whose `reason_code` is `published` and whose account has a username. `anon` has no grant. Another athlete has no table read.
+
+A published or held review stays until the athlete deletes that review or deletes the account. Turning `REVIEWS_ENABLED` off keeps the rows and closes the public page and the form. A refused write stores nothing, including the body. The table is the only copy. The plan, the explain log, SQLite, and fixtures do not receive the text. The row lives here until a delete removes it.
+
+The medical rule runs only while `REVIEWS_HOLD_MEDICAL` is on. A match then stores `held_medical`. With the switch off, a review that meets the other rules stores `published`. The medical match list is not in this note.
+
+### One reason-code list
+
+Username saves and review saves share one closed list. A write returns exactly one code, the first rule that matches. A code outside this list is a bug in the handler.
+
+| Code | Rule |
+| --- | --- |
+| `username_invalid` | The format rule failed. Nothing is stored. |
+| `username_reserved` | The reserved-athlete list matched. Nothing is stored. |
+| `username_refused` | The username list matched. Nothing is stored. |
+| `username_taken` | Another account holds that handle. Nothing is stored. |
+| `username_set` | The username row is saved. |
+| `reviews_disabled` | `REVIEWS_ENABLED` is off. Nothing is stored. |
+| `form_refused` | The form token is missing or bad. Nothing is stored. |
+| `username_required` | A review write, and the account has no username. Nothing is stored. |
+| `abuse_refused` | The abuse list matched the handle or the review body. Nothing is stored. |
+| `limit_refused` | This account already has a review row. Nothing is stored. |
+| `held_medical` | The medical switch is on and the medical rule matched. The row is stored and is not public. |
+| `published` | The row is stored and is public. |
+
+Username save order is `username_invalid`, `username_reserved`, `username_refused`, `abuse_refused`, `username_taken`, `username_set`.
+
+Review save order is `reviews_disabled`, `form_refused`, `username_required`, `abuse_refused`, `limit_refused`, `held_medical`, `published`.
+
+These rules call no model. A review body or response that carries `score`, `probability`, or `readiness` is rejected. `reject_score` stays the check on the insight routes. This note changes no template, constraint, or weight, so the ontology version stays `v0.1`. A review row does not store `ontology_version`.
+
+### Limits per account in Supabase
+
+Supabase is the counter. The caps are constraints on that account's rows in migrations 028 and 029.
+
+- One username row per account (`user_id` primary key) and one handle on the site (unique on `lower(username)`).
+- One review row per account (`user_id` unique). A second insert returns `limit_refused` and writes nothing. The unique constraint still rejects the insert when the API check is skipped.
+- A body of 1 to 500 characters, checked on the column.
+
+A unique-username failure returns `username_taken`. A unique-review failure returns `limit_refused`.
+
+### Deletion
+
+`POST /auth/delete` with `confirm: true` deletes the profile and the rows that reference it, then deletes the Supabase Auth user. The username row and the review row reference `profiles(id)` with `on delete cascade`, so that same delete removes both. The handle is free for another account after that. The delete leaves no tombstone. The app has no undelete, and it sends no mail that the delete finished.
+
+The athlete can delete their own review and keep the account. That delete requires `confirm: true`. It removes that one row, so the public page loses it. Deleting one season, and reset plan, leave the username and the review in place. Clear local data leaves the server rows in place.
+
+After a publish, a hold, a review delete, a username replace shown on a published review, or an account delete, the server drops the cached public render with `REVIEWS_REVALIDATE_SECRET`. Retention follows the table. The next public read returns the rows that are still stored.
+
+The public page look is P11 and lands in a later PR. The route names are in `api/README.md`. They are not registered. The draft privacy and terms pages do not yet describe a public username or a public review. That wording is a later PR. It does not gate `REVIEWS_ENABLED`.
+
+## TB-02 impact note: marks, grading and adaptation
+
+The Pathways section is the code in this tree. This section is the rule the code PR implements. The note itself leaves the engines, the routes, and the UI as they are.
+
+Rules only. That code PR adds no model call and no `score`, `probability`, `readiness`, or `readiness_score` field. `reject_score` stays the check it already is on a note. A plan that contains `probability` or `readiness_score` is still rejected. Templates, constraints, and weights stay as they are, so `ontology_version` stays `v0.1`. That code PR does not add `rio/v0.3`.
+
+Which Strava rows count is unchanged here. Repairing a stored season, and the "Fix my race date" button, are later items. They use the race-adjustment codes below.
+
+### Marks come only from rules
+
+A week mark is `on_track`, `not_hitting`, or `smashing` only when the grading rules below produced it from a logged result. The athlete does not choose the mark.
+
+`POST /seasons/current/marks` is removed. The code PR unregisters it. The body it takes today, `week` plus `choice` (`on_track`, `not_hitting`, or `smashing`), is not accepted on any route. `commit_week` and `commit_mark` are not called from a request. The Season and Weekly mark buttons, in the Next app and in the parked Streamlit app, go away with the route. Settings no longer confirms a hand-entered week mark, because that write is gone.
+
+`POST /seasons/current/results` stays. `POST /seasons/current/watchless` stays. On a watchless save the `outcome` string is not the mark. A time on a quality day or on the race is graded by the rules below. Done with no time stores the completion and does not store a mark and does not adapt. `missed: true` stays a completion with no time, no mark, and no adapt.
+
+A mark already stored by the removed route stays in the season record. The code PR does not delete it and does not adapt from it again. A new adapt runs only from a mark the grading rules just produced. Clear and reset still wipe marks with the plan they already wipe.
+
+The week mark is still one word for the week's graded quality days: `not_hitting` wins, then `smashing`, otherwise `on_track`. A day with no graded mark is left out of that list. The judged week stays as written. Later weeks are what `adapt()` may change.
+
+### Grading uses each family's shown target
+
+The shown target for a rep session is the per-rep time `engines/pace.py` already shows: the scheduled 800 for that date, times the family fraction, times the rep meters, divided by 800. The fractions stay `mv` 0.82, `spd` 0.96, `rr` 1.00, `se` 1.03, `an` 1.06, `ap` 1.12, `thr` 1.18. The window stays the one already shown as the target range: half a percent of that rep time, and at least 0.2 seconds. The edge of the window is inside it.
+
+The logged actual is the average of the rep times, the same average `judge()` uses today. Inside the window the mark is `on_track`. Slower than the window the mark is `not_hitting`. Faster than the window the mark is `smashing`. The goal 800 time is the comparison target only when that formula already shows it.
+
+A distance-only result is compared with the meters in the template id. The band stays the 3 percent band `judge()` already uses for a distance. The 3 percent line stays on track. Shorter is `not_hitting`. Longer is `smashing`.
+
+Grading runs for a Tuesday or Thursday whose template id does not start with `aer_`, and for the race session `rr_800_r0_x1` on the goal date. Easy runs and long runs do not receive a mark. An empty or unreadable result stores nothing and emits no grade code.
+
+Each graded actual stores the mark and two reason codes from the list below: one grade code and one target code. Those codes live on the actual. They are not copied onto the session `reason_codes` list that `sequence()` checks.
+
+### Races sit on the goal date
+
+`sequence()` places `rr_800_r0_x1` on the goal date. The weekday is the goal date's weekday. Saturday is the race day only when the goal date is a Saturday. Days after the goal date are left out of the plan, the same way days before the start date are left out. The race is the only session on the goal date. A template that would have occupied that date is not placed. The race session includes `race_on_goal_date` in its `reason_codes`, with the phase code it already carries. The season does not place a second `rr_800_r0_x1`.
+
+### A not-hitting mark slides one week, capped at 3
+
+`on_track` leaves later weeks as written. `smashing` stays the rule `adapt()` uses today: later weeks move forward one phase and stop at phase 7, or a template steps up the frozen menu when the phase cannot advance. Phase 8 stays the taper. Those paths keep `advanced_one_phase` and `harder_template`.
+
+`not_hitting` does not move later weeks back one phase and does not write `moved_back_one_phase` or `extra_easy_week`. It slides later training by one week. Dates and week numbers stay. The race stays `rr_800_r0_x1` on the goal date.
+
+The code PR replays graded week marks from the quality base, earliest week first, the same order auto-adapt already uses. A slide counts once per judged week. Adapting that week again replaces the slide and does not count a second time. The first three distinct `not_hitting` weeks that have a later training week each slide once. A further `not_hitting` week does not slide.
+
+One slide rebuilds the weeks after the judged week and before the week that holds the race:
+
+- The next week uses the judged week's template ids on the same weekdays.
+- Each week after that takes the template ids the week before it held before this slide.
+- The template ids the last week of that span held before this slide are dropped.
+- The week that holds the race keeps its template ids. Its race stays on the goal date.
+- Every session this slide rebuilds includes `slid_one_week`.
+- The 10 percent rule still applies. An existing trim code (`ten_percent_hold`, `ten_percent_easier_template`) may sit beside `slid_one_week`.
+
+A `not_hitting` mark with no later training week stores the mark and does not slide. That includes a mark on the race week. It does not use one of the three slides.
+
+When three slides are already in the replay, the plan's template ids and dates stay, the mark is stored, and the first session of the next week includes `slide_cap_reached` when a next week exists.
+
+### Race adjustment, Too hard, and Quick check
+
+Each of these is a rule with a hard stop. None of them is a hand mark. None of them is accepted on `POST /seasons/current/marks`. The code PR chooses the route that carries each one, records that route in this file's API notes and in `docs/migration/api-contract.md`, and uses only the reason codes in the list below.
+
+**Race adjustment.** One request moves an existing `rr_800_r0_x1` onto the goal date. No other session changes family. The goal time stays. A second race is not added. The race session then includes `race_on_goal_date` and `race_adjusted_to_goal_date`. A request that finds the race already on the goal date, or that would add a second race, change another session's family, or change the goal time, changes no template and no date. The race session includes `race_adjustment_bound`.
+
+**Too hard.** One request steps the next quality session one rung down the frozen menu, the reverse of the step `harder_template` already uses. It does not change the phase, does not slide a week, and does not write a mark. The 10 percent rule still applies. The eased session includes `too_hard_eased_next`. A second request in the same plan week, a request with no later quality session that can step down, and a request that would slide or write a mark, change no template. The session the athlete opened includes `too_hard_bound`.
+
+**Quick check.** One request records a completion for the opened day only. It does not change another day, a template, or a phase, and it does not slide. The opened session includes `quick_check_today_only`. A time sent with that request is graded by the grading rules, and a `not_hitting` week mark from that grade may slide under the cap above. The quick check itself does not adapt. A request that would change another day, a template, a phase, or a slide changes nothing and the opened session includes `quick_check_bound`.
+
+### Reason codes
+
+This is the closed list. The code PR emits these codes for the rules above and does not give them another meaning. It does not add a further code for these rules.
+
+Grade and target codes are stored on the actual:
+
+| Code | When it is stored |
+| --- | --- |
+| `grade_on_shown_target` | The logged effort is inside the shown window. The mark is `on_track`. |
+| `grade_short_of_shown_target` | The logged effort is slower than the shown pace window, or shorter than the shown distance. The mark is `not_hitting`. |
+| `grade_past_shown_target` | The logged effort is faster than the shown pace window, or longer than the shown distance. The mark is `smashing`. |
+| `target_family_fraction` | The shown target was that family's fraction of the scheduled 800. |
+| `target_prescribed_distance` | The shown target was the meters in the template id. |
+
+Session `reason_codes` gain these, and the code PR adds them to the season reason order. Existing codes stay in that order. `moved_back_one_phase` and `extra_easy_week` stay in the order and are not emitted for a `not_hitting` mark.
+
+| Code | When it is stored |
+| --- | --- |
+| `race_on_goal_date` | `rr_800_r0_x1` is placed on the goal date. |
+| `slid_one_week` | This session was rebuilt because a `not_hitting` mark slid later training by one week. |
+| `slide_cap_reached` | A further `not_hitting` mark did not slide. The season already has three slides. |
+| `race_adjusted_to_goal_date` | A race adjustment moved the race session onto the goal date. |
+| `race_adjustment_bound` | A race adjustment changed no template and no date. |
+| `too_hard_eased_next` | Too hard stepped this quality session one rung down. |
+| `too_hard_bound` | Too hard changed no template. |
+| `quick_check_today_only` | Quick check recorded this day and left every other day as written. |
+| `quick_check_bound` | Quick check changed nothing. |
+
+### Removed route
+
+`POST /seasons/current/marks` is removed. Today it accepts `{"week": 1, "choice": "on_track"}` with `choice` one of `on_track`, `not_hitting`, or `smashing`, and `api/routes.py` `post_mark` calls `commit_week`. After the code PR the route is not registered. `docs/migration/api-contract.md` still describes it until that PR deletes the section.
 
 ## Pathways
 
 These are the paths that exist. They do not all meet.
 
-1. **Season plan.** Start takes four inputs: current 800 time, start date, goal 800 time, goal date. `sequence()` builds an ordered list of sessions from the frozen menu and the locked 800 m weights. The four inputs go in the URL. Marks, entered results, and pulled activities stay in this browser. Season and Weekly can mark a week `on_track`, `not_hitting`, or `smashing`. `adapt()` then rewrites only the weeks after that week. Session can enter rep times, and the same adapt runs. The Next app does not fill those boxes from a local JSON file. Opening Dashboard, Weekly, Session, Progress, or Activity data can do that automatically for a matched Tuesday or Thursday that does not already have a mark. The stored times fill that day's boxes and stay editable.
+1. **Season plan.** Start takes four inputs: current 800 time, start date, goal 800 time, goal date. `sequence()` builds an ordered list of sessions from the frozen menu and the locked 800 m weights. The four inputs go in the URL. Marks, entered results, and pulled activities stay in this browser. Season and Weekly can mark a week `on_track`, `not_hitting`, or `smashing`. Those buttons are the hand marks TB-02 removes. `adapt()` then rewrites only the weeks after that week. Session can enter rep times, and the same adapt runs. The Next app does not fill those boxes from a local JSON file. Opening Dashboard, Weekly, Session, Progress, or Activity data can do that automatically for a matched Tuesday or Thursday that does not already have a mark. The stored times fill that day's boxes and stay editable. The activity-sources impact note stops a Strava match from storing that mark. This path still can.
 
-2. **Classify a session.** A fixture YAML file becomes laps in `normalize()`. `classify()` applies if-then rules and returns one family, reason codes, a confidence word (`high` or `unsure`), and `ontology_version` `v0.1`. Last Session shows that. The CLI prints it. The ledger can store it in memory. This path does not change the season plan. The shared API does not read a live activity service other than Strava.
+2. **Classify a session.** A fixture YAML file becomes laps in `normalize()`. `classify()` applies if-then rules and returns one family, reason codes, a confidence word (`high` or `unsure`), and `ontology_version` `v0.1`. Last Session shows that. The CLI prints it. The ledger can store it in memory. This path does not change the season plan. The shared API does not read a live activity service other than Strava. The activity-sources impact note names Intervals.icu as the hub behind `RIO_FEATURE_INTERVALS`. This path does not call it.
 
 3. **Prescribe the next one to three days.** `prescribe()` reads the in-memory ledger, `constraints.yml`, and every template file. It returns one to three menu ids. Next shows that for one fixture. Accept can write the first row to a planned YAML file. Decisions reads that file. This path does not call `sequence()` or `adapt()`, and it does not call Intervals.
 
 4. **Explain.** Last Session, Next, and Decisions ask `explain.py` for one paragraph. If the explain API is configured and recorded spend is under $25, the paragraph may be rephrased. A rephrase that changes the family, the template id, or the reasons is dropped. The rules text remains. No other page calls the model.
 
-5. **Pull activities.** Strava is the only source. Opening Dashboard, Weekly, Session, Progress, or Activity data restores stored Strava rows. When Strava is not connected, the page says so and does not fetch runs. Marks are applied when a Strava sync succeeds. The reduced rows are saved with the marks. The full activity JSON is not stored.
+5. **Pull activities.** Strava is the only source in the running app. Opening Dashboard, Weekly, Session, Progress, or Activity data restores stored Strava rows. When Strava is not connected, the page says so and does not fetch runs. Marks are applied when a Strava sync succeeds. The reduced rows are saved with the marks. The full activity JSON is not stored. The activity-sources impact note is the later rule: a Strava sync does not apply a mark, and a number derived from Strava does not count. This path still applies marks when a Strava sync succeeds.
 
 6. **Load fixtures into SQLite.** `db/load.py` can create `data/rio.sqlite` from `db/schema.sql` and the four YAML fixtures. The Streamlit app does not open that database.
 
@@ -39,7 +272,7 @@ The two JSON files in `tests/fixtures/intervals/` are synthetic. A file whose na
 
 ## Paper files
 
-`rio/v0.1/` is ontology version `v0.1`. The folder name is the version string the ledger stores.
+`rio/v0.1/` is ontology version `v0.1`. The folder name is the version string the ledger stores. The pace contract in `docs/pace-bands.md` uses the tag `rio/v0.3`. No engine reads that file yet.
 
 `rio/v0.1/capacities.yml` is read by the ledger. Eight capacities: max velocity, speed, speed endurance, anaerobic capacity, aerobic power, threshold, aerobic, race readiness. Each row has a dose, an expression window, a decay window, and a recovery cost. Aerobic dose is 0. The other doses are 1.0. Description text is not copied onto a ledger entry.
 
@@ -75,6 +308,16 @@ The four practice fixtures in `tests/fixtures/` are separate from the menu. Each
 
 ## Engines
 
+### `engines/pace.py`
+
+Builds rep times from the current 800, the goal 800, and the logs. Rules only.
+
+Reads the current mark, the goal mark, the start date, the goal date, the day, and optional logs. A continuous easy run can also read a saved easy pace. The family fractions are max velocity `0.82`, speed `0.96`, race `1.00`, speed endurance `1.03`, anaerobic `1.06`, aerobic power `1.12`, threshold `1.18`, and easy `1.55`.
+
+Writes the scheduled 800, the log-corrected 800, and one time per rep. On the start date the scheduled time is the current mark. On the goal date it is the goal. Between those dates the time moves in a straight line by calendar day. Each ISO week of logs can move the factor by at most 1 percent. The easy fraction is the fallback when no easy pace is saved.
+
+Does not classify a session, build the season, or call a model. Does not store a score. The v0.3 contract in `docs/pace-bands.md` is the replacement for the straight line and for the 1 percent cap: the anchor, the 0.5 percent ceiling, the 21-day flat hold, the shared lines, the race-rep floor, steady (MB1), and the support domain (PA8). This file still runs the schedule above.
+
 ### `engines/season.py`
 
 Builds and adapts the 800 m season. Rules only.
@@ -85,11 +328,19 @@ Writes a dict: `ontology_version`, `season_length_weeks`, `start_date`, and `ses
 
 Week 1 is the Sunday–Saturday week that contains the start date. Days before the start date are left out. Later weeks are full weeks. Whole weeks from start to goal set the length. Phase 8 is the last two weeks, or one week when the season is one week or eight weeks. From eight weeks up, phases 1–7 each get a week, then leftover weeks fill caps and rotate through phases 1–4. A shorter season fills the taper, then phases 7, 6, and 5, and compresses phases 1–4.
 
-Quality days take the higher primary-capacity weight when more than one template is eligible. A tie is not recorded as `capacity_weight`. Same-weight templates rotate by week index. Volume and hard-session count may not rise more than 10 percent from the previous week (`new * 10 <= previous * 11`). The current time and the goal time do not pick the template. The goal time is written into target outcomes that mention goal pace.
+Quality days take the higher primary-capacity weight when more than one template is eligible. A tie is not recorded as `capacity_weight`. Same-weight templates rotate by week index. Volume and hard-session count may not rise more than 10 percent from the previous week (`new * 10 <= previous * 11`). The distance sum is easy and long meters. Quality meters stay outside it. The hold set on each built week is empty, so `ten_percent_hold` is never written. `docs/load-caps.md` is the contract for the total-distance cap, the separate hard-session cap, the Saturday hold, and the phase 8 volumes. The current time and the goal time do not pick the template. The goal time is written into target outcomes that mention goal pace.
 
-`adapt()` takes `on_track`, `not_hitting`, or `smashing`. A list uses the same order: not hitting wins, then smashing, otherwise on track. On track leaves the plan. Not hitting moves later weeks back one phase, or marks the next week `extra_easy_week` when the phase cannot move back. Smashing moves later weeks forward one phase, stopping at phase 7, or marks later weeks `harder_template` when they cannot advance. Phase 8 stays the taper. The judged week stays as written. The 10 percent rule still applies.
+`adapt()` takes `on_track`, `not_hitting`, or `smashing`. A list uses the same order: not hitting wins, then smashing, otherwise on track. On track leaves the plan. Not hitting moves later weeks back one phase, or marks the next week `extra_easy_week` when the phase cannot move back. Smashing moves later weeks forward one phase, stopping at phase 7, or marks later weeks `harder_template` when they cannot advance. Phase 8 stays the taper. The judged week stays as written. The 10 percent rule still applies. TB-02, above, is the rule the code PR implements for a `not_hitting` mark: one-week slide, three times, race left on the goal date. Until that PR, this paragraph is what `adapt()` does. The coach mode impact note adds a further rule for the weeks that are rebuilt: a locked day, a race day, and a day with a typed result stay as written. The code does not do that yet.
 
 Does not call prescribe, classify, explain, or Intervals. Does not write a file, the exam file, the ledger, or SQLite. Does not read `docs/goal.md`, `goal.yml`, `events.yml`, or `adaptations.yml`. Does not place a score on the plan.
+
+### `engines/injury.py`
+
+Easy, medium, and hard for one rebuilding area. Rules only.
+
+Reads a stored level 0, 1, or 2 and the anchor date. `level_index` adds one level per 14 days since the anchor and stops at hard. A future anchor stays at the stored level. `api/injury_store.py` shows that computed level. Selecting an area stores easy and anchors today. Step back stores one level lower and anchors today. `web/lib/injury-content.ts` `levelOn` uses the same 14-day steps. Block days and the general-prevention four live in that web module. The spacing and the check-in gate are the contract in `docs/load-caps.md`. This file still advances the level on read.
+
+Does not build a season, call a model, or store a score.
 
 ### `engines/prescribe.py`
 
@@ -107,7 +358,7 @@ Does not build a season, call `adapt()`, classify a workout, call a model, call 
 
 Labels one normalized session. If-then rules. No model.
 
-Reads the laps `normalize()` returns, and the `Target 800` line in `docs/goal.md`. Near goal pace is within 5 percent. Strong but slower is slower than that band and at most 1.40 times goal pace. Talkable is at least 1.90 times goal pace.
+Reads the laps `normalize()` returns, and the `Target 800` line in `docs/goal.md`. Near goal pace is within 5 percent. Strong but slower is slower than that band and at most 1.40 times goal pace. Talkable is at least 1.90 times goal pace. The v0.3 contract in `docs/pace-bands.md` replaces those two pace limits with the shared aerobic-power line `1.12`, the threshold line `1.18`, and the single easy cutoff `1.55`, all measured against the anchor. This file still uses `1.40` and `1.90`.
 
 Writes `family`, `reason_codes`, `confidence`, and `ontology_version`. Confidence is `high` when one rule matches and `unsure` when the family is `unsure`.
 
@@ -170,7 +421,7 @@ Does not choose the workout. Does not write the ledger. Does not call Intervals.
 
 ### `adapters/__init__.py`
 
-The package no longer contains an activity client. Strava is the activity source.
+The package no longer contains an activity client. Strava is the activity source in the running app. The activity-sources impact note names Intervals.icu as the hub behind a flag and keeps Strava demoted. This package still has no client.
 
 ### Local workout files
 
@@ -223,7 +474,7 @@ Does not classify inside the season pages. Does not call explain except on Last 
 
 **Calendar** (`/calendar`). One month of the stored plan, Sunday–Saturday. Opens on the month that contains today. A session day gets a short label and links to Session. Race is only `rr_800_r0_x1`. Does not call explain or `adapt()`.
 
-**Library** (`/library`). Every template `load_menu()` returns. Search matches name, id, or capacity. Capacity and phase narrow the same list. Phase membership comes from the season's phase lists, plus the easy day in every phase and the long runs in phases 1–7. Does not add templates. Does not call explain.
+**Library** (`/library`). Every template `load_menu()` returns. Search matches name, id, or capacity. Capacity and phase narrow the same list. Phase membership comes from the season's phase lists, plus the easy day in every phase and the long runs in phases 1–7. A row opens a focus card over the list (`GET /library/{id}`): name, description, sets and reps, Steps when the recipe is a ladder or pyramid, then purpose and pace. Close, back, Escape, and a backdrop press dismiss it. There is no Add to today. Does not add templates. Does not call explain.
 
 **Last Session** (`/last-session`). The Next page reads one fixture YAML file, then `normalize`, `classify`, and `explain`. The parked Streamlit page can also read a JSON file from `tests/fixtures/intervals`. That JSON path runs `to_normalize_input`, then the same three. The shared API does not serve those JSON files. Explain spend stays capped at $25.
 
@@ -261,7 +512,7 @@ Does not write a file, an account, or the network. Does not call a model. The Ja
 
 ### `ui/activities.py`
 
-Match stored activities by date. Strava is the only source.
+Match stored activities by date. Strava is the only source in the running app. The activity-sources impact note is the later rule: only a rio record or a runner-confirmed row counts. This module still matches stored Strava rows.
 
 Reads the plan's sessions, today's date, and optional stored rows. Uses `work_elapsed`, `work_distance`, `activity_distance`, and `activity_heart_rate` from `last_session.py` on rows already in memory. It does not call an activity service.
 
@@ -393,7 +644,7 @@ There is no test module for `db/load.py`. There is no separate test module for `
 
 ## What is wired, and what is only on disk
 
-Wired into the running app: the season builder and `adapt()`, the menu, the weights file, the browser store, the activity pull, matching, auto-adapt on Dashboard, Weekly, Session, Progress, and Activity data, hand-entered results, local Intervals JSON for Last Session and for Session boxes, classify and normalize on Last Session, prescribe on Next, the planned YAML file on Decisions, the in-memory ledger on Ledger, `goal.yml` on Goal, and explain on the three prose pages.
+Wired into the running app: the season builder and `adapt()`, the menu, the weights file, the browser store, the activity pull, matching, auto-adapt on Dashboard, Weekly, Session, Progress, and Activity data, hand-entered results, local Intervals JSON for Last Session and for Session boxes, classify and normalize on Last Session, prescribe on Next, the planned YAML file on Decisions, the in-memory ledger on Ledger, `goal.yml` on Goal, and explain on the three prose pages. The activity-sources impact note is not wired. A Strava sync can still apply a mark. There is no manual-run table and no Intervals.icu client.
 
 Present and used by a script, not by a page: `db/load.py`, `engines/accept.py` as a writer (the page only reads what it wrote), and the stdout helpers on season and prescribe.
 

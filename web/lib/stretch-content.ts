@@ -1,5 +1,5 @@
 /**
- * Stretching library for any runner.
+ * Stretching library.
  * Names, doses, and how-tos live here. They are not stored in the database.
  */
 

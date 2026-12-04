@@ -9,8 +9,10 @@ import {
   formatDate,
   lengthText,
   linkError,
-  phaseChipLabel,
+  phaseLengthLabel,
+  phaseLine,
   phaseSpans,
+  seasonWeekLabel,
   paceStatusTone,
   monthTitle,
   paceStatusLine,
@@ -27,9 +29,22 @@ import {
   weekSunday,
 } from "./plan.ts";
 
-test("a phase chip reads as a week and a phase", () => {
-  assert.equal(phaseChipLabel(12, "4"), "Week 12 · Phase 4");
-  assert.equal(phaseChipLabel(1, "1"), "Week 1 · Phase 1");
+test("one phase line, with phase length and season week kept apart", () => {
+  const line = phaseLine("4");
+  assert.equal(line, "Phase 4 — Speed endurance arrives");
+  assert.equal(phaseLine("1"), "Phase 1 — Base + spark");
+  assert.equal(phaseLine("8"), "Phase 8 — Taper");
+  assert.equal(phaseLine("—"), "");
+  assert.equal(phaseLine(""), "");
+  assert.equal(phaseLengthLabel(2), "Phase length 2 weeks");
+  assert.equal(phaseLengthLabel(1), "Phase length 1 week");
+  assert.equal(phaseLengthLabel(0), "");
+  assert.equal(seasonWeekLabel(12), "Season week 12");
+  assert.equal(seasonWeekLabel(1), "Season week 1");
+  assert.equal(line.includes("week"), false);
+  assert.equal(line.includes("12"), false);
+  assert.equal(line.includes(phaseLengthLabel(2)), false);
+  assert.equal(line.includes(seasonWeekLabel(12)), false);
 });
 
 test("phases group into proportional blocks and mark the current week", () => {
@@ -74,8 +89,9 @@ test("a plan week opens on Sunday and contains today", () => {
   assert.equal(weekContaining("2026-11-10", 12, "2026-11-10"), 1);
   assert.equal(weekContaining("2026-11-10", 12, "2026-11-16"), 2);
   assert.equal(weekOption("2026-11-10", 1, "iso"), "Week 1 · 2026-11-08 — 2026-11-14");
-  assert.equal(weekSpan("2026-11-10", 1, "4", "short"), "Phase 4 · Nov 8, 2026 — Nov 14, 2026");
-  assert.equal(weekSpan("2026-11-10", 1, "—", "iso"), "2026-11-08 — 2026-11-14");
+  assert.equal(weekSpan("2026-11-10", 1, "short"), "Nov 8, 2026 — Nov 14, 2026");
+  assert.equal(weekSpan("2026-11-10", 1, "iso"), "2026-11-08 — 2026-11-14");
+  assert.equal(weekSpan("2026-11-10", 1, "short").includes("Phase"), false);
 });
 
 test("zero meters say no runs logged, and a logged week does not use a template", () => {

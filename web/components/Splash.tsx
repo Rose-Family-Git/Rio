@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { SPLASH_LINE } from "@/lib/product-message";
 import { Footer, PhotoCredit } from "./Footer";
 import { SplashContinue } from "./SplashContinue";
 
@@ -19,7 +20,7 @@ export function Splash() {
           Your Result
         </h1>
         <p className="rio-reason-line">Every rep has a reason</p>
-        <p>A training plan for any runner, built from your own times.</p>
+        <p>{SPLASH_LINE}</p>
         <div className="rio-splash-actions">
           <SplashContinue />
           <Link className="rio-splash-login" href="/sign-in?skip=1">

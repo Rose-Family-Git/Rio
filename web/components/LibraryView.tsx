@@ -1,14 +1,15 @@
 "use client";
 
-import { Fragment, useEffect, useRef, useState } from "react";
+import { Fragment, useCallback, useEffect, useRef, useState } from "react";
 import { Footer } from "./Footer";
+import { LibraryFocusCard } from "./LibraryFocusCard";
 import { Nav } from "./Nav";
 import { SkeletonBlocks } from "./PageSkeleton";
 import { RequireUser } from "./RequireUser";
 import { ApiError, api, isSignedOut } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { capacityClass, countLabel } from "@/lib/library";
-import type { LibraryResponse } from "@/lib/types";
+import type { LibraryFocus, LibraryResponse } from "@/lib/types";
 import { LoadError } from "./ErrorText";
 
 const FAMILY_HELP = "The quality that workout builds, such as speed or endurance.";
@@ -41,6 +42,10 @@ function LibraryBody() {
   const [phase, setPhase] = useState("All");
   const [arm, setArm] = useState(false);
   const [rise, setRise] = useState(false);
+  const [focusIndex, setFocusIndex] = useState<number | null>(null);
+  const [focusCard, setFocusCard] = useState<LibraryFocus | null>(null);
+  const [focusProblem, setFocusProblem] = useState("");
+  const pushedRef = useRef(false);
 
   useEffect(() => {
     const timer = window.setTimeout(() => setDebounced(query), 200);
@@ -89,6 +94,63 @@ function LibraryBody() {
       live = false;
     };
   }, [debounced, family, phase, attempt]);
+
+  const workouts = data?.workouts ?? [];
+  const focusId = focusIndex === null ? null : workouts[focusIndex]?.id ?? null;
+
+  const clearFocus = useCallback(() => {
+    setFocusIndex(null);
+    setFocusCard(null);
+    setFocusProblem("");
+  }, []);
+
+  useEffect(() => {
+    if (!focusId) return;
+    let live = true;
+    api
+      .libraryFocus(focusId)
+      .then((body) => {
+        if (!live) return;
+        setFocusCard(body);
+        setFocusProblem("");
+      })
+      .catch((caught) => {
+        if (!live) return;
+        if (isSignedOut(caught) && statusRef.current !== "in") return;
+        setFocusCard(null);
+        setFocusProblem(caught instanceof ApiError ? caught.message : "That workout could not be opened.");
+      });
+    return () => {
+      live = false;
+    };
+  }, [focusId]);
+
+  const closeFocus = useCallback(() => {
+    clearFocus();
+    if (pushedRef.current) {
+      pushedRef.current = false;
+      window.history.back();
+    }
+  }, [clearFocus]);
+
+  const openFocus = useCallback((index: number) => {
+    setFocusCard(null);
+    setFocusProblem("");
+    setFocusIndex(index);
+    if (!pushedRef.current) {
+      window.history.pushState({ rioLibraryFocus: true }, "");
+      pushedRef.current = true;
+    }
+  }, []);
+
+  useEffect(() => {
+    const onPop = () => {
+      pushedRef.current = false;
+      clearFocus();
+    };
+    window.addEventListener("popstate", onPop);
+    return () => window.removeEventListener("popstate", onPop);
+  }, [clearFocus]);
 
   const showIds = athlete?.prefs.show_ids === true;
   const compact = athlete?.prefs.compact === true;
@@ -175,13 +237,13 @@ function LibraryBody() {
                   return (
                   <Fragment key={row.id}>
                   {row.capacity && row.capacity !== previous ? <h2 className="rio-lib-group">{row.capacity}</h2> : null}
-                  <div className="rio-lib-row">
+                  <button type="button" className="rio-lib-row" onClick={() => openFocus(index)}>
                     <div className="rio-lib-main">
                       <div className="rio-lib-name">{row.description || "—"}</div>
                       {showIds ? <div className="rio-lib-id">{row.id}</div> : null}
                     </div>
                     <div className={capacityClass(row.family)}>{row.capacity || "—"}</div>
-                  </div>
+                  </button>
                   </Fragment>
                   );
                 })}
@@ -191,6 +253,31 @@ function LibraryBody() {
         ) : null}
         <Footer page="library" />
       </main>
+      {focusIndex !== null && focusCard && focusCard.id === focusId ? (
+        <LibraryFocusCard
+          card={focusCard}
+          index={focusIndex}
+          total={workouts.length}
+          onClose={closeFocus}
+          onPrev={() => {
+            setFocusCard(null);
+            setFocusIndex((value) => (value === null ? value : Math.max(0, value - 1)));
+          }}
+          onNext={() => {
+            setFocusCard(null);
+            setFocusIndex((value) => (value === null ? value : Math.min(workouts.length - 1, value + 1)));
+          }}
+        />
+      ) : null}
+      {focusIndex !== null && focusProblem ? (
+        <div className="rio-lib-focus" role="presentation">
+          <button type="button" className="rio-lib-focus-backdrop" aria-label="Dismiss overlay" onClick={closeFocus} />
+          <div className="rio-lib-focus-panel" role="dialog" aria-modal="true" aria-label="Workout">
+            <p className="rio-error">{focusProblem}</p>
+            <button type="button" className="rio-secondary" onClick={closeFocus}>Close</button>
+          </div>
+        </div>
+      ) : null}
     </div>
   );
 }

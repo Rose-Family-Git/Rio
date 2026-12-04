@@ -107,6 +107,46 @@ def test_the_greeting_uses_the_nickname_then_the_name(tmp_path: Path) -> None:
         raise AssertionError(again)
 
 
+def test_a_blank_name_on_home_says_welcome_back() -> None:
+    """No name is Welcome back. A set name is Hey, Alex. The plan line is the page's."""
+    from datetime import date
+
+    from api.identity import Principal
+    from api.screens import home_view
+
+    def person(name: str) -> Principal:
+        return Principal(
+            kind="local",
+            email="ada@example.com",
+            display_name=name,
+            user_id="ada@example.com",
+            role="athlete",
+            token=None,
+            refresh=None,
+            seal=None,
+            accounts_path=None,
+            issued_at=0,
+            sid="sid",
+        )
+
+    def hello(name: str) -> str:
+        body = home_view(
+            person(name),
+            None,
+            date(2026, 11, 10),
+            None,
+            connected=False,
+            strava={},
+            just_generated=False,
+        )
+        return str(body["hello"])
+
+    if hello("") != "Welcome back":
+        raise AssertionError(hello(""))
+    if hello("Alex") != "Hey, Alex":
+        raise AssertionError(hello("Alex"))
+
+
 def test_the_saved_zone_decides_today_on_home_and_plan(tmp_path: Path, monkeypatch) -> None:
     monkeypatch.setattr("ui.settings.datetime", _FrozenClock)
     client = _signed(tmp_path / "accounts.json")

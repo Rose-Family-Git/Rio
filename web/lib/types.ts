@@ -90,6 +90,7 @@ export type WorkoutCard = {
   day_of_week?: string;
   template_id?: string;
   label?: string;
+  purpose?: string;
   facts?: WorkoutFacts | null;
   prescription?: Prescription | null;
   actual?: {
@@ -128,6 +129,9 @@ export type HomeSeason = {
   };
   phase: {
     collapsed?: string;
+    phase_line?: string;
+    phase_length?: string;
+    season_week?: string;
     panel?: {
       headline?: string;
       focus?: string;
@@ -244,6 +248,7 @@ export type PlanSession = {
   week_number?: number;
   template_id?: string;
   label?: string;
+  purpose?: string;
   target?: string;
   reason_codes?: string[];
   prescription?: Prescription | null;
@@ -507,6 +512,7 @@ export type SessionResponse = {
   viewed: boolean | null;
   digest: string;
   label: string;
+  purpose?: string;
   structure: string;
   target: string;
   reasons: string[];
@@ -522,6 +528,8 @@ export type SessionResponse = {
   match: { reps: string; work: string; heart_rate: string } | null;
   heart_rate: string;
   activity_id?: string;
+  rest?: boolean;
+  targets?: string[];
   zones?: {
     zones: { zone: number; name: string; seconds: number }[];
     above_seconds: number;
@@ -556,6 +564,17 @@ export type LibraryResponse = {
   count: number;
   workouts: LibraryWorkout[];
   families: { id: string; label: string }[];
+};
+
+/** GET /library/{id}. Order on the focus card: name, description, sets and reps, Steps, purpose, pace. */
+export type LibraryFocus = {
+  id: string;
+  name: string;
+  description: string;
+  sets_and_reps: string;
+  steps: string[] | null;
+  purpose: string;
+  pace: string;
 };
 
 export type ProfileField = {

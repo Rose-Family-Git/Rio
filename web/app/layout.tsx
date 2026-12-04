@@ -5,10 +5,13 @@ import { OldHomeNote } from "@/components/OldHomeNote";
 import { ThemeSync } from "@/components/ThemeSync";
 import { AuthProvider } from "@/lib/auth";
 import { LIVE_ORIGIN } from "@/lib/old-host";
-import { SITE_DESCRIPTION, SITE_TITLE } from "@/lib/public-meta";
+import { SITE_DESCRIPTION } from "@/lib/product-message";
+import { SITE_TITLE } from "@/lib/public-meta";
 import { THEME_BOOT } from "@/lib/theme";
 import "./globals.css";
 import "./enhance.css";
+
+const description = SITE_DESCRIPTION;
 
 /** Same-origin `/api` only. A laptop talks to localhost and does not ping Render. */
 function wakeTarget(): string | null {
@@ -20,10 +23,10 @@ function wakeTarget(): string | null {
 export const metadata: Metadata = {
   metadataBase: new URL(LIVE_ORIGIN),
   title: SITE_TITLE,
-  description: SITE_DESCRIPTION,
+  description,
   openGraph: {
     title: SITE_TITLE,
-    description: SITE_DESCRIPTION,
+    description,
     siteName: "RIO",
     type: "website",
     locale: "en_US",
@@ -32,7 +35,7 @@ export const metadata: Metadata = {
   twitter: {
     card: "summary_large_image",
     title: SITE_TITLE,
-    description: SITE_DESCRIPTION,
+    description,
     images: ["/og.png"],
   },
   icons: {

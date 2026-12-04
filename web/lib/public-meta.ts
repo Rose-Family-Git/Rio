@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { PRIVACY, TERMS } from "./legal-copy.ts";
 import { LIVE_ORIGIN } from "./old-host.ts";
+import { SITE_DESCRIPTION } from "./product-message.ts";
 import { PUBLIC_PATHS } from "./public-routes.ts";
 
 /** Public pages a crawler can index. Signed-in routes stay off this list. */
@@ -9,8 +10,7 @@ export type PublicPath = (typeof PUBLIC_PATHS)[number];
 
 export const SITE_TITLE = "RIO · Runner Intelligence Owned";
 
-export const SITE_DESCRIPTION =
-  "RIO is a training plan for any runner, built from the times you enter and the runs you log. Your race, your plan, your result.";
+export { SITE_DESCRIPTION };
 
 /** The landing h1, as one line. The page breaks it after each comma. */
 export const LANDING_HEADLINE = "Your Race, Your Plan, Your Result";
