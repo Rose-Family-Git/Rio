@@ -1,6 +1,6 @@
 "use client";
 
-import { Fragment, useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
+import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
 import { Footer } from "./Footer";
 import { LibraryFocusCard } from "./LibraryFocusCard";
 import { Nav } from "./Nav";
@@ -8,8 +8,8 @@ import { SkeletonBlocks } from "./PageSkeleton";
 import { RequireUser } from "./RequireUser";
 import { ApiError, api, isSignedOut } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
+import { capacityClass, countLabel, libraryGroups } from "@/lib/library";
 import { STAGGER_HOLD_MS, staggerPlays } from "@/lib/motion";
-import { capacityClass, countLabel } from "@/lib/library";
 import type { LibraryFocus, LibraryResponse } from "@/lib/types";
 import { LoadError } from "./ErrorText";
 
@@ -232,28 +232,11 @@ function LibraryBody() {
             {data.count === 0 ? (
               <p className="rio-empty">No workouts.</p>
             ) : (
-              <div className="rio-lib">
-                {data.workouts.map((row, index) => {
-                  const previous = index > 0 ? data.workouts[index - 1]?.capacity : "";
-                  return (
-                  <Fragment key={row.id}>
-                  {row.capacity && row.capacity !== previous ? <h2 className="rio-lib-group">{row.capacity}</h2> : null}
-                  <button
-                    type="button"
-                    className={staggerPlays(index) ? "rio-lib-row is-in-stagger" : "rio-lib-row"}
-                    style={staggerPlays(index) ? ({ "--stagger-i": String(index) } as CSSProperties) : undefined}
-                    onClick={() => openFocus(index)}
-                  >
-                    <div className="rio-lib-main">
-                      <div className="rio-lib-name">{row.description || "—"}</div>
-                      {showIds ? <div className="rio-lib-id">{row.id}</div> : null}
-                    </div>
-                    <div className={capacityClass(row.family)}>{row.capacity || "—"}</div>
-                  </button>
-                  </Fragment>
-                  );
-                })}
-              </div>
+              <LibraryGroups
+                workouts={data.workouts}
+                showIds={showIds}
+                onOpen={openFocus}
+              />
             )}
           </>
         ) : null}
@@ -285,6 +268,73 @@ function LibraryBody() {
         </div>
       ) : null}
     </div>
+  );
+}
+
+function LibraryGroups({
+  workouts,
+  showIds,
+  onOpen,
+}: {
+  workouts: LibraryResponse["workouts"];
+  showIds: boolean;
+  onOpen: (index: number) => void;
+}) {
+  const indexed = workouts.map((row, index) => ({ row, index }));
+  const groups = libraryGroups(indexed, (item) => item.row.capacity || "");
+  const [closed, setClosed] = useState<Set<string>>(new Set());
+  function setGroup(id: string, isOpen: boolean) {
+    setClosed((current) => {
+      const next = new Set(current);
+      if (isOpen) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  }
+  return (
+    <>
+      <nav className="rio-lib-jumps" aria-label="Workout groups">
+        {groups.map((group) => (
+          <a
+            key={group.id}
+            href={`#${group.id}`}
+            onClick={() => setGroup(group.id, true)}
+          >
+            {group.name}
+          </a>
+        ))}
+      </nav>
+      <div className="rio-lib">
+        {groups.map((group) => (
+          <details
+            key={group.id}
+            id={group.id}
+            className="rio-lib-fold"
+            open={!closed.has(group.id)}
+            onToggle={(event) => setGroup(group.id, event.currentTarget.open)}
+          >
+            <summary className="rio-lib-group">{group.name}</summary>
+            <div className="rio-lib-fold-rows">
+              {group.rows.map(({ row, index }) => (
+                <button
+                  key={row.id}
+                  type="button"
+                  className={staggerPlays(index) ? "rio-lib-row is-in-stagger" : "rio-lib-row"}
+                  style={staggerPlays(index) ? ({ "--stagger-i": String(index) } as CSSProperties) : undefined}
+                  onClick={() => onOpen(index)}
+                >
+                  <div className="rio-lib-main">
+                    <div className="rio-lib-name">{row.description || "—"}</div>
+                    {showIds ? <div className="rio-lib-id">{row.id}</div> : null}
+                  </div>
+                  <div className={capacityClass(row.family)}>{row.capacity || "—"}</div>
+                </button>
+              ))}
+            </div>
+          </details>
+        ))}
+      </div>
+    </>
   );
 }
 

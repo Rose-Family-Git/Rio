@@ -107,6 +107,29 @@ export function splashMotion(seen: boolean, reduce: boolean): SplashMotion {
   return "enter";
 }
 
+/** Property names inside one @keyframes block. P9 motion uses opacity and transform. */
+export function keyframeProperties(css: string, name: string): string[] {
+  const start = css.search(new RegExp(`@keyframes\\s+${name}\\s*\\{`));
+  if (start < 0) return [];
+  const open = css.indexOf("{", start);
+  let depth = 0;
+  let end = open;
+  for (let i = open; i < css.length; i += 1) {
+    if (css[i] === "{") depth += 1;
+    else if (css[i] === "}") {
+      depth -= 1;
+      if (depth === 0) {
+        end = i;
+        break;
+      }
+    }
+  }
+  const body = css.slice(open + 1, end);
+  const props = new Set<string>();
+  for (const decl of body.matchAll(/(?:^|[{;\s])([a-z-]+)\s*:/g)) props.add(decl[1]);
+  return [...props];
+}
+
 /** A raw millisecond in a view-transition rule that is past the ceiling. */
 export function viewTransitionOverages(css: string, ceiling = PAGE_MOTION_CEILING_MS): string[] {
   const blocks = css.match(/::view-transition[^{]*\{[^}]*\}/g) || [];
