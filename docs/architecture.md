@@ -87,11 +87,11 @@ A public review shows the account's current username. The private display name, 
 
 ### Review data and retention
 
-One review per account, stored in Supabase. Migration 029 is reserved for that table. This note adds no SQL. The row is a unique `user_id` referencing `profiles(id)` with `on delete cascade`, a `body`, a `reason_code`, and `created_at`. `body` is trimmed text. SQL checks `char_length` from 1 to 500. The row holds the account id, the text, the reason code, and the time. Email, display name, Strava fields, the plan, heart rate, the form token, and any captcha payload stay off the row.
+One review per account, stored in Supabase. `supabase/migrations/029_reviews.sql` is that table. The row is `id`, a unique `user_id` referencing `profiles(id)`, `body`, `reason_code`, `kept`, and `created_at`. `kept` defaults false. Account delete removes a review that is not kept. A kept review stays, and that delete sets `user_id` null (RV9), so the row has no account. `body` is trimmed text. SQL checks `char_length` from 1 to 500. The row holds the account id, the text, the reason code, the kept flag, and the time. Email, display name, Strava fields, the plan, heart rate, the form token, and any captcha payload stay off the row. The log stores a reason code and no body. A reply stores its own text.
 
-A stored `reason_code` is `published` or `held_medical`. `published` is on the public page. `held_medical` stays in the table and stays off the public page. The public read joins the current username and returns that username, the body, and `created_at`. The service role runs the read. The query keeps rows whose `reason_code` is `published` and whose account has a username. `anon` has no grant. Another athlete has no table read.
+A stored `reason_code` is `published` or `held_medical`. `published` is on the public page. `held_medical` stays in the table and stays off the public page. The public read joins the current username and returns that username, the body, and `created_at`. The service role runs the read. The query keeps rows whose `reason_code` is `published` and whose account has a username. A null `user_id` has no username, so a kept review is off that page. `anon` has no grant. `authenticated` has no grant. Another athlete has no table read. The service role is the only role granted the reviews tables.
 
-A published or held review stays until the athlete deletes that review or deletes the account. Turning `REVIEWS_ENABLED` off keeps the rows and closes the public page and the form. A refused write stores nothing, including the body. The table is the only copy. The plan, the explain log, SQLite, and fixtures do not receive the text. The row lives here until a delete removes it.
+A published or held review stays until the athlete deletes that review. Deleting the account removes it when `kept` is false. A kept review stays, with `user_id` null. Turning `REVIEWS_ENABLED` off keeps the rows and closes the public page and the form. A refused write stores nothing, including the body. The reviews table is the only copy of that body. The plan, the explain log, SQLite, and fixtures do not receive the text. The row lives here until a delete removes it.
 
 The medical rule runs only while `REVIEWS_HOLD_MEDICAL` is on. A match then stores `held_medical`. With the switch off, a review that meets the other rules stores `published`. The medical match list is not in this note.
 
@@ -127,12 +127,13 @@ Supabase is the counter. The caps are constraints on that account's rows in migr
 - One username row per account (`user_id` primary key) and one handle on the site (unique on `lower(username)`).
 - One review row per account (`user_id` unique). A second insert returns `limit_refused` and writes nothing. The unique constraint still rejects the insert when the API check is skipped.
 - A body of 1 to 500 characters, checked on the column.
+- `review_counters` and `bump_counter` count for that account (RV5). They are not a second review row. Deleting the account removes the counter rows.
 
 A unique-username failure returns `username_taken`. A unique-review failure returns `limit_refused`.
 
 ### Deletion
 
-`POST /auth/delete` with `confirm: true` deletes the profile and the rows that reference it, then deletes the Supabase Auth user. The username row and the review row reference `profiles(id)` with `on delete cascade`, so that same delete removes both. The handle is free for another account after that. The delete leaves no tombstone. The app has no undelete, and it sends no mail that the delete finished.
+`POST /auth/delete` with `confirm: true` deletes the profile and the rows that reference it, then deletes the Supabase Auth user. The username row references `profiles(id)` with `on delete cascade`. A review references `profiles(id)` with `on delete set null`. The profile-delete trigger removes a review that is not kept and writes `review_removed_with_profile` on the log. A kept review stays, the trigger sets `user_id` null, and the log reason is `review_kept_user_cleared`. The handle is free for another account after that. The username delete leaves no tombstone. A review body remains only when that review is kept. The app has no undelete, and it sends no mail that the delete finished.
 
 The athlete can delete their own review and keep the account. That delete requires `confirm: true`. It removes that one row, so the public page loses it. Deleting one season, and reset plan, leave the username and the review in place. Clear local data leaves the server rows in place.
 
