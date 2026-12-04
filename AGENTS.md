@@ -1,4 +1,5 @@
-- Strava is the only activity source.
+- A rio-owned manual run counts (E6). Intervals.icu is the activity hub, behind a flag. Strava stays connected and is demoted.
+- Only a rio record, or a row the runner confirmed, counts. Nothing derived from Strava counts toward a mark, a completion, a recap, a chart, or a total (F6).
 - AI writes prose only. Classification is rules, not a model.
 - Every classification stores ontology_version.
 - No goal probability and no readiness score.
