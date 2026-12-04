@@ -24,7 +24,15 @@ from ui.cloud_store import CloudAuthError
 from ui.dashboard import current_week, dashboard_view, session_facts
 from ui.settings import display_training, format_date
 from ui.workout_text import WORKOUT_TEXT
-from ui.insights import no_plan_copy, phase_story, session_purpose
+from ui.insights import (
+    FIX_RACE_LABEL,
+    fix_race_detail,
+    no_plan_copy,
+    phase_story,
+    repaired_date_notice,
+    session_purpose,
+    taper_copy,
+)
 from ui.library import filter_workouts, focus_card, library_rows
 from ui.no_watch import next_open_workout
 from ui.profile import profile_fields, profile_key, shown_goal
@@ -408,6 +416,35 @@ def _next_days(
     return rows
 
 
+def _race_date_payload(season, today: date) -> dict:
+    """The Home notice, the taper line, and the Fix my race date button."""
+    empty = {
+        "notice": None,
+        "taper": None,
+        "fix": False,
+        "fix_label": "",
+        "fix_detail": "",
+    }
+    if season is None or not isinstance(getattr(season, "plan", None), dict):
+        return empty
+    from api.season_service import needs_race_fix
+
+    goal = season.inputs[3]
+    notice = repaired_date_notice(
+        race_date=goal,
+        repaired_on=season.plan.get("race_repaired_on"),
+        today=today,
+    )
+    fix = needs_race_fix(season)
+    return {
+        "notice": notice,
+        "taper": taper_copy(goal) if notice else None,
+        "fix": fix,
+        "fix_label": FIX_RACE_LABEL if fix else "",
+        "fix_detail": fix_race_detail() if fix else "",
+    }
+
+
 def home_view(
     principal,
     directory,
@@ -440,6 +477,7 @@ def home_view(
         "copy": no_plan_copy(),
         "next_session": None,
         "broken": False,
+        "race_date": _race_date_payload(None, today),
     }
     if season is None:
         return body
@@ -579,6 +617,7 @@ def home_view(
     template = body["season"]["next"].get("template_id") if isinstance(body["season"].get("next"), dict) else None
     if isinstance(actual, dict) and actual.get("template_id") == template and isinstance(body["season"].get("next"), dict):
         body["season"]["next"]["actual"] = actual
+    body["race_date"] = _race_date_payload(season, today)
     return body
 
 
