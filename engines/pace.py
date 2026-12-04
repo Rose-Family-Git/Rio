@@ -84,6 +84,7 @@ from datetime import date, datetime
 from decimal import Decimal, ROUND_HALF_UP
 
 from engines.pace_config import get_pace_config
+from engines.time_parse import require_800
 
 _PACE = get_pace_config()
 _FAMILY_ORDER = ("mv", "spd", "rr", "se", "an", "ap", "thr", "aer")
@@ -112,7 +113,6 @@ STATUS_ON_TRACK = "on track"
 STATUS_AHEAD = "ahead"
 STATUS_BEHIND = "behind"
 
-_MARK = re.compile(r"^(\d+):(\d{2}(?:\.\d+)?)$")
 _EASY = re.compile(r"^(\d{1,2}):([0-5]\d)$")
 _EASY_TRAIL = re.compile(r"^\d{1,2}:[0-5]\d\.0+$")
 _ID = re.compile(
@@ -142,19 +142,12 @@ class PaceLog:
 
 
 def parse_mark(mark: object) -> Decimal:
-    """Seconds in an 800 time such as 1:55.0 or 2:02.9."""
-    if not isinstance(mark, str):
-        raise ValueError("800 time is not a mark")
-    found = _MARK.fullmatch(mark.strip())
-    if found is None:
-        raise ValueError("800 time is not a mark")
-    seconds = Decimal(found.group(1)) * 60 + Decimal(found.group(2))
-    if seconds <= 0:
-        raise ValueError("800 time is not a mark")
-    pace = get_pace_config()
-    if seconds < pace.plausible_min or seconds > pace.plausible_max:
-        raise ValueError("800 time is outside the plausible range")
-    return seconds
+    """Seconds in an 800 time such as 1:55.0 or 2:02.9.
+
+    The shared parser reads the text. `1:75` is not a mark. An 800 outside
+    the pace file's range raises the plain range sentence.
+    """
+    return require_800(mark, invalid_message="800 time is not a mark").total
 
 
 def scheduled_seconds(
