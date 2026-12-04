@@ -309,22 +309,32 @@ _OUTCOMES = {
         "Hit: one continuous easy 15 km, still talkable, not a long threshold."
     ),
     "mv_60_r120_x10": (
-        "Hit: fast reps from a rolling start. Form holds. Stop the set if form breaks."
+        "Hit: fast reps at {pace}, the short-rep goal pace for {goal}, from a rolling start. "
+        "Form holds. Stop the set if form breaks."
     ),
-    "mv_80_r180_x8": "Hit: short fast reps with full recovery. Form holds.",
+    "mv_80_r180_x8": (
+        "Hit: short fast reps at {pace}, the short-rep goal pace for {goal}, with full recovery. "
+        "Form holds."
+    ),
     "spd_150_r150_x8": (
-        "Hit: reps at or faster than goal 800 pace ({goal}) and rest stays long."
+        "Hit: reps at {pace} or faster, the short-rep goal pace for {goal}, and rest stays long."
     ),
     "thr_1000_r60_x5": (
-        "Hit: comfortably hard, short phrases possible, not goal 800 pace ({goal})."
+        "Hit: comfortably hard, on the threshold line, not goal 800 pace ({goal})."
     ),
-    "thr_1200_r60_x4": "Hit: comfortably hard cruise reps, not a quality 800 day.",
+    "thr_1200_r60_x4": (
+        "Hit: comfortably hard cruise reps on the threshold line, not a quality 800 day."
+    ),
     "ap_600_r75_x6": (
-        "Hit: strong reps, slower than goal 800 pace ({goal}). Breathing is the limiter."
+        "Hit: strong reps on the aerobic-power line, slower than goal 800 pace ({goal}). "
+        "Breathing is the limiter."
     ),
-    "ap_700_r90_x5": "Hit: strong aerobic reps, not goal 800 pace ({goal}).",
+    "ap_700_r90_x5": (
+        "Hit: strong aerobic reps on the aerobic-power line, not goal 800 pace ({goal})."
+    ),
     "ap_800_r90_x5": (
-        "Hit: strong reps, clearly slower than goal 800 pace ({goal}). Not a race."
+        "Hit: strong reps on the aerobic-power line, clearly slower than goal 800 pace ({goal}). "
+        "Not a race."
     ),
     "se_300_r75_x8": (
         "Hit: reps near goal 800 pace ({goal}), rest kept, last reps honest."
@@ -1761,7 +1771,15 @@ def _outcome(template_id: str, goal: str) -> str:
     text = _OUTCOMES.get(template_id)
     if text is None:
         raise ValueError(f"no target outcome for {template_id}")
-    return text.replace("{goal}", goal)
+    text = text.replace("{goal}", goal)
+    if "{pace}" not in text:
+        return text
+    from engines.pace import short_rep_goal_pace
+
+    pace = short_rep_goal_pace(template_id, goal)
+    if not pace:
+        raise ValueError(f"no short-rep goal pace for {template_id}")
+    return text.replace("{pace}", pace)
 
 
 def _allowed(template_id: str, phase: int, codes: list[str]) -> bool:

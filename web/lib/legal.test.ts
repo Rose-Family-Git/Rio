@@ -48,6 +48,10 @@ test("the privacy draft matches the account, cookie, and Strava read", () => {
     "Google's sign-in script loads only after you tap Continue with Google",
     "email and name for the account you pick",
     "g_state cookie",
+    "rio-analytics",
+    "Google Analytics 4",
+    "Decline stores that choice and loads no analytics script",
+    "https://www.googletagmanager.com",
     INTERVALS_SCOPE,
     INTERVALS_PERMISSION,
     INTERVALS_DISCONNECT,
@@ -61,6 +65,7 @@ test("the privacy draft matches the account, cookie, and Strava read", () => {
     assert.match(text, new RegExp(phrase.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")));
   }
   assert.equal(text.includes("Log in and Create account load Google's sign-in script and fonts"), false);
+  assert.equal(text.includes("does not load a third-party analytics script"), false);
   assert.equal(text.includes("goal probability"), true);
   assert.equal(/account deletion does not call Strava/i.test(text), false);
   assert.equal(/we sell your data/i.test(text), false);

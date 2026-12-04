@@ -61,15 +61,22 @@ def test_the_shipped_file_is_the_table() -> None:
         raise AssertionError(cfg.anchor["excluded"])
     if cfg.anchor["counts"] != ["rio_record", "runner_confirmed"]:
         raise AssertionError(cfg.anchor["counts"])
-    if FAMILY_FRACTION.keys() != cfg.multipliers.keys():
-        raise AssertionError(FAMILY_FRACTION.keys())
+    if set(FAMILY_FRACTION) != {"mv", "spd", "rr", "se", "an", "ap", "thr", "aer"}:
+        raise AssertionError(set(FAMILY_FRACTION))
     for key, fraction in cfg.multipliers.items():
         if FAMILY_FRACTION[key] != fraction:
             raise AssertionError(key)
-    if cfg.easy_cutoff != cfg.multipliers["aer"] or cfg.lines["threshold"] != cfg.multipliers["thr"]:
-        raise AssertionError("a line drifted from its multiplier")
-    if cfg.lines["aerobic_power"] != cfg.multipliers["ap"]:
-        raise AssertionError(cfg.lines)
+    if cfg.easy_cutoff != cfg.multipliers["aer"]:
+        raise AssertionError("easy drifted from its multiplier")
+    if set(cfg.lines) != {"aerobic_power", "threshold"}:
+        raise AssertionError(set(cfg.lines))
+    for formula in cfg.lines.values():
+        if set(formula) != {"intercept", "per_second"}:
+            raise AssertionError(formula)
+    if cfg.short_rep_families != ("mv", "spd") or cfg.short_rep_pace != "goal":
+        raise AssertionError((cfg.short_rep_families, cfg.short_rep_pace))
+    if "pace_short_rep_goal" not in cfg.reason_codes:
+        raise AssertionError(cfg.reason_codes)
     if cfg.race_rep_floor >= cfg.multipliers["rr"]:
         raise AssertionError(cfg.race_rep_floor)
     if cfg.bands["steady"]["item"] != "MB1" or cfg.support["item"] != "PA8":
@@ -159,6 +166,8 @@ def test_bad_files_are_refused(tmp_path: Path) -> None:
             1,
         ),
     )
+    aerobic = number_text(cfg.lines["aerobic_power"]["intercept"])
+    _bad(tmp_path, good.replace(f"intercept: {aerobic}", "intercept: 1.6000", 1))
     _bad(tmp_path, good + "\nscore: 1\n")
     missing = tmp_path / "missing.yml"
     try:

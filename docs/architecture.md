@@ -61,7 +61,7 @@ The anchor is the fastest rio-owned 800 in eight weeks (56 days, counting the da
 
 The pace in use gets faster by at most 0.5 percent across any seven days (`0.005`). After it changes, it holds that same time for 21 days. The weekly step waits out the hold.
 
-The aerobic-power line is `1.12`. The threshold line is `1.18`. Easy has one cutoff, `1.55`. A race-rep target is never faster than `0.90` times the anchor. The eight family fractions already in `engines/pace.py` stay the shared band targets. Steady is band MB1: strictly slower than `1.18` and strictly faster than `1.55`. Support sessions are the PA8 support domain. They do not move the anchor, spend the ceiling, or start the hold.
+The aerobic-power line and the threshold line are `intercept − per_second × s` in `rio/v0.3/pace.yml`, where `s` is the 800 time in seconds. Aerobic power is faster than threshold for every whole second from 90 through 250. Easy has one cutoff, `1.55`, at every `s`. A race-rep target is never faster than `0.90` times the anchor. Max velocity and speed use the short-rep goal-pace table: the goal 800 times the family multiplier, from the first day. The other family fractions stay the shared band targets. Steady is band MB1: strictly slower than the threshold line and strictly faster than `1.55`. Support sessions are the PA8 support domain. They do not move the anchor, spend the ceiling, or start the hold.
 
 Each of those rules emits the reason code named in `docs/pace-bands.md`. The rows this contract writes store `ontology_version: rio/v0.3`. They do not store a score, a probability, or a readiness value.
 
@@ -176,7 +176,7 @@ The week mark is still one word for the week's graded quality days: `not_hitting
 
 ### Grading uses each family's shown target
 
-The shown target for a rep session is the per-rep time `engines/pace.py` already shows: the scheduled 800 for that date, times the family fraction, times the rep meters, divided by 800. The fractions stay `mv` 0.82, `spd` 0.96, `rr` 1.00, `se` 1.03, `an` 1.06, `ap` 1.12, `thr` 1.18. The window stays the one already shown as the target range: half a percent of that rep time, and at least 0.2 seconds. The edge of the window is inside it.
+The shown target for a rep session is the per-rep time `engines/pace.py` already shows: the 800 that family uses, times `family_fraction(family, s)`, times the rep meters, divided by 800. Max velocity and speed use the goal 800. Threshold and aerobic power use the two lines at the 800 the rep is scaled from. The other fractions stay `mv` 0.82, `spd` 0.96, `rr` 1.00, `se` 1.03, `an` 1.06, and easy `1.55`. The window stays the one already shown as the target range: half a percent of that rep time, and at least 0.2 seconds. The edge of the window is inside it.
 
 The logged actual is the average of the rep times, the same average `judge()` uses today. Inside the window the mark is `on_track`. Slower than the window the mark is `not_hitting`. Faster than the window the mark is `smashing`. The goal 800 time is the comparison target only when that formula already shows it.
 
@@ -364,7 +364,7 @@ Does not place a rep target, build the season, classify a session, or call a mod
 
 ### `engines/heart_targets.py`
 
-The heart-rate zone for one workout, or none when the day stays on pace. Rules only. Depends on the pace order in the TB-01 contract: aerobic power `1.12` is faster than threshold `1.18`.
+The heart-rate zone for one workout, or none when the day stays on pace. Rules only. Depends on the pace order: aerobic power is faster than threshold for every 800 from 90 to 250 seconds.
 
 Easy and long continuous runs use Zone 2. Threshold uses Zone 4. Aerobic power has no heart-rate zone. The table before that rule still lists aerobic power at Zone 3. The rule drops it, because Zone 3 is a lower zone than threshold on a faster family. No faster family is given a lower zone than a slower family. Short reps and race-pace work stay on pace. A heart-rate day still shows a pace range. Pace on that day does not move later workouts.
 
