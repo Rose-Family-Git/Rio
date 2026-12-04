@@ -1482,7 +1482,7 @@ Locked copy. Step 3.9 does not rewrite it. About shows the short paragraphs. The
 
 ### O2. Eight phases
 
-**Sees:** Title "Eight phases". The two intro sentences (six-day week, Sunday Monday Wednesday easy, Tuesday and Thursday hard, Saturday long, Friday off; phase 8 is a shorter taper and the 800 can sit on the last Saturday). Then "Phase 1" through "Phase 8" with the family line from the season. Then the closing on how weeks are filled.
+**Sees:** Title "Eight phases". The two intro sentences (six-day week, Sunday Monday Wednesday easy, Tuesday and Thursday hard, Saturday long, Friday off; phase 8 is a shorter taper and the 800 sits on the goal date). Then "Phase 1" through "Phase 8" with the family line from the season. Then the closing on how weeks are filled.
 **Now:** `page_about`; `ui/about.py` `about_sections`, `_PHASE_INTRO`, `phase_rows`, `_PHASE_CLOSE`
 **API:** MISSING (static). Families come from `engines/season.py` `_PRIMARY` and `_SECONDARY`, not from a model.
 **Step 3:** 3.9

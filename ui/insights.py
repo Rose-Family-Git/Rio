@@ -82,7 +82,7 @@ PHASES = (
         8,
         "Taper",
         "Short and fresh. No hard speed-endurance or anaerobic piles.",
-        "The race can sit on the last Saturday. You show up fresh.",
+        "The race sits on the goal date. You show up fresh.",
     ),
 )
 

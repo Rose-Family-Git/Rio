@@ -43,7 +43,7 @@ _EXTRA = {
 _PHASE_INTRO = (
     "Phases 1–7 are a six-day week. Sunday, Monday, and Wednesday are easy. "
     "Tuesday and Thursday are hard. Saturday is the long run. Friday is off.",
-    "Phase 8 is a shorter taper. The 800 m race can sit on the last Saturday.",
+    "Phase 8 is a shorter taper. The 800 m race sits on the goal date.",
 )
 _PHASE_CLOSE = (
     "From eight weeks up, phases 1–7 each get a week. Phase 8 is the last "
