@@ -1,0 +1,17 @@
+{
+  "jsAddedBytes": 102400,
+  "lighthousePoints": 4,
+  "mainRunsBeforeFail": 3,
+  "lighthousePaths": [
+    "/",
+    "/about",
+    "/sign-in",
+    "/create-account",
+    "/forgot-password",
+    "/reset-password",
+    "/update-password",
+    "/confirm",
+    "/privacy",
+    "/terms"
+  ]
+}

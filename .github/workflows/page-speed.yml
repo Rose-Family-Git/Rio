@@ -1,0 +1,159 @@
+name: page-speed
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+  actions: write
+
+jobs:
+  page-speed:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 1
+
+      - name: Count completed page-speed runs on main
+        id: burnin
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          if [ "${{ github.event_name }}" != "push" ] || [ "${{ github.ref }}" != "refs/heads/main" ]; then
+            echo "count=0" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          if ! count=$(gh api "repos/${{ github.repository }}/actions/workflows/page-speed.yml/runs?branch=main&status=completed&per_page=1" --jq '.total_count // 0' 2>"$RUNNER_TEMP/page-speed-count.err"); then
+            if grep -q "Not Found" "$RUNNER_TEMP/page-speed-count.err"; then
+              echo "count=0" >> "$GITHUB_OUTPUT"
+              echo "page-speed workflow is not on main yet."
+              exit 0
+            fi
+            cat "$RUNNER_TEMP/page-speed-count.err" >&2
+            exit 1
+          fi
+          echo "count=$count" >> "$GITHUB_OUTPUT"
+          echo "Completed main runs before this one: $count"
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+
+      - name: Install
+        run: |
+          pip install -r requirements.txt -r api/requirements.txt
+          cd web
+          npm ci
+          npx playwright install --with-deps chromium
+
+      - name: Baseline from main
+        run: |
+          set -euo pipefail
+          git fetch origin main --depth=1
+          if git cat-file -e origin/main:web/perf-baseline.json 2>/dev/null; then
+            git show origin/main:web/perf-baseline.json > "$RUNNER_TEMP/perf-baseline.json"
+          else
+            cp web/perf-baseline.json "$RUNNER_TEMP/perf-baseline.json"
+          fi
+
+      - name: Build
+        working-directory: web
+        run: npm run build
+
+      - name: JavaScript weight
+        working-directory: web
+        env:
+          GITHUB_EVENT_NAME: ${{ github.event_name }}
+          GITHUB_REF: ${{ github.ref }}
+          PAGE_SPEED_MAIN_RUNS: ${{ steps.burnin.outputs.count }}
+        run: node check-weight.mjs --baseline "$RUNNER_TEMP/perf-baseline.json" --build .next --check js
+
+      - name: Lighthouse history from the last green main run
+        id: history
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set +e
+          run_id=$(gh api "repos/${{ github.repository }}/actions/workflows/page-speed.yml/runs?branch=main&status=success&per_page=10" --jq "[.workflow_runs[] | select(.id != ${{ github.run_id }})][0].id" 2>"$RUNNER_TEMP/page-speed-history.err")
+          status=$?
+          set -e
+          if [ "$status" -ne 0 ]; then
+            echo "No lighthouse history yet."
+            cat "$RUNNER_TEMP/page-speed-history.err" >&2 || true
+            exit 0
+          fi
+          if [ -z "$run_id" ] || [ "$run_id" = "null" ]; then
+            echo "No lighthouse history yet."
+            exit 0
+          fi
+          mkdir -p "$RUNNER_TEMP/lh-history"
+          if gh run download "$run_id" -n page-speed-lighthouse -D "$RUNNER_TEMP/lh-history"; then
+            echo "file=$RUNNER_TEMP/lh-history/samples.json" >> "$GITHUB_OUTPUT"
+          else
+            echo "Latest main run has no lighthouse sample yet."
+          fi
+
+      - name: Lighthouse
+        working-directory: web
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GITHUB_EVENT_NAME: ${{ github.event_name }}
+          GITHUB_REF: ${{ github.ref }}
+          PAGE_SPEED_MAIN_RUNS: ${{ steps.burnin.outputs.count }}
+          RIO_SUPABASE_URL: ""
+          RIO_SUPABASE_ANON_KEY: ""
+          RIO_SUPABASE_SERVICE_ROLE_KEY: ""
+          RIO_FRONTEND_ORIGIN: "http://127.0.0.1:3000"
+          RIO_ACCOUNTS_PATH: ${{ runner.temp }}/rio-page-speed-accounts.json
+          RIO_ADMIN_EMAIL: "admin@example.com"
+          RIO_HERO_PATH: ${{ runner.temp }}/rio-page-speed-hero.json
+        run: |
+          set -euo pipefail
+          export CHROME_PATH="$(node -p "require('playwright').chromium.executablePath()")"
+          (cd "$GITHUB_WORKSPACE" && python -m uvicorn api.main:app --host 127.0.0.1 --port 8000) &
+          api_pid=$!
+          npm run start -- --hostname 127.0.0.1 --port 3000 &
+          web_pid=$!
+          cleanup() { kill "$api_pid" "$web_pid" 2>/dev/null || true; }
+          trap cleanup EXIT
+          ready=0
+          for _ in $(seq 1 90); do
+            if curl -sf http://127.0.0.1:8000/health >/dev/null && curl -sf -o /dev/null http://127.0.0.1:3000/sign-in; then
+              ready=1
+              break
+            fi
+            sleep 1
+          done
+          if [ "$ready" -ne 1 ]; then
+            echo "page-speed servers did not become ready" >&2
+            exit 1
+          fi
+          npx --yes @lhci/cli@0.16.1 collect
+          history_args=()
+          if [ -n "${{ steps.history.outputs.file }}" ]; then
+            history_args+=(--history "${{ steps.history.outputs.file }}")
+          fi
+          record_args=()
+          if [ "${{ github.event_name }}" = "push" ] && [ "${{ github.ref }}" = "refs/heads/main" ]; then
+            record_args+=(--record-history "$RUNNER_TEMP/samples.json")
+          fi
+          node check-weight.mjs --check lighthouse "${history_args[@]}" "${record_args[@]}" --lighthouse .lighthouseci
+
+      - name: Save lighthouse sample
+        if: success() && github.event_name == 'push' && github.ref == 'refs/heads/main'
+        uses: actions/upload-artifact@v4
+        with:
+          name: page-speed-lighthouse
+          path: ${{ runner.temp }}/samples.json
+          retention-days: 30
