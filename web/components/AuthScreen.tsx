@@ -22,6 +22,7 @@ import { passwordResetEnabled, showForgotPassword } from "@/lib/password-reset";
 import { recoveryReady, type RecoveryLink } from "@/lib/reset-link";
 import { useAuth } from "@/lib/auth";
 import { ErrorText } from "./ErrorText";
+import { USERNAME_HINT, usernameProblem } from "@/lib/username";
 
 const SIGNUP_FAILED = "The account could not be created.";
 const RESET_INVALID = "That reset link is no longer valid.";
@@ -127,11 +128,13 @@ function signInProblem(email: string, password: string): string {
   return emailProblem(email) || (password ? "" : "Email or password does not match.");
 }
 
-function createProblem(name: string, email: string, password: string): string {
+function createProblem(name: string, email: string, password: string, username: string): string {
   if (!name.trim() || !/[A-Za-z]/.test(name)) return "Enter a name.";
   const mail = emailProblem(email);
   if (mail) return mail;
   if (password.length < 8) return "Use at least 8 characters.";
+  const handle = usernameProblem(username);
+  if (handle) return handle;
   return "";
 }
 
@@ -367,6 +370,7 @@ export function CreateAccountScreen() {
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [username, setUsername] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [sentTo, setSentTo] = useState("");
@@ -384,7 +388,7 @@ export function CreateAccountScreen() {
 
   async function onSubmit(event: React.FormEvent) {
     event.preventDefault();
-    const problem = createProblem(name, email, password);
+    const problem = createProblem(name, email, password, username);
     if (problem) {
       setError(problem);
       return;
@@ -392,7 +396,7 @@ export function CreateAccountScreen() {
     setBusy(true);
     setError("");
     try {
-      const created = await api.signUp(name, email, password);
+      const created = await api.signUp(name, email, password, username);
       if (created.confirm) {
         setSentTo(email.trim());
         return;
@@ -401,6 +405,10 @@ export function CreateAccountScreen() {
       const signedIn = await refresh();
       if (!signedIn) {
         setError(SIGNUP_FAILED);
+        return;
+      }
+      if (created.needs_username) {
+        router.replace("/username");
         return;
       }
       router.replace(await destinationAfterSignIn(signedIn));
@@ -443,6 +451,15 @@ export function CreateAccountScreen() {
           onChange={setPassword}
         />
         <p className="rio-field-hint" id="password-hint">At least 8 characters.</p>
+        <label htmlFor="username">Username</label>
+        <input
+          id="username"
+          name="username"
+          autoComplete="username"
+          value={username}
+          onChange={(event) => setUsername(event.target.value)}
+        />
+        <p className="rio-field-hint">{USERNAME_HINT}</p>
         <button className="rio-primary" type="submit" disabled={busy}>
           Create account
         </button>

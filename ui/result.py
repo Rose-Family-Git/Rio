@@ -12,11 +12,12 @@ from __future__ import annotations
 
 import re
 
+from engines.time_parse import TimeError, leading_structure, read_clock, require_800
+
 _BAND = 0.03
 # Float noise on an exact 3% line stays inside the band.
 _BAND_SLACK = 1e-9
 _REP = re.compile(r"_(\d+)_r\d+_x(\d+)$")
-_GOAL = re.compile(r"^(\d+):(\d{2}(?:\.\d+)?)$")
 _TOKEN = re.compile(
     r"(\d+):(\d{2}(?:\.\d+)?)(?:\s*(?:seconds|second|secs|sec|s)\b)?"
     r"|(\d+(?:\.\d+)?)\s*(kilometers|kilometer|km|meters|meter|m|seconds|second|secs|sec|s)\b"
@@ -32,15 +33,10 @@ _COUNT_GAP = re.compile(r"^[\s,;]*x[\s,;]*$", re.IGNORECASE)
 
 def goal_seconds(mark: object) -> float | None:
     """Seconds in an 800 time such as 1:55.0. Anything else is unusable."""
-    if not isinstance(mark, str):
+    try:
+        return float(require_800(mark, invalid_message="800 time is not a mark").total)
+    except TimeError:
         return None
-    found = _GOAL.fullmatch(mark.strip())
-    if found is None:
-        return None
-    seconds = int(found.group(1)) * 60 + float(found.group(2))
-    if seconds <= 0:
-        return None
-    return seconds
 
 
 def _rep_match(template_id: object) -> re.Match | None:
@@ -103,10 +99,41 @@ def _time_token(value: object) -> str | None:
 
 
 def parse_result(text: object) -> dict | None:
-    """Times, one distance, or one distance with times. None if unreadable."""
+    """Times, one distance, or one distance with times. None if unreadable.
+
+    A leading `3 × 800` is structure. Those meters are not a time.
+    """
     if not isinstance(text, str):
         return None
     raw = text.strip()
+    if not raw:
+        return None
+    structure, rest = leading_structure(raw)
+    if structure is None:
+        return _parse_pieces(raw)
+    body = _parse_pieces(rest.strip()) if rest.strip() else None
+    if rest.strip() and body is None:
+        return None
+    found = {
+        "text": structure.text,
+        "count": structure.count,
+        "meters": structure.meters,
+        "reason": structure.reason,
+    }
+    if body is None:
+        return {
+            "kind": "structure",
+            "numbers": [],
+            "distance": None,
+            "times": [],
+            "structure": found,
+        }
+    body["structure"] = found
+    return body
+
+
+def _parse_pieces(raw: str) -> dict | None:
+    """Times and distances after any structure prefix has been set aside."""
     if not raw:
         return None
     pieces: list[dict] = []
@@ -166,7 +193,7 @@ def judge(template_id: object, text: object, goal: float | None) -> dict | None:
     A distance alone uses the rep length from the template id.
     """
     parsed = parse_result(text)
-    if parsed is None:
+    if parsed is None or parsed.get("kind") == "structure":
         return None
     rep = rep_meters(template_id)
     if rep is None:
@@ -206,7 +233,11 @@ def _against(actual: float, target: float, *, high: str, low: str) -> str | None
 
 def _piece(match: re.Match) -> dict | None:
     if match.group(1) is not None:
-        value = int(match.group(1)) * 60 + float(match.group(2))
+        try:
+            reading = read_clock(f"{match.group(1)}:{match.group(2)}")
+        except TimeError:
+            return None
+        value = float(reading.total)
         kind = "time"
         unit = "s"
     elif match.group(3) is not None:

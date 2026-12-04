@@ -6,6 +6,7 @@ import { Disclosure } from "./Disclosure";
 import { ApiError, api, previewing } from "@/lib/api";
 import {
   INJURY_DISCLAIMER,
+  areaWaiting,
   dayBlocks,
   levelOn,
   type DayBlock,
@@ -58,6 +59,9 @@ export function InjuryDay({ date, bare = false }: { date: string; bare?: boolean
     areaId: area.area_id,
     level: levelOn(area.level, area.anchor_on, date),
   }));
+  const waiting = new Set(
+    (state?.areas ?? []).filter((area) => areaWaiting(area, state?.today ?? date)).map((area) => area.area_id),
+  );
   const blocks = date ? dayBlocks(date, sessions, areas) : [];
   const done = new Set(
     (state?.completions ?? []).filter((row) => row.date.slice(0, 10) === date).map((row) => row.block_id),
@@ -98,6 +102,9 @@ export function InjuryDay({ date, bare = false }: { date: string; bare?: boolean
             onDone={() => void run(block.id, () => api.injuryComplete(block.id, !done.has(block.id)))}
             onStep={() => void run(`${block.id}-back`, () => api.injuryStepBack(block.id))}
             stepBusy={busy === `${block.id}-back`}
+            due={waiting.has(block.id)}
+            onCheckIn={() => void run(`${block.id}-up`, () => api.injuryCheckIn(block.id))}
+            checkBusy={busy === `${block.id}-up`}
           />
         ))
       )}
@@ -118,6 +125,9 @@ function Block({
   onDone,
   onStep,
   stepBusy,
+  due,
+  onCheckIn,
+  checkBusy,
 }: {
   block: DayBlock;
   done: boolean;
@@ -126,6 +136,9 @@ function Block({
   onDone: () => void;
   onStep: () => void;
   stepBusy: boolean;
+  due: boolean;
+  onCheckIn: () => void;
+  checkBusy: boolean;
 }) {
   return (
     <article className="rio-recover-item">
@@ -163,6 +176,11 @@ function Block({
           {block.id !== "general" && block.id !== "plyo" && block.level && block.level !== "easy" ? (
             <button type="button" className="rio-secondary" disabled={stepBusy} onClick={onStep}>
               It hurt, step back a level
+            </button>
+          ) : null}
+          {due && block.id !== "general" && block.id !== "plyo" ? (
+            <button type="button" className="rio-secondary rio-check-in" disabled={checkBusy} onClick={onCheckIn}>
+              Check in and move up a level
             </button>
           ) : null}
         </div>

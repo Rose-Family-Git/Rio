@@ -11,7 +11,7 @@ from __future__ import annotations
 
 from fastapi import APIRouter, Request, Response
 from fastapi.responses import RedirectResponse
-from pydantic import BaseModel
+from pydantic import BaseModel, ConfigDict
 
 from api.account_flow import (
     change_email_for,
@@ -45,6 +45,12 @@ class SignUpBody(BaseModel):
     email: str
     password: str
     name: str
+    username: str = ""
+
+
+class UsernameBody(BaseModel):
+    model_config = ConfigDict(extra="allow")
+    username: str = ""
 
 
 class EmailBody(BaseModel):
@@ -96,9 +102,32 @@ def _front(request: Request, flag: str) -> str:
     return f"{origin}/?google={flag}"
 
 
+def _checked_username(body: SignUpBody, request: Request) -> str:
+    """Refuse a bad handle before the account is created."""
+    if not body.username.strip():
+        return ""
+    from api.username_flow import USERNAME_SET, judge_new, message_for
+
+    code = judge_new(
+        body.username,
+        directory=request.app.state.directory,
+        accounts_path=request.app.state.accounts_path,
+        kind="local" if request.app.state.directory is None else "hosted",
+    )
+    if code != USERNAME_SET:
+        raise ApiError(400, message_for(code), reason_code=code)
+    from ui.usernames import check_shape
+
+    stored = check_shape(body.username)
+    if stored is None:
+        raise ApiError(400, message_for("username_invalid"), reason_code="username_invalid")
+    return stored
+
+
 @router.post("/sign-up")
 def sign_up(body: SignUpBody, request: Request, response: Response) -> dict:
     directory = request.app.state.directory
+    pending = _checked_username(body, request)
     if directory is None:
         try:
             created_email, _seal = create_account(
@@ -109,6 +138,18 @@ def sign_up(body: SignUpBody, request: Request, response: Response) -> dict:
             )
         except AccountError as exc:
             raise_auth(exc)
+        if pending:
+            from api.username_flow import write_username
+
+            write_username(
+                pending,
+                kind="local",
+                user_id=created_email,
+                email=created_email,
+                token="",
+                directory=None,
+                accounts_path=request.app.state.accounts_path,
+            )
         try:
             sid, issued, session = sign_in_local(
                 request.app,
@@ -124,6 +165,8 @@ def sign_up(body: SignUpBody, request: Request, response: Response) -> dict:
             "display_name": session.get("display_name") or "",
             "kind": "local",
             "confirm": False,
+            "username": pending,
+            "needs_username": pending == "",
         }
     outcome = sign_up_hosted(
         directory,
@@ -131,6 +174,7 @@ def sign_up(body: SignUpBody, request: Request, response: Response) -> dict:
         body.password,
         body.name,
         request.app.state.settings.frontend_origin,
+        pending,
     )
     if outcome.get("confirm") is True:
         return {"confirm": True, "message": outcome.get("message") or ""}
@@ -140,6 +184,8 @@ def sign_up(body: SignUpBody, request: Request, response: Response) -> dict:
         "display_name": outcome.get("display_name") or "",
         "kind": "hosted",
         "confirm": False,
+        "username": outcome.get("username") or "",
+        "needs_username": outcome.get("needs_username") is True,
     }
 
 
@@ -286,6 +332,8 @@ def google_id(body: GoogleIdTokenBody, request: Request, response: Response) -> 
         "email": outcome.get("email") or "",
         "display_name": outcome.get("display_name") or "",
         "kind": "hosted",
+        "username": outcome.get("username") or "",
+        "needs_username": outcome.get("needs_username") is True,
     }
 
 
@@ -302,6 +350,8 @@ def google_callback(request: Request, code: str = "", flow: str = ""):
         "display_name": outcome.get("display_name") or "",
         "kind": "hosted",
         "redirect_uri": outcome.get("redirect_uri") or "",
+        "username": outcome.get("username") or "",
+        "needs_username": outcome.get("needs_username") is True,
     }
     if _json(request):
         from fastapi.responses import JSONResponse
@@ -312,3 +362,37 @@ def google_callback(request: Request, code: str = "", flow: str = ""):
     ready = RedirectResponse(_front(request, "connected"), status_code=302)
     set_session_cookie(ready, request.app.state.settings, outcome["sid"], outcome["issued"])
     return ready
+
+
+username_router = APIRouter(tags=["username"])
+
+
+def _username_args(request: Request) -> dict:
+    who = _principal(request)
+    return {
+        "kind": who.kind,
+        "user_id": who.user_id,
+        "email": who.email,
+        "token": who.token or "",
+        "directory": request.app.state.directory,
+        "accounts_path": request.app.state.accounts_path,
+    }
+
+
+@username_router.get("/username")
+def read_username(request: Request) -> dict:
+    """This account's handle. Stays open when reviews are off."""
+    from api.username_flow import read_state
+
+    state = read_state(**_username_args(request))
+    state["needs_username"] = state.get("username") == ""
+    return state
+
+
+@username_router.put("/username")
+def put_username(body: UsernameBody, request: Request) -> dict:
+    """Replace this account's handle. One change every 30 days."""
+    from api.username_flow import reject_banned, write_username
+
+    reject_banned(dict(body.model_extra or {}))
+    return write_username(body.username, **_username_args(request))
