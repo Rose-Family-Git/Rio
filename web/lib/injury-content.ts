@@ -237,7 +237,8 @@ function weekdayOffset(date: string): number {
 }
 
 /** Monday and Thursday every week (E3). */
-export function generalOffsets(_date?: string): readonly number[] {
+export function generalOffsets(date?: string): readonly number[] {
+  void date;
   return STRENGTH_SET_OFFSETS;
 }
 
