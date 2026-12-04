@@ -166,6 +166,50 @@ def create_account(path: Path, email: object, password: object, name: object) ->
     return cleaned, seal.hex()
 
 
+def local_username_rows(path: Path) -> list[dict[str, str]]:
+    """Every stored handle on this file. The seal is not opened.
+
+    Email stays on the row so a save can ignore the account's own handle.
+    A missing handle is left out. The timestamp is empty when it was not stored.
+    """
+    with _LOCK:
+        store = _load(path)
+    accounts = store.get("accounts")
+    if not isinstance(accounts, dict):
+        return []
+    rows: list[dict[str, str]] = []
+    for email, account in accounts.items():
+        if not isinstance(email, str) or not isinstance(account, dict):
+            continue
+        handle = account.get("username")
+        if not isinstance(handle, str) or not handle:
+            continue
+        updated = account.get("username_updated_at")
+        rows.append(
+            {
+                "email": email,
+                "username": handle,
+                "updated_at": updated if isinstance(updated, str) else "",
+            }
+        )
+    return rows
+
+
+def set_local_username(path: Path, email: object, username: str, updated_at: str) -> None:
+    """Store this account's public handle beside the name. The seal is not opened."""
+    cleaned = normalize_email(email)
+    if cleaned is None:
+        raise AccountError("This account could not be saved.")
+    with _LOCK:
+        store = _load(path)
+        account = store["accounts"].get(cleaned)
+        if not isinstance(account, dict):
+            raise AccountError("This account could not be saved.")
+        account["username"] = username
+        account["username_updated_at"] = updated_at
+        _save(path, store)
+
+
 def authenticate(path: Path, email: object, password: object) -> tuple[str, str] | None:
     """The email and seal key, or None when the email or password does not match."""
     cleaned = normalize_email(email)
