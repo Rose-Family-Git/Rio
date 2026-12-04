@@ -92,10 +92,12 @@ describe("where sign-in lands", () => {
     assert.equal(button.includes('"/heart-rate"'), false);
     assert.match(home, /HeartRatePrompt/);
     assert.match(home, /href="\/heart-rate"/);
-    assert.match(gate, /status === "loading" \|\| status === "in"/);
-    const loadingBranch = gate.indexOf('status === "loading" || status === "in"');
+    assert.match(gate, /if \(status === "in"\) return null/);
+    assert.match(gate, /useLoadDeadline/);
+    const loadingBranch = gate.indexOf('if (status === "loading")');
     const splash = gate.indexOf("<Splash");
     assert.ok(loadingBranch !== -1 && splash !== -1 && loadingBranch < splash);
+    assert.match(enter, /await homeWarm/);
     assert.equal(GET_CACHE_MS >= 30_000, true);
   });
 

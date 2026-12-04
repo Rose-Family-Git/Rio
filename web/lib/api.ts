@@ -140,6 +140,14 @@ export function prefetchHome(): Promise<HomeResponse> {
   return pending;
 }
 
+/** Sync read of a warm Home GET so the first paint can skip the grey skeleton. */
+export function peekHome(justGenerated = false): HomeResponse | null {
+  if (justGenerated || previewing()) return null;
+  const hit = settledGets.get("/home?just_generated=false");
+  if (hit && Date.now() - hit.at < GET_CACHE_MS) return hit.value as HomeResponse;
+  return null;
+}
+
 export function isSignedOut(error: unknown): boolean {
   return error instanceof ApiError && (error.status === 401 || error.status === 403);
 }

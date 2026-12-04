@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Expander } from "./Expander";
 import { HeartPace } from "./HeartPace";
 import { Footer, PhotoCredit } from "./Footer";
@@ -14,6 +14,7 @@ import { RequireUser } from "./RequireUser";
 import { ApiError, api, isSignedOut, previewing } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { PHASE_PLAIN } from "@/lib/glossary";
+import { useLoadDeadline } from "@/lib/skeleton";
 import {
   PLAN_VIEWS,
   activityNotice,
@@ -48,7 +49,7 @@ import {
   type PlanViewName,
 } from "@/lib/plan";
 import type { ActivitiesResponse, BikeWeek, CurrentSeason, PlanDay, PlanResponse, PlanSession } from "@/lib/types";
-import { ErrorText } from "./ErrorText";
+import { ErrorText, LoadError } from "./ErrorText";
 
 const VIEW_KEY = "rio_plan_last";
 
@@ -96,6 +97,12 @@ function PlanBody() {
   const [picked, setPicked] = useState<number | null>(null);
   const [pending, setPending] = useState<Pending | null>(null);
   const [markError, setMarkError] = useState("");
+  const [attempt, setAttempt] = useState(0);
+  const expire = useCallback(() => {
+    setProblem("Plan could not be loaded.");
+    setMode("error");
+  }, []);
+  useLoadDeadline(mode === "loading", expire);
 
   async function load(month?: string) {
     const params = typeof window === "undefined" ? new URLSearchParams() : new URLSearchParams(window.location.search);
@@ -162,8 +169,9 @@ function PlanBody() {
     const motion = window.sessionStorage.getItem("rio-motion-page");
     if (motion !== "plan") setRise(true);
     window.sessionStorage.setItem("rio-motion-page", "plan");
+    setMode("loading");
     void load();
-  }, []);
+  }, [attempt]);
 
   function chooseView(next: PlanViewName) {
     setView(next);
@@ -209,7 +217,7 @@ function PlanBody() {
         <header className="rio-plan-hero">
           <h1>{title}</h1>
           {range ? <p className="rio-range">{range}</p> : null}
-          {problem ? <ErrorText>{problem}</ErrorText> : null}
+          {problem && mode !== "error" ? <ErrorText>{problem}</ErrorText> : null}
           {mode === "ready" && plan ? (
             <div className="rio-hero-chips">
               <p className={`rio-pace-pill is-${paceStatusTone(pace)}`}>{paceStatusLine(pace)}</p>
@@ -225,6 +233,9 @@ function PlanBody() {
           </PhotoCredit>
         </header>
         {mode === "loading" ? <SkeletonBlocks variant="calendar" /> : null}
+        {mode === "error" ? (
+          <LoadError message={problem || "Plan could not be loaded."} onRetry={() => setAttempt((value) => value + 1)} />
+        ) : null}
         {mode === "missing" && !problem ? (
           <p className="rio-season-prompt">
             <Link href="/start">Generate season plan</Link>

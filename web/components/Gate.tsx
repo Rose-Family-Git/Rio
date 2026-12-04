@@ -1,13 +1,14 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { PageSkeleton } from "./PageSkeleton";
 import { LoadingScreen } from "./LoadingScreen";
 import { Splash } from "./Splash";
 import { useAuth } from "@/lib/auth";
 import { destinationAfterSignIn } from "@/lib/enter";
-import { ErrorText } from "./ErrorText";
+import { useLoadDeadline } from "@/lib/skeleton";
+import { ErrorText, LoadError } from "./ErrorText";
 
 const SPLASH_KEY = "rio_startup_seen";
 
@@ -22,6 +23,14 @@ export function Gate() {
   const [splash, setSplash] = useState(true);
   const [attempt, setAttempt] = useState(0);
   const [seasonProblem, setSeasonProblem] = useState(false);
+  const [authTimedOut, setAuthTimedOut] = useState(false);
+
+  const expireAuth = useCallback(() => setAuthTimedOut(true), []);
+  useLoadDeadline(status === "loading", expireAuth);
+
+  useEffect(() => {
+    if (status !== "loading") setAuthTimedOut(false);
+  }, [status]);
 
   useEffect(() => {
     if (status === "unreachable" || status === "loading") return;
@@ -67,7 +76,22 @@ export function Gate() {
       </div>
     );
   }
-  if (status === "loading" || status === "in") return <PageSkeleton variant="home" />;
+  // Signed-in `/` must not paint the grey Home skeleton while the route is chosen.
+  if (status === "in") return null;
+  if (status === "loading") {
+    if (authTimedOut) {
+      return (
+        <LoadError
+          message="This page took too long to load."
+          onRetry={() => {
+            setAuthTimedOut(false);
+            void refresh();
+          }}
+        />
+      );
+    }
+    return <PageSkeleton variant="home" />;
+  }
   if (!splash) return <PageSkeleton variant="home" />;
   return (
     <Splash

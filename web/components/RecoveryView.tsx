@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useId, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { Disclosure } from "./Disclosure";
 import { Footer } from "./Footer";
 import { Nav } from "./Nav";
@@ -9,6 +9,7 @@ import { RequireUser } from "./RequireUser";
 import { ApiError, api, isSignedOut, previewing } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { GUIDE_LINK, PAGE_MEANINGS, meaningHref } from "@/lib/guide-copy";
+import { useLoadDeadline } from "@/lib/skeleton";
 import { ErrorText, LoadError } from "./ErrorText";
 import {
   AREAS,
@@ -68,6 +69,11 @@ function RecoveryBody() {
   const [openId, setOpenId] = useState<string | null>(null);
   const [libraryGroup, setLibraryGroup] = useState("All");
   const busyRef = useRef("");
+  const expire = useCallback(() => {
+    setProblem("Recovery could not be loaded.");
+    setMode("error");
+  }, []);
+  useLoadDeadline(mode === "loading", expire);
 
   useEffect(() => {
     let live = true;
@@ -80,7 +86,11 @@ function RecoveryBody() {
       })
       .catch((caught: unknown) => {
         if (!live) return;
-        if (isSignedOut(caught) && statusRef.current !== "in") return;
+        // Never leave the page on "loading" when the session is gone mid-read.
+        if (isSignedOut(caught) && statusRef.current !== "in") {
+          setMode("error");
+          return;
+        }
         setProblem(caught instanceof ApiError ? caught.message : "Recovery could not be loaded.");
         setMode("error");
       });

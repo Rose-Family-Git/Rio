@@ -1,10 +1,12 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useEffect } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { LoadingScreen } from "./LoadingScreen";
 import { PageSkeleton } from "./PageSkeleton";
+import { LoadError } from "./ErrorText";
 import { useAuth } from "@/lib/auth";
+import { useLoadDeadline } from "@/lib/skeleton";
 
 export function RequireUser({
   children,
@@ -21,6 +23,14 @@ export function RequireUser({
 }) {
   const { status, refresh } = useAuth();
   const router = useRouter();
+  const [timedOut, setTimedOut] = useState(false);
+  const waiting = status !== "in" && status !== "out" && status !== "unreachable";
+  const expire = useCallback(() => setTimedOut(true), []);
+  useLoadDeadline(waiting, expire);
+
+  useEffect(() => {
+    if (!waiting) setTimedOut(false);
+  }, [waiting]);
 
   useEffect(() => {
     if (status === "out") router.replace("/sign-in");
@@ -32,6 +42,17 @@ export function RequireUser({
   // Wait until the session is known. A signed-out visit, or Back after Log out,
   // must not paint the previous runner or fire their data reads.
   if (status !== "in") {
+    if (timedOut) {
+      return (
+        <LoadError
+          message="This page took too long to load."
+          onRetry={() => {
+            setTimedOut(false);
+            void refresh();
+          }}
+        />
+      );
+    }
     return <PageSkeleton title={title} variant={variant} pageClass={pageClass} pending={pendingNav} />;
   }
   return children;
