@@ -147,6 +147,39 @@ function HomeBody() {
   const [offer, setOffer] = useState(false);
   const [rise, setRise] = useState(false);
   const [readOnly, setReadOnly] = useState(false);
+  const [prompt, setPrompt] = useState<"pending" | "open" | "closed">("pending");
+
+  useEffect(() => {
+    let live = true;
+    const apply = (open: boolean) => {
+      if (live) setPrompt(open ? "open" : "closed");
+    };
+    const read = () => {
+      const dismissed = window.sessionStorage.getItem(HR_PROMPT_KEY) === "1";
+      if (dismissed || heartRateSatisfied()) {
+        apply(false);
+        return;
+      }
+      void api
+        .heartRate()
+        .then((profile) => {
+          if (!live) return;
+          const stillDismissed = window.sessionStorage.getItem(HR_PROMPT_KEY) === "1";
+          apply(heartPromptOpen(profile, stillDismissed, heartRateSatisfied()));
+        })
+        .catch(() => apply(false));
+    };
+    read();
+    const stop = subscribeHeartRate(() => {
+      if (heartRateSatisfied()) apply(false);
+    });
+    window.addEventListener("focus", read);
+    return () => {
+      live = false;
+      stop();
+      window.removeEventListener("focus", read);
+    };
+  }, []);
 
   useEffect(() => {
     const key = "rio-motion-page";
@@ -201,10 +234,11 @@ function HomeBody() {
           </header>
         ) : null}
         {error ? <LoadError message={error} onRetry={() => setAttempt((value) => value + 1)} /> : null}
-        {!home && !linkProblem && !error ? <SkeletonBlocks variant="home" /> : null}
-        {home && !linkProblem ? (
+        {/* The heart-rate card is part of this first paint, so Home keeps its place. */}
+        {!linkProblem && !error && !(home && prompt !== "pending") ? <SkeletonBlocks variant="home" /> : null}
+        {home && prompt !== "pending" && !linkProblem ? (
           <div className="rio-home-stack">
-            <HeartRatePrompt />
+            {prompt === "open" ? <HeartRatePrompt onDismiss={() => setPrompt("closed")} /> : null}
             <HomeMain home={home} offer={offer} readOnly={readOnly} onDismiss={() => setOffer(false)} reload={() => void load(false)} />
           </div>
         ) : null}
@@ -214,40 +248,10 @@ function HomeBody() {
   );
 }
 
-function HeartRatePrompt() {
-  const [open, setOpen] = useState(false);
-
-  useEffect(() => {
-    let live = true;
-    const check = () => {
-      const dismissed = window.sessionStorage.getItem(HR_PROMPT_KEY) === "1";
-      if (heartRateSatisfied()) {
-        setOpen(false);
-        return;
-      }
-      void api
-        .heartRate()
-        .then((profile) => {
-          if (!live) return;
-          setOpen(heartPromptOpen(profile, dismissed, heartRateSatisfied()));
-        })
-        .catch(() => undefined);
-    };
-    check();
-    const stop = subscribeHeartRate(() => {
-      if (heartRateSatisfied()) setOpen(false);
-    });
-    window.addEventListener("focus", check);
-    return () => {
-      live = false;
-      stop();
-      window.removeEventListener("focus", check);
-    };
-  }, []);
-
-  if (!open) return null;
+function HeartRatePrompt({ onDismiss }: { onDismiss: () => void }) {
+  const [leaving, setLeaving] = useState(false);
   return (
-    <section className="rio-soft-card rio-hr-prompt" aria-label="Heart rate">
+    <section className={leaving ? "rio-soft-card rio-hr-prompt is-leaving" : "rio-soft-card rio-hr-prompt"} aria-label="Heart rate">
       <h2>Add your heart rate</h2>
       <p>Resting and max heart rate set the zones on easy, tempo, and threshold days.</p>
       <Link className="rio-primary" href="/heart-rate">
@@ -256,10 +260,10 @@ function HeartRatePrompt() {
       <button
         type="button"
         className="rio-secondary"
-        onClick={(event) => {
+        onClick={() => {
           window.sessionStorage.setItem(HR_PROMPT_KEY, "1");
-          event.currentTarget.closest("section")?.classList.add("is-leaving");
-          window.setTimeout(() => setOpen(false), 240);
+          setLeaving(true);
+          window.setTimeout(onDismiss, 240);
         }}
       >
         Not now
