@@ -60,7 +60,7 @@ def test_goal_time_matches_start_and_stays_in_this_browser() -> None:
             pass
         else:
             raise AssertionError(f"Start accepted {sample}")
-    for sample in (None, 115, 1.55):
+    for sample in (None, 115, 2.5):
         if clean_goal(sample) is not None:
             raise AssertionError(sample)
     raw = dump_goal(" 1:52.0 ")

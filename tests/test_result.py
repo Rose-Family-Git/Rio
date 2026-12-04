@@ -26,7 +26,7 @@ def test_band() -> None:
     target = 115 / 800 * 400
     if judge(REP, str(target), GOAL)["mark"] != "on_track":
         raise AssertionError("the target time is not on track")
-    if judge(REP, str(target * 1.03), GOAL)["mark"] != "on_track":
+    if judge(REP, str(target * (1 + 0.03)), GOAL)["mark"] != "on_track":
         raise AssertionError("3% slow is outside on track")
     if judge(REP, str(target * 0.97), GOAL)["mark"] != "on_track":
         raise AssertionError("3% fast is outside on track")
