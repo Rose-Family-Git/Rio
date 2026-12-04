@@ -83,7 +83,7 @@ export function InjuryDay({ date, bare = false }: { date: string; bare?: boolean
       {bare ? null : <p className="rio-mark-label">Injury prevention</p>}
       <p className="rio-medical">{INJURY_DISCLAIMER}</p>
       {blocks.length === 0 ? (
-        <p className="rio-note">None today. Race day and the day before stay clear, and the other days rotate.</p>
+        <p className="rio-note">None today. The weekly strength set is Monday and Thursday. Race day and the day before stay clear.</p>
       ) : (
         blocks.map((block) => (
           <Block

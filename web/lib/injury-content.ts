@@ -15,6 +15,9 @@ export const INJURY_DISCLAIMER = "Not medical advice. See a professional if it h
 
 export const BONE_MESSAGE = "Walk-run return only. See a doctor first.";
 
+/** Reason code when the fixed weekly strength set is on this day (E3). */
+export const WEEKLY_STRENGTH_SET = "weekly_strength_set";
+
 export type InjuryExercise = {
   id: string;
   name: string;
@@ -50,6 +53,7 @@ export type DayBlock = {
   level: LevelName | null;
   exercises: DosedExercise[];
   boneMessage?: string;
+  reasonCodes?: readonly string[];
 };
 
 const DOSE = (easy: string, medium: string, hard: string): Record<LevelName, string> => ({ easy, medium, hard });
@@ -171,21 +175,19 @@ export function areaById(id: string): InjuryArea | undefined {
 
 export const GROUPS: readonly string[] = [...new Set(AREAS.map((area) => area.group))];
 
-/** Foundational easy doses. The week rotates which four are used. */
+/**
+ * Fixed weekly strength set (E3). Whole-body four, easy dose only.
+ * Same ids every Monday and Thursday. The dose never progresses.
+ */
 export const GENERAL_IDS: readonly string[] = [
-  "pf-short-foot",
   "an-balance",
   "ac-iso",
-  "sh-tib-wall",
-  "pfps-wall-sit",
   "gm-clamshell",
-  "gm-side-leg",
   "lb-dead-bug",
-  "lb-bird-dog",
-  "hf-knee-drive",
-  "ad-squeeze",
-  "lb-side-plank",
 ];
+
+/** Monday and Thursday. */
+export const STRENGTH_SET_OFFSETS: readonly number[] = [1, 4];
 
 const ISO = /^(\d{4})-(\d{2})-(\d{2})$/;
 
@@ -227,10 +229,6 @@ export function levelOn(stored: number, anchorOn: string, on: string): LevelName
   return LEVELS[Math.min(2, stored + periods)];
 }
 
-function weekIndex(date: string): number {
-  return Math.floor(daysSinceEpoch(weekStart(date)) / 7);
-}
-
 function weekdayOffset(date: string): number {
   const start = weekStart(date);
   const delta = daysSinceEpoch(date) - daysSinceEpoch(start);
@@ -238,9 +236,9 @@ function weekdayOffset(date: string): number {
   return delta;
 }
 
-/** Even calendar weeks: Monday, Wednesday, Friday. Odd weeks: Monday and Thursday. */
-export function generalOffsets(date: string): readonly number[] {
-  return weekIndex(date) % 2 === 0 ? [1, 3, 5] : [1, 4];
+/** Monday and Thursday every week (E3). */
+export function generalOffsets(_date?: string): readonly number[] {
+  return STRENGTH_SET_OFFSETS;
 }
 
 /** Tuesday, Thursday, and Saturday. */
@@ -271,11 +269,10 @@ export function isRebuildingDay(date: string, sessions: readonly StretchSession[
   return REBUILDING_OFFSETS.includes(weekdayOffset(date));
 }
 
+/** Same four ids on every strength day. Dose is always the easy string. */
 export function generalExerciseIds(date: string): string[] {
-  const slot = generalOffsets(date).indexOf(weekdayOffset(date));
-  if (slot < 0) return [];
-  const start = (weekIndex(date) * 3 + slot * 4) % GENERAL_IDS.length;
-  return [0, 1, 2, 3].map((step) => GENERAL_IDS[(start + step) % GENERAL_IDS.length]);
+  if (!generalOffsets(date).includes(weekdayOffset(date))) return [];
+  return [...GENERAL_IDS];
 }
 
 export function exercisesFor(areaId: string, level: LevelName): DosedExercise[] {
@@ -296,7 +293,13 @@ export function dayBlocks(date: string, sessions: readonly StretchSession[], are
       .filter((exercise) => !rebuildingIds.has(exercise.areaId))
       .map((exercise) => ({ exercise, dose: exercise.doses.easy }));
     if (exercises.length) {
-      blocks.push({ id: "general", title: "General prevention", level: "easy", exercises });
+      blocks.push({
+        id: "general",
+        title: "General prevention",
+        level: "easy",
+        exercises,
+        reasonCodes: [WEEKLY_STRENGTH_SET],
+      });
     }
   }
   if (!isRebuildingDay(date, sessions)) return blocks;
