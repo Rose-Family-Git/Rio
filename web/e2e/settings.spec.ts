@@ -340,7 +340,12 @@ test("settings imports the full Strava history", async ({ page }) => {
   await expect(page.getByText("Import full history pulls every stored run. Activity only syncs recent ones.")).toBeVisible();
   await page.getByRole("button", { name: "Import full history" }).click();
   await expect(page.getByText("Imported 2 runs.")).toBeVisible();
-  expect(state.posts.some((post) => post.path === "/strava/sync" && post.body?.scope === "all")).toBeTruthy();
+  expect(
+    state.posts.some((post) => {
+      const body = post.body as { scope?: string };
+      return post.path === "/strava/sync" && body.scope === "all";
+    }),
+  ).toBeTruthy();
 });
 
 test("danger actions ask before they run", async ({ page }) => {
