@@ -1523,8 +1523,8 @@ button.rio-text-link:disabled {
   list-style: none;
   cursor: pointer;
 }
-:is(.rio-glossary-words, .page-guide details, .rio-zone-adjust) > summary::-webkit-details-marker { display: none; }
-:is(.rio-glossary-words, .page-guide details, .rio-zone-adjust) > summary::before {
+:is(.rio-glossary-words, .page-guide details, .rio-zone-adjust, .rio-lib-fold) > summary::-webkit-details-marker { display: none; }
+:is(.rio-glossary-words, .page-guide details, .rio-zone-adjust, .rio-lib-fold) > summary::before {
   content: "";
   width: 0.45rem;
   height: 0.45rem;
@@ -1533,7 +1533,7 @@ button.rio-text-link:disabled {
   border-bottom: 2px solid var(--muted);
   transform: rotate(-45deg);
 }
-:is(.rio-glossary-words, .page-guide details, .rio-zone-adjust)[open] > summary::before { transform: rotate(45deg); }
+:is(.rio-glossary-words, .page-guide details, .rio-zone-adjust, .rio-lib-fold)[open] > summary::before { transform: rotate(45deg); }
 .rio-expander .rio-chevron {
   box-sizing: border-box;
   width: 0.45rem;
@@ -2564,6 +2564,7 @@ button.rio-text-link:disabled {
   .page-library main { padding-left: 0; padding-right: 0; overflow-x: clip; }
   .page-library .rio-hero { margin: 0; padding-left: 1.15rem; padding-right: 1.15rem; }
   .page-library .rio-library,
+  .page-library .rio-lib-jumps,
   .page-library .rio-lib,
   .page-library .rio-wait,
   .page-library .rio-empty,
@@ -3150,6 +3151,23 @@ button.rio-text-link:disabled {
   .page-creators .rio-creator-photo img { height: auto; min-height: 0; }
   .page-creators .rio-creator-photo img { object-fit: unset; object-position: center; }
   .page-creators .rio-creator-bio { font-size: 1rem; line-height: 1.65; }
+}
+@media (max-width: 720px) {
+  .page-creators .rio-hero .rio-synthetic {
+    font-size: 16px;
+    line-height: 22px;
+    color: #fff;
+    letter-spacing: 0.04em;
+  }
+  .page-creators .rio-creator-photo,
+  .page-creators .rio-creator-photo picture,
+  .page-creators .rio-creator-photo img {
+    max-height: 16rem;
+  }
+  .page-creators .rio-creator-photo img {
+    object-fit: cover;
+    object-position: center 32%;
+  }
 }
 
 .page-admin, .page-fixture {
