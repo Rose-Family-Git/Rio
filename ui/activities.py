@@ -196,8 +196,12 @@ def with_matched_distances(distances: object, activities: object) -> dict[str, f
             number = _meters_value(meters)
             if isinstance(day, str) and number is not None:
                 found[day] = number
+    from ui.counting import counts_toward_number
+
     for row in activities or []:
         if not isinstance(row, dict) or row.get("matched") is not True:
+            continue
+        if not counts_toward_number(row):
             continue
         day = row.get("date")
         number = _meters_value(row.get("work_m"))
