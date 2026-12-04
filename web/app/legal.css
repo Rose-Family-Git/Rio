@@ -1,9 +1,13 @@
 /* The family and the metric fallback live in globals.css. */
 .page-legal {
   min-height: 100dvh;
-  background: var(--paper);
+  background-color: var(--paper);
+  background-image: var(--pattern);
+  background-size: var(--pattern-size);
+  background-position: 0 0, 3px 5px;
   color: var(--ink);
   font-family: var(--font);
+  text-align: left;
 }
 .rio-legal-top {
   padding: 8.8px var(--gutter) 0;
@@ -21,28 +25,6 @@
 .page-legal main {
   padding: 22.4px var(--gutter) 56px;
   max-width: 48rem;
-}
-.rio-draft-banner {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.35rem 0.7rem;
-  align-items: baseline;
-  margin: 0 0 21.6px;
-  padding: 14.4px var(--space-4);
-  background: #121110;
-  color: #f4f1ec;
-  border: 2px solid #121110;
-  border-radius: var(--radius-card);
-  line-height: 1.45;
-}
-:root[data-theme="dark"] .rio-draft-banner {
-  background: #3a3028;
-  color: #f4f1ec;
-  border-color: #ff9a72;
-}
-.rio-draft-banner strong {
-  letter-spacing: 0.16em;
-  font-size: 0.95rem;
 }
 .page-legal h1 {
   margin: 0;
@@ -69,11 +51,11 @@
   align-items: center;
   min-height: 44px;
   padding: 0 13.6px;
-  border: 1px solid var(--line);
+  border: var(--hairline);
   border-radius: var(--radius-pill);
   background: var(--surface);
   color: var(--ink);
-  font-weight: 600;
+  font-weight: 400;
   font-size: 0.92rem;
   text-decoration: none;
 }
@@ -105,4 +87,7 @@
   margin-top: 22.4px;
   color: var(--ink-2);
   text-align: left;
+}
+.page-legal .rio-contact a {
+  font-weight: 400;
 }

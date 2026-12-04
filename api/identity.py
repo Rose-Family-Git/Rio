@@ -138,6 +138,9 @@ def _remember_hosted(directory, session: dict, *, missing: str) -> tuple[str, in
 def sign_in_hosted(directory, email: str, password: str) -> tuple[str, int, dict]:
     """Directory sign-in, then an opaque session row. Tokens stay in that row."""
     session = directory.sign_in(email, password)
+    from api.username_flow import apply_pending
+
+    apply_pending(directory, session)
     return _remember_hosted(directory, session, missing="Email or password does not match.")
 
 

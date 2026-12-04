@@ -38,7 +38,12 @@ export function LogRun({
   const [problem, setProblem] = useState("");
   const [busy, setBusy] = useState(false);
   const revision = useRef(0);
+  const typed = useRef(0);
   const stamp = lockDate ? date : day;
+
+  function noteTyping() {
+    typed.current += 1;
+  }
 
   useEffect(() => {
     let live = true;
@@ -69,18 +74,19 @@ export function LogRun({
       setProblem(parsed.error);
       return;
     }
+    const atSubmit = typed.current;
     setBusy(true);
     setProblem("");
-    const sent = { distance, elapsed, heart, reps: showReps ? reps : "" };
     try {
       const saved = await api.logRun(parsed.body);
       revision.current += 1;
       setRows(saved.activities || []);
-      // A keystroke during the save is the next run. Leave that text in place.
-      setDistance((current) => (current === sent.distance ? "" : current));
-      setElapsed((current) => (current === sent.elapsed ? "" : current));
-      setHeart((current) => (current === sent.heart ? "" : current));
-      setReps((current) => (current === sent.reps ? "" : current));
+      if (typed.current === atSubmit) {
+        setDistance("");
+        setElapsed("");
+        setHeart("");
+        setReps("");
+      }
     } catch (caught) {
       setProblem(caught instanceof ApiError ? caught.message : "That run could not be saved.");
     } finally {
@@ -142,7 +148,10 @@ export function LogRun({
           readOnly={lockDate}
           required
           onChange={(event) => {
-            if (!lockDate) setDay(event.target.value);
+            if (!lockDate) {
+              noteTyping();
+              setDay(event.target.value);
+            }
           }}
         />
         <label htmlFor={`log-run-distance-${date || "new"}`}>{DISTANCE_LABEL}</label>
@@ -151,7 +160,10 @@ export function LogRun({
           inputMode="decimal"
           value={distance}
           required
-          onChange={(event) => setDistance(event.target.value)}
+          onChange={(event) => {
+            noteTyping();
+            setDistance(event.target.value);
+          }}
         />
         <label htmlFor={`log-run-elapsed-${date || "new"}`}>{ELAPSED_LABEL}</label>
         <input
@@ -159,7 +171,10 @@ export function LogRun({
           inputMode="numeric"
           value={elapsed}
           required
-          onChange={(event) => setElapsed(event.target.value)}
+          onChange={(event) => {
+            noteTyping();
+            setElapsed(event.target.value);
+          }}
         />
         {showReps ? (
           <>
@@ -169,7 +184,10 @@ export function LogRun({
               inputMode="numeric"
               value={reps}
               aria-describedby={`log-run-reps-hint-${date || "new"}`}
-              onChange={(event) => setReps(event.target.value)}
+              onChange={(event) => {
+                noteTyping();
+                setReps(event.target.value);
+              }}
             />
             <p className="rio-note" id={`log-run-reps-hint-${date || "new"}`}>
               {REPS_HINT}
@@ -183,7 +201,10 @@ export function LogRun({
           value={heart}
           aria-describedby={`log-run-hr-hint-${date || "new"}`}
           autoComplete="off"
-          onChange={(event) => setHeart(event.target.value)}
+          onChange={(event) => {
+            noteTyping();
+            setHeart(event.target.value);
+          }}
         />
         <p className="rio-note" id={`log-run-hr-hint-${date || "new"}`}>
           {HR_HINT}

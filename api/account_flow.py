@@ -142,29 +142,58 @@ def confirm_redirect_url(origin: str) -> str:
     return mail_origin(origin) + "/confirm"
 
 
-def sign_up_hosted(directory, email: str, password: str, name: str, origin: str) -> dict:
+def sign_up_hosted(
+    directory,
+    email: str,
+    password: str,
+    name: str,
+    origin: str,
+    username: str = "",
+) -> dict:
     """Create the account. A confirmation-only project returns no session.
 
     The confirmation link uses the Next origin. Streamlit's own sign-up
     does not pass that origin, so its mail still opens Streamlit.
+
+    A username is checked before the account exists. When the project
+    returns a session, the handle is stored then. When it only sends mail,
+    the handle waits on the auth user and is stored at the next sign-in.
     """
+    pending = _pending_username(directory, username)
     try:
         session = directory.sign_up(
             email,
             password,
             name,
             email_redirect_to=confirm_redirect_url(origin),
+            username_pending=pending,
         )
     except CloudAuthError as exc:
         if str(exc) == SIGNUP_CONFIRM:
-            return {"confirm": True, "message": SIGNUP_CONFIRM}
+            return {"confirm": True, "message": SIGNUP_CONFIRM, "needs_username": pending == ""}
         raise_auth(exc)
     if not isinstance(session, dict) or not session.get("access_token"):
-        return {"confirm": True, "message": SIGNUP_CONFIRM}
+        return {"confirm": True, "message": SIGNUP_CONFIRM, "needs_username": pending == ""}
+    if pending:
+        session["username_pending"] = pending
     try:
         sid, issued = open_hosted(directory, session)
     except CloudAuthError as exc:
         raise_auth(exc)
+    handle = ""
+    if pending:
+        from api.username_flow import apply_pending, read_state
+
+        apply_pending(directory, session)
+        saved = read_state(
+            kind="hosted",
+            user_id=str(session.get("user_id") or ""),
+            email=str(session.get("email") or ""),
+            token=str(session.get("access_token") or ""),
+            directory=directory,
+            accounts_path=None,
+        )
+        handle = str(saved.get("username") or "")
     return {
         "confirm": False,
         "sid": sid,
@@ -172,7 +201,29 @@ def sign_up_hosted(directory, email: str, password: str, name: str, origin: str)
         "email": session.get("email") or "",
         "display_name": session.get("display_name") or "",
         "kind": "hosted",
+        "username": handle,
+        "needs_username": handle == "",
     }
+
+
+def _pending_username(directory, username: str) -> str:
+    """The stored handle, or empty when sign-up did not send one.
+
+    A refused handle does not create the account.
+    """
+    if not isinstance(username, str) or not username.strip():
+        return ""
+    from api.username_flow import USERNAME_SET, judge_new, message_for
+
+    code = judge_new(username, directory=directory, accounts_path=None, kind="hosted")
+    if code != USERNAME_SET:
+        raise ApiError(400, message_for(code), reason_code=code)
+    from ui.usernames import check_shape
+
+    stored = check_shape(username)
+    if stored is None:
+        raise ApiError(400, message_for("username_invalid"), reason_code="username_invalid")
+    return stored
 
 
 def forgot_password(directory, email: str, origin: str) -> dict:
@@ -450,13 +501,7 @@ def google_id_token(directory, token: str, nonce: str) -> dict:
         sid, issued = open_hosted(directory, session)
     except CloudAuthError as exc:
         raise ApiError(400, str(exc)) from exc
-    return {
-        "sid": sid,
-        "issued": issued,
-        "email": session.get("email") or "",
-        "display_name": session.get("display_name") or "",
-        "kind": "hosted",
-    }
+    return _google_body(directory, session, sid, issued)
 
 
 def _id_token_shape(token: str) -> bool:
@@ -480,13 +525,42 @@ def google_finish(directory, code: str, flow: str) -> dict:
         sid, issued = open_hosted(directory, session)
     except CloudAuthError as exc:
         raise ApiError(400, str(exc)) from exc
+    body = _google_body(directory, session, sid, issued)
+    body["redirect_uri"] = google_redirect_uri()
+    return body
+
+
+def _google_body(directory, session: dict, sid: str, issued: int) -> dict:
+    """The Google session. A new account with no handle still needs one.
+
+    An account that already existed is not sent through that step. The
+    account name is returned for the private profile and is not a greeting.
+    """
+    from api.username_flow import apply_pending, read_state
+
+    apply_pending(directory, session)
+    handle = ""
+    try:
+        saved = read_state(
+            kind="hosted",
+            user_id=str(session.get("user_id") or ""),
+            email=str(session.get("email") or ""),
+            token=str(session.get("access_token") or ""),
+            directory=directory,
+            accounts_path=None,
+        )
+        handle = str(saved.get("username") or "")
+    except ApiError:
+        handle = ""
+    fresh = session.get("fresh") is True
     return {
         "sid": sid,
         "issued": issued,
         "email": session.get("email") or "",
         "display_name": session.get("display_name") or "",
         "kind": "hosted",
-        "redirect_uri": google_redirect_uri(),
+        "username": handle,
+        "needs_username": fresh and handle == "",
     }
 
 

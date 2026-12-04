@@ -119,11 +119,18 @@
   --radius-pill: 999px;
   --radius-input: var(--radius-sm);
 
-  /* token table: elevation */
-  --shadow-card: 0 1px 2px rgba(18, 17, 16, 0.04), 0 8px 22px rgba(18, 17, 16, 0.045);
-  --shadow-1: 0 1px 2px rgba(18, 17, 16, 0.06), 0 1px 1px rgba(18, 17, 16, 0.04);
-  --shadow-2: 0 6px 16px rgba(18, 17, 16, 0.1), 0 2px 4px rgba(18, 17, 16, 0.06);
+  /* token table: elevation
+     Cards are flat. A hairline marks the edge. */
+  --shadow-card: none;
+  --shadow-1: none;
+  --shadow-2: none;
+  --hairline: 1px solid var(--line);
   --shade: linear-gradient(180deg, rgba(18, 17, 16, 0.62) 0%, rgba(18, 17, 16, 0.78) 100%);
+
+  /* token table: pattern
+     Grain on the paper. Quiet days use the hatch. */
+  --pattern: radial-gradient(rgba(18, 17, 16, 0.045) 0.55px, transparent 0.7px), radial-gradient(rgba(18, 17, 16, 0.03) 0.55px, transparent 0.7px);
+  --pattern-size: 7px 7px, 11px 11px;
   --hatch: repeating-linear-gradient(135deg, #f4f1ec 0 6px, #e6dfd3 6px 7px);
   --hero-scrim: linear-gradient(90deg, rgba(18, 17, 16, 0.86) 0%, rgba(18, 17, 16, 0.78) 40%, rgba(18, 17, 16, 0.72) 55%, rgba(18, 17, 16, 0.3) 80%, rgba(18, 17, 16, 0.12) 100%);
   --hero-scrim-mobile: linear-gradient(180deg, rgba(18, 17, 16, 0.72) 0%, rgba(18, 17, 16, 0.86) 100%);
@@ -187,10 +194,11 @@
   --type-easy: #5fa86b;
   --type-speed: #e9683f;
   --type-long: #7e9fdb;
+  --pattern: radial-gradient(rgba(244, 241, 236, 0.05) 0.55px, transparent 0.7px), radial-gradient(rgba(244, 241, 236, 0.035) 0.55px, transparent 0.7px);
   --hatch: repeating-linear-gradient(135deg, #1e1b19 0 6px, #2e2a27 6px 7px);
-  --shadow-1: 0 1px 2px rgba(0, 0, 0, 0.5);
-  --shadow-2: 0 6px 16px rgba(0, 0, 0, 0.45), 0 2px 4px rgba(0, 0, 0, 0.35);
-  --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.5);
+  --shadow-1: none;
+  --shadow-2: none;
+  --shadow-card: none;
   --skel-a: #24201d;
   --skel-b: #2e2a27;
   --hero-scrim: linear-gradient(90deg, rgba(18, 17, 16, 0.9) 0%, rgba(18, 17, 16, 0.82) 40%, rgba(18, 17, 16, 0.76) 55%, rgba(18, 17, 16, 0.36) 80%, rgba(18, 17, 16, 0.18) 100%);
@@ -215,9 +223,13 @@ html.theme-fade, html.theme-fade * {
 html, body {
   margin: 0;
   min-height: 100%;
-  background: var(--paper);
+  background-color: var(--paper);
+  background-image: var(--pattern);
+  background-size: var(--pattern-size);
+  background-position: 0 0, 3px 5px;
   color: var(--ink);
   font-family: var(--font);
+  text-align: left;
 }
 body { min-height: 100dvh; }
 
@@ -561,7 +573,7 @@ a .rio-mini:hover, a.rio-daycard:hover, .rio-hit:hover .rio-mini {
   background: var(--surface);
   color: var(--ink);
   border-bottom: 1px solid var(--line);
-  text-align: center;
+  text-align: left;
   font-size: 0.92rem;
   line-height: 1.45;
 }
@@ -684,9 +696,10 @@ a .rio-mini:hover, a.rio-daycard:hover, .rio-hit:hover .rio-mini {
 .rio-soft-card, .rio-home-today, .rio-mini, .rio-phase-details, .rio-insight {
   background: var(--surface);
   color: var(--ink);
-  border: 1px solid var(--line);
+  border: var(--hairline);
   border-radius: var(--radius-card);
-  box-shadow: var(--shadow-card);
+  box-shadow: none;
+  text-align: left;
 }
 .rio-glossary { margin: 18.4px 0 2.4px; padding: 14.4px 17.6px 15.2px; }
 .rio-glossary p, .rio-soft-card p { margin: 2.88px 0; color: var(--muted); font-size: 0.92rem; line-height: 1.35; }
@@ -731,10 +744,10 @@ a .rio-mini:hover, a.rio-daycard:hover, .rio-hit:hover .rio-mini {
 .rio-week-chip {
   min-width: 3.35rem;
   background: var(--paper);
-  border: 1px solid var(--line);
+  border: var(--hairline);
   border-radius: var(--radius);
   padding: 6.72px 9.92px;
-  text-align: center;
+  text-align: left;
 }
 .rio-week-chip strong { display: block; color: var(--muted); font-size: var(--fs-xs); letter-spacing: 0.02em; }
 .rio-week-chip span { display: block; margin-top: 1.92px; font-size: var(--fs-floor); font-weight: 600; }
@@ -780,7 +793,7 @@ a .rio-mini:hover, a.rio-daycard:hover, .rio-hit:hover .rio-mini {
   justify-content: center;
   background: var(--surface);
   color: var(--ink);
-  border: 1px solid var(--line);
+  border: var(--hairline);
   border-radius: var(--radius-pill);
   padding: 7.2px 15.2px;
   font-weight: 600;
@@ -858,9 +871,9 @@ a .rio-mini:hover, a.rio-daycard:hover, .rio-hit:hover .rio-mini {
   padding: 29.6px var(--space-5) 24.8px;
   background: var(--surface);
   color: var(--ink);
-  border: 1px solid var(--line);
+  border: var(--hairline);
   border-radius: var(--radius-card);
-  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.28);
+  box-shadow: none;
 }
 .rio-auth-hero { padding: 2.4px 0 13.6px; }
 .rio-auth-hero h1 {
@@ -1047,7 +1060,7 @@ button.rio-text-link:disabled {
   font-size: 13px;
   font-weight: 600;
   line-height: 18px;
-  text-align: center;
+  text-align: left;
 }
 .rio-photo-credit a { color: #fff; }
 .rio-photo-credit.on-photo {
@@ -1064,7 +1077,7 @@ button.rio-text-link:disabled {
   margin: 28px auto 28px;
   color: var(--muted);
   font-size: var(--fs-floor);
-  text-align: center;
+  text-align: left;
 }
 .rio-contact p { margin: 0; }
 .rio-contact:not(.on-photo) {
@@ -1133,7 +1146,7 @@ button.rio-text-link:disabled {
 .rio-setup-card {
   margin: 0 0 12.8px;
   padding: var(--space-3) 13.6px;
-  border: 1px solid var(--line);
+  border: var(--hairline);
   border-radius: var(--radius-card);
   background: var(--paper);
 }
@@ -1194,7 +1207,7 @@ button.rio-text-link:disabled {
   z-index: 6;
   margin: 0;
   padding: var(--space-3) 6vw calc(var(--space-4) + env(safe-area-inset-bottom));
-  text-align: center;
+  text-align: left;
   color: #f4f1ec;
 }
 .rio-splash-go { width: auto; min-width: 12rem; margin-top: 22.4px; }
@@ -1203,7 +1216,7 @@ button.rio-text-link:disabled {
   margin: 19.2px 0 12.8px;
   padding: 18.4px 20px var(--space-4);
   background: var(--surface);
-  border: 1px solid var(--line);
+  border: var(--hairline);
   border-radius: var(--radius-card);
 }
 .rio-easy-kicker, .rio-intro-kicker {
@@ -1229,7 +1242,7 @@ button.rio-text-link:disabled {
   max-width: 16rem;
   margin-top: 4.8px;
   min-height: 2.8rem;
-  border: 1px solid var(--line);
+  border: var(--hairline);
   border-radius: var(--radius);
   padding: 6.4px 11.2px;
 }
@@ -1302,7 +1315,7 @@ button.rio-text-link:disabled {
   width: 5.5rem;
   min-height: 2.4rem;
   margin-top: var(--space-1);
-  border: 1px solid var(--line);
+  border: var(--hairline);
   border-radius: var(--radius);
   padding: 5.6px 8.8px;
 }
@@ -1349,7 +1362,7 @@ button.rio-text-link:disabled {
 .rio-watchless .rio-done-row .rio-secondary {
   min-height: 2.7rem;
   background: var(--surface);
-  border: 1px solid var(--line);
+  border: var(--hairline);
   color: var(--ink);
   font-weight: 600;
 }
@@ -1425,14 +1438,14 @@ button.rio-text-link:disabled {
 .rio-disclosure .rio-chevron.is-open { transform: rotate(45deg); }
 .rio-disclosure p { margin: 5.6px 0; line-height: 1.45; }
 .rio-train-copy { max-width: 42rem; }
-.rio-watchless input { display: block; margin-top: 6.4px; min-height: 2.6rem; border: 1px solid var(--line); border-radius: var(--radius); padding: 6.4px 11.2px; }
+.rio-watchless input { display: block; margin-top: 6.4px; min-height: 2.6rem; border: var(--hairline); border-radius: var(--radius); padding: 6.4px 11.2px; }
 .rio-extras { margin-top: 6.4px; }
 .rio-extras .rio-mark-label { color: var(--on-nav); }
 .rio-daycard {
   margin-top: 8.8px;
   padding: 14.4px var(--space-4);
   background: var(--surface);
-  border: 1px solid var(--line);
+  border: var(--hairline);
   border-radius: var(--radius-card);
   color: var(--ink);
 }
@@ -1454,9 +1467,9 @@ button.rio-text-link:disabled {
   padding: 21.6px 22.4px 20px;
   background: var(--surface);
   color: var(--ink);
-  border: 1px solid var(--line);
+  border: var(--hairline);
   border-radius: var(--radius-card);
-  box-shadow: var(--shadow-card);
+  box-shadow: none;
 }
 .rio-start-hero { padding: 2.4px 0 13.6px; }
 .rio-start-hero h1 {
@@ -1475,7 +1488,7 @@ button.rio-text-link:disabled {
   min-height: 2.8rem;
   background: var(--surface);
   color: var(--ink);
-  border: 1px solid var(--line);
+  border: var(--hairline);
   border-radius: var(--radius);
   padding: 7.2px var(--space-3);
   font-size: 1rem;
@@ -1496,7 +1509,7 @@ button.rio-text-link:disabled {
   padding: var(--space-4) 18.4px;
   background: var(--surface);
   color: var(--ink);
-  border: 1px solid var(--line);
+  border: var(--hairline);
   border-radius: var(--radius-card);
 }
 .rio-link-note p { margin: 0; line-height: 1.45; }
@@ -1552,7 +1565,7 @@ button.rio-text-link:disabled {
   margin: var(--space-4) 0 2.4px;
   padding: 4.48px var(--space-3);
   border-radius: var(--radius-pill);
-  border: 1px solid var(--line);
+  border: var(--hairline);
   background: var(--surface);
   color: var(--ink);
   font-size: 0.82rem;
@@ -1670,7 +1683,7 @@ button.rio-text-link:disabled {
   max-width: 100%;
   margin: 18.4px 0 0;
   padding: 3.52px;
-  border: 1px solid var(--line);
+  border: var(--hairline);
   border-radius: var(--radius-pill);
   background: var(--surface);
 }
@@ -1732,7 +1745,7 @@ button.rio-text-link:disabled {
 .rio-pick select {
   width: 100%;
   min-height: 2.8rem;
-  border: 1px solid var(--line);
+  border: var(--hairline);
   border-radius: var(--radius);
   background: var(--surface);
   color: var(--ink);
@@ -1780,7 +1793,7 @@ button.rio-text-link:disabled {
 .rio-daycard {
   display: block;
   background: var(--surface);
-  border: 1px solid var(--line);
+  border: var(--hairline);
   border-radius: var(--radius-card);
   padding: 19.2px 20px 16.8px;
   margin: 0 0 var(--space-3);
@@ -1929,7 +1942,7 @@ button.rio-text-link:disabled {
 .rio-result label, .rio-file { display: flex; flex-direction: column; gap: 0.25rem; color: var(--muted); font-size: var(--fs-floor); font-weight: 600; }
 .rio-result input, .rio-file select {
   min-height: 2.6rem;
-  border: 1px solid var(--line);
+  border: var(--hairline);
   border-radius: var(--radius);
   padding: 6.4px 11.2px;
   background: var(--surface);
@@ -1996,9 +2009,9 @@ button.rio-text-link:disabled {
 .page-activity .rio-card, .page-last .rio-card, .page-settings .rio-card,
 .page-activity .rio-week-summary, .page-activity .rio-run, .page-activity .rio-volume, .page-activity .rio-heart {
   background: var(--surface);
-  border: 1px solid var(--line);
+  border: var(--hairline);
   border-radius: var(--radius-card);
-  box-shadow: var(--shadow-card);
+  box-shadow: none;
 }
 .page-activity .rio-card, .page-last .rio-card, .page-settings .rio-card { margin-top: var(--space-4); padding: 14.4px var(--space-4) var(--space-4); }
 .page-activity .rio-card-tight { margin-top: 12.8px; }
@@ -2148,9 +2161,9 @@ button.rio-text-link:disabled {
 }
 .page-settings .rio-expander {
   background: var(--surface);
-  border: 1px solid var(--line);
+  border: var(--hairline);
   border-radius: var(--radius-card);
-  box-shadow: var(--shadow-card);
+  box-shadow: none;
   margin: var(--space-3) 0 0;
   padding: 3.2px var(--space-4) 14.4px;
 }
@@ -2365,7 +2378,7 @@ button.rio-text-link:disabled {
   margin-top: 8.8px;
   padding: 15.2px var(--space-4);
   background: var(--surface);
-  border: 1px solid var(--line);
+  border: var(--hairline);
   border-radius: var(--radius-card);
   color: inherit;
   font: inherit;
@@ -2396,7 +2409,7 @@ button.rio-text-link:disabled {
   text-align: left;
   padding: 3.52px 9.6px;
   border-radius: var(--radius-pill);
-  border: 1px solid var(--line);
+  border: var(--hairline);
   background: var(--tag);
   color: var(--ink);
   font-size: var(--fs-floor);
@@ -2515,7 +2528,7 @@ button.rio-text-link:disabled {
   box-sizing: border-box;
   min-height: 2.8rem;
   margin: 0;
-  border: 1px solid var(--line);
+  border: var(--hairline);
   border-radius: var(--radius);
   padding: 6.4px 11.2px;
   background: var(--raised);
@@ -2572,9 +2585,9 @@ button.rio-text-link:disabled {
 .page-more .rio-more-list {
   margin-top: 18.4px;
   background: var(--surface);
-  border: 1px solid var(--line);
+  border: var(--hairline);
   border-radius: var(--radius-card);
-  box-shadow: var(--shadow-card);
+  box-shadow: none;
   overflow: hidden;
   max-width: 46rem;
 }
@@ -2642,9 +2655,9 @@ button.rio-text-link:disabled {
 .page-past .rio-past-item {
   margin: 0 0 11.2px;
   background: var(--surface);
-  border: 1px solid var(--line);
+  border: var(--hairline);
   border-radius: var(--radius-card);
-  box-shadow: var(--shadow-card);
+  box-shadow: none;
   padding: 5.6px var(--space-4) var(--space-2);
 }
 .page-past .rio-past-row {
@@ -2719,9 +2732,9 @@ button.rio-text-link:disabled {
 .page-past .rio-past-delete:hover { background: transparent; color: #9a3412; }
 .page-past .rio-past-confirm {
   background: var(--surface);
-  border: 1px solid var(--line);
+  border: var(--hairline);
   border-radius: var(--radius-card);
-  box-shadow: var(--shadow-card);
+  box-shadow: none;
   padding: var(--space-4) 16.8px 14.4px;
   margin: 8.8px 0 0;
 }
@@ -2764,9 +2777,9 @@ button.rio-text-link:disabled {
 }
 .page-past .rio-past-deleted {
   background: var(--surface);
-  border: 1px solid var(--line);
+  border: var(--hairline);
   border-radius: var(--radius-card);
-  box-shadow: var(--shadow-card);
+  box-shadow: none;
   margin: var(--space-4) 0 0;
   padding: var(--space-3) var(--space-4);
   color: var(--ink);
@@ -2992,7 +3005,7 @@ button.rio-text-link:disabled {
     max-width: calc(100% - 1.5rem);
     transform: none;
     bottom: 0.65rem;
-    text-align: center;
+    text-align: left;
     white-space: normal;
   }
   .page-about .rio-field { grid-template-columns: 1fr; row-gap: 0.22rem; }
@@ -3029,9 +3042,9 @@ button.rio-text-link:disabled {
 .page-admin .rio-card, .page-fixture .rio-card {
   margin-top: var(--space-4);
   background: var(--surface);
-  border: 1px solid var(--line);
+  border: var(--hairline);
   border-radius: var(--radius-card);
-  box-shadow: var(--shadow-card);
+  box-shadow: none;
   padding: 14.4px var(--space-4) var(--space-4);
 }
 .page-admin .rio-card {
@@ -3082,7 +3095,7 @@ button.rio-text-link:disabled {
   color: var(--ink);
 }
 .page-admin input[type="text"], .page-fixture select {
-  border: 1px solid var(--line);
+  border: var(--hairline);
   border-radius: var(--radius);
   padding: 7.2px 11.2px;
   background: var(--surface);
@@ -3113,7 +3126,7 @@ button.rio-text-link:disabled {
   width: 1.05rem;
   height: 1.05rem;
   margin: 0;
-  border: 1px solid var(--line);
+  border: var(--hairline);
   border-radius: var(--radius-sm);
   background: #f7f7f7;
   display: grid;
@@ -3216,7 +3229,7 @@ button.rio-text-link:disabled {
   align-items: center;
   min-height: 44px;
   padding: 0 13.6px;
-  border: 1px solid var(--line);
+  border: var(--hairline);
   border-radius: var(--radius-pill);
   background: var(--surface);
   color: var(--ink);
@@ -3269,9 +3282,9 @@ button.rio-text-link:disabled {
   padding: 15.2px 17.6px 16.8px;
   background: var(--surface);
   color: var(--ink);
-  border: 1px solid var(--line);
+  border: var(--hairline);
   border-radius: var(--radius-card);
-  box-shadow: var(--shadow-card);
+  box-shadow: none;
   max-width: 42rem;
 }
 .page-home .rio-meaning,
@@ -3347,7 +3360,7 @@ button.rio-text-link:disabled {
   margin: 11.2px 0;
   padding: 13.6px var(--space-4) 15.2px;
   background: var(--surface);
-  border: 1px solid var(--line);
+  border: var(--hairline);
   border-radius: var(--radius-card);
   max-width: 42rem;
 }
@@ -3368,7 +3381,7 @@ button.rio-text-link:disabled {
   margin: 12.8px 0;
   padding: 14.4px var(--space-4);
   background: var(--surface);
-  border: 1px solid var(--line);
+  border: var(--hairline);
   border-radius: var(--radius-card);
 }
 .rio-stretch-sharp { border-color: #e25a32; }
@@ -3386,7 +3399,7 @@ button.rio-text-link:disabled {
 }
 .rio-stretch-filters { display: flex; flex-wrap: wrap; gap: 0.4rem; margin: 11.2px 0; }
 .rio-stretch-filters button {
-  border: 1px solid var(--line);
+  border: var(--hairline);
   background: var(--surface);
   border-radius: var(--radius-pill);
   padding: 5.6px var(--space-3);
@@ -3587,7 +3600,7 @@ button.rio-text-link:disabled {
   width: 100%;
   min-height: 44px;
   padding: var(--space-3) 15.2px;
-  border: 1px solid var(--line);
+  border: var(--hairline);
   border-radius: var(--radius-card);
   background: var(--surface);
   color: var(--ink);
@@ -3608,7 +3621,7 @@ button.rio-text-link:disabled {
 .rio-area-picks { display: flex; flex-wrap: wrap; gap: 0.45rem; max-width: 46rem; }
 .rio-area-picks button {
   min-height: 44px;
-  border: 1px solid var(--line);
+  border: var(--hairline);
   border-radius: var(--radius-pill);
   background: var(--surface);
   color: var(--ink);
@@ -3629,6 +3642,7 @@ button.rio-text-link:disabled {
   margin: 8.8px 0 3.2px;
 }
 .rio-recover-level .rio-secondary { width: auto; margin-top: 0; }
+.page-session .rio-done-row .rio-check-in { grid-column: 1 / -1; }
 .rio-level-list { list-style: none; margin: 5.6px 0 7.2px; padding: 0; }
 .rio-level-list li { display: flex; justify-content: space-between; gap: 1rem; max-width: 18rem; margin: 1.92px 0; }
 .rio-level-list span:first-child { color: var(--muted); font-weight: 700; }
