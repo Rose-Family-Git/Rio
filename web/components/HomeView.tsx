@@ -254,7 +254,7 @@ function HeartRatePrompt({ onDismiss }: { onDismiss: () => void }) {
   return (
     <section className={leaving ? "rio-soft-card rio-hr-prompt is-leaving" : "rio-soft-card rio-hr-prompt"} aria-label="Heart rate">
       <h2>Add your heart rate</h2>
-      <p>Resting and max heart rate set the zones on easy, tempo, and threshold days.</p>
+      <p>Resting and max heart rate set the zones on easy and threshold days.</p>
       <Link className="rio-primary" href="/heart-rate">
         Add heart rate
       </Link>
