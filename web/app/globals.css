@@ -362,6 +362,7 @@ a .rio-mini:hover, a.rio-daycard:hover, .rio-hit:hover .rio-mini {
 .rio-subnav { padding-top: var(--space-3); }
 .rio-subnav a { color: rgba(244, 241, 236, 0.72); font-size: var(--fs-floor); letter-spacing: 0.02em; }
 .rio-overflow, .rio-overflow-panel { display: contents; }
+.rio-links .rio-account-link { display: none; }
 .rio-overflow-toggle {
   display: none;
   color: var(--on-nav);
@@ -372,8 +373,39 @@ a .rio-mini:hover, a.rio-daycard:hover, .rio-hit:hover .rio-mini {
   font-weight: 600;
 }
 
+@media (min-width: 721px) {
+  .rio-nav:has(.rio-nav-top) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    column-gap: 1.15rem;
+  }
+  .rio-nav:has(.rio-nav-top) > .rio-nav-top { grid-column: 1; grid-row: 1; min-width: 0; }
+  .rio-nav:has(.rio-nav-top) > .rio-links { grid-column: 2; grid-row: 1; }
+  .rio-nav:has(.rio-nav-top) > .rio-subnav { grid-column: 1 / -1; grid-row: 2; }
+  .rio-nav-signed-out:has(.rio-nav-top) { grid-template-columns: minmax(0, 1fr); }
+}
+
 @media (max-width: 720px) {
-  .rio-nav { position: relative; min-height: 44px; padding: 3.2px 4vw; }
+  .rio-nav { position: sticky; top: 0; }
+  .rio-nav:has(.rio-nav-top) {
+    background: transparent;
+    border-bottom: 0;
+    min-height: 0;
+    padding: 0;
+  }
+  .rio-nav-top {
+    background: var(--nav);
+    border-bottom: 1px solid var(--nav-line);
+    min-height: 52px;
+    padding: 3.2px 4vw;
+    transition: transform var(--rio-dur-m) var(--rio-ease-move);
+  }
+  .rio-nav.is-away .rio-nav-top { transform: translate3d(0, -100%, 0); }
+  .rio-nav.is-away { pointer-events: none; }
+  .rio-nav.is-away :is(.rio-links, .rio-subnav) { pointer-events: auto; }
+  .rio-v3:has(.rio-nav.is-away) { --nav-h: 0px; }
+  .rio-v3:has(.rio-nav:not(.is-away)) { --nav-h: 52px; }
   .rio-nav-row { flex-wrap: nowrap; min-width: 0; }
   .rio-links {
     position: fixed;
@@ -431,7 +463,8 @@ a .rio-mini:hover, a.rio-daycard:hover, .rio-hit:hover .rio-mini {
   }
   .rio-overflow.is-open .rio-overflow-panel { display: flex; }
   .rio-overflow-panel .rio-start-session,
-  .rio-overflow-panel .rio-logout {
+  .rio-overflow-panel .rio-logout,
+  .rio-overflow-panel .rio-account-link {
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -440,6 +473,7 @@ a .rio-mini:hover, a.rio-daycard:hover, .rio-hit:hover .rio-mini {
     letter-spacing: 0.02em;
     text-transform: none;
   }
+  .rio-overflow-panel .rio-account-link { color: var(--on-nav); font-weight: 600; }
   .rio-subnav {
     position: fixed;
     z-index: 44;
@@ -3723,10 +3757,12 @@ button.rio-text-link:disabled {
   }
 }
 /* The phone calendar uses a tighter inset than the shared gutter. The title band
-   has to use that same inset or it spills past the viewport. */
+   has to use that same inset or it spills past the viewport. The loading header
+   is the same band before the plan arrives. */
 @media (max-width: 480px) {
   .page-plan .rio-plan-hero,
-  .page-plan.is-compact .rio-plan-hero {
+  .page-plan.is-compact .rio-plan-hero,
+  .page-skeleton.page-plan .rio-hero {
     margin-left: -5.6px;
     margin-right: -5.6px;
     padding-left: 5.6px;

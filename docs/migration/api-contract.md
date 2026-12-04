@@ -176,7 +176,7 @@ No cookie. Body: `{"token": "", "nonce": ""}`. `token` is a Google ID token from
 
 All of these need the cookie. Today follows the Settings time zone. Easy pace, pace units, and no-watch are not passed into `sequence()` or `adapt()`.
 
-A write may send `If-Match` with the `digest` from the season it loaded. Quotes around the digest are ignored. When the header is missing, the later write still wins. When it is present and it is not the current digest, the write is `412` `{"detail": "This season changed in another tab. Reload it and try again."}` and nothing is saved. This covers generate, results, Done, marks, notes, clear, reset, Strava sync, and `POST /insights/digest`. Notes are not part of the digest. A stale tab is still refused before the note is saved.
+A write may send `If-Match` with the `digest` from the season it loaded. Quotes around the digest are ignored. When the header is missing, the later write still wins. When it is present and it is not the current digest, the write is `412` `{"detail": "This season changed in another tab. Reload it and try again."}` and nothing is saved. This covers generate, results, Done, marks, the race-date repair, notes, clear, reset, Strava sync, and `POST /insights/digest`. Notes are not part of the digest. A stale tab is still refused before the note is saved.
 
 ### `GET /seasons/current`
 
@@ -214,6 +214,14 @@ Body: `{"date": "", "outcome": "Ahead", "time": "1:12.4", "note": null}`.
 
 Body: `{"week": 1, "choice": "on_track"}`. `choice` is `on_track`, `not_hitting`, or `smashing`. `200` is `season` plus `committed`. This route does not call the model. `400` when the week or the choice is unusable.
 
+### `POST /seasons/current/race-date`
+
+Body: `{}` or `{"goal_time": "1:55.0"}`. `200` is `season` plus `committed`. This moves the one stored `rr_800_r0_x1` onto the season's goal date. The goal time stays. No other session changes template. A second race is not added. Weeks before today stay as stored, aside from the race when it sat in one of those weeks. The race session then includes `race_on_goal_date` and `race_adjusted_to_goal_date`, and the plan stores `race_repaired_on` as today. Home shows that repaired-date notice for 14 days, counting the repair day, with the taper sentence.
+
+A request that finds the race already on the goal date, or whose `goal_time` is not the stored goal time, or that would add a second race, changes no template and no date. The race session includes `race_adjustment_bound`. `committed` is false when nothing was saved. `404` when there is no current season. A stale `If-Match` is `412` and the plan stays. This route does not call the model.
+
+An open read (`GET /home`, `GET /seasons/current`, `GET /plan`) repairs a stored season that has no marks and whose 800 is not on the goal date. That read does not ask. A season with any mark is not changed by the read. `fix` on `GET /home` is true only then, and `fix_label` is "Fix my race date".
+
 ### `POST /seasons/current/notes`
 
 Body: `{"date": "", "note": {}, "viewed": false}`.
@@ -240,7 +248,7 @@ Body: `{"confirm": true}`. `200` is `season` plus `committed: true`. The plan is
 
 ### `GET /plan` with the four inputs
 
-`current_time`, `start_date`, `goal_time`, and `goal_date` are optional. When all four name a season already stored on this account, the response is that season's plan, including one whose goal date is before today. `sequence()` is not called to build a new season, and nothing is saved. Marks stored on that season come back on `marks`. `actuals` and `pace_status` are that season's. When any field is missing, or the four inputs are not on this account, the response stays the current season. The current season on `GET /seasons/current` does not change.
+`current_time`, `start_date`, `goal_time`, and `goal_date` are optional. When all four name a season already stored on this account, the response is that season's plan, including one whose goal date is before today. `sequence()` is not called to build a new season. A past season is not repaired and is not saved. An open season with no marks, whose 800 is not on the goal date, is repaired on this read and saved. A season with any mark is not changed by this read. Marks stored on that season come back on `marks`. `actuals` and `pace_status` are that season's. When any field is missing, or the four inputs are not on this account, the response stays the current season. The current season on `GET /seasons/current` does not change, except that the same unmarked repair can run when that current season is the one opened.
 
 ### `DELETE /seasons/past`
 
