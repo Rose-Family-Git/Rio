@@ -95,6 +95,28 @@ Local accounts store the same JSON in a sealed record, `rio.api.state.v1`, which
 
 Run `supabase/migrations/010_strava_oauth.sql` before a hosted connect. The Streamlit app does not read that table.
 
+## Coach mode
+
+This process has no coach route. The contract is in `docs/architecture.md` under "Coach mode impact note", and the Strava points are in `docs/strava-terms.md`. A later PR adds the routes. Until then, `docs/migration/api-contract.md` stays the list of routes that exist.
+
+When those routes exist, they require the same `rio_hosted` cookie. They also require `RIO_FEATURE_TEAMS` on this process and `NEXT_PUBLIC_RIO_TEAMS_ENABLED` on the Next app. If `RIO_FEATURE_TEAMS_USERS` is set, the account has to be on that list. A closed gate is a missing path, not a coach payload with empty fields.
+
+The caller is a coach only when `profiles.role` is `coach`. Chase sets that value by hand with the service role. `POST /auth/sign-up` continues to leave the role `athlete`. Migration 002 already stops the signed-in user from writing `role`. Admin stays `RIO_ADMIN_EMAIL` and is not this role.
+
+A team link requires both accounts to be 18 or older, with that confirmation stored. The link is refused until then.
+
+A coach read for a linked athlete returns the display name, the plan sessions, a result the athlete typed, the rules mark on that day, week marks from those results or from the week buttons, and the exercises, races, events, and workouts this coach wrote. A main-race change is a proposal until the athlete accepts it.
+
+A coach write is one of four calls: place a prescribed exercise, place a race or event, place a workout whose template id is already on the menu, or remove the athlete from the team. Removing the athlete drops the link and leaves the account, the plan, and the Strava rows in place. None of the four calls `judge()`, `adapt()`, or a model, and none of them writes a mark.
+
+Health toggles default off. Coach responses omit `heart_rate`, `injury_areas`, `injury_completions`, and `sore_spots`.
+
+Every coach response omits Strava. That includes `strava_tokens`, `strava_oauth`, `strava_activities`, `run_hr_streams`, a bike row's `strava_id`, and the measurements a Strava ride wrote onto that bike row. It also includes any completion, recap, chart, or total built from a Strava row. `GET /strava/connect`, `GET /strava/callback`, and `POST /strava/sync` stay the athlete's routes. A coach call does not run them and does not receive their bodies.
+
+Marks on a coach response are the rules marks already stored: `on_track`, `not_hitting`, or `smashing`. A body or response with `score`, `probability`, or `readiness` is rejected. `reject_score` stays that check.
+
+`adapt()` keeps rebuilding weeks after the judged week. Inside those weeks it will leave a locked day, a race day, and a day with a typed result as written, and it will store a reason code for the check that held. A Strava import is not a typed result. That skip is not in `engines/season.py` yet.
+
 ## The rest of the routes
 
 `docs/migration/api-contract.md` lists every route, the request and response, and who can call it. There is no Next.js app here.
