@@ -1,54 +1,10 @@
 # Pace bands
 
-Ontology `rio/v0.3`. This is the pace contract from the page 16–17 `pace.yml`. Classification, prescription, and rep targets share this one table. `engines/progress.py` implements plan weeks, the phase-7 path, the anchor, the 0.5 percent ceiling, the 21-day flat hold, no decay, and the reset on a proven 800. `engines/pace.py` still writes `v0.1` and still runs the straight-line schedule for rep targets. Band labels are not applied there yet.
+Ontology `rio/v0.3`. The numbers live in `rio/v0.3/pace.yml`. That file is the only copy the engines read. `engines/pace_config.py` loads it, checks it, and caches it. A bad file fails at startup. `engines/pace.py`, `engines/classify.py`, and `engines/ledger.py` read it. `engines/progress.py` reads the anchor window, the ceiling, and the flat hold from it for plan weeks, the phase-7 path, and the pace in use. The prescriber, the classifier, and the ledger print the same ontology line from it.
 
-Fractions are seconds relative to the anchor 800. `1.00` is anchor pace. A smaller fraction is faster. The same inputs always return the same pace. Nothing here is a model, a score, a probability, or a readiness value. `reject_score` is unchanged.
+This page explains the file. It is not a second table. Fractions are seconds relative to the anchor 800. Anchor pace is the race multiplier. A smaller fraction is faster. The same inputs always return the same pace. Nothing here is a model, a score, a probability, or a readiness value. `reject_score` is unchanged.
 
-```yaml
-ontology_version: rio/v0.3
-
-anchor:
-  fastest: rio_owned_800
-  window_weeks: 8
-  window_days: 56
-  else: profile_mark
-  counts:
-    - rio_record
-    - runner_confirmed
-  excluded: strava_derived
-
-ceiling_per_week: 0.005
-flat_hold_days: 21
-
-easy_cutoff: 1.55
-race_rep_floor: 0.90
-
-lines:
-  aerobic_power: 1.12
-  threshold: 1.18
-
-# Family targets already prescribed by engines/pace.py. One table.
-bands:
-  max_velocity: 0.82
-  speed: 0.96
-  race: 1.00
-  speed_endurance: 1.03
-  anaerobic: 1.06
-  aerobic_power: 1.12
-  threshold: 1.18
-  steady:
-    item: MB1
-    slower_than: 1.18
-    faster_than: 1.55
-  easy: 1.55
-
-support:
-  item: PA8
-  domain: support
-  moves_anchor: false
-  spends_ceiling: false
-  starts_hold: false
-```
+The rep schedule in `engines/pace.py` still draws a straight line from the current 800 to the goal 800. A log correction still spends the weekly log share in the file. The ceiling, the 21-day hold, and the anchor window are in the file for the replacement of that line. Season rows and ledger entries still store `v0.1`.
 
 ## Anchor
 
@@ -70,7 +26,7 @@ The day the pace in use changes is the start of a flat hold. For 21 days after t
 
 The aerobic-power line is `1.12`. The threshold line is `1.18`. Easy has one cutoff, `1.55`. A ratio at the line carries that line's label. A ratio at `1.55` is easy. A ratio faster than `1.55` is not easy.
 
-Those three numbers are the pace boundaries for aerobic power, threshold, and easy. The private classify limits `1.40` (strong but slower) and `1.90` (talkable) are not in this table. Prescription and classification both read `1.12`, `1.18`, and `1.55`.
+Those three numbers are the pace boundaries for aerobic power, threshold, and easy. Prescription reads them from the pace file. Classification reads the easy cutoff from that file. The private classify limits `1.40` (strong but slower) and `1.90` (talkable) still label those two rules. They are not in the pace file.
 
 The race-rep floor is `0.90`. A race-rep target (`rr`, the race band at `1.00`) is never written faster than `0.90` times the anchor. A correction that would go faster is raised to `0.90`. Max velocity at `0.82` and speed at `0.96` stay on their own bands. The floor is the race-rep rule.
 
@@ -130,6 +86,6 @@ Each rule emits a reason code when it decides the pace. A row can carry more tha
 
 ## Version tag
 
-Every classification, prescription, season row, and pace result this contract writes stores `ontology_version: rio/v0.3`. The tag is that string. `engines/progress.py` stores that tag on each progress result. `engines/classify.py` and the season still store `v0.1` from `rio/v0.1`. This note does not change that constant.
+The prescriber, the classifier, and the ledger print `ontology_version` from `rio/v0.3/pace.yml`. That line is the same in all three. `engines/progress.py` stores that same tag on each progress result. Season rows and ledger entries still store `v0.1` from `rio/v0.1`. A classification result still carries that stored version.
 
 The contract does not write `score`, `probability`, or `readiness`.

@@ -357,12 +357,19 @@ def save_ride(
 
 
 def week_summary(rows: list[dict], start: date, end: date) -> dict:
+    from engines.activity_source import counts_toward_number, stamp_reason, strava_derived
+
     dates = []
     minutes = 0
     distance = 0
     zone2 = 0
     total = 0
+    excluded = False
     for row in rows:
+        if not counts_toward_number(row):
+            if strava_derived(row):
+                excluded = True
+            continue
         current = date.fromisoformat(row["date"])
         if current < start or current > end or not _logged(row):
             continue
@@ -375,7 +382,7 @@ def week_summary(rows: list[dict], start: date, end: date) -> dict:
         if isinstance(zones, list) and len(zones) == 5:
             zone2 += zones[1]
             total += sum(zones)
-    return {
+    body = {
         "tracked": True,
         "dates": dates,
         "minutes": minutes,
@@ -383,3 +390,4 @@ def week_summary(rows: list[dict], start: date, end: date) -> dict:
         "zone2_seconds": zone2,
         "zone_seconds": total,
     }
+    return stamp_reason(body, excluded)

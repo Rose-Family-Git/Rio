@@ -100,7 +100,7 @@ export const PAGE_MEANINGS = {
   },
   more: {
     section: "pages",
-    sentences: ["More links to Past seasons, Profile, Settings, Guide, and About."],
+    sentences: ["More links to Past seasons, When to start, Profile, Settings, Guide, and About."],
   },
   profile: {
     section: "paces",
@@ -113,6 +113,12 @@ export const PAGE_MEANINGS = {
   start: {
     section: "getting-started",
     sentences: ["Start asks for today's 800, the two dates, and the goal time, then builds the season."],
+  },
+  "when-to-start": {
+    section: "getting-started",
+    sentences: [
+      "Enter a race date. The three Sundays open a 24-week, a 16-week, and an 8-week season through that week.",
+    ],
   },
   "easy-pace": {
     section: "paces",
@@ -166,6 +172,8 @@ export const GUIDE_SECTIONS: readonly GuideSection[] = [
       "Easy pace is minutes and seconds, like 7:25, per mile or per kilometer.",
       "On Start, enter today's 800, the start date, the goal 800 m time, and the race date. Times use minutes:seconds.tenths, like 2:05.0. Generate season plan opens Home.",
       "Connect Strava on Home or in Settings. Strava is the only place runs are imported from, and those runs are only visible to you.",
+      "Strava runs stay listed to you.",
+      "A total, a count, an average, a trend, time in zone, and a learned pace come from a run you log in RIO.",
     ],
   },
   {
@@ -194,7 +202,7 @@ export const GUIDE_SECTIONS: readonly GuideSection[] = [
     title: "The week",
     paragraphs: [
       "Tuesday and Thursday are quality days, unless that day is an easy run. Saturday is the long run. Sunday, Monday, and Wednesday are easy, and Friday is off.",
-      "With no usual long run saved, Saturday starts at 9.5 km and steps up 500 m a week until 20 km. A saved usual can start as low as 5 km. From one week to the next, easy and long-run distance and hard sessions can rise by at most 10%.",
+      "With no usual long run saved, Saturday starts at 9.5 km and steps up 500 m a week until 20 km. A saved usual can start as low as 5 km.",
     ],
     details: [
       {
@@ -202,7 +210,6 @@ export const GUIDE_SECTIONS: readonly GuideSection[] = [
         paragraphs: [
           "The ladder runs from 5 km to 20 km in 500 m steps. With no usual long run saved, the first training week uses 9.5 km. A saved usual starts at that distance, or a mile shorter when it is 6 miles or more, rounded down to a rung. Later weeks step up 500 m, hold at 20 km, or step back one rung on an easier week.",
           "The usual easy day is one continuous 5 km run. When a week would rise too fast, the plan can use a 4 km or a 10 km easy run instead.",
-          "Hard sessions are the ones that are not easy runs. If a week would climb faster than 10%, the plan holds or picks an easier session. The taper may drop.",
         ],
       },
     ],
@@ -227,17 +234,14 @@ export const GUIDE_SECTIONS: readonly GuideSection[] = [
       {
         summary: "The eight phases",
         paragraphs: [
-          "Phases 1–7 are a six-day week. Phase 8 is a shorter taper, and the 800 m race can sit on the last Saturday.",
-          "Phase 1 is aerobic, with max velocity and speed beside it. Phase 2 steps the short fast reps up. Phase 3 adds threshold and aerobic power. Phase 4 brings speed endurance.",
-          "Phase 5 keeps that work with longer reps. Phase 6 is anaerobic capacity. Phase 7 is race readiness. Phase 8 stays fresh: race readiness and max velocity, with no hard speed endurance or anaerobic work.",
-          "From eight weeks up, phases 1–7 each get a week and phase 8 is the last two, or one week when the season is one or eight weeks. Extra weeks fill phases 1–4 up to a cap, then 5–7, then rotate through 1–4. A shorter season fills the taper, then phases 7, 6, and 5.",
+          "Phases 1–7 are a six-day week. Phase 8 is a shorter taper, and the 800 m race sits on the goal date.",
         ],
       },
       {
         summary: "How the weeks are filled",
         paragraphs: [
           "Phases 1–7 are a six-day week. Sunday, Monday, and Wednesday are easy. Tuesday and Thursday are hard. Saturday is the long run. Friday is off.",
-          "Phase 8 is a shorter taper. The 800 m race can sit on the last Saturday.",
+          "Phase 8 is a shorter taper. The 800 m race sits on the goal date.",
           "From eight weeks up, phases 1–7 each get a week. Phase 8 is the last two weeks, or one week when the season is one week or eight weeks. Weeks still left fill phases 1–4 up to a cap, then phases 5–7. Anything past those caps rotates through phases 1–4. A shorter season fills the taper, then phases 7, 6, and 5, and compresses phases 1–4.",
         ],
       },
@@ -303,8 +307,8 @@ export const GUIDE_SECTIONS: readonly GuideSection[] = [
       {
         summary: "What a mark changes",
         paragraphs: [
-          "On a hard Tuesday or Thursday, mark the week On track, Not hitting, or Smashing. Within 3% of the target is On track and leaves later weeks as they are. Slower or shorter is Not hitting and moves later weeks back one phase. Faster or longer is Smashing and moves them forward, stopping at phase 7.",
-          "Phase 8 stays the taper. Not hitting wins when more than one mark applies. Without a watch, a hard day asks for Behind, On track, or Ahead. Easy and long runs do not.",
+          "On a hard Tuesday or Thursday, mark the week On track, Not hitting, or Smashing. On track leaves later weeks as they are. Not hitting moves them back one phase. Smashing moves them forward and stops at phase 7.",
+          "Without a watch, a hard day asks for Behind, On track, or Ahead. Easy and long runs do not.",
         ],
       },
     ],
@@ -317,13 +321,13 @@ export const GUIDE_SECTIONS: readonly GuideSection[] = [
       "Plan shows the weeks from the start date to the goal date, as Calendar, This week, or Full season.",
       "Activity shows Strava runs, distance, and heart rate. Opening the page syncs newer runs.",
       "Library, under Training, is every workout RIO can put in your plan. Search, or filter by what it trains and by phase.",
-      "Recovery, under Training, is injury prevention by body part. Mark an area to rebuild it three days a week.",
+      "Recovery, under Training, is injury prevention by body part. Mark an area to rebuild it three days a week, off hard days and the long run. The 14 days before a race stay at an easy dose and leave the jumps out.",
       "Core, under Training, rotates anti-extension, anti-rotation, lateral, flexion, and running-specific work.",
       "Foam rolling, under Training, follows a hard day or a long run, and stays optional on other days.",
       "Past seasons lists each saved season by start date, goal date, and goal time. Open plan loads it. Delete shows what will be removed, including workouts logged, and asks you to confirm.",
       "Settings holds your name, time zone, pace units, and Strava. The danger zone clears marks, the plan, or the account.",
       "Profile keeps the easy pace and the season from Start. Saving a new goal 800 m time does not rebuild the season.",
-      "About is a short public note on what RIO is. This guide holds the phases, the 10% rule, classification, and hard days. More links to Past seasons, Profile, Settings, Guide, and About.",
+      "About is a short public note on what RIO is. More links to Past seasons, When to start, Profile, Settings, Guide, and About.",
     ],
   },
   {

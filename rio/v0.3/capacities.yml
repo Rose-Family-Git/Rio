@@ -1,0 +1,55 @@
+max_velocity:
+  description: "short reps, 60–150m, full rest, fast."
+  dose: 1.0
+  expression_window_days: "1-3"
+  decay_days: "5-7"
+  recovery_cost: moderate
+
+speed:
+  description: "200–300m near goal 800 pace, long rest."
+  dose: 1.0
+  expression_window_days: "2-4"
+  decay_days: "7-10"
+  recovery_cost: moderate
+
+speed_endurance:
+  description: "300–500m near goal 800 pace, rest 60–120s."
+  dose: 1.0
+  expression_window_days: "4-7"
+  decay_days: "10-14"
+  recovery_cost: moderate
+
+anaerobic_capacity:
+  description: "broken 800s or 500–600m hard."
+  dose: 1.0
+  expression_window_days: "3-6"
+  decay_days: "10-14"
+  recovery_cost: high
+
+aerobic_power:
+  description: "600–1000m strong, not 800 race pace."
+  dose: 1.0
+  expression_window_days: "7-10"
+  decay_days: "14-21"
+  recovery_cost: moderate
+
+threshold:
+  description: "cruise reps, comfortably hard, not 800 pace."
+  dose: 1.0
+  expression_window_days: "7-14"
+  decay_days: "21-28"
+  recovery_cost: low
+
+aerobic:
+  description: "easy 30–60 min, talkable."
+  dose: 0
+  expression_window_days: "7-14"
+  decay_days: "21-28"
+  recovery_cost: low
+
+race_readiness:
+  description: "the race, or a short sharpen. High recovery cost."
+  dose: 1.0
+  expression_window_days: "1-3"
+  decay_days: "7-10"
+  recovery_cost: high

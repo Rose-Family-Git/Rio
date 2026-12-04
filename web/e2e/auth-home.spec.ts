@@ -206,6 +206,7 @@ test("a current season with no heart rate opens Home and a dismissible prompt", 
   await expect(page.getByRole("heading", { name: "Heart rate", exact: true })).toHaveCount(0);
   const prompt = page.getByRole("region", { name: "Heart rate" });
   await expect(prompt.getByRole("heading", { name: "Add your heart rate" })).toBeVisible();
+  await expect(prompt.getByText("Resting and max heart rate set the zones on easy and threshold days.")).toBeVisible();
   await expect(prompt.getByRole("link", { name: "Add heart rate" })).toHaveAttribute("href", "/heart-rate");
   await page.screenshot({ path: `${shots}/home-heart-prompt-phone.png`, fullPage: true });
   await prompt.getByRole("button", { name: "Not now" }).click();

@@ -76,6 +76,7 @@ DEFAULTS = {
     "start_date": "today",
     "reminders": False,
     "recap": False,
+    "weekly_email": False,
     "no_watch": False,
     "theme": "system",
 }
@@ -90,6 +91,7 @@ def normalize(raw: object) -> dict:
     start_date = found.get("start_date")
     reminders = found.get("reminders") is True
     recap = found.get("recap") is True
+    weekly_email = found.get("weekly_email") is True
     theme = found.get("theme")
     chosen_theme = theme if theme in ("light", "dark", "system") else DEFAULTS["theme"]
     # A blank choice is the default. A rejected choice stays on the older
@@ -115,6 +117,7 @@ def normalize(raw: object) -> dict:
         "start_date": start_date if start_date in ("today", "sunday") else DEFAULTS["start_date"],
         "reminders": reminders,
         "recap": recap,
+        "weekly_email": weekly_email,
         "no_watch": found.get("no_watch") is True,
         "theme": chosen_theme,
     }

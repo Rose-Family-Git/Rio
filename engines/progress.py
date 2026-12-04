@@ -2,8 +2,9 @@
 
 """The progression rules for one 800 m season.
 
-The same inputs always return the same numbers. Nothing here is fetched,
-learned, or written down. This is not a classification, and it does not
+The same inputs always return the same numbers. The pace file is read
+once. Nothing here is fetched from the network, learned, or written down.
+This is not a classification, and it does not
 store a score, a probability, or a readiness value.
 
 Plan weeks
@@ -20,9 +21,10 @@ Today's 800
     the goal from week 1.
 
 Anchor
-    The anchor is the fastest rio-owned 800 in 56 days: the day itself and
-    the 55 days before it. A rio-owned 800 is a time trial rio recorded or
-    the runner confirmed. The same time on two days keeps the later day.
+    The anchor is the fastest rio-owned 800 in the pace file's window: the
+    day itself and the days before it. A rio-owned 800 is a time trial rio
+    recorded or the runner confirmed. The same time on two days keeps the
+    later day.
     When that window has no qualifying 800, the anchor is the Profile mark.
     A Strava-derived time is not proof. A typed rep is not proof. A race is
     not proof while race re-anchoring is off. NF-14 is what turns that
@@ -31,12 +33,13 @@ Anchor
 Pace in use
     The first day of the plan adopts the anchor in full, and the flat hold
     starts that day. Across any seven days the pace may get faster by at
-    most 0.5 percent of the earlier time. A faster candidate is cut to that
-    product. A slower candidate is not pushed faster, and it does not slow
-    the pace. For 21 days after a change the pace stays. The weekly nudge
-    waits out that hold. Once the hold has ended, 21 days with no rio
-    workout skip the next nudge. The pace still does not decay. Each new
-    proven 800 the pace takes up resets that chase.
+    most the weekly ceiling in the pace file. A faster candidate is cut to
+    that product. A slower candidate is not pushed faster, and it does not
+    slow the pace. For the flat-hold length after a change the pace stays.
+    The weekly nudge waits out that hold. Once the hold has ended, that
+    same number of days with no rio workout skips the next nudge. The pace
+    still does not decay. Each new proven 800 the pace takes up resets
+    that chase.
 
 Support
     A support session does not supply the anchor, does not spend the
@@ -55,18 +58,20 @@ from datetime import date, datetime, timedelta
 from decimal import Decimal
 
 from engines.pace import parse_mark
+from engines.pace_config import get_pace_config
 from engines.season import phase_lengths, season_length_weeks
 
-ONTOLOGY_VERSION = "rio/v0.3"
-
-# Eight weeks, counting the day itself. The first of those 56 days still counts.
-ANCHOR_WINDOW_DAYS = 56
-# The weekly nudge. 0.5 percent of the pace from seven days earlier.
-CEILING_PER_WEEK = Decimal("0.005")
+# The pace file is the only copy of these numbers.
+_PACE = get_pace_config()
+ONTOLOGY_VERSION = _PACE.ontology_version
+# Eight weeks, counting the day itself. The first of those days still counts.
+ANCHOR_WINDOW_DAYS = _PACE.anchor["window_days"]
+# The weekly nudge. This share of the pace from seven days earlier.
+CEILING_PER_WEEK = _PACE.ceiling_per_week
 # Days after a change during which the pace in use stays put.
-FLAT_HOLD_DAYS = 21
+FLAT_HOLD_DAYS = _PACE.flat_hold_days
 # A gap this long, with no rio workout, skips the next nudge.
-NO_WORKOUT_DAYS = 21
+NO_WORKOUT_DAYS = FLAT_HOLD_DAYS
 # NF-14 has not landed. progress() keeps this off unless the caller passes True.
 RACE_REANCHOR = False
 

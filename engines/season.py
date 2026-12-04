@@ -9,8 +9,9 @@ codes, and the target outcome that counts as a hit.
 
 start_date is the first day of training. Each session is dated from that day
 and its day of the week. Week 1 is the Sunday–Saturday week that contains
-start_date, and days before start_date are left out. Later weeks are full
-Sunday–Saturday weeks.
+start_date, and days before start_date are left out. The last week is the
+Sunday–Saturday week that contains the goal date, and days after the goal
+date are left out. The 800 m race is the only session on the goal date.
 
 Quality days use the locked 800 m capacity weights. The phase menu is the
 allowed set. The six-day week places Tuesday and Thursday quality, one
@@ -94,6 +95,11 @@ _STANDARD_DAYS = (
 # One week is the taper when the season is one week, or eight weeks. Eight
 # weeks is one week in every phase, so the second taper week would skip one.
 _PHASE_8_WEEKS = 2
+
+# The start page offers these three lengths. Each Sunday opens that many
+# Sunday–Saturday weeks through the week that contains the race.
+SEASON_START_WEEKS = (24, 16, 8)
+SEASON_START_REASON = "season_start_sunday"
 
 # Caps before extra weeks rotate through phases 1–4. From eight weeks up,
 # phases 1–4 take leftover weeks before phases 5–7. A shorter season fills
@@ -250,6 +256,9 @@ _REASON_ORDER = (
     "advanced_one_phase",
     "phase_8_freshness",
     "phase_8_no_hard_se_or_an",
+    "race_on_goal_date",
+    "race_adjusted_to_goal_date",
+    "race_adjustment_bound",
 )
 
 _SESSION_FIELDS = (
@@ -358,12 +367,14 @@ _RACE_SE = "se_400_r90_x6"
 
 
 def season_length_weeks(start_date, goal_date) -> int:
-    """Whole weeks from the start date to the goal date."""
+    """Sunday–Saturday weeks from the start week through the goal week."""
     start = _as_date(start_date, "start_date")
     goal = _as_date(goal_date, "goal_date")
     if goal < start:
         raise ValueError("goal_date is before start_date")
-    return (goal - start).days // 7
+    start_week = _sunday_on_or_before(start)
+    goal_week = _sunday_on_or_before(goal)
+    return (goal_week - start_week).days // 7 + 1
 
 
 def phase_lengths(weeks: int) -> list[int]:
@@ -399,6 +410,48 @@ def phase_lengths(weeks: int) -> list[int]:
     return lengths
 
 
+def season_start_sundays(race_date) -> list[dict]:
+    """Three Sunday starts for one race date.
+
+    The lengths are 24, 16, and 8 weeks. Each start is the Sunday that
+    opens that many Sunday–Saturday weeks, through the week that contains
+    the race. ``season_length_weeks`` of that pair is the length, and
+    ``phase_lengths`` of that length is the phase table. The reason code
+    is ``season_start_sunday``. A date that cannot hold those Sundays
+    raises ValueError. This does not build a plan.
+    """
+    goal = _as_date(race_date, "goal_date")
+    try:
+        goal_week = _sunday_on_or_before(goal)
+    except OverflowError as exc:
+        raise ValueError("start_date is not a calendar date") from exc
+    options = []
+    for weeks in SEASON_START_WEEKS:
+        try:
+            start = goal_week - timedelta(days=(weeks - 1) * 7)
+        except OverflowError as exc:
+            raise ValueError("start_date is not a calendar date") from exc
+        counted = season_length_weeks(start, goal)
+        lengths = phase_lengths(counted)
+        if (
+            _weekday_name(start) != "Sunday"
+            or counted != weeks
+            or lengths != phase_lengths(weeks)
+            or sum(lengths) != weeks
+        ):
+            raise ValueError("start week does not match phase_lengths")
+        options.append(
+            {
+                "weeks": weeks,
+                "start_date": start.isoformat(),
+                "goal_date": goal.isoformat(),
+                "phase_lengths": list(lengths),
+                "reason_code": SEASON_START_REASON,
+            }
+        )
+    return options
+
+
 def _fill_caps(lengths: list[int], rest: int, caps: tuple[tuple[int, int], ...]) -> int:
     """Add weeks up to each cap, in the order given. Returns weeks still left."""
     for phase, cap in caps:
@@ -426,20 +479,26 @@ def sequence(current_time, start_date, goal_time, goal_date, long_start_m=None) 
 
     long_start_m is the week-1 Saturday rung in meters. None is 9.5 km.
     The value is stored on the plan so a later replay builds the same ladder.
+
+    The race is rr_800_r0_x1 on the goal date, on that date's weekday, and
+    it carries race_on_goal_date. It is the only session that day. Days
+    after the goal date are left out.
     """
     _parse_time(current_time, "current_time")
     goal = _parse_time(goal_time, "goal_time")
     start = _as_date(start_date, "start_date")
-    weeks = season_length_weeks(start, goal_date)
+    goal_day = _as_date(goal_date, "goal_date")
+    weeks = season_length_weeks(start, goal_day)
     menu = _menu()
     phases = _expand(phase_lengths(weeks))
     rung = _coerce_start_rung(long_start_m)
     built = _assemble(phases, menu, long_start_m=rung)
-    sessions = _sessions(built, goal, menu, start)
+    sessions = _seat_race(_sessions(built, goal, menu, start), start, goal_day)
     plan = {
         "ontology_version": ONTOLOGY_VERSION,
         "season_length_weeks": weeks,
         "start_date": start.isoformat(),
+        "goal_date": goal_day.isoformat(),
         "long_run_start_m": rung,
         "sessions": sessions,
     }
@@ -455,7 +514,8 @@ def adapt(plan: dict, week_number: int, outcome) -> dict:
     weeks back one phase, or makes the next week an easy week when the phase
     cannot move back. Smashing advances future weeks one phase, or steps a
     template up the frozen menu when the phase cannot advance. Phase 8 stays
-    the final taper. The 10% rule still applies. The caller's plan is not changed.
+    the final taper. The 10% rule still applies. The caller's plan is not
+    changed. When the plan stores a goal date, the race stays on that date.
     """
     menu = _menu()
     _check(plan, menu)
@@ -511,6 +571,7 @@ def adapt(plan: dict, week_number: int, outcome) -> dict:
         long_start_m=rung,
     )
     # Judged weeks stay as written. Later weeks are rebuilt.
+    # The race stays on the goal date when that date is on the plan.
     sessions = _locked_sessions(copied, week_number) + _sessions(
         built[week_number:],
         goal,
@@ -518,6 +579,16 @@ def adapt(plan: dict, week_number: int, outcome) -> dict:
         start,
         first_week=week_number + 1,
     )
+    goal_text = copied.get("goal_date")
+    if isinstance(goal_text, str) and goal_text.strip():
+        sessions = _seat_race(sessions, start, _as_date(goal_text, "goal_date"))
+    repaired_on = copied.get("race_repaired_on")
+    if isinstance(repaired_on, str) and repaired_on.strip():
+        for session in sessions:
+            if session.get("template_id") == "rr_800_r0_x1":
+                session["reason_codes"] = _ordered(
+                    list(session["reason_codes"]) + ["race_adjusted_to_goal_date"]
+                )
     updated = {
         "ontology_version": copied["ontology_version"],
         "season_length_weeks": weeks,
@@ -525,8 +596,157 @@ def adapt(plan: dict, week_number: int, outcome) -> dict:
         "long_run_start_m": rung,
         "sessions": sessions,
     }
+    if isinstance(goal_text, str) and goal_text.strip():
+        updated["goal_date"] = _as_date(goal_text, "goal_date").isoformat()
+    if isinstance(repaired_on, str) and repaired_on.strip():
+        updated["race_repaired_on"] = repaired_on.strip()
     _check(updated, menu)
     return updated
+
+
+def repair_stored_race(
+    plan: dict,
+    goal_date,
+    *,
+    today: date,
+    explicit: bool = False,
+    refuse_goal_time: bool = False,
+) -> tuple[dict, str]:
+    """Move one stored `rr_800_r0_x1` onto the goal date.
+
+    The caller's plan is not edited. Weeks before `today` keep every session
+    except the race, when the race itself sat in one of those weeks. No other
+    session changes template. The race keeps its target outcome, so the goal
+    time stays. A second race is not added.
+
+    `moved` means the race date changed and `race_repaired_on` is `today`.
+    `bound` means an explicit request changed no template and no date, and
+    the race session includes `race_adjustment_bound`. `same` means the stored
+    plan is returned unchanged.
+    """
+    if not isinstance(plan, dict) or type(today) is not date:
+        return plan, "same"
+    sessions = plan.get("sessions")
+    if not isinstance(sessions, list) or not sessions:
+        return plan, "same"
+    try:
+        start = _as_date(plan.get("start_date"), "start_date")
+        goal_day = _as_date(goal_date, "goal_date")
+    except ValueError:
+        return plan, "same"
+    races = [
+        session
+        for session in sessions
+        if isinstance(session, dict) and session.get("template_id") == "rr_800_r0_x1"
+    ]
+    if goal_day < start or refuse_goal_time or len(races) != 1:
+        return _bound_race(plan, explicit)
+    race = races[0]
+    goal_iso = goal_day.isoformat()
+    on_goal = (
+        str(race.get("date") or "") == goal_iso
+        and str(race.get("day_of_week") or "") == _weekday_name(goal_day)
+    )
+    if on_goal:
+        if not explicit:
+            return plan, "same"
+        return _bound_race(plan, True)
+    try:
+        repaired = _move_race(plan, start, goal_day, today)
+        _check(repaired, _menu())
+    except (ValueError, KeyError, TypeError):
+        return _bound_race(plan, explicit)
+    return repaired, "moved"
+
+
+def _bound_race(plan: dict, explicit: bool) -> tuple[dict, str]:
+    """An explicit request that cannot move the race stamps the bound code."""
+    if not explicit:
+        return plan, "same"
+    try:
+        copied = _copy_plan(plan)
+    except (ValueError, KeyError, TypeError):
+        return plan, "same"
+    stamped = False
+    for session in copied["sessions"]:
+        if session.get("template_id") != "rr_800_r0_x1":
+            continue
+        codes = list(session["reason_codes"])
+        if "race_adjustment_bound" in codes:
+            continue
+        session["reason_codes"] = _ordered(codes + ["race_adjustment_bound"])
+        stamped = True
+    if not stamped:
+        return plan, "same"
+    return copied, "bound"
+
+
+def _move_race(plan: dict, start: date, goal_day: date, today: date) -> dict:
+    """One race on the goal date. Earlier weeks stay, aside from that race."""
+    copied = _copy_plan(plan)
+    cutoff = 1 if today < start else _week_number_of(start, today)
+    source = next(
+        session for session in copied["sessions"] if session["template_id"] == "rr_800_r0_x1"
+    )
+    frozen: list[dict] = []
+    movable: list[dict] = []
+    for session in copied["sessions"]:
+        week = session["week_number"]
+        past = isinstance(week, int) and not isinstance(week, bool) and week < cutoff
+        if past and session["template_id"] != "rr_800_r0_x1":
+            frozen.append(session)
+        else:
+            movable.append(session)
+    kept: list[dict] = []
+    for session in movable:
+        if session["template_id"] == "rr_800_r0_x1":
+            continue
+        day = date.fromisoformat(session["date"])
+        if day < start or day >= goal_day:
+            continue
+        if session["template_id"] != _template_on(plan, session["date"]):
+            raise ValueError("a repair changed another session")
+        kept.append(session)
+    seated = {
+        "week_number": _week_number_of(start, goal_day),
+        "day_of_week": _weekday_name(goal_day),
+        "date": goal_day.isoformat(),
+        "template_id": "rr_800_r0_x1",
+        "reason_codes": _ordered(
+            list(source["reason_codes"]) + ["race_on_goal_date", "race_adjusted_to_goal_date"]
+        ),
+        "target_outcome": source["target_outcome"],
+    }
+    if seated["target_outcome"] != source["target_outcome"]:
+        raise ValueError("a repair changed the goal time")
+    sessions = frozen + kept + [seated]
+    sessions.sort(key=lambda session: (session["date"], session["template_id"]))
+    numbers = sorted(
+        {
+            session["week_number"]
+            for session in sessions
+            if isinstance(session["week_number"], int) and not isinstance(session["week_number"], bool)
+        }
+    )
+    if not numbers:
+        raise ValueError("season has no race")
+    if numbers != list(range(numbers[0], numbers[-1] + 1)):
+        raise ValueError("a repair left a gap in the weeks")
+    copied["sessions"] = sessions
+    copied["season_length_weeks"] = numbers[-1]
+    copied["goal_date"] = goal_day.isoformat()
+    copied["race_repaired_on"] = today.isoformat()
+    races = [session for session in sessions if session["template_id"] == "rr_800_r0_x1"]
+    if len(races) != 1 or races[0]["date"] != goal_day.isoformat():
+        raise ValueError("a repair did not leave one race on the goal date")
+    return copied
+
+
+def _template_on(plan: dict, day: str) -> str:
+    for session in plan.get("sessions") or []:
+        if isinstance(session, dict) and session.get("date") == day:
+            return str(session.get("template_id") or "")
+    raise ValueError("a repair added a session")
 
 
 def show_season(
@@ -748,7 +968,11 @@ def _place(ids, phase, menu) -> list[tuple[str, str]]:
 
 
 def _place_taper(ids, menu) -> list[tuple[str, str]]:
-    """Fewer sessions. Quality on Tuesday then Thursday. The race is Saturday."""
+    """Fewer sessions. Quality on Tuesday then Thursday.
+
+    The race occupies Saturday here. `_seat_race` moves it onto the goal
+    date and drops every day after that date.
+    """
     race = [template_id for template_id in ids if template_id == "rr_800_r0_x1"]
     quality: list[str] = []
     easy_count = 0
@@ -1311,6 +1535,49 @@ def _session_day(start: date, week_number: int, day_name: str) -> date:
     return anchor + timedelta(days=offset)
 
 
+def _weekday_name(day: date) -> str:
+    """Sunday–Saturday name. `date.weekday` starts on Monday."""
+    return _WEEK_DAYS[(day.weekday() + 1) % 7]
+
+
+def _week_number_of(start: date, day: date) -> int:
+    """Week number of `day` in the season that opens on `start`."""
+    return (_sunday_on_or_before(day) - _sunday_on_or_before(start)).days // 7 + 1
+
+
+def _seat_race(sessions: list[dict], start: date, goal_day: date) -> list[dict]:
+    """Put `rr_800_r0_x1` on the goal date and drop every later day.
+
+    The race is the only session on that date. A template that would have
+    occupied the date is not placed. Days before the start date stay out,
+    the same way `_sessions` already leaves them out. One race is placed.
+    """
+    races = [session for session in sessions if session.get("template_id") == "rr_800_r0_x1"]
+    if not races:
+        raise ValueError("season has no race")
+    goal_iso = goal_day.isoformat()
+    source = next((session for session in races if session.get("date") == goal_iso), races[-1])
+    kept: list[dict] = []
+    for session in sessions:
+        day = date.fromisoformat(session["date"])
+        if day < start or day >= goal_day:
+            continue
+        if session.get("template_id") == "rr_800_r0_x1":
+            continue
+        kept.append(session)
+    seated = {
+        "week_number": _week_number_of(start, goal_day),
+        "day_of_week": _weekday_name(goal_day),
+        "date": goal_iso,
+        "template_id": "rr_800_r0_x1",
+        "reason_codes": _ordered(list(source["reason_codes"]) + ["race_on_goal_date"]),
+        "target_outcome": source["target_outcome"],
+    }
+    kept.append(seated)
+    kept.sort(key=lambda session: session["date"])
+    return kept
+
+
 def _sessions(
     weeks: list[dict],
     goal: str,
@@ -1530,6 +1797,23 @@ def _check(plan: dict, menu) -> None:
             continue
         previous_volume = volume
         previous_hard = hard
+    goal_text = plan.get("goal_date")
+    if not isinstance(goal_text, str) or not goal_text.strip():
+        return
+    goal_day = _as_date(goal_text, "goal_date")
+    if goal_day < start:
+        raise ValueError("goal_date is before start_date")
+    races = [session for session in sessions if session["template_id"] == "rr_800_r0_x1"]
+    if len(races) != 1:
+        raise ValueError("the season does not have one race")
+    race = races[0]
+    if race["date"] != goal_day.isoformat() or race["day_of_week"] != _weekday_name(goal_day):
+        raise ValueError("the race is not on the goal date")
+    if "race_on_goal_date" not in race["reason_codes"]:
+        raise ValueError("the race does not name the goal date")
+    for session in sessions:
+        if date.fromisoformat(session["date"]) > goal_day:
+            raise ValueError("a session is after the goal date")
 
 
 def _is_week_tail(days: list[str], expected: list[str]) -> bool:
@@ -1753,6 +2037,12 @@ def _copy_plan(plan: dict) -> dict:
     start = plan.get("long_run_start_m")
     if isinstance(start, int) and not isinstance(start, bool):
         copied["long_run_start_m"] = start
+    goal_text = plan.get("goal_date")
+    if isinstance(goal_text, str) and goal_text.strip():
+        copied["goal_date"] = goal_text.strip()
+    repaired = plan.get("race_repaired_on")
+    if isinstance(repaired, str) and repaired.strip():
+        copied["race_repaired_on"] = repaired.strip()
     return copied
 
 

@@ -17,6 +17,7 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 from engines.pace import scheduled_seconds
+from engines.pace_config import get_pace_config
 from engines.progress import (
     ANCHOR_WINDOW_DAYS,
     CEILING_PER_WEEK,
@@ -102,13 +103,15 @@ def _expect(found: dict, **expected) -> None:
 
 
 def test_constants_match_the_contract() -> None:
-    if ONTOLOGY_VERSION != "rio/v0.3":
+    """The window, the ceiling, and the hold are the pace file, not a second copy."""
+    pace = get_pace_config()
+    if ONTOLOGY_VERSION != pace.ontology_version:
         raise AssertionError(ONTOLOGY_VERSION)
-    if CEILING_PER_WEEK != Decimal("0.005"):
+    if CEILING_PER_WEEK != pace.ceiling_per_week:
         raise AssertionError(CEILING_PER_WEEK)
-    if FLAT_HOLD_DAYS != 21 or NO_WORKOUT_DAYS != 21:
+    if FLAT_HOLD_DAYS != pace.flat_hold_days or NO_WORKOUT_DAYS != pace.flat_hold_days:
         raise AssertionError((FLAT_HOLD_DAYS, NO_WORKOUT_DAYS))
-    if ANCHOR_WINDOW_DAYS != 56:
+    if ANCHOR_WINDOW_DAYS != pace.anchor["window_days"]:
         raise AssertionError(ANCHOR_WINDOW_DAYS)
     if RACE_REANCHOR is not False:
         raise AssertionError("race re-anchoring is on before NF-14")
@@ -133,7 +136,7 @@ def test_plan_week_counting() -> None:
             raise AssertionError((start, on, found, week))
     long_goal = START + timedelta(days=47 * 7)
     plan = sequence(MARK, START, GOAL_MARK, long_goal)
-    if plan["season_length_weeks"] != 47:
+    if plan["season_length_weeks"] != 48:
         raise AssertionError(plan["season_length_weeks"])
     seen = set()
     for session in plan["sessions"]:
@@ -145,7 +148,7 @@ def test_plan_week_counting() -> None:
         if f"phase_{phase}" not in session["reason_codes"]:
             raise AssertionError((session["date"], phase, session["reason_codes"]))
         seen.add(week)
-    if seen != set(range(1, 48)):
+    if seen != set(range(1, 49)):
         raise AssertionError(sorted(seen))
     partial = sequence(MARK, wednesday, GOAL_MARK, wednesday + timedelta(days=56))
     for session in partial["sessions"]:
@@ -160,7 +163,7 @@ def test_plan_week_counting() -> None:
 def test_today_800_reaches_the_goal_at_phase_7() -> None:
     """N46. Week 1 is the start point. Phase 7 opens on the goal and holds.
 
-    The 8-week line below is one week per phase. Phase 7 is week 7.
+    The goal below is the Sunday nine plan weeks out. Phase 7 is still week 7.
     A straight line to the goal date is still short of the goal that Sunday.
     """
     if phase_7_week(START, GOAL_8) != 7:
@@ -238,7 +241,7 @@ def test_today_800_reaches_the_goal_at_phase_7() -> None:
             "offset": 56,
             "today": GOAL_S,
             "week": 9,
-            "phase": None,
+            "phase": 8,
             "held": True,
             "codes": ["progress_held_at_goal", "pace_anchor_profile_mark"],
         },
@@ -265,13 +268,13 @@ def test_today_800_reaches_the_goal_at_phase_7() -> None:
     if _at(21)["today_800_seconds"] != _at(27)["today_800_seconds"]:
         raise AssertionError("a plan week did not share one 800")
     long_goal = START + timedelta(days=47 * 7)
-    if phase_7_week(START, long_goal) != 44:
+    if phase_7_week(START, long_goal) != 45:
         raise AssertionError(phase_7_week(START, long_goal))
-    week_43 = START + timedelta(days=42 * 7)
     week_44 = START + timedelta(days=43 * 7)
-    before = _at((week_43 - START).days, goal=long_goal)
-    arrived = _at((week_44 - START).days, goal=long_goal)
-    if before["today_800_seconds"] != Decimal(4740) / Decimal(43):
+    week_45 = START + timedelta(days=44 * 7)
+    before = _at((week_44 - START).days, goal=long_goal)
+    arrived = _at((week_45 - START).days, goal=long_goal)
+    if before["today_800_seconds"] != Decimal(4850) / Decimal(44):
         raise AssertionError(before["today_800_seconds"])
     if not START_S > before["today_800_seconds"] > GOAL_S:
         raise AssertionError("the week before phase 7 was not still on the path")
@@ -279,17 +282,17 @@ def test_today_800_reaches_the_goal_at_phase_7() -> None:
         raise AssertionError(before["reason_codes"])
     _expect(
         arrived,
-        plan_week=44,
+        plan_week=45,
         phase=7,
-        phase_7_week=44,
+        phase_7_week=45,
         today_800_seconds=GOAL_S,
         held_at_goal=True,
         reason_codes=["progress_held_at_goal", "pace_anchor_profile_mark"],
     )
-    later = _at((week_44 - START).days + 7, goal=long_goal)
+    later = _at((week_45 - START).days + 7, goal=long_goal)
     if later["today_800_seconds"] != GOAL_S or later["held_at_goal"] is not True:
         raise AssertionError(later["today_800_seconds"])
-    taper = _at(0, goal=START + timedelta(days=14))
+    taper = _at(0, goal=START + timedelta(days=7))
     _expect(
         taper,
         plan_week=1,

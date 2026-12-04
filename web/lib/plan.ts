@@ -546,9 +546,12 @@ export function recapView(input: {
   return { completed, marks, volume, next };
 }
 
-export function distancesFromRows(rows: { date?: string; meters?: number | null }[]): Record<string, number> {
+export function distancesFromRows(
+  rows: { date?: string; meters?: number | null; counts?: boolean }[],
+): Record<string, number> {
   const found: Record<string, number> = {};
   for (const row of rows) {
+    if (row.counts === false) continue;
     if (!row.date || typeof row.meters !== "number" || !Number.isFinite(row.meters) || row.meters < 0) continue;
     found[row.date] = row.meters;
   }

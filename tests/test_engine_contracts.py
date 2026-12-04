@@ -35,16 +35,10 @@ START = date(2026, 4, 19)
 GOAL_DAY = date(2027, 3, 19)
 INPUTS = ("2:02.9", "2026-04-19", "1:55.0", "2027-03-19")
 ON = date(2026, 6, 1)
-FRACTIONS = {
-    "mv": "0.82",
-    "spd": "0.96",
-    "rr": "1.00",
-    "se": "1.03",
-    "an": "1.06",
-    "ap": "1.12",
-    "thr": "1.18",
-    "aer": "1.55",
-}
+def _fractions() -> dict[str, str]:
+    from engines.pace_config import get_pace_config, number_text
+
+    return {key: number_text(value) for key, value in get_pace_config().multipliers.items()}
 PACE_IDS = (
     "mv_60_r120_x10",
     "spd_200_r180_x6",
@@ -227,7 +221,7 @@ def _live() -> dict:
 def test_quality_family_fractions_stay_put() -> None:
     """The eight pace fractions are the ones the pages already use."""
     found = {key: format(value, "f") for key, value in FAMILY_FRACTION.items()}
-    if found != FRACTIONS:
+    if found != _fractions():
         raise AssertionError(found)
     if set(FAMILY_FRACTION) != {"mv", "spd", "rr", "se", "an", "ap", "thr", "aer"}:
         raise AssertionError(set(FAMILY_FRACTION))
@@ -245,11 +239,11 @@ def test_engine_outputs_match_the_golden_file() -> None:
         if value != golden[key]:
             raise AssertionError(key)
     season = live["canonical_season"]
-    if season["ontology_version"] != "v0.1" or season["season_length_weeks"] != 47:
+    if season["ontology_version"] != "v0.1" or season["season_length_weeks"] != 48:
         raise AssertionError(season["season_length_weeks"])
     if any("probability" in session or "readiness_score" in session for session in season["sessions"]):
         raise AssertionError("a generated session stored a score")
-    if live["family_fraction"] != FRACTIONS:
+    if live["family_fraction"] != _fractions():
         raise AssertionError(live["family_fraction"])
     if live["auto_adapt"]["marks"] != {"1": "smashing"}:
         raise AssertionError(live["auto_adapt"])

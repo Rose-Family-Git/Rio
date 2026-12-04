@@ -1,25 +1,9 @@
-/* Match the web fonts so a late swap does not move the headings or the contents links. */
-@font-face {
-  font-family: "Inter Fallback";
-  src: local("Arial"), local("Liberation Sans"), local("Helvetica");
-  size-adjust: 107.58%;
-  ascent-override: 90.05%;
-  descent-override: 22.42%;
-  line-gap-override: 0%;
-}
-@font-face {
-  font-family: "Manrope Fallback";
-  src: local("Arial"), local("Liberation Sans"), local("Helvetica");
-  size-adjust: 101.45%;
-  ascent-override: 105.08%;
-  descent-override: 29.57%;
-  line-gap-override: 0%;
-}
+/* The family and the metric fallback live in globals.css. */
 .page-legal {
   min-height: 100dvh;
   background: var(--paper);
   color: var(--ink);
-  font-family: Inter, "Inter Fallback", "Segoe UI", "Helvetica Neue", Helvetica, Arial, sans-serif;
+  font-family: var(--font);
 }
 .rio-legal-top {
   padding: 0.55rem var(--gutter) 0;
@@ -29,7 +13,7 @@
   align-items: center;
   min-width: 44px;
   min-height: 44px;
-  font-family: Manrope, "Manrope Fallback", Inter, "Inter Fallback", sans-serif;
+  font-family: var(--display);
   font-weight: 800;
   letter-spacing: -0.04em;
   font-size: 1.05rem;
@@ -62,7 +46,7 @@
 }
 .page-legal h1 {
   margin: 0;
-  font-family: Manrope, "Manrope Fallback", Inter, "Inter Fallback", sans-serif;
+  font-family: var(--display);
   font-weight: 800;
   letter-spacing: -0.04em;
   line-height: 0.95;
@@ -98,7 +82,7 @@
 }
 .page-legal h2 {
   margin: 0;
-  font-family: Manrope, "Manrope Fallback", Inter, "Inter Fallback", sans-serif;
+  font-family: var(--display);
   font-weight: 800;
   letter-spacing: -0.03em;
   font-size: 1.45rem;

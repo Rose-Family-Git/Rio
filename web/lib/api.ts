@@ -1,4 +1,5 @@
 import type { ConfirmLink } from "./confirm-link";
+import type { LogRunBody, ManualList } from "./log-run";
 import { resetHeartRateSaved } from "./landing.ts";
 import { isPublicPath } from "./public-routes.ts";
 import type {
@@ -403,6 +404,13 @@ export const api = {
     }
   },
 
+  fixRaceDate: (digest: string) =>
+    request<SeasonWrite>("/seasons/current/race-date", {
+      method: "POST",
+      body: JSON.stringify({}),
+      headers: digest ? { "If-Match": digest } : {},
+    }),
+
   home: (justGenerated = false) => {
     const params = new URLSearchParams();
     params.set("just_generated", justGenerated ? "true" : "false");
@@ -472,6 +480,14 @@ export const api = {
     ),
 
   activities: () => request<ActivitiesResponse>(previewing() ? "/activities?preview=test" : "/activities"),
+
+  manualRuns: () => request<ManualList>("/manual"),
+
+  logRun: (body: LogRunBody) =>
+    request<ManualList>("/manual", { method: "POST", body: JSON.stringify(body) }),
+
+  deleteRun: (id: string) =>
+    request<ManualList>(`/manual/${encodeURIComponent(id)}`, { method: "DELETE" }),
 
   profile: () => request<ProfileResponse>("/profile"),
 

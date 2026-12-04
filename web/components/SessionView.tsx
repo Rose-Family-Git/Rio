@@ -34,6 +34,7 @@ import {
 import type { BikeOffer, LoggedActivity, SessionResponse } from "@/lib/types";
 import { PurposeTag } from "./PurposeTag";
 import { ErrorText, LoadError } from "./ErrorText";
+import { LogRun } from "./LogRun";
 import { SaveFlash } from "./present/SaveLabel";
 
 type Mode = "loading" | "missing" | "nodate" | "bad" | "ready" | "rest" | "activity" | "error";
@@ -177,7 +178,12 @@ function SessionBody({ initialDate }: { initialDate: string }) {
         ) : null}
         {mode === "nodate" ? <p className="rio-empty">Open a workout from Home or Plan.</p> : null}
         {mode === "bad" ? <p className="rio-empty">That session is not in this plan.</p> : null}
-        {mode === "rest" ? <p className="rio-empty">Rest day</p> : null}
+        {mode === "rest" ? (
+          <>
+            <p className="rio-empty">Rest day</p>
+            {session ? <LogRun date={session.date} lockDate /> : null}
+          </>
+        ) : null}
         {mode === "error" ? <LoadError message={problem} onRetry={() => setAttempt((value) => value + 1)} /> : null}
         {mode === "activity" && extra ? <ActivityCard row={extra} /> : null}
         {mode === "ready" && session ? (
@@ -333,6 +339,7 @@ function Workout({
             </Disclosure>
           ) : null}
           {log}
+          <LogRun date={session.date} lockDate showReps={session.quality} />
           {session.heart_rate ? <Field label="Avg HR" value={session.heart_rate} /> : null}
           <ZoneTime zones={session.zones} />
           <section className="rio-session-section">
