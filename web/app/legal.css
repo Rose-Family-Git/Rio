@@ -38,28 +38,6 @@
   padding: 1.4rem var(--gutter) 3.5rem;
   max-width: 48rem;
 }
-.rio-draft-banner {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.35rem 0.7rem;
-  align-items: baseline;
-  margin: 0 0 1.35rem;
-  padding: 0.9rem 1rem;
-  background: #121110;
-  color: #f4f1ec;
-  border: 2px solid #121110;
-  border-radius: 14px;
-  line-height: 1.45;
-}
-:root[data-theme="dark"] .rio-draft-banner {
-  background: #3a3028;
-  color: #f4f1ec;
-  border-color: #ff9a72;
-}
-.rio-draft-banner strong {
-  letter-spacing: 0.16em;
-  font-size: 0.95rem;
-}
 .page-legal h1 {
   margin: 0;
   font-family: Manrope, "Manrope Fallback", Inter, "Inter Fallback", sans-serif;

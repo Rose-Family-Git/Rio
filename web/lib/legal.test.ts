@@ -1,20 +1,20 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
-import { DRAFT_NOTE, PRIVACY, TERMS, legalPlainText } from "./legal-copy.ts";
+import { PRIVACY, TERMS, legalPlainText } from "./legal-copy.ts";
 import { ONE_MESSAGE } from "./product-message.ts";
 
 const pages = [PRIVACY, TERMS];
 
-test("both drafts name the operator and stay unpublished", () => {
-  assert.equal(DRAFT_NOTE, "For review. This page is not in effect yet.");
-  assert.equal(DRAFT_NOTE.includes("Jay"), false);
-  assert.equal(DRAFT_NOTE.includes("Chase"), false);
-  assert.equal(DRAFT_NOTE.includes("["), false);
+test("privacy and terms name the operator and carry no draft banner", () => {
   for (const page of pages) {
     const text = legalPlainText(page);
-    assert.match(text, /DRAFT|draft/);
-    assert.match(text, /not in effect/);
+    assert.equal(/\bDRAFT\b/.test(text), false);
+    assert.equal(/\bdraft\b/i.test(text), false);
+    assert.equal(/not in effect/i.test(text), false);
+    assert.equal(text.includes("Short notes from a model"), false);
+    assert.equal(text.includes("For review"), false);
+    assert.equal(text.includes("Jay"), false);
     assert.match(text, /Chase Rose, an individual/);
     assert.match(text, /The legal and privacy contact is riorunning\.app@gmail\.com/);
     assert.match(text, /The governing law chosen here is the law of the State of California/);

@@ -50,11 +50,11 @@ export const PUBLIC_PAGE = {
     description: "Confirm your email address, then log in to RIO.",
   },
   "/privacy": {
-    title: "Privacy policy (draft) · RIO",
+    title: "Privacy policy · RIO",
     description: PRIVACY.description,
   },
   "/terms": {
-    title: "Terms (draft) · RIO",
+    title: "Terms · RIO",
     description: TERMS.description,
   },
 } as const satisfies Record<PublicPath, { title: string; description: string }>;

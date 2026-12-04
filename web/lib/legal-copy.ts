@@ -1,17 +1,15 @@
 import { ONE_MESSAGE } from "./product-message.ts";
 
-/** Draft privacy and terms. The sentences describe this codebase.
+/** Privacy policy and terms. The sentences describe this codebase.
  *
  * The operator, legal contact, governing law, and age line are filled in.
- * These pages stay drafts until they are put in effect.
- * Do not add a company, a mailing address, or a named court.
+ * Do not add a company, a mailing address, a named court, or a developer name.
+ * Do not add a section about model notes.
  */
 
 import { GOOGLE_PRIVACY_SENTENCE } from "./google-auth.ts";
 
-export const DRAFT_NOTE = "For review. This page is not in effect yet.";
-
-export const LEGAL_UPDATED = "November 16, 2026";
+export const LEGAL_UPDATED = "December 4, 2026";
 
 export type LegalBlock =
   | { kind: "p"; text: string }
@@ -34,16 +32,16 @@ export const PRIVACY: LegalPage = {
   path: "/privacy",
   title: "Privacy policy",
   description:
-    "Draft description of the account, training data, Strava runs, and session cookie RIO stores. Not in effect.",
+    "What RIO stores: your account, training you enter, Strava runs you connect, and the session cookie.",
   sections: [
     {
       id: "what-this-is",
-      title: "What this draft is",
+      title: "What this page is",
       blocks: [
         {
           kind: "ul",
           items: [
-            `RIO is ${ONE_MESSAGE}. This page is still a draft.`,
+            `RIO is ${ONE_MESSAGE}.`,
             "RIO stores your account, your plan, the workouts you log, and Strava runs if you connect them.",
             "Strava is the only place runs are imported from. Those runs are visible only to you.",
             GOOGLE_PRIVACY_SENTENCE,
@@ -52,11 +50,11 @@ export const PRIVACY: LegalPage = {
         },
         {
           kind: "p",
-          text: `RIO (Runner Intelligence Owned) is ${ONE_MESSAGE}. This draft says what the public site at riorunning.com stores today. It is a description of the code, for review. It is not a finished privacy policy, and it does not claim that any privacy law is already met.`,
+          text: `RIO (Runner Intelligence Owned) is ${ONE_MESSAGE}. This page says what the public site at riorunning.com stores. It does not claim that any privacy law is already met.`,
         },
         {
           kind: "p",
-          text: "The operator is Chase Rose, an individual. The legal and privacy contact is riorunning.app@gmail.com. The email in the site footer is the current questions line. This draft does not make that address the legal contact.",
+          text: "The operator is Chase Rose, an individual. The legal and privacy contact is riorunning.app@gmail.com.",
         },
         {
           kind: "p",
@@ -109,24 +107,6 @@ export const PRIVACY: LegalPage = {
       ],
     },
     {
-      id: "prose",
-      title: "Short notes from a model",
-      blocks: [
-        {
-          kind: "p",
-          text: "Classification of a workout is rules in the app, not a model. After a hard day is saved, the API may ask a language model to phrase a short note. That call runs only when the server is configured with a model key, a model name, and an https address for that model. If that configuration is missing, no model is called.",
-        },
-        {
-          kind: "p",
-          text: "The message is a reduced note the app already built: the goal 800 time, the race date, the phase and its name, the session date, the session family, whether the day was on track, short, or better, how later weeks are affected, a count of hard days that week, days left until the goal, the week number, and a short easy-heart-rate category. It does not include the email, the password, lap lists, or a Strava activity stream. A payload that contains the word Strava or GPS is refused. The vendor is whatever host that address points at. This draft does not name one, because the address is configuration.",
-        },
-        {
-          kind: "p",
-          text: "When a note is accepted, the server may record a hash of that reduced input and the accepted note in a private log. The prompt itself is not written there. The note you see in the app is stored with the season.",
-        },
-      ],
-    },
-    {
       id: "strava",
       title: "Strava",
       blocks: [
@@ -156,7 +136,7 @@ export const PRIVACY: LegalPage = {
         },
         {
           kind: "p",
-          text: "Strava's privacy policy is at https://www.strava.com/legal/privacy. Strava's API Policy says that policy controls if it conflicts with this one. This draft does not change Strava's privacy policy. Strava's own terms apply to the Strava account.",
+          text: "Strava's privacy policy is at https://www.strava.com/legal/privacy. Strava's API Policy says that policy controls if it conflicts with this one. This page does not change Strava's privacy policy. Strava's own terms apply to the Strava account.",
         },
         {
           kind: "p",
@@ -174,7 +154,7 @@ export const PRIVACY: LegalPage = {
         },
         {
           kind: "p",
-          text: "What is stored: the profile (email, display name, role, and when the account was created), the 800 meter goal, the plan and the logged days, season notes, stretch completions, sore spots, injury-prevention areas and the days those exercises were marked done, core done marks, foam-rolling done marks, Strava tokens, imported Strava runs, the connect nonce, and the session. A separate counter tracks how much has been reserved for model notes. That counter is not an athlete profile.",
+          text: "What is stored: the profile (email, display name, role, and when the account was created), the 800 meter goal, the plan and the logged days, season notes, stretch completions, sore spots, injury-prevention areas and the days those exercises were marked done, core done marks, foam-rolling done marks, Strava tokens, imported Strava runs, the connect nonce, and the session.",
         },
       ],
     },
@@ -229,15 +209,15 @@ export const TERMS: LegalPage = {
   path: "/terms",
   title: "Terms",
   description:
-    "Draft description of what RIO does, the account, and how a season or account is deleted. Not in effect.",
+    "What RIO does, how the account works, and how a season or the account is deleted.",
   sections: [
     {
       id: "what-this-is",
-      title: "What this draft is",
+      title: "What this page is",
       blocks: [
         {
           kind: "p",
-          text: `These are draft terms for RIO, ${ONE_MESSAGE}, at riorunning.com. They describe the product as it works today. They are not in effect. Using the site while this draft is published does not make it a contract.`,
+          text: `These are the terms for RIO, ${ONE_MESSAGE}, at riorunning.com. They describe the product as it works today. Using the site does not make it a contract.`,
         },
         {
           kind: "p",
@@ -279,11 +259,11 @@ export const TERMS: LegalPage = {
       blocks: [
         {
           kind: "p",
-          text: "What is stored, including the Strava read, is described in the draft privacy policy. Other athletes are not given your rows. You can export a season as JSON from Settings.",
+          text: "What is stored, including the Strava read, is described in the privacy policy. Other athletes are not given your rows. You can export a season as JSON from Settings.",
         },
         {
           kind: "p",
-          text: "You can delete one season from Past seasons, including the season you are training on. Reset plan, in Settings, removes stored seasons and leaves the account. Disconnect, under Strava in Settings, tells Strava to deauthorize and deletes the imported runs stored here. Delete my account, in Settings, removes the account as the privacy draft describes, then the app returns you to sign-in.",
+          text: "You can delete one season from Past seasons, including the season you are training on. Reset plan, in Settings, removes stored seasons and leaves the account. Disconnect, under Strava in Settings, tells Strava to deauthorize and deletes the imported runs stored here. Delete my account, in Settings, removes the account as the privacy policy describes, then the app returns you to sign-in.",
         },
       ],
     },
@@ -293,7 +273,7 @@ export const TERMS: LegalPage = {
       blocks: [
         {
           kind: "p",
-          text: "Connecting Strava is optional and happens on Strava's site. RIO reads runs with the activity:read_all scope and does not write activities back. Strava's terms and privacy policy apply to your Strava account. This draft does not change them. Strava's privacy policy is at https://www.strava.com/legal/privacy.",
+          text: "Connecting Strava is optional and happens on Strava's site. RIO reads runs with the activity:read_all scope and does not write activities back. Strava's terms and privacy policy apply to your Strava account. This page does not change them. Strava's privacy policy is at https://www.strava.com/legal/privacy.",
         },
       ],
     },
@@ -314,7 +294,7 @@ export const TERMS: LegalPage = {
 };
 
 export function legalPlainText(page: LegalPage): string {
-  const parts = [page.title, DRAFT_NOTE];
+  const parts = [page.title];
   for (const section of page.sections) {
     parts.push(section.title);
     for (const block of section.blocks) {
