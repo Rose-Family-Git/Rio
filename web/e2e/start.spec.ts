@@ -232,9 +232,10 @@ test("a brand-new local account generates from Start and can dismiss Strava", as
 
   await page.goto("/create-account");
   await expect(page.getByText("Saved on this machine.")).toBeVisible();
-  await page.getByLabel("Name").fill("Bea");
+  await page.getByLabel("Name", { exact: true }).fill("Bea");
   await page.getByLabel("Email").fill(email);
   await page.getByLabel("Password", { exact: true }).fill("correct-horse");
+  await page.getByLabel("Username").fill(email.replace(/[^a-z0-9]/gi, "").slice(0, 20));
   await page.getByRole("button", { name: "Create account" }).click();
   await saveMeasuredHeartRate(page);
   await expect(page.getByRole("heading", { name: "Your easy pace" })).toBeVisible();
@@ -345,9 +346,10 @@ test("skip on a new account leaves the intro and it stays gone", async ({ page }
   test.setTimeout(90_000);
   const email = `skip-${Date.now()}@example.com`;
   await page.goto("/create-account");
-  await page.getByLabel("Name").fill("Cara");
+  await page.getByLabel("Name", { exact: true }).fill("Cara");
   await page.getByLabel("Email").fill(email);
   await page.getByLabel("Password", { exact: true }).fill("correct-horse");
+  await page.getByLabel("Username").fill(email.replace(/[^a-z0-9]/gi, "").slice(0, 20));
   await page.getByRole("button", { name: "Create account" }).click();
   await saveMeasuredHeartRate(page);
   await expect(page.getByRole("heading", { name: "Your easy pace" })).toBeVisible();

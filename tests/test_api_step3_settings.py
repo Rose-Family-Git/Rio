@@ -103,12 +103,20 @@ def test_the_greeting_uses_the_nickname_then_the_name(tmp_path: Path) -> None:
     if cleared.status_code != 200:
         raise AssertionError(cleared.text)
     again = client.get("/home").json()["hello"]
-    if again != "Hey, Chase":
+    if again != "Welcome back":
         raise AssertionError(again)
+    saved_handle = client.put("/username", json={"username": "lanechase"})
+    if saved_handle.status_code != 200 or saved_handle.json().get("reason_code") != "username_set":
+        raise AssertionError(saved_handle.text)
+    named = client.get("/home").json()
+    if named["hello"] != "Hey, lanechase" or named["athlete"].get("username") != "lanechase":
+        raise AssertionError(named["hello"])
+    if "Chase" in named["hello"]:
+        raise AssertionError(named["hello"])
 
 
 def test_a_blank_name_on_home_says_welcome_back() -> None:
-    """No name is Welcome back. A set name is Hey, Alex. The plan line is the page's."""
+    """No username is Welcome back. The account name is not the greeting."""
     from datetime import date
 
     from api.identity import Principal
@@ -143,7 +151,7 @@ def test_a_blank_name_on_home_says_welcome_back() -> None:
 
     if hello("") != "Welcome back":
         raise AssertionError(hello(""))
-    if hello("Alex") != "Hey, Alex":
+    if hello("Alex") != "Welcome back":
         raise AssertionError(hello("Alex"))
 
 

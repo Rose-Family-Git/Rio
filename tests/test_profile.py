@@ -47,11 +47,11 @@ def test_fields_are_the_four_start_values() -> None:
 
 def test_goal_time_matches_start_and_stays_in_this_browser() -> None:
     """The saved string is an 800 time. The plan record is a different key."""
-    accepted = ("1:55.0", "2:02.9", "1:55", "0:01", "12:00.50", "1:75", " 1:55.0 ")
+    accepted = ("1:55.0", "2:02.9", "1:55", "1:30", "4:10", " 1:55.0 ")
     for sample in accepted:
         if clean_goal(sample) != _parse_time(sample, "goal_time"):
             raise AssertionError(sample)
-    for sample in ("", "155", "1:5", "0:00", "0:00.0", "1:55.0s", "1:55.0\nno"):
+    for sample in ("", "155", "1:5", "0:00", "0:00.0", "1:75", "0:01", "12:00.50", "3 × 800", "1:55.0s", "1:55.0\nno"):
         if clean_goal(sample) is not None:
             raise AssertionError(sample)
         try:
@@ -99,8 +99,9 @@ def test_profile_is_in_the_nav_and_does_not_rebuild() -> None:
     if SPEND_CAP_MICRO_USD != 25_000_000:
         raise AssertionError("spend cap is not $25")
     source = (ROOT / "ui" / "profile.py").read_text(encoding="utf-8")
+    if source.count("engines") != 1 or "from engines.time_parse import" not in source:
+        raise AssertionError("profile reaches an engine other than the time parser")
     for token in (
-        "engines",
         "sequence(",
         "adapt(",
         "explain(",

@@ -87,7 +87,12 @@ def test_generate_names_the_bad_field_and_stores_nothing(tmp_path: Path) -> None
         raise AssertionError(signed.text)
     cases = (
         ({**INPUTS, "current_time": "nope"}, "current_time is not an 800 time"),
+        ({**INPUTS, "current_time": "1:75"}, "current_time is not an 800 time"),
         ({**INPUTS, "goal_time": "nope"}, "goal_time is not an 800 time"),
+        ({**INPUTS, "goal_time": "1:75"}, "goal_time is not an 800 time"),
+        ({**INPUTS, "current_time": "1:20"}, "An 800 is between 1:30 and 4:10."),
+        ({**INPUTS, "goal_time": "4:11"}, "An 800 is between 1:30 and 4:10."),
+        ({**INPUTS, "current_time": "3 × 800"}, "current_time is not an 800 time"),
         ({**INPUTS, "goal_date": "2026-04-01"}, "goal_date is before start_date"),
         ({**INPUTS, "start_date": "not-a-date"}, "start_date is not a calendar date"),
         ({**INPUTS, "goal_date": "not-a-date"}, "goal_date is not a calendar date"),

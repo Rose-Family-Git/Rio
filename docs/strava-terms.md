@@ -23,10 +23,10 @@ These sentences are on the pages above.
 8. Strava Data, and data derived from it, is not used to develop, train, evaluate, or operate an AI application. Policy 5.3. Derived, aggregated, and de-identified forms are included. Policy 5.4 also restricts derived data used for analytics or product improvement.
 9. On disconnect, deletion, or a user's request, Strava Data and personal data derived from it are deleted. Policy 7.4. A deletion on Strava itself is reflected within 48 hours. Policy 6.3.
 10. The API token is not shared. Agreement 1.2.
-11. The privacy policy states that Strava may monitor and use API usage data. Policy 6.5. The draft privacy page already carries that statement.
+11. The privacy policy states that Strava may monitor and use API usage data. Policy 6.5. The privacy page already carries that statement.
 12. Strava's child rule on the Policy is under 13 (Policy 5.15). The Agreement's 18-year sentence is the developer's age (Agreement 11.1). Neither sentence is RIO's coach-mode age rule. Coach mode's 18+ rule is a RIO rule, stated in `docs/architecture.md`.
 
-RIO's own code, separate from those pages: the connect scope is `activity:read_all`, and the app does not upload activities. That is already what Settings and the draft privacy page say.
+RIO's own code, separate from those pages: the connect scope is `activity:read_all`, and the app does not upload activities. That is already what Settings and the privacy page say.
 
 ## Unverified
 
