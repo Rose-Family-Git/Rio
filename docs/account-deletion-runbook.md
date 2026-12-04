@@ -85,6 +85,7 @@ Delete or confirm cascade for this `user_id` / `profiles.id`:
 | `public.heart_rate` | Resting / max HR and edited zones. |
 | `public.run_hr_streams` | HR samples for a run. |
 | `public.bike_sessions` | Easy-day bike swaps; may hold a Strava ride id. |
+| `public.support_sessions` | Support-session logs (day, part, exercise ids, sets, reps or seconds, load). Removed with the profile. Confirm zero rows. Do not copy `items` or `result` into the ticket. |
 | `public.strava_activities` | Already cleared in section 3; re-check. |
 | `public.strava_tokens` | Already cleared in section 3; re-check. |
 | `public.strava_oauth` | Already cleared in section 3; re-check. |
@@ -99,7 +100,7 @@ Delete or confirm cascade for this `user_id` / `profiles.id`:
 
 Then delete the Supabase Auth user for that id (`auth.admin.delete_user` / Auth admin UI). That removes sign-in. Confirm Auth no longer lists the email.
 
-When later reserved migrations land (021 manual runs, 023–024 team / coach links, 027 support sessions, 028 usernames, and any other per-user table), add those tables to this checklist the same way: delete by `user_id`, confirm zero rows, never paste payloads into tickets.
+When later reserved migrations land (021 manual runs, 023–024 team / coach links, 028 usernames, and any other per-user table), add those tables to this checklist the same way: delete by `user_id`, confirm zero rows, never paste payloads into tickets.
 
 ### Do not delete
 

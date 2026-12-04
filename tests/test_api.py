@@ -212,7 +212,7 @@ def test_a_local_account_signs_in_without_supabase(tmp_path: Path) -> None:
     if me.status_code != 200 or me.json()["kind"] != "local":
         raise AssertionError(me.text)
     generated = _generate(client)
-    if generated["plan"]["ontology_version"] != "v0.1":
+    if generated["plan"]["ontology_version"] != "rio/v0.3":
         raise AssertionError(generated["plan"])
     again = client.get("/seasons/current")
     if again.status_code != 200 or again.json()["digest"] != generated["digest"]:

@@ -110,8 +110,8 @@ def test_two_results_adapt_once() -> None:
     plan = sequence("2:02.9", START, "1:55.0", GOAL_DAY)
     once = adapt(plan, 1, "smashing")
     twice = adapt(once, 1, "smashing")
-    # Easy and long meters stay within 10%, so quality can move forward
-    # even when the week's total distance jumps. Week 2 does advance.
+    # Total weekly distance stays within 10%. A second smash still moves a later week
+    # when that rise fits. Week 2 does advance when the cap allows it.
     if _ids(once, 2) == _ids(twice, 2):
         raise AssertionError("week 2 stayed put after a second smashing")
     if not any(_ids(once, week) != _ids(twice, week) for week in range(3, 48)):

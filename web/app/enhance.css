@@ -692,8 +692,8 @@ html[data-rio-vt] .rio-stagger > * { animation: none; }
   .page-library .rio-lib-jumps {
     flex-wrap: nowrap;
     overflow-x: auto;
-    margin-left: 18.4px;
-    margin-right: 18.4px;
+    margin-left: var(--space-4);
+    margin-right: var(--space-4);
   }
 }
 .rio-v3 .rio-lib-jumps a {

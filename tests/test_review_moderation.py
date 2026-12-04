@@ -9,8 +9,10 @@ from __future__ import annotations
 import json
 import os
 import sys
+import time
 from contextlib import contextmanager
 from pathlib import Path
+from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parent.parent
 if str(ROOT) not in sys.path:
@@ -87,10 +89,19 @@ def _token(client: TestClient) -> str:
     return opened.json()["form_token"]
 
 
+@contextmanager
+def _after_fill():
+    """The form has to stay open for 4 seconds. Tests move the clock."""
+    real = time.time
+    with patch("time.time", lambda: real() + 5):
+        yield
+
+
 def _post(client: TestClient, token: str, body: str = BODY, pr: str = PR, **extra):
     payload = {"body": body, "pr": pr, "form_token": token}
     payload.update(extra)
-    return client.post("/reviews", json=payload)
+    with _after_fill():
+        return client.post("/reviews", json=payload)
 
 
 def _stored(directory: MemoryDirectory, user_id: str) -> dict | None:
@@ -401,7 +412,8 @@ def test_author_delete_still_logs_one_line() -> None:
         if _post(client, token, stars=1).status_code != 200:
             raise AssertionError("the review did not post")
         before = len(_log(directory))
-        removed = client.request("DELETE", "/reviews", json={"confirm": True, "form_token": token})
+        with _after_fill():
+            removed = client.request("DELETE", "/reviews", json={"confirm": True, "form_token": token})
         if removed.status_code != 200 or removed.json().get("reason_code") != "review_deleted":
             raise AssertionError(removed.text)
         added = _log(directory)[before:]

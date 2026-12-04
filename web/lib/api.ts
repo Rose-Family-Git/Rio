@@ -398,6 +398,7 @@ export const api = {
     goal_time: string;
     goal_date: string;
     usual_long_m?: number | null;
+    weekly_km?: number | null;
   }) =>
     request<SeasonWrite>("/seasons", {
       method: "POST",

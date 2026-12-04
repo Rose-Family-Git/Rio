@@ -9,7 +9,7 @@ to a temporary directory and returned. The checked-in planned fixtures stay.
 from __future__ import annotations
 
 import tempfile
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta
 from pathlib import Path
 
 from fastapi import APIRouter, Request
@@ -172,16 +172,52 @@ def _lap_rows(laps: list, units: str) -> tuple[list[dict], str]:
     return rows, heading
 
 
-def present_session(payload: dict, units: str, banner: str | None) -> dict:
+def _calendar_day(value: object):
+    """A calendar day, or None when the value is not one."""
+    if isinstance(value, datetime):
+        return value.date()
+    if isinstance(value, date):
+        return value
+    if isinstance(value, str):
+        text = value.strip()
+        if len(text) >= 10 and text[4] == "-" and text[7] == "-":
+            try:
+                return date.fromisoformat(text[:10])
+            except ValueError:
+                return None
+    return None
+
+
+def _payload_day(payload: object):
+    if not isinstance(payload, dict):
+        return None
+    raw = payload.get("date")
+    if raw is None:
+        raw = payload.get("on")
+    return _calendar_day(raw)
+
+
+def classify_session(payload, on=None, athlete=None) -> dict:
+    """Classify one fixture session on the page's day.
+
+    A date on the payload wins. Otherwise the caller passes the page clock.
+    A practice fixture has no athlete. The profile mark is then the paper goal.
+    """
+    day = _payload_day(payload)
+    if day is None:
+        day = on
+    return classify(payload, athlete, day)
+
+
+def present_session(payload: dict, units: str, banner: str | None, on=None) -> dict:
     """Laps, the classification, and the rules paragraph. The same fields as render_session."""
-    from engines.classify import classify
     from engines.explain import explain
     from engines.normalize import normalize
 
     normalized = normalize(payload)
     found = normalized.get("laps") if isinstance(normalized, dict) else None
     laps = found if isinstance(found, list) else []
-    result = classify(payload)
+    result = classify_session(payload, on=on)
     rows, heading = _lap_rows(laps, units)
     when = payload.get("date") if isinstance(payload.get("date"), str) else ""
     return {
@@ -212,7 +248,12 @@ def fixture_session(request: Request, name: str = "") -> dict:
     source = str(payload.get("source") or "").strip().lower() if isinstance(payload, dict) else ""
     banner = "FIXTURE" if source == "fixture" else None
     try:
-        shown = present_session(payload if isinstance(payload, dict) else {}, _units(request), banner)
+        shown = present_session(
+            payload if isinstance(payload, dict) else {},
+            _units(request),
+            banner,
+            on=_today(request),
+        )
     except (TypeError, ValueError, OSError) as exc:
         raise ApiError(400, str(exc)) from exc
     shown["name"] = path.stem
@@ -232,7 +273,7 @@ def post_classify(body: ClassifyBody, request: Request) -> dict:
     else:
         raise ApiError(400, "Name a fixture or send a session.")
     try:
-        result = classify(payload)
+        result = classify_session(payload, on=_today(request))
     except (ValueError, KeyError, TypeError) as exc:
         raise ApiError(400, str(exc)) from exc
     body_out = _public_classification(result)
