@@ -3209,11 +3209,16 @@ button.rio-text-link:disabled {
   font-size: 1rem;
   line-height: 1.45;
 }
-.page-guide section ul {
+.page-guide section ul,
+.page-guide section ol {
   margin: 0.35rem 0 0;
   padding-left: 1.15rem;
 }
-.page-guide section li { margin-top: 0.35rem; }
+.page-guide section li {
+  margin-top: 0.35rem;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
 .page-guide details {
   margin-top: 0.75rem;
   border-top: 1px solid var(--line);
