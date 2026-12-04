@@ -224,10 +224,13 @@ def _matched_runs(sessions: list, start: date, goal_day: date) -> list[dict]:
 
 def _pace_factors() -> tuple[Decimal, Decimal]:
     """Faster and slower than the prescribed rep, from the shared pace table."""
+    from engines.pace import family_fraction
     from engines.pace_config import get_pace_config
 
     cfg = get_pace_config()
-    return cfg.race_rep_floor, cfg.multipliers["ap"]
+    sample = Decimal(cfg.plausible_min)
+    slower = family_fraction("thr", sample) / family_fraction("ap", sample)
+    return cfg.race_rep_floor, slower
 
 
 def _extra_runs(sessions: list, planned: set[str]) -> list[dict]:

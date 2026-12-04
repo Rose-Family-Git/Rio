@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {
+  HEART_RATE_COPY,
   METHOD_SENTENCE,
   SAFETY_NOTE,
   anchorError,
@@ -19,6 +20,10 @@ function edges(resting: number, max: number): Array<[number, number]> {
 test("Karvonen zones match the heart-rate reserve percents", () => {
   assert.equal(maxHrFromAge(30), null);
   assert.equal(METHOD_SENTENCE, "Zones use the Karvonen (heart rate reserve) method.");
+  assert.equal(
+    HEART_RATE_COPY,
+    "Resting and max heart rate set five Karvonen zones. Skip this if you have no monitor, and RIO keeps using your easy pace.",
+  );
   assert.match(SAFETY_NOTE, /not medical advice/);
   assert.deepEqual(edges(60, 180), [
     [120, 132],

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { capacityClass, countLabel, focusPurposeWord } from "./library.ts";
+import { capacityClass, countLabel, focusPurposeWord, libraryGroups } from "./library.ts";
 
 test("one workout stays singular", () => {
   assert.equal(countLabel(0), "0 workouts");
@@ -13,6 +13,26 @@ test("a capacity pill keeps the family token, including underscores", () => {
   assert.equal(capacityClass("speed_endurance"), "rio-lib-cap rio-cap rio-cap-speed_endurance");
   assert.equal(capacityClass("Aerobic Power!"), "rio-lib-cap rio-cap rio-cap-aerobicpower");
   assert.equal(capacityClass(""), "rio-lib-cap rio-cap");
+});
+
+test("workouts group by capacity for jump links", () => {
+  const groups = libraryGroups(
+    [
+      { capacity: "Aerobic" },
+      { capacity: "Aerobic" },
+      { capacity: "Speed endurance" },
+      { capacity: "" },
+    ],
+    (row) => row.capacity,
+  );
+  assert.deepEqual(
+    groups.map((group) => [group.id, group.name, group.rows.length]),
+    [
+      ["lib-aerobic", "Aerobic", 2],
+      ["lib-speed-endurance", "Speed endurance", 1],
+      ["lib-group", "—", 1],
+    ],
+  );
 });
 
 test("focus purpose words stay build recover sharpen", () => {

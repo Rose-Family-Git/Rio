@@ -49,8 +49,9 @@ def _tokens() -> list[str]:
     add(cfg.race_rep_floor)
     add(cfg.ceiling_per_week)
     add(cfg.tolerance_share)
-    for value in cfg.lines.values():
-        add(value)
+    for formula in cfg.lines.values():
+        for value in formula.values():
+            add(value)
     add(cfg.bands["steady"]["slower_than"])
     add(cfg.bands["steady"]["faster_than"])
     return found

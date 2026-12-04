@@ -124,6 +124,19 @@ def release_post(principal, directory) -> None:
     _clear(principal, directory)
 
 
+def release_account(directory, user_id: object) -> None:
+    """Clear the post count for this account id. A missing count stays missing.
+
+    An admin removal names the review's account, which is not the caller.
+    """
+    if not isinstance(user_id, str) or not user_id or directory is None:
+        return
+    if isinstance(directory, MemoryDirectory):
+        CounterLedger(_memory_rows(directory)).clear(user_id, POSTS)
+        return
+    _remote_clear(directory, user_id)
+
+
 def read_posts(principal, directory) -> int:
     """The file count or the in-memory count. A missing row is 0.
 

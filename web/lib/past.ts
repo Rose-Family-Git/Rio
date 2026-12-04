@@ -64,12 +64,36 @@ export function planQuery(inputs: SeasonInputs): string {
   return `/plan?${params.toString()}`;
 }
 
-/** The three values a row shows, in the saved date format. */
+const CLOCK = /^(\d+):(\d{2})(?:\.(\d+))?$/;
+
+/** One display for an 800: minutes:seconds.tenths, like 2:05.0. Hundredths round to that tenth. */
+export function oneTimeFormat(value: string): string {
+  const text = (value || "").trim();
+  const match = CLOCK.exec(text);
+  if (!match) return text || "—";
+  let minutes = Number(match[1]);
+  let seconds = Number(match[2]);
+  if (seconds >= 60) return text;
+  const fraction = (match[3] ?? "0") + "00";
+  let tenth = Number(fraction[0]);
+  if (Number(fraction.slice(1, 3)) >= 50) tenth += 1;
+  if (tenth === 10) {
+    tenth = 0;
+    seconds += 1;
+    if (seconds === 60) {
+      seconds = 0;
+      minutes += 1;
+    }
+  }
+  return `${minutes}:${String(seconds).padStart(2, "0")}.${tenth}`;
+}
+
+/** The three values a row shows. Dates follow the saved format. The goal time is always tenths. */
 export function rowValues(inputs: SeasonInputs, dateFormat: string): { start: string; goal: string; time: string } {
   return {
     start: formatSeasonDate(inputs.start_date, dateFormat),
     goal: formatSeasonDate(inputs.goal_date, dateFormat),
-    time: inputs.goal_time,
+    time: oneTimeFormat(inputs.goal_time),
   };
 }
 

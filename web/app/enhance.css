@@ -156,7 +156,7 @@
   color: #fff;
   background: rgba(10, 9, 8, 0.85);
   border: 1px solid rgba(255, 255, 255, 0.35);
-  border-radius: 14px;
+  border-radius: var(--radius-card);
   padding: 4px 10px;
   min-height: 28px;
   font-size: 13px;
@@ -213,11 +213,16 @@
 @media (hover: hover) and (pointer: fine) {
   .rio-v3 a.rio-card:hover,
   .rio-v3 .rio-hit:hover .rio-mini,
+  .rio-v3 .rio-hit:hover .rio-daycard,
   .rio-v3 .rio-lib-row:hover,
   .rio-v3 .rio-stretch-card:hover,
   .rio-v3 .rio-past-item:hover {
     transform: translate3d(0, calc(-1 * var(--rio-rise-sm)), 0);
     box-shadow: none;
+  }
+  .rio-v3 .rio-phase:hover,
+  .rio-v3 a.rio-cal-day:hover {
+    transform: translate3d(0, calc(-1 * var(--rio-rise-sm)), 0);
   }
 }
 .rio-v3 .rio-primary:active,
@@ -259,10 +264,18 @@
   width: 0;
   background: var(--accent);
   pointer-events: none;
+  transition: none;
+}
+.rio-nav-arm .rio-nav-indicator.is-set {
   transition: transform 280ms var(--rio-ease-move), width 280ms var(--rio-ease-move);
 }
 @media (min-width: 721px) {
   .rio-links, .rio-subnav { position: relative; }
+  /* The active tab is marked before the indicator is measured. */
+  .rio-links > a.is-active,
+  .rio-subnav > a.is-active { box-shadow: inset 0 -2px 0 var(--accent); }
+  .rio-links:has(> .rio-nav-indicator.is-set) > a.is-active,
+  .rio-subnav:has(> .rio-nav-indicator.is-set) > a.is-active { box-shadow: none; }
 }
 .rio-links a::after, .rio-subnav a::after { display: none; }
 .rio-links a, .rio-logout, .rio-subnav a {
@@ -272,7 +285,7 @@
 }
 .rio-links a:hover, .rio-subnav a:hover,
 .rio-links a.is-active, .rio-subnav a.is-active { color: #fff; }
-.rio-links > .rio-desktop-logout { margin-left: calc(24px - 1.15rem); }
+.rio-links > .rio-desktop-logout { margin-left: calc(24px - 18.4px); }
 @media (max-width: 720px) {
   .rio-links .rio-logout { margin-left: 0; }
   .rio-overflow-panel { gap: 24px; }
@@ -381,7 +394,7 @@ html[data-rio-vt] .rio-stagger > * { animation: none; }
   height: 16px;
   border: 2px solid currentColor;
   border-right-color: transparent;
-  border-radius: 50%;
+  border-radius: var(--radius-pill);
   animation: rio-spin 800ms linear infinite;
 }
 @keyframes rio-tick-in { from { opacity: 0; transform: scale(0.6); } }
@@ -424,7 +437,7 @@ html[data-rio-vt] .rio-stagger > * { animation: none; }
 .rio-v3.page-home .rio-stat-tile {
   padding: 12px 16px;
   border: 1px solid rgba(255, 255, 255, 0.16);
-  border-radius: 12px;
+  border-radius: var(--radius);
   background: rgba(18, 17, 16, 0.55);
   backdrop-filter: blur(12px);
 }
@@ -533,7 +546,7 @@ html[data-rio-vt] .rio-stagger > * { animation: none; }
 .rio-v3 .rio-phase {
   flex: 1 1 0;
   min-height: 44px;
-  border-radius: 8px;
+  border-radius: var(--radius-sm);
   background: var(--surface);
   border: var(--hairline);
   color: var(--ink);
@@ -541,7 +554,6 @@ html[data-rio-vt] .rio-stagger > * { animation: none; }
 .rio-v3 .rio-phase.is-past { background: var(--phase-past); color: var(--ink-2); border-color: transparent; }
 .rio-v3 .rio-phase.rio-phase-now,
 .rio-v3 .rio-phase.is-now { background: var(--button); color: #fff; border-color: var(--button); }
-.rio-v3 .rio-phase:hover { outline: 1px solid var(--ink); }
 .rio-v3 .rio-plan-split { display: grid; gap: 24px; }
 @media (min-width: 1280px) {
   .rio-v3 .rio-plan-split { grid-template-columns: 4fr 8fr; }
@@ -608,7 +620,7 @@ html[data-rio-vt] .rio-stagger > * { animation: none; }
 .rio-v3 .rio-cal-day {
   min-height: 56px;
   padding: 8px;
-  border-radius: 10px;
+  border-radius: var(--radius-sm);
   background: var(--surface);
   border: var(--hairline);
   position: relative;
@@ -621,7 +633,6 @@ html[data-rio-vt] .rio-stagger > * { animation: none; }
 .rio-v3 .rio-cal-label { font-size: 13px; font-weight: 600; line-height: 18px; color: var(--ink); }
 .rio-v3 .rio-cal-today { box-shadow: inset 0 0 0 2px var(--accent); animation: rio-ring 400ms var(--rio-ease-out); }
 @keyframes rio-ring { from { box-shadow: inset 0 0 0 0 var(--accent); } }
-.rio-v3 .rio-cal-day:hover { translate: 0 -2px; }
 @media (min-width: 768px) {
   .rio-v3 .rio-cal-day { min-height: 72px; }
 }
@@ -635,8 +646,18 @@ html[data-rio-vt] .rio-stagger > * { animation: none; }
   .rio-v3 .rio-cal-label { font-size: var(--fs-floor); line-height: 18px; }
 }
 .rio-v3 .rio-plan-view { animation: none; opacity: 1; scroll-margin-top: calc(var(--nav-h) + 12px); }
-.rio-v3 .rio-plan-view.is-next { animation: rio-slide-next 260ms var(--rio-ease-out); }
-.rio-v3 .rio-plan-view.is-prev { animation: rio-slide-prev 260ms var(--rio-ease-out); }
+.rio-v3 .rio-plan-view.is-next,
+.rio-v3 .rio-plan-view .is-next { animation: rio-slide-next var(--rio-dur-page) var(--rio-ease-out); }
+.rio-v3 .rio-plan-view.is-prev,
+.rio-v3 .rio-plan-view .is-prev { animation: rio-slide-prev var(--rio-dur-page) var(--rio-ease-out); }
+/* P9a. A plan day card enters on opacity and transform, inside the 250ms ceiling. */
+.rio-v3.page-plan .rio-daycard {
+  animation: rio-daycard-in var(--rio-dur-page) var(--rio-ease-out) backwards;
+}
+@keyframes rio-daycard-in {
+  from { opacity: 0; transform: translate3d(0, var(--rio-rise), 0); }
+  to { opacity: 1; transform: none; }
+}
 @keyframes rio-slide-next { from { opacity: 0; translate: var(--rio-slide) 0; } }
 @keyframes rio-slide-prev { from { opacity: 0; translate: calc(-1 * var(--rio-slide)) 0; } }
 
@@ -658,9 +679,45 @@ html[data-rio-vt] .rio-stagger > * { animation: none; }
 .rio-v3 .rio-library.is-stuck { box-shadow: none; }
 .rio-v3 .rio-library-search { flex: 1 1 180px; }
 .rio-v3 .rio-library input,
-.rio-v3 .rio-library select { min-height: 44px; border-radius: var(--radius-input); font-size: 16px; }
+.rio-v3 .rio-library select { min-height: 44px; border-radius: var(--radius-sm); font-size: 16px; }
 .rio-v3 .rio-library select { min-width: 180px; }
 .rio-v3 .rio-lib-count { margin-left: auto; color: var(--ink-2); font-size: 13px; font-weight: 600; line-height: 18px; font-variant-numeric: tabular-nums; }
+.rio-v3 .rio-lib-jumps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 16px 0;
+}
+@media (max-width: 720px) {
+  .page-library .rio-lib-jumps {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    margin-left: var(--space-4);
+    margin-right: var(--space-4);
+  }
+}
+.rio-v3 .rio-lib-jumps a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 14px;
+  border-radius: var(--radius-pill);
+  border: var(--hairline);
+  background: var(--surface);
+  color: var(--ink);
+  font-size: var(--fs-floor);
+  font-weight: 600;
+}
+.rio-v3 .rio-lib-fold { grid-column: 1 / -1; margin: 0; border: 0; background: transparent; scroll-margin-top: calc(var(--nav-h) + 16px); }
+.rio-v3 .rio-lib-fold > summary {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+  list-style: none;
+}
+.rio-v3 .rio-lib-fold > summary::-webkit-details-marker { display: none; }
+.rio-v3 .rio-lib-fold-rows { display: grid; grid-template-columns: 1fr; gap: 16px; margin-top: 8px; }
 .rio-v3 .rio-lib { display: grid; grid-template-columns: 1fr; gap: 16px; }
 .rio-v3 .rio-lib-group { grid-column: 1 / -1; margin: 24px 0 8px; padding-top: 8px; border-top: 1px solid var(--line); font-family: var(--display); font-size: 18px; font-weight: 700; line-height: 24px; }
 .rio-v3 .rio-lib-row {
@@ -671,30 +728,35 @@ html[data-rio-vt] .rio-stagger > * { animation: none; }
 .rio-lib-focus-backdrop { position: absolute; inset: 0; border: 0; margin: 0; padding: 0; background: rgba(20, 18, 16, 0.45); cursor: pointer; }
 .rio-lib-focus-panel {
   position: relative; z-index: 1; width: min(36rem, 100%); max-height: min(88dvh, 100%); overflow: auto;
-  margin: 0; padding: 1.1rem 1.15rem 1.4rem; background: var(--surface); border: var(--hairline);
-  border-radius: 20px 20px 0 0; box-shadow: none;
+  margin: 0; padding: 17.6px 18.4px 22.4px; background: var(--surface); border: var(--hairline);
+  border-radius: var(--radius-card) var(--radius-card) 0 0; box-shadow: none;
 }
-.rio-lib-focus-toolbar { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.55rem; margin-bottom: 0.85rem; }
+.rio-lib-focus-toolbar { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.55rem; margin-bottom: 13.6px; }
 .rio-lib-focus-nav { display: flex; gap: 0.45rem; }
 .rio-lib-focus-nav [aria-disabled="true"] { opacity: 0.45; cursor: default; }
 .rio-lib-focus-panel h2 { margin: 0; font-family: var(--display); font-weight: 800; font-size: clamp(1.35rem, 3vw, 1.9rem); letter-spacing: -0.03em; line-height: 1.1; }
-.rio-lib-focus-description { margin: 0.55rem 0 0; line-height: 1.45; }
-.rio-lib-focus-sets, .rio-lib-focus-purpose, .rio-lib-focus-pace { margin: 0.95rem 0 0; line-height: 1.4; }
-.rio-lib-focus-sets .rio-eyebrow, .rio-lib-focus-purpose .rio-eyebrow, .rio-lib-focus-pace .rio-eyebrow { display: block; margin-bottom: 0.2rem; }
-.rio-lib-focus-steps { margin: 0.95rem 0 0; }
-.rio-lib-focus-steps h3 { margin: 0 0 0.35rem; font-size: var(--fs-floor); font-weight: 700; letter-spacing: 0.14em; color: var(--muted); }
-.rio-lib-focus-steps ol { margin: 0; padding-left: 1.15rem; line-height: 1.45; }
+.rio-lib-focus-description { margin: 8.8px 0 0; line-height: 1.45; }
+.rio-lib-focus-sets, .rio-lib-focus-purpose, .rio-lib-focus-pace { margin: 15.2px 0 0; line-height: 1.4; }
+.rio-lib-focus-sets .rio-eyebrow, .rio-lib-focus-purpose .rio-eyebrow, .rio-lib-focus-pace .rio-eyebrow { display: block; margin-bottom: 3.2px; }
+.rio-lib-focus-steps { margin: 15.2px 0 0; }
+.rio-lib-focus-steps h3 { margin: 0 0 5.6px; font-size: var(--fs-floor); font-weight: 700; letter-spacing: 0.14em; color: var(--muted); }
+.rio-lib-focus-steps ol { margin: 0; padding-left: 18.4px; line-height: 1.45; }
 @media (min-width: 720px) {
   .rio-lib-focus { place-items: center; }
-  .rio-lib-focus-panel { border-radius: 20px; max-height: min(80dvh, 40rem); }
+  .rio-lib-focus-panel { border-radius: var(--radius-card); max-height: min(80dvh, 40rem); }
 }
 .rio-v3 .rio-lib-cap { display: inline-flex; margin-top: 8px; padding: 2px 8px; border-radius: var(--radius-pill); background: var(--tag); color: var(--ink); font-size: var(--fs-floor); font-weight: 600; line-height: 16px; }
 .rio-v3 .rio-lib-id { font-family: ui-monospace, monospace; font-size: var(--fs-floor); }
 .page-library.is-compact .rio-lib-row { padding: 12px; }
-@media (min-width: 768px) { .rio-v3 .rio-lib { grid-template-columns: 1fr 1fr; } }
+@media (min-width: 768px) {
+  .rio-v3 .rio-lib,
+  .rio-v3 .rio-lib-fold-rows { grid-template-columns: 1fr 1fr; }
+}
 @media (min-width: 1280px) {
-  .rio-v3 .rio-lib { grid-template-columns: repeat(3, 1fr); }
-  .page-library.is-compact .rio-lib { grid-template-columns: repeat(4, 1fr); }
+  .rio-v3 .rio-lib,
+  .rio-v3 .rio-lib-fold-rows { grid-template-columns: repeat(3, 1fr); }
+  .page-library.is-compact .rio-lib,
+  .page-library.is-compact .rio-lib-fold-rows { grid-template-columns: repeat(4, 1fr); }
 }
 .rio-v3 .rio-help-tip { transform-origin: top left; }
 .rio-v3 .rio-help.is-open .rio-help-tip { animation: rio-pop 160ms var(--rio-ease-out); }
@@ -716,7 +778,7 @@ html[data-rio-vt] .rio-stagger > * { animation: none; }
 .rio-v3 .rio-area-picks button[aria-pressed="true"] { background: var(--button); color: #fff; border-color: var(--button); }
 .rio-v3 .rio-choose {
   border: 1px dashed var(--line);
-  border-radius: 12px;
+  border-radius: var(--radius);
   padding: 24px;
   min-height: 120px;
   color: var(--ink-2);
@@ -763,7 +825,7 @@ html[data-rio-vt] .rio-stagger > * { animation: none; }
 }
 .rio-v3 .rio-activity-preview { display: none; }
 @media (min-width: 768px) { .rio-v3 .rio-activity-preview { display: grid; gap: 8px; } }
-.rio-v3 .rio-activity-preview span { display: block; height: 48px; border-radius: 10px; background: var(--tag); animation: rio-shimmer 1400ms linear infinite; background-image: linear-gradient(90deg, var(--tag) 0%, var(--skel-b) 50%, var(--tag) 100%); background-size: 200% 100%; }
+.rio-v3 .rio-activity-preview span { display: block; height: 48px; border-radius: var(--radius-sm); background: var(--tag); animation: rio-shimmer 1400ms linear infinite; background-image: linear-gradient(90deg, var(--tag) 0%, var(--skel-b) 50%, var(--tag) 100%); background-size: 200% 100%; }
 .rio-v3 .rio-run { min-height: 56px; font-variant-numeric: tabular-nums; }
 
 /* Session */
@@ -775,12 +837,32 @@ html[data-rio-vt] .rio-stagger > * { animation: none; }
   .rio-v3 .rio-session-grid > :nth-child(n + 3) { grid-column: 2; min-width: 0; }
 }
 .rio-v3 .rio-result input { width: 100%; min-width: 0; box-sizing: border-box; }
+/* P9a. A saved rep pulses a ring. The ring fades and scales. Nothing else moves. */
+.rio-v3 .rio-result label { position: relative; }
+.rio-v3 .rio-result label.is-rep-saved::after {
+  content: "";
+  position: absolute;
+  z-index: 1;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  box-sizing: border-box;
+  height: 48px;
+  border: 2px solid var(--accent);
+  border-radius: var(--radius-input);
+  pointer-events: none;
+  animation: rio-rep-ring var(--rio-dur-page) var(--rio-ease-out) forwards;
+}
+@keyframes rio-rep-ring {
+  from { opacity: 1; transform: scale(1); }
+  to { opacity: 0; transform: scale(1.045); }
+}
 .rio-v3 .rio-result-grid,
 .rio-v3 .rio-result-one { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 @media (min-width: 768px) {
   .rio-v3 .rio-result-grid { grid-template-columns: repeat(4, 1fr); }
 }
-.rio-v3 .rio-result input { min-height: 48px; border-radius: var(--radius-input); font-size: 18px; font-variant-numeric: tabular-nums; }
+.rio-v3 .rio-result input { min-height: 48px; border-radius: var(--radius-sm); font-size: 18px; font-variant-numeric: tabular-nums; }
 .rio-v3 .rio-hero-chip {
   position: relative;
   z-index: 1;
@@ -799,14 +881,14 @@ html[data-rio-vt] .rio-stagger > * { animation: none; }
 
 /* More, profile, settings, past, guide */
 .rio-v3.page-when { min-height: 100dvh; }
-.page-when main { padding: 0 var(--gutter) 3.5rem; }
+.page-when main { padding: 0 var(--gutter) 56px; }
 .rio-v3.page-when .rio-hero h1 { max-width: 18ch; }
 .rio-v3.page-when .rio-race-date { max-width: 22rem; }
 .rio-v3.page-when .rio-race-date label { display: block; margin: 0 0 6px; font-weight: 600; }
 .rio-v3.page-when .rio-race-date input {
   width: 100%;
   min-height: 48px;
-  border-radius: 12px;
+  border-radius: var(--radius);
   padding: 0 12px;
   font-size: 1rem;
 }
@@ -822,8 +904,8 @@ html[data-rio-vt] .rio-stagger > * { animation: none; }
   letter-spacing: -0.02em;
 }
 .rio-v3.page-when .rio-start-option p { margin: 0 0 8px; }
-.rio-v3.page-when .rio-start-option ol { margin: 0 0 12px; padding-left: 1.2rem; }
-.rio-v3.page-when .rio-start-option li { margin: 0.2rem 0; }
+.rio-v3.page-when .rio-start-option ol { margin: 0 0 12px; padding-left: 19.2px; }
+.rio-v3.page-when .rio-start-option li { margin: 3.2px 0; }
 .rio-v3.page-when .rio-start-use {
   display: inline-flex;
   align-items: center;
@@ -958,9 +1040,9 @@ html[data-rio-visit="returning"] .rio-splash {
     margin: 0;
     padding: 6px;
     background: rgba(18, 17, 16, 0.92);
-    border-radius: 999px;
+    border-radius: var(--radius-pill);
   }
-  .rio-splash-go { min-width: 11.5rem; min-height: 48px; padding: 0 1.4rem; }
+  .rio-splash-go { min-width: 11.5rem; min-height: 48px; padding: 0 22.4px; }
   .rio-splash-login { padding: 0 14px; }
 }
 .rio-splash-strip {
@@ -1075,7 +1157,9 @@ html[data-rio-visit="returning"] .rio-splash {
   .rio-v3 .rio-hit:hover .rio-mini, .rio-v3 .rio-hit:active .rio-mini,
   .rio-v3 .rio-lib-row:hover, .rio-v3 .rio-lib-row:active,
   .rio-v3 .rio-stretch-card:hover, .rio-v3 .rio-stretch-card:active,
-  .rio-v3 .rio-past-item:hover, .rio-v3 .rio-past-item:active {
+  .rio-v3 .rio-past-item:hover, .rio-v3 .rio-past-item:active,
+  .rio-v3 .rio-phase:hover, .rio-v3 .rio-phase:active,
+  .rio-v3 a.rio-cal-day:hover, .rio-v3 a.rio-cal-day:active {
     transform: none !important;
     animation: none !important;
   }
@@ -1085,6 +1169,15 @@ html[data-rio-visit="returning"] .rio-splash {
   html { scroll-behavior: auto !important; }
   .rio-activity-preview span,
   .rio-skel { animation: none !important; }
+  .rio-v3.page-plan .rio-daycard {
+    animation: none !important;
+    opacity: 1 !important;
+    transform: none !important;
+  }
+  .rio-v3 .rio-result label.is-rep-saved::after {
+    content: none !important;
+    animation: none !important;
+  }
   .rio-nav-top {
     transition-property: none !important;
     transition-duration: 0s !important;
@@ -1096,10 +1189,10 @@ html[data-rio-visit="returning"] .rio-splash {
 }
 @media (max-width: 480px) {
   .rio-v3.page-plan .rio-plan-hero {
-    margin-left: -0.35rem;
-    margin-right: -0.35rem;
-    padding-left: 0.35rem;
-    padding-right: 0.35rem;
+    margin-left: -5.6px;
+    margin-right: -5.6px;
+    padding-left: 5.6px;
+    padding-right: 5.6px;
   }
 }
 @media (max-width: 767px) {
@@ -1251,7 +1344,7 @@ html[data-rio-visit="returning"] .rio-splash {
   top: 50%;
   transform: translate(-50%, -50%);
   border: 1px solid currentColor;
-  border-radius: 99px;
+  border-radius: var(--radius-pill);
   pointer-events: none;
 }
 .rio-v3 .rio-stretch-link a {
@@ -1276,17 +1369,14 @@ html[data-rio-visit="returning"] .rio-splash {
   .rio-v3.page-home .rio-home-grid { grid-template-columns: minmax(0, 1fr); position: relative; }
   .rio-v3.page-home .rio-home-grid > .rio-hero-art { position: absolute; top: 0; right: 0; width: 32px; height: auto; }
 }
-.auth-screen .rio-auth-about { margin: 0.75rem 0 0; text-align: left; }
+.auth-screen .rio-auth-about { margin: var(--space-3) 0 0; text-align: left; }
 .auth-screen .rio-auth-about a { color: #f4f1ec; }
-.rio-v3 :is(.rio-stretch-card, .rio-lib-row, .rio-past-item):hover { transform: none; box-shadow: none; }
-.rio-v3 div.rio-cal-day:hover { translate: none; }
-
 /* The week view header is a text title, not the photo hero. */
 .rio-v3 .rio-hero.rio-hero-week {
   width: auto;
   min-height: 0;
   margin: 0;
-  padding: 0.2rem 0 0.4rem;
+  padding: 3.2px 0 6.4px;
   background: transparent;
   color: var(--ink);
   view-transition-name: none;
@@ -1425,7 +1515,7 @@ html[data-rio-visit="returning"] .rio-splash {
   margin: 0;
   padding: 3px;
   border: 1px solid var(--line-input);
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: var(--paper);
 }
 .rio-appearance label {
@@ -1436,7 +1526,7 @@ html[data-rio-visit="returning"] .rio-splash {
   justify-content: center;
   min-width: 96px;
   min-height: 44px;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   color: var(--ink-2);
   font-size: 14px;
   font-weight: 600;
@@ -1474,7 +1564,7 @@ html[data-rio-visit="returning"] .rio-splash {
 }
 :root[data-theme="dark"] .rio-bodies {
   background: var(--raised);
-  border-radius: 16px;
+  border-radius: var(--radius-card);
   padding: 8px;
 }
 
@@ -1712,7 +1802,8 @@ html[data-rio-visit="returning"] .rio-splash {
 }
 
 .rio-v3.page-settings .rio-settings-index { align-self: start; }
-.rio-v3.page-settings .rio-expander { padding: 0 24px 24px; }
+.rio-v3.page-settings .rio-expander { padding: 0 24px 0; }
+.rio-v3.page-settings .rio-expander[open] { padding-bottom: 24px; }
 .rio-v3.page-settings .rio-expander summary { padding-left: 0; padding-right: 0; }
 @media (max-width: 1023px) {
   .rio-v3.page-settings .rio-settings-index {
@@ -1760,11 +1851,6 @@ html[data-rio-visit="returning"] .rio-splash {
   margin-top: 8px;
 }
 
-.rio-nav .rio-start-session:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 3px;
-}
-
 @media (max-width: 720px) {
   .rio-links > a,
   .rio-overflow,
@@ -1779,12 +1865,23 @@ html[data-rio-visit="returning"] .rio-splash {
   }
   .rio-links > .rio-nav-indicator,
   .rio-links > a::after { display: none; }
-  .rio-subnav { min-height: 48px; }
+  .rio-subnav { min-height: 48px; align-items: center; gap: 8px; }
   .rio-subnav a {
-    min-height: 48px;
+    box-sizing: border-box;
+    height: 44px;
+    min-height: 44px;
+    padding: 0 12px;
+    border: 1px solid rgba(244, 241, 236, 0.35);
+    border-radius: var(--radius-pill);
     font-size: 13px;
     font-weight: 600;
     line-height: 16px;
+  }
+  .rio-subnav a.is-active {
+    background: #fff;
+    color: var(--nav);
+    border-color: #fff;
+    box-shadow: none;
   }
 }
 
@@ -1837,7 +1934,7 @@ body,
   text-transform: uppercase;
 }
 
-/* D13. On a phone, the hero eyebrow is 16px and white. */
+/* D13, kept by P9a. On a phone, the hero eyebrow is 16px and white. */
 @media (max-width: 720px) {
   .rio-v3 .rio-hero :is(.rio-eyebrow, .rio-type-eyebrow, .rio-hello-plan, .rio-easy-kicker, .rio-intro-kicker),
   .rio-v3 .rio-plan-hero :is(.rio-eyebrow, .rio-type-eyebrow, .rio-kicker, .rio-hello-plan) {
@@ -1846,3 +1943,118 @@ body,
     color: #fff;
   }
 }
+
+/* SV11. A heading keeps 16px before the next line, and 16px under its eyebrow. */
+.rio-v3 :is(.rio-hero, .rio-plan-hero) > :is(h1, .rio-display) { margin-bottom: 16px; }
+.rio-v3 :is(.rio-hero, .rio-plan-hero) > .rio-range { margin-top: 0; }
+.rio-v3 :is(.rio-hero, .rio-plan-hero) :is(.rio-hello-plan, .rio-kicker) { margin-bottom: 16px; }
+.rio-v3 .rio-section,
+.rio-v3.page-stretch :is(.rio-stretch-today, .rio-stretch-map, .rio-stretch-library) > h2,
+.rio-v3 .rio-hero-week > h2 { margin-top: 16px; margin-bottom: 16px; }
+.rio-v3 .rio-hero-week > h2 { margin-top: 0; }
+.page-about .rio-index-light { margin-bottom: 16px; }
+
+/* SV12. The Plan "Weeks" label lines up with the month heading. */
+.rio-v3.page-plan .rio-weeks > summary {
+  padding-left: 0;
+  padding-right: 0;
+  min-height: 44px;
+  margin: 16px 0 8px;
+  color: var(--ink);
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 24px;
+  letter-spacing: 0;
+}
+.rio-v3.page-plan .rio-weeks-label { font: inherit; color: inherit; }
+
+/* SV13. About: 16px from the title to the credit, 24px from the photo to the first section. */
+.page-about .rio-about-banner { flex-direction: column; align-items: flex-start; justify-content: flex-end; }
+.page-about .rio-about-title { padding: 0 var(--gutter) 0; }
+.page-about .rio-photo-credit {
+  position: relative;
+  left: auto;
+  right: auto;
+  bottom: auto;
+  width: fit-content;
+  max-width: calc(100% - 2 * var(--gutter));
+  transform: none;
+  margin: 16px var(--gutter) 16px;
+}
+.page-about .rio-card,
+.page-about.is-compact .rio-card { padding: 24px 0; }
+@media (max-width: 800px) {
+  .page-about .rio-about-title { padding: 0 var(--gutter) 0; }
+  .page-about .rio-photo-credit {
+    left: auto;
+    right: auto;
+    bottom: auto;
+    width: fit-content;
+    max-width: calc(100% - 2 * var(--gutter));
+    transform: none;
+    margin: 16px var(--gutter) 16px;
+  }
+}
+
+/* SV14. The week chips are one row of equal bars. */
+.rio-v3 .rio-home-phase,
+.rio-v3 .rio-week-strip {
+  min-width: 0;
+  max-width: 100%;
+}
+.rio-v3 .rio-week-strip {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: stretch;
+  gap: 8px;
+  width: 100%;
+}
+.rio-v3 .rio-week-chip {
+  position: relative;
+  flex: 1 1 0;
+  min-width: 0;
+  min-height: 64px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 2px;
+  padding: 8px 4px 14px;
+  overflow: hidden;
+}
+.rio-v3 .rio-week-chip::after {
+  content: "";
+  position: absolute;
+  left: 4px;
+  right: 4px;
+  bottom: 6px;
+  height: 4px;
+  border-radius: 999px;
+  background: var(--line);
+}
+.rio-v3 .rio-week-chip.is-hard::after,
+.rio-v3 .rio-week-chip.is-race::after { background: var(--accent); }
+.rio-v3 .rio-week-chip.is-easy::after { background: var(--type-easy); }
+.rio-v3 .rio-week-chip.is-long::after { background: var(--type-long); }
+
+/* SV15. The stretch diagram stays in the column. Two figures only when each can hold its labels. */
+.rio-v3 .rio-bodies {
+  width: 100%;
+  max-width: 100%;
+  margin: 16px 0 0;
+  gap: 16px;
+  grid-template-columns: 1fr;
+}
+.rio-v3 .rio-bodies figure {
+  min-width: 0;
+  margin: 0;
+  padding: 12px 8px 8px;
+  background: var(--surface);
+  border: var(--hairline);
+  border-radius: var(--radius-card);
+}
+@media (min-width: 1100px) {
+  .rio-v3 .rio-bodies { grid-template-columns: 1fr 1fr; }
+}
+
+/* SV16. A collapsed card hugs its title. The open card keeps 24px under the body. */
+.rio-v3.page-home .rio-home-phase > .rio-phase-details:not([open]) > summary { padding-bottom: 0; }
