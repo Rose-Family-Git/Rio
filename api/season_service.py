@@ -996,6 +996,18 @@ def season_payload(season: OpenSeason, resolved: dict, *, committed: bool | None
         body["committed"] = committed
     if note_saved is not None:
         body["note_saved"] = note_saved
+    # Race splits sit on the season body only when today is a race day.
+    text = body.get("today")
+    on = None
+    if isinstance(text, str) and text:
+        try:
+            on = date.fromisoformat(text)
+        except ValueError:
+            on = None
+    if on is not None:
+        from api.screens import race_day_fields
+
+        body.update(race_day_fields(season, on))
     return body
 
 
