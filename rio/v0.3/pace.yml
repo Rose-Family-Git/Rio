@@ -89,3 +89,5 @@ reason_codes:
   - pace_band_steady
   - pace_support_domain
   - pace_short_rep_goal
+  - pace_race_goal_early
+  - pace_progress_today_800
