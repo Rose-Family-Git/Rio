@@ -6,18 +6,23 @@ The formulas are fixed. The same inputs always return the same times.
 Nothing here is random, learned, or fetched. This is not a classification,
 and it does not store a score.
 
-Scheduled 800
-    The season starts at the current 800 and ends at the goal 800.
-    On the start date the scheduled time is the current mark.
-    On the goal date, and after it, the scheduled time is the goal.
-    Between those dates the time moves in a straight line by calendar day:
+Today's 800
+    Targets use today's 800 from engines/progress.py. Week 1 is the
+    start point when phase 7 opens later. The time then moves by plan
+    week and is the goal on the Sunday that opens phase 7. It stays on
+    the goal after that. A season with no phase 7, or with phase 7 in
+    week 1, is the goal from week 1. A date before that Sunday stays on
+    the start point. If the goal date is on or before the start date,
+    today's 800 is the goal on every date.
 
-        span = goal_date - start_date, in days
-        elapsed = on - start_date, in days
-        scheduled = current + (goal - current) * (elapsed / span)
+    scheduled_seconds is the older calendar line. Targets do not use it.
 
-    If the goal date is on or before the start date, the scheduled time
-    is the goal on every date.
+Rep basis
+    A rep is scaled from rep_basis. Race-pace reps use PROGRESSION:
+    the share is the rep length over 800, so a shorter rep is on the
+    goal before phase 7. Anaerobic 600 is PROGRESSION_HOLD. It stays
+    on today's 800. Speed and max velocity stay on the short-rep goal
+    table. That table is not this one.
 
 Pace fractions
     family_fraction(family, s) is seconds relative to an 800 of s seconds.
@@ -30,9 +35,11 @@ Pace fractions
         seconds = meters * (base_800 / 800) * family_fraction(family, base_800)
 
     Short-rep families use the goal 800 as that base on every date, including
-    the first. That is the short-rep goal-pace table. A race rep is never
-    written faster than the race-rep floor times the anchor. When the caller
-    does not pass an anchor, the anchor is the scheduled 800.
+    the first. That is the short-rep goal-pace table. A short race-pace rep
+    uses the goal once PROGRESSION says the path has closed. Other reps use
+    today's 800. A race rep is never written faster than the race-rep floor
+    times the anchor. When the caller does not pass an anchor, the anchor is
+    today's 800.
 
 Distances
     A flat id repeats one distance.
@@ -68,7 +75,7 @@ Logged results
     A larger error is cut to the room left in that week, so one result
     cannot jump the times. The factor starts at 1. Later targets use
 
-        effective_800 = scheduled_800 * factor
+        effective_800 = today_800 * factor
 
     With no logs the factor stays 1, which is on track.
     A factor below 1 is ahead. A factor above 1 is behind.
@@ -128,6 +135,8 @@ SPEED_FAMILIES = frozenset({"spd", "mv"})
 # Closed list for the pace decision on one workout. A code outside it is a bug.
 _PACE_REASONS = (
     "pace_short_rep_goal",
+    "pace_race_goal_early",
+    "pace_progress_today_800",
     "pace_line_aerobic_power",
     "pace_line_threshold",
     "pace_easy_cutoff_1_55",
@@ -156,6 +165,20 @@ _SIX = Decimal("0.000001")
 _TENTH = Decimal("0.1")
 _METERS = Decimal(800)
 
+# Race-pace reps. The share of the path from week 1 to phase 7 at which
+# the rep is on the goal. The share is the length over 800, so a shorter
+# rep reaches the goal sooner. 800 follows today's 800 until phase 7.
+PROGRESSION = (
+    (150, Decimal(150) / _METERS),
+    (200, Decimal(200) / _METERS),
+    (300, Decimal(300) / _METERS),
+    (400, Decimal(400) / _METERS),
+    (800, Decimal(800) / _METERS),
+)
+# Decided. Anaerobic 600 stays on today's 800. It does not use 600/800.
+PROGRESSION_HOLD = frozenset({("an", 600)})
+_PROGRESSION_SHARE = {meters: share for meters, share in PROGRESSION}
+
 
 @dataclass(frozen=True)
 class PaceLog:
@@ -170,7 +193,7 @@ class PaceLog:
     on: date
     actual_seconds: float
     template_id: str = ""
-    target_seconds: float | None = None
+    target_seconds: float | Decimal | None = None
 
 
 def family_fraction(family: str, s: Decimal | int | float) -> Decimal:
@@ -427,7 +450,10 @@ def scheduled_seconds(
     goal_day: date,
     on: date,
 ) -> Decimal:
-    """The 800 the calendar calls for on this date, before any log."""
+    """The 800 the calendar calls for on this date, before any log.
+
+    Targets use today_800. This line stays so a check can see the difference.
+    """
     span = (goal_day - start).days
     if span <= 0 or on >= goal_day:
         return goal
@@ -435,6 +461,53 @@ def scheduled_seconds(
         return current
     elapsed = Decimal((on - start).days)
     return current + (goal - current) * (elapsed / Decimal(span))
+
+
+def today_800(current_mark, goal_mark, start, goal_date, on) -> Decimal:
+    """The 800 targets use on this date, before a log correction.
+
+    Week 1 is the start point when phase 7 opens later. The goal is in
+    force from the first week of phase 7. A goal on or before the start
+    is the goal on every date.
+    """
+    current = current_mark if isinstance(current_mark, Decimal) else parse_mark(current_mark)
+    goal = goal_mark if isinstance(goal_mark, Decimal) else parse_mark(goal_mark)
+    start_day = _as_date(start)
+    goal_day = _as_date(goal_date)
+    day = _as_date(on)
+    if goal_day <= start_day:
+        return goal
+    from engines.progress import today_800 as path_800
+
+    return path_800(current, goal, start_day, goal_day, day)
+
+
+def rep_basis(
+    family: str,
+    meters: int,
+    *,
+    start_seconds: Decimal,
+    goal_seconds: Decimal,
+    today_seconds: Decimal,
+) -> Decimal:
+    """The 800 this rep is scaled from.
+
+    Race-pace reps follow PROGRESSION. A shorter rep is on the goal
+    before phase 7. Anaerobic 600, and every family that is not race
+    pace, stay on today's 800. Speed and max velocity do not call this.
+    """
+    share = _progression_share(family, meters)
+    if share is None or share >= 1:
+        return today_seconds
+    if share <= 0:
+        return goal_seconds
+    span = start_seconds - goal_seconds
+    if span == 0:
+        return goal_seconds
+    along = (start_seconds - today_seconds) / span
+    if along >= share:
+        return goal_seconds
+    return start_seconds + (goal_seconds - start_seconds) * (along / share)
 
 
 def correction_factor(
@@ -523,7 +596,7 @@ def workout_times(
     run unset so the aer fraction is not presented as the athlete's pace.
 
     anchor_seconds is the anchor the race-rep floor multiplies. Omitted,
-    that anchor is the scheduled 800.
+    that anchor is the 800 the rep is scaled from.
     """
     parsed = _parse_id(template_id)
     if parsed is None:
@@ -543,9 +616,9 @@ def workout_times(
         easy_pace=easy_pace,
         easy_unit=easy_unit,
     )
-    scheduled = scheduled_seconds(current, goal, start_day, goal_day, day)
+    scheduled = today_800(current, goal, start_day, goal_day, day)
     effective = scheduled * factor
-    anchor = _as_anchor(anchor_seconds, scheduled)
+    anchor = None if anchor_seconds is None else _as_anchor(anchor_seconds, scheduled)
     family, shape, first, last, rest, reps = parsed
     token = template_id.strip()
     grouped = broken_800(token)
@@ -560,23 +633,17 @@ def workout_times(
         and rate is None
     )
     span = _easy_span(easy_unit)
-    rows = []
-    pace_codes: tuple[str, ...] = ()
-    for meters in distances:
-        if rate is not None:
-            raw = Decimal(meters) * rate / span
-        else:
-            raw, pace_codes = _work_seconds(meters, effective, anchor, goal, pace_family)
-        seconds = _tenths(raw)
-        half = _tolerance_half(seconds)
-        rows.append(
-            {
-                "meters": meters,
-                "seconds": seconds,
-                "low": seconds - half,
-                "high": seconds + half,
-            }
-        )
+    rows, pace_codes, fraction_base = _target_rows(
+        family=pace_family,
+        distances=distances,
+        start_seconds=current,
+        goal_seconds=goal,
+        today_seconds=scheduled,
+        factor=factor,
+        anchor=anchor,
+        rate=rate,
+        span=span,
+    )
     if grouped:
         pace_codes = _broken_codes(pace_codes)
         block = _broken_block(rows, rest, grouped["set_rest"])
@@ -600,9 +667,8 @@ def workout_times(
     }
     if grouped:
         result["set_rest_seconds"] = grouped["set_rest"]
-    if rate is None and pace_codes:
-        base = goal if "pace_short_rep_goal" in pace_codes else effective
-        result["fraction"] = family_fraction(pace_family, base)
+    if rate is None and fraction_base is not None:
+        result["fraction"] = family_fraction(pace_family, fraction_base)
     if rate is not None:
         phrase = easy_pace_phrase(easy_pace, easy_unit)
         result["easy_pace"] = phrase
@@ -624,7 +690,7 @@ def project_800(
     easy_pace: object = None,
     easy_unit: object = None,
 ) -> dict:
-    """Scheduled 800, the log-corrected 800, and on track / ahead / behind."""
+    """Today's 800, the log-corrected 800, and on track / ahead / behind."""
     current = parse_mark(current_mark)
     goal = parse_mark(goal_mark)
     start_day = _as_date(start)
@@ -640,7 +706,7 @@ def project_800(
         easy_pace=easy_pace,
         easy_unit=easy_unit,
     )
-    scheduled = scheduled_seconds(current, goal, start_day, goal_day, day)
+    scheduled = today_800(current, goal, start_day, goal_day, day)
     return {
         "scheduled_seconds": scheduled,
         "effective_seconds": scheduled * factor,
@@ -1033,32 +1099,35 @@ def _log_target(
     easy_pace: object = None,
     easy_unit: object = None,
 ) -> Decimal | None:
-    """The target this log is judged against, before the log is applied."""
+    """The target this log is judged against, before the log is applied.
+
+    A stored target is the time that was shown. Otherwise the average is
+    the same tenths workout_times prints.
+    """
     if entry.target_seconds is not None:
         return _decimal(entry.target_seconds)
     parsed = _parse_id(entry.template_id)
     if parsed is None:
         return None
     family, shape, first, last, _rest, reps = parsed
-    scheduled = scheduled_seconds(current, goal, start, goal_day, entry.on)
-    effective = scheduled * factor
+    scheduled = today_800(current, goal, start, goal_day, entry.on)
     logged = entry.template_id.strip() if isinstance(entry.template_id, str) else ""
     grouped = broken_800(logged)
     pace_family = grouped["pace_family"] if grouped else family
     distances = _distances(shape, first, last, reps, logged)
     rate = _easy_rate(family, shape, reps, easy_pace, easy_unit)
-    if rate is not None:
-        span = _easy_span(easy_unit)
-        total = sum(
-            (_tenths(Decimal(meters) * rate / span) for meters in distances),
-            Decimal(0),
-        )
-        return total / Decimal(len(distances))
-    total = Decimal(0)
-    for meters in distances:
-        raw, _codes = _work_seconds(meters, effective, scheduled, goal, pace_family)
-        total += raw
-    return total / Decimal(len(distances))
+    rows, _codes, _base = _target_rows(
+        family=pace_family,
+        distances=distances,
+        start_seconds=current,
+        goal_seconds=goal,
+        today_seconds=scheduled,
+        factor=factor,
+        anchor=None,
+        rate=rate,
+        span=_easy_span(easy_unit),
+    )
+    return shown_rep_target({"reps": rows})
 
 
 def _ordered_logs(
@@ -1131,12 +1200,10 @@ def broken_800(template_id: object) -> dict | None:
 
 
 def _broken_codes(codes: tuple[str, ...]) -> tuple[str, ...]:
+    """The broken-800 code, and the race-rep floor when that rule held the piece."""
     found = [BROKEN_800_REASON]
-    for code in codes:
-        if code not in found:
-            found.append(code)
-    if any(code not in _PACE_REASONS for code in found):
-        raise ValueError("pace reason code is not in the list")
+    if "pace_race_rep_floor_0_90" in codes:
+        found.append("pace_race_rep_floor_0_90")
     return tuple(found)
 
 
@@ -1233,6 +1300,32 @@ def _rep_time_text(seconds: Decimal) -> str:
     return f"{_seconds_text(seconds)} s"
 
 
+def shown_rep_target(result: dict | None) -> Decimal | None:
+    """The average of the rep times a page shows.
+
+    Grading uses this number. An unset easy pace has no shown target.
+    """
+    if not isinstance(result, dict) or result.get("easy_unset") is True:
+        return None
+    reps = result.get("reps")
+    if not isinstance(reps, list) or not reps:
+        return None
+    total = Decimal(0)
+    count = 0
+    for row in reps:
+        if not isinstance(row, dict):
+            continue
+        seconds = row.get("seconds")
+        number = seconds if isinstance(seconds, Decimal) else _decimal(seconds)
+        if number is None or number <= 0:
+            continue
+        total += number
+        count += 1
+    if count == 0:
+        return None
+    return total / Decimal(count)
+
+
 def average_rep_text(reps: object) -> str:
     """The mean of the prescribed rep times. Blank when there are none.
 
@@ -1300,7 +1393,7 @@ def short_rep_goal_pace(template_id: object, goal_mark: object) -> str:
         return ""
     times = []
     for meters in distances:
-        raw, _codes = _work_seconds(int(meters), goal, goal, goal, family)
+        raw, _codes = _work_seconds(int(meters), goal, goal, family, ("pace_short_rep_goal",))
         times.append(_tenths(raw))
     if len(set(times)) == 1:
         return _rep_time_text(times[0])
@@ -1325,26 +1418,127 @@ def _as_anchor(anchor_seconds: object, scheduled: Decimal) -> Decimal:
     return number
 
 
-def _work_seconds(
-    meters: int,
-    effective: Decimal,
-    anchor: Decimal,
-    goal: Decimal,
-    family: str,
-) -> tuple[Decimal, tuple[str, ...]]:
-    """Rep seconds, and the reason codes for the rule that set them.
+def _progression_share(family: str, meters: int) -> Decimal | None:
+    """The PROGRESSION share, or None when the rep stays on today's 800."""
+    if (family, meters) in PROGRESSION_HOLD or family != "rr":
+        return None
+    listed = _PROGRESSION_SHARE.get(meters)
+    if listed is not None:
+        return listed
+    if meters <= 0:
+        return Decimal(1)
+    share = Decimal(meters) / _METERS
+    if share > 1:
+        return Decimal(1)
+    return share
 
-    Short reps use the goal 800. Threshold and aerobic power use the line
-    at the 800 the rep is scaled from. Easy uses the one cutoff. A race rep
-    is never faster than the race-rep floor times the anchor.
+
+def _basis_code(family: str, meters: int, basis: Decimal, today_seconds: Decimal) -> str:
+    share = _progression_share(family, meters)
+    if share is not None and share < 1 and basis != today_seconds:
+        return "pace_race_goal_early"
+    return "pace_progress_today_800"
+
+
+def _scaled_base(
+    family: str,
+    meters: int,
+    start_seconds: Decimal,
+    goal_seconds: Decimal,
+    today_seconds: Decimal,
+    factor: Decimal,
+) -> tuple[Decimal, tuple[str, ...]]:
+    """The 800 the rep multiplies, and the reason that chose it.
+
+    Speed and max velocity stay on the goal. The log factor does not move them.
     """
     pace = get_pace_config()
-    codes: list[str] = []
     if family in pace.short_rep_families and pace.short_rep_pace == "goal":
-        base = goal
-        codes.append("pace_short_rep_goal")
-    else:
-        base = effective
+        return goal_seconds, ("pace_short_rep_goal",)
+    basis = rep_basis(
+        family,
+        meters,
+        start_seconds=start_seconds,
+        goal_seconds=goal_seconds,
+        today_seconds=today_seconds,
+    )
+    code = _basis_code(family, meters, basis, today_seconds)
+    return basis * factor, (code,)
+
+
+def _merge_codes(groups: list[tuple[str, ...]]) -> tuple[str, ...]:
+    found = [code for code in _PACE_REASONS if any(code in group for group in groups)]
+    return tuple(found)
+
+
+def _target_rows(
+    *,
+    family: str,
+    distances: list[int],
+    start_seconds: Decimal,
+    goal_seconds: Decimal,
+    today_seconds: Decimal,
+    factor: Decimal,
+    anchor: Decimal | None,
+    rate: Decimal | None,
+    span: Decimal,
+) -> tuple[list[dict], tuple[str, ...], Decimal | None]:
+    """The shown reps, the reason codes, and the 800 the fraction was read at.
+
+    The seconds are the tenths a page prints. Grading averages those tenths.
+    """
+    rows = []
+    groups: list[tuple[str, ...]] = []
+    fraction_base: Decimal | None = None
+    for meters in distances:
+        if rate is not None:
+            raw = Decimal(meters) * rate / span
+            codes: tuple[str, ...] = ()
+        else:
+            base, basis_codes = _scaled_base(
+                family,
+                meters,
+                start_seconds,
+                goal_seconds,
+                today_seconds,
+                factor,
+            )
+            if fraction_base is None:
+                fraction_base = base
+            if anchor is None:
+                used_anchor = base / factor if factor != 0 else base
+            else:
+                used_anchor = anchor
+            raw, codes = _work_seconds(meters, base, used_anchor, family, basis_codes)
+            groups.append(codes)
+        seconds = _tenths(raw)
+        half = _tolerance_half(seconds)
+        rows.append(
+            {
+                "meters": meters,
+                "seconds": seconds,
+                "low": seconds - half,
+                "high": seconds + half,
+            }
+        )
+    return rows, _merge_codes(groups), fraction_base
+
+
+def _work_seconds(
+    meters: int,
+    base: Decimal,
+    anchor: Decimal,
+    family: str,
+    basis_codes: tuple[str, ...],
+) -> tuple[Decimal, tuple[str, ...]]:
+    """Rep seconds from a base 800, plus the reason codes for that base.
+
+    Threshold and aerobic power use the line at that 800. Easy uses the
+    one cutoff. A race rep is never faster than the race-rep floor times
+    the anchor.
+    """
+    pace = get_pace_config()
+    codes = list(basis_codes)
     fraction = family_fraction(family, base)
     raw = (Decimal(meters) * base / _METERS) * fraction
     if family == "ap":

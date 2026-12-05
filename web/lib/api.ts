@@ -1,4 +1,5 @@
 import type { ConfirmLink } from "./confirm-link";
+import type { AdminReview, QueueReason } from "./review-queue";
 import type { LogRunBody, ManualList } from "./log-run";
 import { resetHeartRateSaved } from "./landing.ts";
 import { isPublicPath } from "./public-routes.ts";
@@ -582,6 +583,20 @@ export const api = {
     request<{ email: string; role: string; reason_code: string }>("/admin/role", {
       method: "POST",
       body: JSON.stringify({ email, role }),
+    }),
+
+  adminReviews: () => request<{ reviews: AdminReview[]; total: number }>("/admin/reviews"),
+
+  publishReview: (id: string, confirm: boolean) =>
+    request<{ reason_code: string; detail: string }>(`/admin/reviews/${encodeURIComponent(id)}/publish`, {
+      method: "POST",
+      body: JSON.stringify({ confirm }),
+    }),
+
+  removeReview: (id: string, reasonCode: QueueReason, confirm: boolean) =>
+    request<{ reason_code: string; detail: string }>(`/admin/reviews/${encodeURIComponent(id)}/remove`, {
+      method: "POST",
+      body: JSON.stringify({ confirm, reason_code: reasonCode }),
     }),
 
   testSeason: () =>
