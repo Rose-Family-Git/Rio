@@ -62,6 +62,7 @@ async function install(
     watchless?: { count: number };
     delay?: number;
     hold?: { go: boolean };
+    summary?: string;
   },
 ) {
   let signed = false;
@@ -125,6 +126,7 @@ async function install(
       }
       const body = sessionBody(options.session || "quality", options.confirmAdapt !== false);
       if (viewed) body.viewed = true;
+      if (options.summary) body.summary = options.summary;
       return json(route, body);
     }
     if (path === "/activities") {
@@ -330,6 +332,44 @@ test("double-clicking Couldn't finish saves once and does not show a stale-seaso
   await expect.poll(() => watchless.count).toBe(1);
   await expect(page.getByText("another tab")).toHaveCount(0);
   await expect.poll(() => watchless.count).toBe(1);
+});
+
+test("a rare win springs once and every other result number is instant", async ({ page }) => {
+  await install(page, { session: "quality", summary: "70.4, 71.0 · smashing" });
+  await signIn(page);
+  await page.goto("/session?date=2026-11-10");
+  const figure = page.locator(".rio-result-figure");
+  await expect(figure).toHaveText("70.4, 71.0 · smashing");
+  await expect(page.locator(".rio-result-num")).toHaveClass(/is-rare/);
+  await expect(page.locator(".rio-win-burst i")).toHaveCount(5);
+  const name = await figure.evaluate((el) => getComputedStyle(el).animationName);
+  expect(name).toContain("rio-win-spring");
+
+  await page.reload();
+  await expect(page.locator(".rio-result-figure")).toHaveText("70.4, 71.0 · smashing");
+  await expect(page.locator(".rio-win-burst")).toHaveCount(0);
+  await expect(page.locator(".rio-result-num")).not.toHaveClass(/is-rare/);
+});
+
+test("an on-track result does not spring or burst", async ({ page }) => {
+  await install(page, { session: "quality", summary: "74.0 · on_track" });
+  await signIn(page);
+  await page.goto("/session?date=2026-11-10");
+  await expect(page.locator(".rio-result-figure")).toHaveText("74.0 · on_track");
+  await expect(page.locator(".rio-win-burst")).toHaveCount(0);
+  await expect(page.locator(".rio-result-num")).not.toHaveClass(/is-rare/);
+});
+
+test("reduced motion shows the rare-win number with no spring", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await install(page, { session: "quality", summary: "70.4, 71.0 · smashing" });
+  await signIn(page);
+  await page.goto("/session?date=2026-11-10");
+  const figure = page.locator(".rio-result-figure");
+  await expect(figure).toHaveText("70.4, 71.0 · smashing");
+  await expect(page.locator(".rio-win-burst")).toHaveCount(0);
+  const transform = await figure.evaluate((el) => getComputedStyle(el).transform);
+  expect(transform === "none" || transform === "matrix(1, 0, 0, 1, 0, 0)").toBeTruthy();
 });
 
 test("pasted splits show as chips and do not save until they are confirmed", async ({ page }) => {
