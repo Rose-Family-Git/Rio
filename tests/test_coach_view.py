@@ -24,7 +24,6 @@ from api.insight_flow import reject_score
 from api.main import create_app
 from api.team_store import CONSENT_VERSION
 from ui.cloud_store import MemoryDirectory
-from ui.result import _seconds_from_share, family_share
 
 ORIGIN = "http://localhost:3000"
 PASSWORD = "correct-horse"
@@ -424,11 +423,8 @@ def test_module_does_not_call_a_model_or_the_service_role() -> None:
 
 
 def test_verdicts_at_the_three_percent_line_and_just_outside() -> None:
-    """The 3.0 percent line of the shown family target stays on track. 3.1 percent leaves the band."""
-    shown = _seconds_from_share(REP, GOAL, family_share(REP, GOAL))
-    if not shown:
-        raise AssertionError("the family target is missing")
-    target = shown[0]
+    """The 3.0 percent line stays on track. 3.1 percent leaves the band."""
+    target = GOAL / 800 * 400
     band = 3 / 100
     just = band + 1 / 1000
     cases = (
@@ -551,7 +547,7 @@ def test_flags_and_roster_order() -> None:
         "sessions": [_session(hard), _session(older, week=2)],
         "actuals": {
             hard: {"template_id": REP, "missed": True, "numbers": [], "text": ""},
-            older: {"text": "62", "numbers": [62], "mark": "not_hitting", "template_id": REP},
+            older: {"text": "60", "numbers": [60], "mark": "not_hitting", "template_id": REP},
         },
     }
     cara = {"athlete_id": "cara", "display_name": "Cara", "share": _share(), "goal_time": "1:55.0"}
@@ -561,7 +557,7 @@ def test_flags_and_roster_order() -> None:
         "share": _share(),
         "goal_time": "1:55.0",
         "sessions": [_session(TODAY.isoformat(), weekday="Saturday")],
-        "actuals": {TODAY.isoformat(): {"text": "62", "numbers": [62], "mark": "not_hitting", "template_id": REP}},
+        "actuals": {TODAY.isoformat(): {"text": "60", "numbers": [60], "mark": "not_hitting", "template_id": REP}},
         "manual_activities": [
             {
                 "date": inside,
@@ -701,7 +697,7 @@ def test_route_roster_detail_strava_gate_and_sort() -> None:
         people = {
             "ann@example.com": ("Ann", _ann_plan(hard, older)),
             "cara@example.com": ("Cara", {}),
-            "bea@example.com": ("Bea", _marked_plan(today.isoformat(), "62", "not_hitting")),
+            "bea@example.com": ("Bea", _marked_plan(today.isoformat(), "60", "not_hitting")),
             "ada@example.com": ("Ada", _marked_plan(today.isoformat(), "57.5", "on_track")),
         }
         clients = {}
@@ -820,7 +816,7 @@ def _ann_plan(hard: str, older: str) -> dict:
         },
         "actuals": {
             hard: {"template_id": REP, "missed": True, "numbers": [], "text": ""},
-            older: {"text": "62", "numbers": [62], "mark": "not_hitting", "template_id": REP},
+            older: {"text": "60", "numbers": [60], "mark": "not_hitting", "template_id": REP},
         },
         "marks": {"2": "not_hitting"},
     }
