@@ -152,7 +152,7 @@ Marks on a coach response come from `judge`: `on_track`, `not_hitting`, or `smas
 
 `GET /reviews` is the public list. `POST`, `PATCH`, and `DELETE /reviews`, and `GET /reviews/me`, are registered. `GET /username` and `PUT /username` are registered. The contract is in `docs/architecture.md` under "Reviews and usernames (impact note)".
 
-`REVIEWS_ENABLED` defaults on. Unset means on. `0`, `false`, or `off` closes the review routes. Username routes stay open. `REVIEWS_HOLD_MEDICAL` defaults off. `REVIEWS_FORM_SECRET` and `REVIEWS_REVALIDATE_SECRET` are server environment variables. The values are not committed. A review write while the form secret is unset stores nothing.
+`REVIEWS_ENABLED` defaults on. Unset means on. `0`, `false`, or `off` closes the review routes. Username routes stay open. `REVIEWS_HOLD_MEDICAL` defaults off. `REVIEWS_FORM_SECRET` and `REVIEWS_REVALIDATE_SECRET` are server environment variables. The values are not committed. A review write while the form secret is unset stores nothing. A stored change posts to `{RIO_FRONTEND_ORIGIN}/revalidate-reviews` with the header `x-revalidate-secret` when that origin is set. The secret is not logged and is not sent to the browser.
 
 Reviews use no captcha (D-RV5). The form loads no captcha script, and these routes read no captcha token. The hidden field is `website`. A filled value is `hidden_refused`. A write under 4 seconds is `fill_refused`. The post count is `review_counters`, via `bump_counter`, so a restart and a second instance share it. The client address is not read.
 

@@ -40,6 +40,7 @@ from ui.reviews import (
     form_token_ok,
     issue_form_token,
     parse_pr,
+    revalidate_request,
     strict_text_ok,
 )
 
@@ -495,3 +496,88 @@ def test_migration_030_adds_the_self_reported_label_and_writes_no_rows() -> None
         for banned in ("openai", "anthropic", "probability", "readiness"):
             if banned in text:
                 raise AssertionError((relative, banned))
+
+
+def test_revalidate_request_keeps_the_secret_out_of_the_url() -> None:
+    """The header carries the secret. An unset or path-bearing origin does not call out."""
+    secret = "test-revalidate-secret"
+    with _env(RIO_FRONTEND_ORIGIN=None):
+        if revalidate_request(secret) is not None:
+            raise AssertionError("an unset origin still built a url")
+    with _env(RIO_FRONTEND_ORIGIN=""):
+        if revalidate_request(secret) is not None:
+            raise AssertionError("a blank origin still built a url")
+    with _env(RIO_FRONTEND_ORIGIN="http://127.0.0.1:3000/reviews"):
+        if revalidate_request(secret) is not None:
+            raise AssertionError("a path on the origin was accepted")
+    with _env(RIO_FRONTEND_ORIGIN="http://user@127.0.0.1:3000"):
+        if revalidate_request(secret) is not None:
+            raise AssertionError("userinfo on the origin was accepted")
+    if revalidate_request("") is not None or revalidate_request("  ") is not None:
+        raise AssertionError("an empty secret built a url")
+    with _env(RIO_FRONTEND_ORIGIN="https://www.riorunning.com/"):
+        built = revalidate_request(secret)
+        if built != ("https://www.riorunning.com/revalidate-reviews", secret):
+            raise AssertionError(built)
+        if secret in built[0]:
+            raise AssertionError(built[0])
+
+
+def test_a_removal_revalidates_the_landing_cache() -> None:
+    """Deleting a review posts the cache drop. The secret stays in the header."""
+    import httpx
+
+    directory = MemoryDirectory()
+    client = _app(directory)
+    calls: list[dict] = []
+
+    def fake_post(url, *, content=b"", headers=None, timeout=0, follow_redirects=True):
+        calls.append(
+            {
+                "url": url,
+                "content": content,
+                "headers": dict(headers or {}),
+                "timeout": timeout,
+                "follow": follow_redirects,
+            }
+        )
+
+        class Response:
+            status_code = 204
+
+        return Response()
+
+    secret = "test-revalidate-secret"
+    with _env(
+        REVIEWS_FORM_SECRET=SECRET,
+        REVIEWS_REVALIDATE_SECRET=secret,
+        RIO_FRONTEND_ORIGIN="http://127.0.0.1:3000",
+    ):
+        with patch.object(httpx, "post", fake_post):
+            user_id = _sign(directory, client, "ada@example.com", "lane4")
+            _use(directory, user_id)
+            token = _token(client)
+            posted = _post(client, token)
+            if posted.status_code != 200:
+                raise AssertionError(posted.text)
+            if len(calls) != 1:
+                raise AssertionError(len(calls))
+            removed = _open_write(client, "DELETE", {"confirm": True, "form_token": token})
+            if removed.status_code != 200 or removed.json().get("reason_code") != "review_deleted":
+                raise AssertionError(removed.text)
+    if len(calls) != 2:
+        raise AssertionError(len(calls))
+    drop = calls[-1]
+    if drop["url"] != "http://127.0.0.1:3000/revalidate-reviews":
+        raise AssertionError(drop["url"])
+    body = drop["content"] if isinstance(drop["content"], bytes) else b""
+    if secret in drop["url"] or secret.encode() in body:
+        raise AssertionError("the secret left the header")
+    if drop["headers"].get("x-revalidate-secret") != secret:
+        raise AssertionError(sorted(drop["headers"]))
+    if drop["follow"] is not False:
+        raise AssertionError(drop["follow"])
+    if _stored(directory, user_id) is not None:
+        raise AssertionError("the review stayed")
+    if directory.reviews_revalidate_n != 2:
+        raise AssertionError(directory.reviews_revalidate_n)
