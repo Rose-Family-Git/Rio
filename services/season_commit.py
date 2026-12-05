@@ -15,7 +15,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-from engines.season import adapt
+from engines.season import adapt, copy_adapt_log
 from ui.auto_adapt import auto_adapt
 from ui.no_watch import timed_mark
 from ui.plan_store import MARKS
@@ -89,6 +89,9 @@ def plan_for_adapt(plan: dict) -> dict:
     goal_text = plan.get("goal_date")
     if isinstance(goal_text, str) and goal_text.strip():
         copied["goal_date"] = goal_text.strip()
+    log = copy_adapt_log(plan)
+    if log:
+        copied["adapt_log"] = log
     return copied
 
 

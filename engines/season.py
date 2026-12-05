@@ -117,6 +117,13 @@ _STANDARD_DAYS = (
 # The taper keeps the easy days and a short weekend run. Friday can hold a
 # fourth easy day when a week has more than the usual three.
 _PHASE_8_WEEKS = 2
+# One not-hitting mark slides one phase boundary one week later. One
+# smashing mark skips one boundary one week earlier. Three is the cap
+# for each direction. Phase 8 is not a week either move can take.
+SLIDE_CAP_WEEKS = 3
+MOVED_BACK_ONE_WEEK = "moved_back_one_week"
+SKIPPED_AHEAD_ONE_WEEK = "skipped_ahead_one_week"
+_SLIDE_CODES = (MOVED_BACK_ONE_WEEK, SKIPPED_AHEAD_ONE_WEEK)
 _TAPER_EASY_DAYS = ("Sunday", "Monday", "Wednesday", "Friday")
 
 # The start page offers these three lengths. Each Sunday opens that many
@@ -279,7 +286,9 @@ _REASON_ORDER = (
     "extra_easy_week",
     "harder_template",
     "moved_back_one_phase",
+    "moved_back_one_week",
     "advanced_one_phase",
+    "skipped_ahead_one_week",
     "phase_8_freshness",
     "phase_8_no_hard_se_or_an",
     "taper_volume",
@@ -582,12 +591,16 @@ def sequence(current_time, start_date, goal_time, goal_date, long_start_m=None, 
 def adapt(plan: dict, week_number: int, outcome) -> dict:
     """Apply one week of active adaptation to the weeks after `week_number`.
 
-    On track leaves the rest of the plan as written. Not hitting moves future
-    weeks back one phase, or makes the next week an easy week when the phase
-    cannot move back. Smashing advances future weeks one phase, or steps a
-    template up the frozen menu when the phase cannot advance. Phase 8 stays
-    the final taper. The 10% rule still applies. The caller's plan is not
-    changed. When the plan stores a goal date, the race stays on that date.
+    On track leaves the rest of the plan as written. Not hitting slides one
+    phase boundary one week later (`_slide_back`). Smashing skips one boundary
+    one week earlier. Each direction stops after `SLIDE_CAP_WEEKS` (3). The
+    taper, phase 8, never gains or loses a week. The judged week stays as
+    written. The 10% rule still applies. The caller's plan is not changed.
+    When the plan stores a goal date, the race stays on that date.
+
+    A valid outcome in any week of a plan that already checks out does not
+    raise. A slide that cannot be checked is left unapplied, so a result in
+    the last weeks still saves.
     """
     menu = _menu()
     _check(plan, menu)
@@ -602,81 +615,202 @@ def adapt(plan: dict, week_number: int, outcome) -> dict:
     judgment = _judgment(outcome)
     if judgment == "on_track":
         return copied
+    try:
+        updated = _slide_plan(copied, week_number, judgment, menu)
+    except (ValueError, KeyError, TypeError):
+        return copied
+    if updated is None:
+        return copied
+    return updated
 
+
+def copy_adapt_log(plan: object) -> list[dict]:
+    """Week and reason code for each slide already applied.
+
+    A bad entry is left out. The list is a new one. The caller's plan is
+    not edited. Nothing here is a score.
+    """
+    if not isinstance(plan, dict):
+        return []
+    raw = plan.get("adapt_log")
+    if not isinstance(raw, list):
+        return []
+    found: list[dict] = []
+    for item in raw:
+        if not isinstance(item, dict):
+            continue
+        week = item.get("week")
+        code = item.get("code")
+        if isinstance(week, bool) or not isinstance(week, int) or week < 1:
+            continue
+        if code not in _SLIDE_CODES:
+            continue
+        found.append({"week": week, "code": code})
+    return found
+
+
+def _slide_plan(copied: dict, week_number: int, judgment: str, menu) -> dict | None:
+    """One boundary move, or None when this week does not slide.
+
+    A week already in `adapt_log` does not slide again. The cap is counted
+    separately for each direction.
+    """
+    log = copy_adapt_log(copied)
+    if any(item["week"] == week_number for item in log):
+        return None
+    code = MOVED_BACK_ONE_WEEK if judgment == "not_hitting" else SKIPPED_AHEAD_ONE_WEEK
+    used = sum(1 for item in log if item["code"] == code)
+    if used >= SLIDE_CAP_WEEKS:
+        return None
     phases = _phases_from(copied)
-    goal = _goal_from(copied)
-    hooks: dict[int, str] = {}
-    moved = False
-    for index in range(week_number, weeks):
-        current = phases[index]
-        if judgment == "not_hitting":
-            shifted = current if current == 8 else max(1, current - 1)
-            code = "moved_back_one_phase"
-        else:
-            shifted = current if current >= 7 else current + 1
-            code = "advanced_one_phase"
-        if shifted != current:
-            phases[index] = shifted
-            hooks[index] = code
-            moved = True
-    if not moved:
-        nxt = week_number  # first future week, 0-based index == week_number
-        if nxt < weeks:
-            if judgment == "not_hitting":
-                hooks[nxt] = "extra_easy_week"
-            else:
-                for index in range(week_number, weeks):
-                    hooks[index] = "harder_template"
+    before = list(phases)
+    if judgment == "not_hitting":
+        changed = _slide_back(phases, week_number)
+    else:
+        changed = _skip_ahead(phases, week_number)
+    if changed is None:
+        return None
+    updated = _replace_one_week(copied, phases, changed, code, menu)
+    _check(updated, menu)
+    after = _phases_from(updated)
+    if not _one_boundary_by_one_week(before, after):
+        return None
+    if not any(
+        code in session["reason_codes"]
+        for session in updated["sessions"]
+        if session["week_number"] == changed + 1
+    ):
+        return None
+    updated["adapt_log"] = log + [{"week": week_number, "code": code}]
+    return updated
 
-    locked = _weeks_of(copied)[:week_number]
+
+def _slide_back(phases: list[int], judged_week: int) -> int | None:
+    """Move the next legal boundary one week later.
+
+    `judged_week` is 1-based. The week that changes is after that week.
+    The phase that gives the week keeps at least one week. Phase 8 is
+    not that phase. Returns the 0-based index that changed, or None.
+    """
+    return _move_one_boundary(phases, judged_week, later=True)
+
+
+def _skip_ahead(phases: list[int], judged_week: int) -> int | None:
+    """Move the next legal boundary one week earlier. The taper stays."""
+    return _move_one_boundary(phases, judged_week, later=False)
+
+
+def _move_one_boundary(phases: list[int], judged_week: int, later: bool) -> int | None:
+    """Move one future boundary by one week. Mutates `phases` when it moves."""
+    future = judged_week
+    if future >= len(phases):
+        return None
+    counts = [0] * 9
+    for phase in phases:
+        if 1 <= phase <= 8:
+            counts[phase] += 1
+    for index in range(len(phases) - 1):
+        left = phases[index]
+        right = phases[index + 1]
+        if left == right or not (1 <= left <= 7) or not (1 <= right <= 7):
+            continue
+        if later:
+            change = index + 1
+            donor = right
+            taken = left
+        else:
+            change = index
+            donor = left
+            taken = right
+        if change < future or counts[donor] < 2:
+            continue
+        phases[change] = taken
+        return change
+    return None
+
+
+def _boundary_indexes(phases: list[int]) -> list[int]:
+    """0-based index of each week that starts a different phase from the week before."""
+    return [
+        index
+        for index in range(1, len(phases))
+        if phases[index] != phases[index - 1]
+    ]
+
+
+def _one_boundary_by_one_week(before: list[int], after: list[int]) -> bool:
+    """True when one boundary moved by one week and every phase is still there.
+
+    Phase 8 keeps the same weeks. A phase that was present is still present.
+    """
+    if len(before) != len(after):
+        return False
+    if [index for index, phase in enumerate(before) if phase == 8] != [
+        index for index, phase in enumerate(after) if phase == 8
+    ]:
+        return False
+    before_set = {phase for phase in before if phase}
+    after_set = {phase for phase in after if phase}
+    if before_set != after_set:
+        return False
+    old = _boundary_indexes(before)
+    new = _boundary_indexes(after)
+    if len(old) != len(new):
+        return False
+    moved = [(left, right) for left, right in zip(old, new) if left != right]
+    if len(moved) != 1:
+        return False
+    return abs(moved[0][0] - moved[0][1]) == 1
+
+
+def _replace_one_week(copied: dict, phases: list[int], changed: int, code: str, menu) -> dict:
+    """Rebuild only the week whose phase moved. Every other week stays written.
+
+    The new week is built against the weeks already on the plan. The taper
+    is one of the weeks that stay. The caller's plan is not edited.
+    """
+    goal = _goal_from(copied)
     start = _as_date(copied["start_date"], "start_date")
-    # Days before start_date are already gone from week 1. The cap was applied
-    # to that full week, so a rebuild of the following week uses the full week.
-    rebuild_first = week_number == 1 and start > _sunday_on_or_before(start)
-    rung = _coerce_start_rung(plan.get("long_run_start_m") if isinstance(plan, dict) else None)
-    km = coerce_weekly_km(plan.get("weekly_km") if isinstance(plan, dict) else None)
+    rung = _coerce_start_rung(copied.get("long_run_start_m"))
+    km = coerce_weekly_km(copied.get("weekly_km"))
     built = _assemble(
         phases,
         menu,
-        locked=locked,
-        hooks=hooks,
-        rebuild_first=rebuild_first,
+        locked=_weeks_of(copied)[:changed],
+        hooks={changed: code},
         long_start_m=rung,
         weekly_km_m=weekly_km_meters(km),
     )
-    # Judged weeks stay as written. Later weeks are rebuilt.
-    # The race stays on the goal date when that date is on the plan.
-    sessions = _locked_sessions(copied, week_number) + _sessions(
-        built[week_number:],
-        goal,
-        menu,
-        start,
-        first_week=week_number + 1,
-    )
-    goal_text = copied.get("goal_date")
-    if isinstance(goal_text, str) and goal_text.strip():
-        sessions = _seat_race(sessions, start, _as_date(goal_text, "goal_date"))
-    repaired_on = copied.get("race_repaired_on")
-    if isinstance(repaired_on, str) and repaired_on.strip():
-        for session in sessions:
-            if session.get("template_id") == "rr_800_r0_x1":
-                session["reason_codes"] = _ordered(
-                    list(session["reason_codes"]) + ["race_adjusted_to_goal_date"]
-                )
+    fresh = _sessions([built[changed]], goal, menu, start, first_week=changed + 1)
+    if not fresh or fresh[0]["week_number"] != changed + 1:
+        raise ValueError("the slide week has no session")
+    number = changed + 1
+    sessions: list[dict] = []
+    inserted = False
+    for session in copied["sessions"]:
+        if session["week_number"] == number:
+            if not inserted:
+                sessions.extend(fresh)
+                inserted = True
+            continue
+        sessions.append(session)
+    if not inserted:
+        raise ValueError("the slide week is not in the season")
     updated = {
         "ontology_version": SEASON_ONTOLOGY,
-        "season_length_weeks": weeks,
+        "season_length_weeks": copied["season_length_weeks"],
         "start_date": copied["start_date"],
         "long_run_start_m": rung,
         "sessions": sessions,
     }
     if km is not None:
         updated["weekly_km"] = km
+    goal_text = copied.get("goal_date")
     if isinstance(goal_text, str) and goal_text.strip():
         updated["goal_date"] = _as_date(goal_text, "goal_date").isoformat()
+    repaired_on = copied.get("race_repaired_on")
     if isinstance(repaired_on, str) and repaired_on.strip():
         updated["race_repaired_on"] = repaired_on.strip()
-    _check(updated, menu)
     return updated
 
 
@@ -990,7 +1124,12 @@ def _build_week(
 ) -> dict:
     phase = slot["phase"]
     codes: set[str] = set()
-    if hook in ("moved_back_one_phase", "advanced_one_phase"):
+    if hook in (
+        "moved_back_one_phase",
+        "advanced_one_phase",
+        MOVED_BACK_ONE_WEEK,
+        SKIPPED_AHEAD_ONE_WEEK,
+    ):
         codes.add(hook)
     if phase == 8:
         # Quality templates stay unless hard distance would rise past its cap.
@@ -2619,6 +2758,9 @@ def _copy_plan(plan: dict) -> dict:
     repaired = plan.get("race_repaired_on")
     if isinstance(repaired, str) and repaired.strip():
         copied["race_repaired_on"] = repaired.strip()
+    log = copy_adapt_log(plan)
+    if log:
+        copied["adapt_log"] = log
     return copied
 
 
