@@ -668,3 +668,342 @@ def workout_inputs(
     if not payload["goal_800"] or not payload["session_date"] or not payload["planned_summary"]:
         return None
     return payload
+
+
+# One why sentence per family. This is not the purpose tag (build, recover,
+# sharpen). A session gets the one line for its family. The fill-ins are the
+# phase, the phase name, and the season's own goal, mark, and race date.
+WHY_FAMILY = {
+    "aerobic": "This easy day protects the {primary} work in phase {phase}, {phase_name}.",
+    "long": "This long run is the aerobic day in phase {phase}, {phase_name}.",
+    "threshold": "Today is threshold because phase {phase}, {phase_name}, trains {primary}.",
+    "aerobic_power": "Today is aerobic power because phase {phase}, {phase_name}, trains {primary}.",
+    "speed_endurance": "Today is speed endurance because phase {phase}, {phase_name}, trains {primary}.",
+    "anaerobic_capacity": "Today is anaerobic capacity because phase {phase}, {phase_name}, trains {primary}.",
+    "race_readiness": "Today is race readiness because phase {phase}, {phase_name}, trains {primary}.",
+    "max_velocity": "Today is max velocity beside the {primary} work in phase {phase}, {phase_name}.",
+    "speed": "Today is speed beside the {primary} work in phase {phase}, {phase_name}.",
+    "race": "Race day is {race_date}, from {mark} toward {goal}.",
+    "off": "This day is off so the hard work can land.",
+    "session": "This session is in phase {phase}, {phase_name}, because the season still needs {primary}.",
+}
+_WHY_BARE = {
+    "aerobic": "This easy day protects the work this phase is building.",
+    "long": "This long run is the aerobic day for this phase.",
+    "threshold": "Today is threshold because this phase trains that work.",
+    "aerobic_power": "Today is aerobic power because this phase trains that work.",
+    "speed_endurance": "Today is speed endurance because this phase trains that work.",
+    "anaerobic_capacity": "Today is anaerobic capacity because this phase trains that work.",
+    "race_readiness": "Today is race readiness because this phase trains that work.",
+    "max_velocity": "Today is max velocity beside the work this phase is building.",
+    "speed": "Today is speed beside the work this phase is building.",
+    "race": "This is the race day for the season.",
+    "off": "This day is off so the hard work can land.",
+    "session": "This session is on the plan for this season.",
+}
+WHY_REASONS = tuple(f"why_family_{key}" for key in WHY_FAMILY)
+
+# The pace line names one rule and the input that rule read. Easy pace, an
+# unset easy pace, an off day, and a day with no pace rule are display
+# codes. The other codes are the pace rules already on the workout.
+_PACE_RULE_NAME = {
+    "pace_short_rep_goal": "the goal-pace table",
+    "pace_race_goal_early": "race pace on the goal",
+    "pace_race_rep_floor_0_90": "the race-rep floor",
+    "pace_line_aerobic_power": "the aerobic-power line",
+    "pace_line_threshold": "the threshold line",
+    "pace_easy_cutoff_1_55": "the easy cutoff",
+    "pace_progress_today_800": "today's race time",
+    "pace_broken_800_race": "broken race pace",
+    "pace_race_split_goal": "the race splits",
+    "pace_race_split_today_800": "the race splits",
+    "pace_why_easy": "your easy pace",
+    "pace_why_easy_unset": "your easy pace",
+    "pace_why_off": "none",
+    "pace_why_none": "none",
+}
+_PACE_PICK = (
+    "pace_race_rep_floor_0_90",
+    "pace_short_rep_goal",
+    "pace_race_goal_early",
+    "pace_broken_800_race",
+    "pace_line_aerobic_power",
+    "pace_line_threshold",
+    "pace_easy_cutoff_1_55",
+    "pace_progress_today_800",
+    "pace_race_split_goal",
+    "pace_race_split_today_800",
+)
+PACE_WHY_REASONS = tuple(_PACE_RULE_NAME)
+_BANNED_NOTE_KEYS = ("score", "probability", "readiness", "readiness_score")
+
+
+def _why_key(session: dict) -> str:
+    """The one family this session's why line uses."""
+    template = str(session.get("template_id") or "").strip()
+    codes = session.get("reason_codes") or []
+    names = {str(code) for code in codes} if isinstance(codes, list) else set()
+    if template == _SHARPEN_RACE:
+        return "race"
+    if "weekly_aerobic_long_run" in names:
+        return "long"
+    if not template:
+        return "off"
+    if "extra_easy_day" in names or "extra_easy_week" in names:
+        return "aerobic"
+    family = _family(template)
+    if family in WHY_FAMILY:
+        return family
+    return "session"
+
+
+def _session_phase(session: dict) -> int | None:
+    codes = session.get("reason_codes") or []
+    if not isinstance(codes, list):
+        return None
+    found: list[int] = []
+    for code in codes:
+        text = str(code)
+        if len(text) == 7 and text.startswith("phase_") and text[6] in "12345678":
+            number = int(text[6])
+            if number not in found:
+                found.append(number)
+    if len(found) == 1:
+        return found[0]
+    return None
+
+
+def _one_line(text: str) -> str:
+    line = " ".join(text.split())
+    if not line:
+        raise ValueError("why line is empty")
+    if not line.endswith("."):
+        line = f"{line}."
+    return line
+
+
+def why_today(
+    session: object,
+    *,
+    goal: str = "",
+    race_date: str = "",
+    current_mark: str = "",
+) -> dict[str, str]:
+    """Exactly one why line for this session, and the reason that chose it.
+
+    The stored plan is not changed. The line does not carry a score.
+    """
+    row = session if isinstance(session, dict) else {}
+    key = _why_key(row)
+    phase = _session_phase(row)
+    primary = ""
+    name = ""
+    if isinstance(phase, int):
+        primary, _secondary = capacities(phase)
+        name = phase_name(phase)
+    shown = _shown_date(race_date) if str(race_date or "").strip() else ""
+    target = str(goal or "").strip()
+    mark = str(current_mark or "").strip()
+    if key == "race" and shown and target and mark:
+        line = WHY_FAMILY["race"].format(race_date=shown, mark=mark, goal=target)
+    elif key == "race" and shown and target:
+        line = f"Race day is {shown}, and the goal is {target}."
+    elif key != "race" and isinstance(phase, int) and name and primary:
+        line = WHY_FAMILY[key].format(phase=phase, phase_name=name, primary=primary)
+    else:
+        line = _WHY_BARE[key]
+    reason = f"why_family_{key}"
+    if reason not in WHY_REASONS:
+        raise ValueError("why reason is not in the list")
+    payload = {"line": _one_line(line), "reason_code": reason, "family": key}
+    _reject_note(payload)
+    return payload
+
+
+def _continuous(template_id: str) -> bool:
+    from engines.pace import workout_recipe
+
+    recipe = workout_recipe(template_id)
+    return bool(recipe and recipe.get("continuous"))
+
+
+def _pick_pace_code(
+    template_id: str,
+    codes: list[str],
+    easy_phrase: str,
+    easy_unset: bool,
+    off: bool,
+) -> str:
+    if off or not template_id:
+        return "pace_why_off"
+    if _continuous(template_id):
+        if easy_unset or not easy_phrase:
+            return "pace_why_easy_unset"
+        return "pace_why_easy"
+    for code in _PACE_PICK:
+        if code in codes:
+            return code
+    return "pace_why_none"
+
+
+def pace_why(
+    *,
+    template_id: str = "",
+    reason_codes: object = None,
+    goal: str = "",
+    today_clock: str = "",
+    easy_phrase: str = "",
+    easy_unset: bool = False,
+    off: bool = False,
+) -> dict[str, str]:
+    """One pace line. It names the rule and the input. No other number.
+
+    The input is the goal, today's race time, or the easy pace this athlete
+    saved. An unset easy pace and an off day name no pace number.
+    """
+    codes: list[str] = []
+    if isinstance(reason_codes, (list, tuple)) and not isinstance(reason_codes, (str, bytes)):
+        codes = [str(code) for code in reason_codes]
+    template = str(template_id or "").strip()
+    code = _pick_pace_code(template, codes, str(easy_phrase or "").strip(), easy_unset is True, off is True)
+    if code not in _PACE_RULE_NAME:
+        raise ValueError("pace why reason is not in the list")
+    rule = _PACE_RULE_NAME[code]
+    target = str(goal or "").strip()
+    clock = str(today_clock or "").strip()
+    phrase = str(easy_phrase or "").strip()
+    if code == "pace_why_easy":
+        value = phrase or "not set"
+        if not phrase:
+            code = "pace_why_easy_unset"
+            rule = _PACE_RULE_NAME[code]
+    elif code == "pace_why_easy_unset":
+        value = "not set"
+    elif code in ("pace_why_off", "pace_why_none"):
+        value = "none"
+    elif code == "pace_race_rep_floor_0_90":
+        if "pace_race_goal_early" in codes or "pace_short_rep_goal" in codes:
+            value = target or clock or "not set"
+        else:
+            value = clock or target or "not set"
+    elif code in ("pace_short_rep_goal", "pace_race_goal_early", "pace_race_split_goal"):
+        value = target or "not set"
+    else:
+        value = clock or target or "not set"
+    payload = {
+        "line": _one_line(f"The pace rule is {rule}, and the input is {value}"),
+        "reason_code": code,
+        "rule": rule,
+        "input": value,
+    }
+    _reject_note(payload)
+    return payload
+
+
+def notes_for_session(
+    session: object,
+    *,
+    current_mark: str = "",
+    goal: str = "",
+    start: object = "",
+    race_date: str = "",
+    on: date | None = None,
+    easy_pace: str = "",
+    easy_unit: str = "mi",
+    times: dict | None = None,
+) -> dict[str, dict[str, str]]:
+    """The why line and the pace line for one stored session.
+
+    `times` is the workout_times result when the caller already has it.
+    The stored session is not changed.
+    """
+    row = session if isinstance(session, dict) else {}
+    why = why_today(row, goal=goal, race_date=race_date, current_mark=current_mark)
+    template = str(row.get("template_id") or "").strip()
+    bundle = times if isinstance(times, dict) else None
+    if bundle is None and template and isinstance(on, date):
+        bundle = _workout_times(
+            template,
+            current_mark=current_mark,
+            goal=goal,
+            start=start,
+            race_date=race_date,
+            on=on,
+            easy_pace=easy_pace,
+            easy_unit=easy_unit,
+        )
+    pace = _pace_note(template, bundle, goal=goal, easy_pace=easy_pace, easy_unit=easy_unit)
+    return {"why_today": why, "pace_why": pace}
+
+
+def _workout_times(
+    template: str,
+    *,
+    current_mark: str,
+    goal: str,
+    start: object,
+    race_date: str,
+    on: date,
+    easy_pace: str,
+    easy_unit: str,
+) -> dict | None:
+    from engines.pace import workout_times
+
+    try:
+        found = workout_times(
+            template,
+            current_mark=current_mark,
+            goal_mark=goal,
+            start=start,
+            goal_date=race_date,
+            on=on,
+            easy_pace=easy_pace,
+            easy_unit=easy_unit,
+        )
+    except (TypeError, ValueError):
+        return None
+    return found if isinstance(found, dict) else None
+
+
+def _pace_note(
+    template: str,
+    bundle: dict | None,
+    *,
+    goal: str,
+    easy_pace: str,
+    easy_unit: str,
+) -> dict[str, str]:
+    from engines.pace import easy_pace_phrase, rep_time_text
+
+    easy_phrase = ""
+    easy_unset = False
+    codes: object = None
+    clock = ""
+    if isinstance(bundle, dict):
+        easy_unset = bundle.get("easy_unset") is True
+        phrase = bundle.get("easy_pace")
+        if isinstance(phrase, str) and phrase.strip():
+            easy_phrase = phrase.strip()
+        codes = bundle.get("reason_codes")
+        clock = rep_time_text(bundle.get("scheduled_seconds"))
+    elif template and _continuous(template):
+        easy_phrase = easy_pace_phrase(easy_pace, easy_unit) if str(easy_pace or "").strip() else ""
+        easy_unset = not easy_phrase
+    return pace_why(
+        template_id=template,
+        reason_codes=codes,
+        goal=goal,
+        today_clock=clock,
+        easy_phrase=easy_phrase,
+        easy_unset=easy_unset,
+        off=not template,
+    )
+
+
+def _reject_note(payload: dict) -> None:
+    for key in _BANNED_NOTE_KEYS:
+        if key in payload:
+            raise ValueError("a why note stored a score")
+    line = payload.get("line")
+    if not isinstance(line, str) or "\n" in line or not line.strip():
+        raise ValueError("a why note is not one line")

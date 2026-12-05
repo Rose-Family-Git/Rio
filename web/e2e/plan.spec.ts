@@ -76,6 +76,18 @@ function planBody(
         label: "6 × 400 m near goal 800 pace, 90 s rest",
         target: "Hit: reps near goal 800 pace (1:58.0) with the rest kept.",
         reason_codes: ["phase_4", "phase_primary"],
+        purpose: "build",
+        why_today: {
+          line: "Today is speed endurance because phase 4, Speed endurance arrives, trains speed endurance and aerobic power.",
+          reason_code: "why_family_speed_endurance",
+          family: "speed_endurance",
+        },
+        pace_why: {
+          line: "The pace rule is today's race time, and the input is 1:58.0.",
+          reason_code: "pace_progress_today_800",
+          rule: "today's race time",
+          input: "1:58.0",
+        },
         prescription: { line: "6 × 400 m @ 71.2 s, 90 s rest", tolerance: "68.0-74.4 s", block: "12:06.0" },
       },
       {
@@ -322,6 +334,13 @@ test("a season shows the hero, phases, weeks, and all three views", async ({ pag
 
   await page.getByRole("radio", { name: "This week" }).click();
   await expect(page.getByRole("heading", { name: "Week 1" })).toBeVisible();
+  await expect(page.locator(".rio-daycard .rio-purpose").first()).toHaveText("Build");
+  await expect(page.locator(".rio-daycard .rio-why-today").first()).toHaveText(
+    "Today is speed endurance because phase 4, Speed endurance arrives, trains speed endurance and aerobic power.",
+  );
+  await expect(page.locator(".rio-daycard .rio-pace-why").first()).toHaveText(
+    "The pace rule is today's race time, and the input is 1:58.0.",
+  );
   await expect(page.getByText("Phase 4 — Speed endurance arrives").first()).toBeVisible();
   await expect(page.getByText("Phase length 2 weeks").first()).toBeVisible();
   await expect(page.locator(".rio-hero-week .rio-range")).toHaveText("2026-11-08 — 2026-11-14");

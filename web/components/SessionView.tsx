@@ -46,6 +46,7 @@ import {
 } from "@/lib/session";
 import type { BikeOffer, LoggedActivity, SessionResponse } from "@/lib/types";
 import { PurposeTag } from "./PurposeTag";
+import { WhyLines } from "./WhyLines";
 import { ErrorText, LoadError } from "./ErrorText";
 import { LogRun } from "./LogRun";
 import { ChunkList } from "./present/ChunkList";
@@ -171,6 +172,7 @@ function SessionBody({ initialDate }: { initialDate: string }) {
         <header className="rio-hero">
           <h1>{heading}</h1>
           {mode === "ready" && session ? <PurposeTag purpose={session.purpose} /> : null}
+          {mode === "ready" && session ? <WhyLines why={session.why_today} pace={session.pace_why} /> : null}
           {range ? <p className="rio-range">{range}</p> : null}
           {mode === "ready" && session ? (
             <>
@@ -196,6 +198,7 @@ function SessionBody({ initialDate }: { initialDate: string }) {
         {mode === "rest" ? (
           <>
             <p className="rio-empty">Rest day</p>
+            {session ? <WhyLines why={session.why_today} pace={session.pace_why} /> : null}
             {session ? <LogRun date={session.date} lockDate /> : null}
           </>
         ) : null}

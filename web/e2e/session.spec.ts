@@ -27,6 +27,33 @@ function sessionBody(kind: "quality" | "easy" | "done", confirmAdapt = true) {
     viewed: false,
     digest: "digest-1",
     label: quality || kind === "done" ? "6 × 400 m near goal 800 pace, 90 s rest" : "8 km easy, Zone 2",
+    purpose: quality || kind === "done" ? "build" : "recover",
+    why_today:
+      quality || kind === "done"
+        ? {
+            line: "Today is speed endurance because phase 4, Speed endurance arrives, trains speed endurance and aerobic power.",
+            reason_code: "why_family_speed_endurance",
+            family: "speed_endurance",
+          }
+        : {
+            line: "This easy day protects the speed endurance and aerobic power work in phase 4, Speed endurance arrives.",
+            reason_code: "why_family_aerobic",
+            family: "aerobic",
+          },
+    pace_why:
+      quality || kind === "done"
+        ? {
+            line: "The pace rule is today's race time, and the input is 1:58.0.",
+            reason_code: "pace_progress_today_800",
+            rule: "today's race time",
+            input: "1:58.0",
+          }
+        : {
+            line: "The pace rule is your easy pace, and the input is 7:45 per mile.",
+            reason_code: "pace_why_easy",
+            rule: "your easy pace",
+            input: "7:45 per mile",
+          },
     structure: quality || kind === "done" ? "6 × 400 m, 90 s rest" : "One continuous easy run, planned 8000 m.",
     target: "Hit the session.",
     reasons: ["Phase 4", "Primary work for this phase"],
@@ -108,6 +135,18 @@ async function install(
           viewed: false,
           digest: "digest-1",
           label: "Rest day",
+          purpose: "recover",
+          why_today: {
+            line: "This day is off so the hard work can land.",
+            reason_code: "why_family_off",
+            family: "off",
+          },
+          pace_why: {
+            line: "The pace rule is none, and the input is none.",
+            reason_code: "pace_why_off",
+            rule: "none",
+            input: "none",
+          },
           structure: "",
           target: "",
           reasons: [],
@@ -204,6 +243,10 @@ test("a rest day says Rest day", async ({ page }) => {
   await expect(page.getByRole("heading", { name: "Friday" })).toBeVisible();
   await expect(page.locator(".rio-range").first()).toHaveText("2026-11-13");
   await expect(page.getByText("Rest day")).toBeVisible();
+  await expect(page.locator(".rio-why-today")).toHaveCount(1);
+  await expect(page.locator(".rio-why-today")).toHaveText("This day is off so the hard work can land.");
+  await expect(page.locator(".rio-pace-why")).toHaveText("The pace rule is none, and the input is none.");
+  await expect(page.locator(".rio-purpose")).toHaveCount(0);
   await expect(page.getByText("not in this plan")).toHaveCount(0);
   await expect(page.getByText("404")).toHaveCount(0);
   await expect(page.getByText("Result")).toHaveCount(0);
@@ -226,6 +269,14 @@ test("a quality day states the rep time, the average, and asks before it saves",
   await expect(page.getByText("Open a workout from Home or Plan.")).toBeVisible();
   await page.goto("/session?date=2026-11-10");
   await expect(page.getByRole("heading", { name: "Tuesday" })).toBeVisible();
+  await expect(page.locator(".rio-purpose")).toHaveText("Build");
+  await expect(page.locator(".rio-why-today")).toHaveCount(1);
+  await expect(page.locator(".rio-why-today")).toHaveText(
+    "Today is speed endurance because phase 4, Speed endurance arrives, trains speed endurance and aerobic power.",
+  );
+  await expect(page.locator(".rio-pace-why")).toHaveCount(1);
+  await expect(page.locator(".rio-pace-why")).toHaveText("The pace rule is today's race time, and the input is 1:58.0.");
+  await expect(page.locator(".rio-purpose")).not.toContainText("pace rule");
   await expect(page.getByText("6 × 400 m near goal 800 pace, 90 s rest")).toBeVisible();
   await expect(page.getByText("6 × 400 m @ 71.2 s, 90 s rest")).toBeVisible();
   await expect(page.getByText(/^Average /)).toHaveCount(0);
