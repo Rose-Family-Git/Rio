@@ -126,6 +126,7 @@ Username saves and review saves share one closed list. A write returns exactly o
 | `review_missing` | An edit or a delete, and this account has no review. Nothing is stored. |
 | `confirm_required` | A delete or an admin queue action, and `confirm` is not true. Nothing is stored. |
 | `held_medical` | The medical switch is on and the medical rule matched. The row is stored and is not public. |
+| `held_burst` | The digest job held this review because the account is in a burst of new accounts. The row is stored and is not public. A published review from an older account stays `published`. The log stores this code and no body. |
 | `published` | The row is stored and is public. The 800 on it is labeled `self-reported`. |
 | `review_published` | An admin published a held review. The stored code becomes `published`. The log stores this code and no body. |
 | `review_deleted` | This account's review row was removed. The log stores this code and no body. |
@@ -136,7 +137,7 @@ Username saves and review saves share one closed list. A write returns exactly o
 
 Username save order is `username_invalid`, `username_reserved`, `username_refused`, `abuse_refused`, `username_taken`, `username_cooldown`, `username_set`.
 
-Review save order is `reviews_disabled`, `form_refused`, `hidden_refused`, `fill_refused`, `email_unconfirmed`, `not_used_rio`, `username_required`, `review_missing` on an edit, `text_invalid`, `link_refused`, `email_refused`, `phone_refused`, `abuse_refused`, `pr_refused`, `limit_refused`, `held_medical`, `published`. An edit skips `limit_refused`. Delete order is `reviews_disabled`, `form_refused`, `hidden_refused`, `fill_refused`, `confirm_required`, `review_missing`, `review_deleted`. A star count on the write is ignored. The same text at 1 star or 5 stars takes the same code.
+Review save order is `reviews_disabled`, `form_refused`, `hidden_refused`, `fill_refused`, `email_unconfirmed`, `not_used_rio`, `username_required`, `review_missing` on an edit, `text_invalid`, `link_refused`, `email_refused`, `phone_refused`, `abuse_refused`, `pr_refused`, `limit_refused`, `held_medical`, `published`. An edit skips `limit_refused`. Delete order is `reviews_disabled`, `form_refused`, `hidden_refused`, `fill_refused`, `confirm_required`, `review_missing`, `review_deleted`. A star count on the write is ignored. The same text at 1 star or 5 stars takes the same code. The digest job sits outside this order. `evaluate` does not return `held_burst`.
 
 ### Holds, reports, and removals
 
@@ -155,6 +156,18 @@ The hold rule reads the text and does not read the star count. `link` matches th
 `days_left` is a display count. The window is 14 days. The stored UTC day counts as day 0, so a review stored today has 14 days left. Each later UTC day subtracts one. The count does not go below 0. An unreadable time is 0. A future time stays at 14. The count does not publish or remove the row, does not write a log line, and is not a reason code.
 
 `POST /admin/reviews/{id}/publish` and `POST /admin/reviews/{id}/remove` are the admin account. `confirm` must be true. Publish sets the stored code to `published`, writes one log line `review_published`, and drops the public cache. A row that is already `published` stays, and that call writes no log line. Remove takes one code from `REASONS`, deletes the row, and writes one log line with that code and no body. A code outside the list is `reason_refused` and writes nothing. The flag off is a missing path. Any other account is 403. A body with `score`, `probability`, or `readiness` is rejected and writes nothing.
+
+### Hourly digest and burst breaker
+
+`scripts/reviews_digest.py` is the digest job. `render.yaml` runs it at minute 0 of each hour. `review_digest_state` is the one global cursor (`id` is `global`). `last_review_id` and `last_created_at` are the newest held review included in the last message. `updated_at` is when that message was sent. A second run inside that hour sends nothing.
+
+The job sends one message to `RIO_ADMIN_EMAIL`. Each held review since the cursor is a line in that message. The job does not mail the athlete, and it does not send a second message for the same held review. The message goes out when a held review is newer than the cursor, or a `held_burst` log line is newer than `updated_at`. An empty set sends nothing. `REVIEWS_ENABLED` off skips the job and leaves the stored rows as they are.
+
+`BURST_N`, `BURST_WINDOW_MIN`, and `NEW_ACCOUNT_DAYS` are server environment variables. Unset uses 5, 60, and 7. A positive integer replaces that default. An account is new when its age is under `NEW_ACCOUNT_DAYS`. A burst is on when at least `BURST_N` new accounts have `profiles.created_at` inside the last `BURST_WINDOW_MIN` minutes. Each published review from one of those accounts is stored as `held_burst`. The log line is that code and no body. A published review from an account that is `NEW_ACCOUNT_DAYS` old or older stays `published`.
+
+The message lists the username, the reason, the time, `days_left`, the self-reported 800 when one is stored, and the review text. Email, the account id, and the private display name stay off it. `RIO_REVIEWS_DIGEST_KEY` is the sending key. While it is empty the holds still run and the message waits. The key stays out of git. Auth mail stays on Supabase.
+
+The job's outcome codes are `digest_sent`, `digest_quiet`, `digest_wait`, `digest_off`, `digest_unconfigured`, and `digest_unsent`. They are not stored on the review row. The job calls no model and does not write `score`, `probability`, or `readiness`.
 
 These rules call no model. A review body or response that carries `score`, `probability`, or `readiness` is rejected. `reject_score` stays the check on the insight routes. This note changes no template, constraint, or weight, so the ontology version stays `v0.1`. A review row does not store `ontology_version`.
 
