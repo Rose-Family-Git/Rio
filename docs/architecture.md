@@ -434,7 +434,7 @@ Does not build a season, call `adapt()`, classify a workout, call a model, call 
 
 Labels one normalized session. If-then rules. No model.
 
-Reads the laps `normalize()` returns, the reference 800 from `reference_800()`, and the race band, the aerobic-power line, and the easy cutoff from `rio/v0.3/pace.yml`. It does not read `docs/goal.md`. When the caller passes no athlete, the Profile mark is `current_mark` in `rio/v0.1/goal.yml`. The session date is the `on` argument when the caller passes one. Near the reference 800 is within 5 percent of the race band. Aerobic power on 600–1000 m reps is at or slower than the aerobic-power line at that reference 800, and not slower than 1.40 times the reference. A pace faster than that line, including the anaerobic share, is not aerobic power. Talkable is at least 1.90 times the reference. A continuous run at or slower than the easy cutoff is easy, including the fallback easy pace, which is the easy band times the reference. The v0.3 contract in `docs/pace-bands.md` is the shared bands. This file still uses `1.40` and `1.90` for the two private labels. It prints the pace file's ontology version. The stored classification version stays `v0.1`.
+Reads the laps `normalize()` returns, the reference 800 from `reference_800()`, and the race band, the anaerobic band, the aerobic-power line, the threshold line, and the easy cutoff from `rio/v0.3/pace.yml`. It does not read `docs/goal.md`. When the caller passes no athlete, the Profile mark is `current_mark` in `rio/v0.1/goal.yml`. The session date is the `on` argument when the caller passes one. Near the reference 800 is within 5 percent of the race band. Aerobic power on 600–1000 m reps is at or slower than the aerobic-power line at that reference 800, and not slower than 1.40 times the reference. A pace faster than that line is not aerobic power. A ratio within the rep tolerance share of the anaerobic band is anaerobic capacity when the work is 500–600 m or a broken 800. The threshold line is the line at the reference 800. A ratio within the rep tolerance share of that line is threshold when the work is a cruise longer than 800 m. Talkable is at least 1.90 times the reference. A continuous run at or slower than the easy cutoff is easy, including the fallback easy pace, which is the easy band times the reference. The v0.3 contract in `docs/pace-bands.md` is the shared bands. This file still uses `1.40` and `1.90` for the two private labels. It prints the pace file's ontology version. The stored classification version stays `v0.1`.
 
 Writes `family`, `reason_codes`, `confidence`, and `ontology_version`. Confidence is `high` when one rule matches and `unsure` when the family is `unsure`.
 
@@ -443,13 +443,15 @@ The rules, in the order they are tested:
 - Most work steps 60–150 m and rest longer than 2 minutes: max velocity.
 - All work steps 200–300 m, rest longer than 2 minutes, pace near the reference 800: speed.
 - All work steps 300–500 m, rest 60–120 seconds, pace near the reference 800: speed endurance.
-- All work steps 600–1000 m, pace at or slower than the aerobic-power line and not slower than 1.40 times the reference: aerobic power. The reason codes are `work_600_1000m`, `pace_strong_slower_than_reference_800`, and `pace_line_aerobic_power`.
+- All work steps 500–600 m at the anaerobic band, or a broken 800 (an 800, or steps from 400 m through 800 m that reach 800 m) at that band: anaerobic capacity. Straight 400 m reps are not this family. Reason codes are `work_500_600m` or `broken_800`, plus `pace_band_anaerobic`.
+- All work steps 600–1000 m, pace at or slower than the aerobic-power line and not slower than 1.40 times the reference: aerobic power. The reason codes are `work_600_1000m`, `pace_strong_slower_than_reference_800`, and `pace_line_aerobic_power`. A session the anaerobic-capacity rule or the threshold rule already claimed is not aerobic power.
+- Every step at least 800 m and one step longer than 800 m, pace on the threshold line: threshold. A straight set of 800s is not a cruise. Reason codes are `cruise_longer_than_800` and `pace_line_threshold`.
 - One lap, rest 0, pace at or slower than the easy cutoff: aerobic.
 - One 800 m at or faster than the near band around the race band: race readiness.
 
 Empty laps are `unsure` / `no_pattern`. Missing rest is `unsure` / `rest_missing`. Two rules at once is `unsure` / `conflicting_rules`. Anything else is `unsure` / `no_pattern`.
 
-Does not label threshold or anaerobic capacity. Those families exist on the menu and in `capacities.yml`, and this file has no rule for them. A 600 at the anaerobic share is `unsure`, not aerobic power. Does not read the ledger, the season, or Intervals. Does not write a file. Does not turn `confidence` into a readiness score.
+Anaerobic capacity and threshold are the rows already named in `capacities.yml`. A 600 at the anaerobic band is anaerobic capacity, not aerobic power. A pace faster than the aerobic-power line that is not on that band stays `unsure`. Does not read the ledger, the season, or Intervals. Does not write a file. Does not turn `confidence` into a readiness score. Does not store `score`, `probability`, or `readiness`.
 
 ### `engines/normalize.py`
 

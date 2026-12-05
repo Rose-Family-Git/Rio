@@ -3,8 +3,9 @@
 """Plain if-thens. No language model. If a session matches none of the rules, say unsure.
 
 Pace is compared with the runner's reference 800, the number
-reference_800() returns. The race band and the easy cutoff come from
-rio/v0.3/pace.yml. The goal file is not read.
+reference_800() returns. The race band, the anaerobic band, the
+aerobic-power line, the threshold line, and the easy cutoff come
+from rio/v0.3/pace.yml. The goal file is not read.
 """
 
 from __future__ import annotations
@@ -12,6 +13,7 @@ from __future__ import annotations
 import importlib
 import re
 from datetime import date, datetime
+from decimal import Decimal
 from pathlib import Path
 
 from engines.pace import family_fraction, reference_800
@@ -27,7 +29,9 @@ RULE_FAMILIES = frozenset(
         "max_velocity",
         "speed",
         "speed_endurance",
+        "anaerobic_capacity",
         "aerobic_power",
+        "threshold",
         "aerobic",
         "race_readiness",
         "unsure",
@@ -50,6 +54,13 @@ TALKABLE_PACE_RATIO = 1.9
 
 _EASY_REASON = "pace_easy_cutoff_1_55"
 _AP_LINE = "pace_line_aerobic_power"
+_ANAEROBIC_REASON = "pace_band_anaerobic"
+_THRESHOLD_REASON = "pace_line_threshold"
+
+# A broken 800 stays between this short step and 800 m. Straight reps at
+# the short step are not a broken 800. Capacities.yml names the pattern.
+BROKEN_800_SHORT_M = 400
+EIGHT_HUNDRED_M = 800
 _ISO_DAY = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -71,6 +82,8 @@ def classify(payload: dict | list, athlete: object = None, on: object = None) ->
 
     Confidence is "high" when one rule matches, and "unsure" when the family is unsure.
     Pace rules use reference_800(athlete, on) and the bands in the pace file.
+    Threshold and anaerobic capacity are two of those rules. A session
+    matches one family or none.
     """
     get_pace_config()
     laps = normalize(payload)["laps"]
@@ -83,6 +96,8 @@ def classify(payload: dict | list, athlete: object = None, on: object = None) ->
         return _result("unsure", ["rest_missing"])
 
     ratios, reference_s = _ratios_against_reference(laps, payload, athlete, on)
+    anaerobic = _anaerobic_codes(laps, ratios)
+    threshold = _threshold_codes(laps, ratios, reference_s)
     matched: list[dict] = []
 
     # Most of the work steps are 60–150 m and rest is longer than 2 minutes.
@@ -117,16 +132,26 @@ def classify(payload: dict | list, athlete: object = None, on: object = None) ->
             )
         )
 
+    # 500–600 m hard, or a broken 800, at the anaerobic band.
+    if anaerobic is not None:
+        matched.append(_result("anaerobic_capacity", anaerobic))
+
     # Work steps are 600–1000 m, at or slower than the aerobic-power line,
-    # and not slower than the private strong cap. The anaerobic share is
-    # faster than that line, so it is not this label.
+    # and not slower than the private strong cap. A pace faster than that
+    # line is not this label. A session the anaerobic or threshold rule
+    # already claimed is not this one either.
     if (
         _all_in_range(laps, 600, 1000)
         and ratios is not None
-        and reference_s is not None
         and _all_aerobic_power(ratios, reference_s)
+        and anaerobic is None
+        and threshold is None
     ):
         matched.append(_result("aerobic_power", _aerobic_power_codes()))
+
+    # Cruise reps at the threshold line. Longer than a straight 800.
+    if threshold is not None:
+        matched.append(_result("threshold", threshold))
 
     # One continuous easy run. The easy cutoff is the shared band.
     easy_codes = _easy_reason_codes(laps, ratios)
@@ -155,10 +180,11 @@ def _ratios_against_reference(
     payload: object,
     athlete: object,
     on: object,
-) -> tuple[list[float] | None, float | None]:
+) -> tuple[list[float] | None, Decimal]:
     """Rep pace divided by the reference 800 pace, and that 800 in seconds.
 
-    1.0 is the race band. The aerobic-power line is read at these seconds.
+    1.0 is the race band. The aerobic-power line and the threshold line
+    are read at these seconds.
     """
     who = athlete if athlete is not None else _athlete_from_payload(payload)
     if who is None:
@@ -166,9 +192,10 @@ def _ratios_against_reference(
     day = on if on is not None else _payload_day(payload)
     if day is None:
         day = date.today()
-    reference = reference_800(who, day)
-    seconds = float(reference["seconds"])
-    pace = seconds / 800.0
+    seconds = reference_800(who, day)["seconds"]
+    if not isinstance(seconds, Decimal):
+        seconds = Decimal(str(seconds))
+    pace = float(seconds) / 800.0
     return _pace_ratios(laps, pace), seconds
 
 
@@ -255,7 +282,7 @@ def _all_near_reference(ratios: list[float]) -> bool:
     return all(abs(ratio - center) <= limit for ratio in ratios)
 
 
-def _all_aerobic_power(ratios: list[float], reference_s: float) -> bool:
+def _all_aerobic_power(ratios: list[float], reference_s: Decimal | float) -> bool:
     """At or slower than the aerobic-power line, and inside the strong cap.
 
     The line is family_fraction for aerobic power at the reference 800.
@@ -278,6 +305,82 @@ def _aerobic_power_codes() -> list[str]:
         "pace_strong_slower_than_reference_800",
         _AP_LINE,
     ]
+
+
+def _anaerobic_codes(laps: list[dict], ratios: list[float] | None) -> list[str] | None:
+    """500–600 m hard, or a broken 800, on the anaerobic band.
+
+    Straight 400 m reps are neither. The band is the pace file's anaerobic
+    target, within the rep tolerance share. Aerobic power does not also
+    claim a session this returns.
+    """
+    if not _all_on_target(ratios, get_pace_config().bands["anaerobic"]):
+        return None
+    if _all_in_range(laps, 500, 600):
+        return ["work_500_600m", _ANAEROBIC_REASON]
+    if _broken_800(laps):
+        return ["broken_800", _ANAEROBIC_REASON]
+    return None
+
+
+def _threshold_codes(
+    laps: list[dict],
+    ratios: list[float] | None,
+    reference_s: Decimal,
+) -> list[str] | None:
+    """Cruise work on the threshold line at the reference 800.
+
+    Every step is at least 800 m and one step is longer than 800 m.
+    A straight set of 800s is a broken 800, not a cruise. The line is
+    the pace file's threshold line at that 800, within the rep tolerance share.
+    """
+    line = family_fraction("thr", reference_s)
+    if not _all_on_target(ratios, line):
+        return None
+    if not _cruise(laps):
+        return None
+    return ["cruise_longer_than_800", _THRESHOLD_REASON]
+
+
+def _all_on_target(ratios: list[float] | None, target: object) -> bool:
+    if not ratios:
+        return False
+    pace = get_pace_config()
+    return all(pace.on_target(ratio, target) for ratio in ratios)
+
+
+def _broken_800(laps: list[dict]) -> bool:
+    """An 800, or an 800 split into steps that stay at least 400 m."""
+    distances = _distances_m(laps)
+    if distances is None:
+        return False
+    longest = max(distances)
+    shortest = min(distances)
+    if abs(longest - EIGHT_HUNDRED_M) > 0.01:
+        return False
+    return shortest + 0.01 >= BROKEN_800_SHORT_M
+
+
+def _cruise(laps: list[dict]) -> bool:
+    """Every step is at least 800 m, and one step is longer."""
+    distances = _distances_m(laps)
+    if distances is None:
+        return False
+    if any(distance + 0.01 < EIGHT_HUNDRED_M for distance in distances):
+        return False
+    return any(distance > EIGHT_HUNDRED_M + 0.01 for distance in distances)
+
+
+def _distances_m(laps: list[dict]) -> list[float] | None:
+    distances: list[float] = []
+    for lap in laps:
+        distance_m = lap.get("distance_m")
+        if distance_m is None:
+            return None
+        distances.append(distance_m)
+    if not distances:
+        return None
+    return distances
 
 
 def _easy_reason_codes(laps: list[dict], ratios: list[float] | None) -> list[str] | None:
