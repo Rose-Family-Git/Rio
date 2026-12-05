@@ -13824,7 +13824,11 @@
         "numbers": [
           57.5
         ],
-        "mark": "on_track"
+        "mark": "on_track",
+        "reason_codes": [
+          "grade_on_shown_target",
+          "target_family_fraction"
+        ]
       }
     },
     {
@@ -13837,7 +13841,11 @@
           60,
           60
         ],
-        "mark": "not_hitting"
+        "mark": "on_track",
+        "reason_codes": [
+          "grade_on_shown_target",
+          "target_family_fraction"
+        ]
       }
     },
     {
@@ -13848,7 +13856,11 @@
         "numbers": [
           54
         ],
-        "mark": "smashing"
+        "mark": "smashing",
+        "reason_codes": [
+          "grade_past_shown_target",
+          "target_family_fraction"
+        ]
       }
     },
     {
@@ -13859,7 +13871,11 @@
         "numbers": [
           400
         ],
-        "mark": "on_track"
+        "mark": "on_track",
+        "reason_codes": [
+          "grade_on_shown_target",
+          "target_prescribed_distance"
+        ]
       }
     },
     {
@@ -13876,7 +13892,11 @@
         "numbers": [
           1500
         ],
-        "mark": "not_hitting"
+        "mark": "not_hitting",
+        "reason_codes": [
+          "grade_short_of_shown_target",
+          "target_family_fraction"
+        ]
       }
     }
   ],
@@ -13899,6 +13919,10 @@
         null,
         null,
         null
+      ],
+      "reason_codes": [
+        "grade_past_shown_target",
+        "target_family_fraction"
       ],
       "intervals": "44521"
     },

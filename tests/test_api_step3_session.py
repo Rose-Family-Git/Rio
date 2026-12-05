@@ -196,6 +196,75 @@ def test_a_quality_result_adapts_and_an_easy_done_does_not(tmp_path: Path) -> No
         raise AssertionError(saved)
 
 
+def _post_result(tmp_path: Path, email: str, template_prefix: str, text_for) -> dict:
+    """One fresh season, one result. A second save in the same week is a later concern."""
+    client = _signed(tmp_path / f"{email}.json", email)
+    generated = client.post("/seasons", json=INPUTS)
+    if generated.status_code != 200:
+        raise AssertionError(generated.text)
+    session = next(
+        row
+        for row in generated.json()["plan"]["sessions"]
+        if str(row.get("template_id") or "").startswith(template_prefix)
+        and row.get("day_of_week") in ("Tuesday", "Thursday")
+        and row.get("template_id") != "rr_800_r0_x1"
+    )
+    text = text_for(session)
+    posted = client.post("/seasons/current/results", json={"date": session["date"], "text": text})
+    if posted.status_code != 200:
+        raise AssertionError(posted.text)
+    saved = posted.json()["actuals"][session["date"]]
+    saved["template_id"] = session["template_id"]
+    return saved
+
+
+def test_a_result_is_graded_at_the_shown_family_target(tmp_path: Path) -> None:
+    """commit_text grades the time the day showed. 800 pace on threshold is smashing."""
+    from ui.result import day_targets, goal_seconds, rep_meters
+
+    goal = goal_seconds(INPUTS["goal_time"])
+
+    def shown_text(session: dict) -> str:
+        shown = day_targets(
+            session["template_id"],
+            goal,
+            goal_mark=INPUTS["goal_time"],
+            current=INPUTS["current_time"],
+            start=INPUTS["start_date"],
+            goal_date=INPUTS["goal_date"],
+            on=session["date"],
+        )
+        if not shown:
+            raise AssertionError(session["template_id"])
+        number = round(float(shown[0]), 2)
+        if number.is_integer():
+            return str(int(number))
+        return f"{number:.2f}".rstrip("0").rstrip(".")
+
+    families = ("mv_", "spd_", "rr_", "se_", "an_", "ap_", "thr_")
+    for family in families:
+        saved = _post_result(tmp_path, f"{family.strip('_')}@example.com", family, shown_text)
+        if saved.get("mark") != "on_track":
+            raise AssertionError((family, saved))
+        if saved.get("reason_codes") != ["grade_on_shown_target", "target_family_fraction"]:
+            raise AssertionError(saved.get("reason_codes"))
+        if "score" in saved or "probability" in saved or "readiness" in saved:
+            raise AssertionError(saved)
+
+    def pace_800(session: dict) -> str:
+        meters = rep_meters(session["template_id"])
+        if meters is None or goal is None:
+            raise AssertionError(session)
+        number = round(goal / 800 * meters, 2)
+        if number.is_integer():
+            return str(int(number))
+        return f"{number:.2f}".rstrip("0").rstrip(".")
+
+    threshold = _post_result(tmp_path, "threshold@example.com", "thr_", pace_800)
+    if threshold.get("mark") != "smashing":
+        raise AssertionError(threshold)
+
+
 def test_intervals_routes_are_not_served(tmp_path: Path, monkeypatch) -> None:
     monkeypatch.setenv("RIO_ADMIN_EMAIL", "admin@example.com")
     os.environ["RIO_ADMIN_EMAIL"] = "admin@example.com"

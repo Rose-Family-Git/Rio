@@ -54,7 +54,7 @@ from ui.past_seasons import (
     summary_record,
 )
 from ui.plan_store import MARKS, inputs_ok, plan_inputs, storage_key
-from ui.result import goal_seconds
+from ui.result import day_targets, goal_seconds
 from ui.settings import format_date
 
 _LOG = logging.getLogger("rio.api")
@@ -710,6 +710,21 @@ def commit_text(
     if session is None:
         raise ApiError(400, "That day is not in this season.")
     previous = season.digest
+    from api.screens import _pace_logs
+
+    prefs = account_prefs(principal, directory)
+    targets = day_targets(
+        session.get("template_id"),
+        goal_seconds(season.inputs[2]),
+        goal_mark=season.inputs[2],
+        on=session.get("date"),
+        current=season.inputs[0],
+        start=season.inputs[1],
+        goal_date=season.inputs[3],
+        logs=_pace_logs(season),
+        easy_pace=prefs.get("easy_pace") or "",
+        easy_unit=prefs.get("easy_pace_unit") or "mi",
+    )
     outcome = commit_result(
         season.plan,
         session,
@@ -720,6 +735,7 @@ def commit_text(
         season.marks,
         season.bases,
         goal_seconds(season.inputs[2]),
+        targets,
     )
     changed = _commit_fields(season, outcome)
     note_saved = None
