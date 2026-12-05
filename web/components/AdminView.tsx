@@ -184,6 +184,9 @@ function AdminBody() {
           <Link className="rio-secondary rio-queue-link" href="/admin/reviews">
             Review queue
           </Link>
+          <Link className="rio-secondary rio-queue-link" href="/admin/reviews/skew">
+            Review sources
+          </Link>
         </header>
         <section className="rio-card">
           <p className="rio-mark-label">Accounts</p>
