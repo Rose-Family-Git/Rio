@@ -136,7 +136,7 @@ export const PAGE_MEANINGS = {
   },
   admin: {
     section: "getting-started",
-    sentences: ["Only an admin login sees this screen. It lists accounts and can load a test season."],
+    sentences: ["Only an admin login sees this screen. It lists accounts, opens the review queue, and can load a test season."],
   },
   "last-session": {
     section: "getting-started",

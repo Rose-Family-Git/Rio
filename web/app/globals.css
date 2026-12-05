@@ -3336,13 +3336,26 @@ button.rio-text-link:disabled {
   margin: 5.6px 0 8.8px;
   color: var(--ink);
 }
-.page-admin input[type="text"], .page-fixture select {
+.page-admin input[type="text"], .page-admin select, .page-fixture select {
   border: var(--hairline);
   border-radius: var(--radius);
   padding: 7.2px 11.2px;
   background: var(--surface);
   color: var(--ink);
   font: inherit;
+}
+.page-admin .rio-queue-link { margin-top: 8.8px; }
+.page-admin .rio-queue-card {
+  margin-top: var(--space-4);
+  padding-top: 14.4px;
+  border-top: var(--hairline);
+}
+.page-admin .rio-queue-card label:not(.rio-check) {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  margin: 7.2px 0;
+  color: var(--ink-2);
 }
 .page-admin .rio-admin-views {
   display: grid;
