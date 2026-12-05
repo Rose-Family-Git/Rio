@@ -360,7 +360,7 @@ def test_a_failed_send_does_not_report_the_key() -> None:
         raise AssertionError("a failed send was treated as success")
 
 
-def test_migration_034_allows_held_burst_and_writes_no_rows() -> None:
+def test_migration_035_allows_held_burst_and_writes_no_rows() -> None:
     sql = (ROOT / "supabase" / "migrations" / "035_review_burst.sql").read_text(encoding="utf-8").lower()
     for needle in (
         "drop constraint if exists reviews_reason",
