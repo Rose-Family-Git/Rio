@@ -136,6 +136,9 @@ Reviews use no captcha (D-RV5). The form loads no captcha script, and these rout
 | `POST` | `/reviews/{id}/report` | Cookie required. Any signed-in account. The body is `reason_code` from `REASONS` in `ui/reviews.py`. Stores a report and leaves the review's code as it was. A star count on the body is ignored. |
 | `POST` | `/reviews/{id}/hold` | Admin cookie. `confirm` must be true, with a `reason_code` from `REASONS`. Stores that hold. `medical` stores `held_medical` and only while `REVIEWS_HOLD_MEDICAL` is on. One log line, no body. |
 | `POST` | `/reviews/{id}/remove` | Admin cookie. `confirm` must be true, with a `reason_code` from `REASONS`. Deletes the row and writes one log line with that reason and no body. |
+| `GET` | `/admin/reviews` | Admin cookie. Held reviews only. Each item has `days_left`. Email and the account id stay off it. This read writes no log line. The flag off is a missing path. |
+| `POST` | `/admin/reviews/{id}/publish` | Admin cookie. `confirm` must be true. Sets the stored code to `published` and writes one log line `review_published` with no body. A row that is already public stays, and that call writes no log line. |
+| `POST` | `/admin/reviews/{id}/remove` | Admin cookie. `confirm` must be true, with a `reason_code` from `REASONS`. Deletes the row and writes one log line with that reason and no body. |
 | `GET` | `/username` | Cookie required. This account's username, or an empty username when none is set, plus `can_change` and `next_change_on`. This route stays open when reviews are off. |
 | `PUT` | `/username` | Cookie required. The body is `username`. Replaces this account's handle and returns one `reason_code`. A different handle within 30 days returns `username_cooldown` and writes nothing. This route stays open when reviews are off. |
 

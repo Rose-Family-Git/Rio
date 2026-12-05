@@ -34,8 +34,10 @@ from ui.reviews import (
     REPORT_NOTED,
     REVIEW_DELETED,
     REVIEW_MISSING,
+    REVIEW_PUBLISHED,
     RULE_VERSION,
     STORE_CODES,
+    days_left,
     hold_medical,
     message_for,
     parse_pr,
@@ -224,6 +226,38 @@ def hold_review(principal: Principal, directory, review_id: object, reason_code:
         _log(principal, directory, str(found["id"]), code)
         note_revalidate(directory)
         return code
+    except ApiError:
+        raise
+    except CloudAuthError as exc:
+        raise ApiError(401, str(exc)) from exc
+    except AccountError as exc:
+        raise ApiError(401, str(exc)) from exc
+
+
+def admin_queue(directory, *, now: datetime | None = None) -> dict:
+    """Held reviews for the admin queue. A published row stays off this list.
+
+    The service role reads. Email and the account id stay off each item.
+    days_left is a count. This read does not write a log line.
+    """
+    items = [_queue_item(row, now) for row in _collect_held(directory)]
+    items.sort(key=lambda item: (item["days_left"], item["created_at"], item["id"]))
+    return {"reviews": items, "total": len(items)}
+
+
+def publish_review(principal: Principal, directory, review_id: object) -> str:
+    """Publish a held review. One log line, no body.
+
+    A row that is already published stays, and that call writes no log line.
+    """
+    found = _require_review(directory, review_id)
+    if review_visible(found.get("reason_code")):
+        return PUBLISHED
+    try:
+        _set_reason(directory, found, PUBLISHED)
+        _log(principal, directory, str(found["id"]), REVIEW_PUBLISHED)
+        note_revalidate(directory)
+        return REVIEW_PUBLISHED
     except ApiError:
         raise
     except CloudAuthError as exc:
@@ -762,9 +796,87 @@ def _hosted_ready(directory) -> bool:
     return isinstance(key, str) and bool(key.strip()) and hasattr(directory, "_client")
 
 
+def _collect_held(directory) -> list[dict]:
+    """Rows that are not published. A missing store is an empty queue."""
+    if directory is None:
+        return []
+    if _memory(directory):
+        return _memory_held(directory)
+    if not _hosted_ready(directory):
+        return []
+    return _hosted_held(directory)
+
+
+def _memory_held(directory) -> list[dict]:
+    bag = getattr(directory, "api_reviews", None)
+    names = getattr(directory, "api_usernames", None)
+    if not isinstance(bag, dict):
+        return []
+    if not isinstance(names, dict):
+        names = {}
+    rows: list[dict] = []
+    for key, row in bag.items():
+        if not isinstance(row, dict) or review_visible(row.get("reason_code")):
+            continue
+        user_id = str(row.get("user_id") or key or "")
+        copied = dict(row)
+        copied["username"] = _handle(names.get(user_id))
+        rows.append(copied)
+    return rows
+
+
+def _hosted_held(directory) -> list[dict]:
+    client = _service(directory)
+    try:
+        found = client.table("reviews").select(_SELECT).neq("reason_code", PUBLISHED).execute()
+    except Exception as exc:
+        raise ApiError(503, _PUBLIC_UNAVAILABLE) from exc
+    stored: list[dict] = []
+    ids: list[str] = []
+    for row in _rows(found):
+        if review_visible(row.get("reason_code")):
+            continue
+        user_id = row.get("user_id")
+        if user_id:
+            ids.append(str(user_id))
+        stored.append(row)
+    try:
+        names = _hosted_usernames(client, ids)
+    except Exception as exc:
+        raise ApiError(503, _PUBLIC_UNAVAILABLE) from exc
+    rows: list[dict] = []
+    for row in stored:
+        copied = dict(row)
+        copied["username"] = names.get(str(row.get("user_id") or ""), "")
+        rows.append(copied)
+    return rows
+
+
+def _queue_item(row: dict, now: datetime | None) -> dict:
+    """One queue row. The account id and the email stay off it."""
+    body = row.get("body") if isinstance(row.get("body"), str) else ""
+    pr = row.get("pr_text") if isinstance(row.get("pr_text"), str) else ""
+    if not pr and isinstance(row.get("pr"), str):
+        pr = row["pr"]
+    username = row.get("username") if isinstance(row.get("username"), str) else ""
+    if "@" in username:
+        username = ""
+    return {
+        "id": str(row.get("id") or ""),
+        "username": username.strip(),
+        "body": body.strip(),
+        "pr": pr.strip(),
+        "pr_label": PR_LABEL,
+        "reason_code": str(row.get("reason_code") or ""),
+        "created_at": _stamp(row.get("created_at")),
+        "days_left": days_left(row.get("created_at"), now),
+    }
+
+
 def _log(principal: Principal, directory, review_id: str, reason_code: str) -> None:
     """A reason code only. The review text is not copied here."""
-    if reason_code not in STORE_CODES and reason_code != REVIEW_DELETED and reason_code not in REASONS:
+    allowed = reason_code in STORE_CODES or reason_code in REASONS
+    if reason_code not in (REVIEW_DELETED, REVIEW_PUBLISHED) and not allowed:
         return
     entry = {"review_id": review_id, "actor_id": principal.user_id, "reason_code": reason_code}
     if principal.kind == "local" or directory is None or _memory(directory):

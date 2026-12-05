@@ -124,9 +124,10 @@ Username saves and review saves share one closed list. A write returns exactly o
 | `pr_refused` | The LF4 parser refused the 800. Nothing is stored. The time is not a mark. |
 | `limit_refused` | This account already has a review row. Nothing is stored. |
 | `review_missing` | An edit or a delete, and this account has no review. Nothing is stored. |
-| `confirm_required` | A delete, and `confirm` is not true. Nothing is stored. |
+| `confirm_required` | A delete or an admin queue action, and `confirm` is not true. Nothing is stored. |
 | `held_medical` | The medical switch is on and the medical rule matched. The row is stored and is not public. |
 | `published` | The row is stored and is public. The 800 on it is labeled `self-reported`. |
+| `review_published` | An admin published a held review. The stored code becomes `published`. The log stores this code and no body. |
 | `review_deleted` | This account's review row was removed. The log stores this code and no body. |
 | `reason_refused` | A hold, a report, or a removal named a code outside `REASONS`. Nothing is stored. |
 | `report_noted` | A signed-in account reported a review. The review row stays as it was. |
@@ -146,6 +147,14 @@ The hold rule reads the text and does not read the star count. `link` matches th
 `POST /reviews/{id}/report` is any signed-in account. The body is one code from `REASONS`. The row goes on `review_reports`. The review's `reason_code` stays. One report and many reports leave the same visibility. A second report from the same account is `report_duplicate` and adds no row. `report_noted` is the code when the row is stored.
 
 `POST /reviews/{id}/hold` and `POST /reviews/{id}/remove` are the admin account (`RIO_ADMIN_EMAIL`). `confirm` must be true. A hold stores the reason on the review, or `held_medical` when the reason is `medical`, and writes one log line with the reason and no body. A medical hold while the switch is off is `hold_refused` and leaves the row. A removal deletes the row and writes one log line with the reason and no body. The log does not copy the review text. An admin removal also clears that account's `posts` counter, so the account can post again.
+
+### Admin review queue
+
+`GET /admin/reviews` lists reviews whose stored code is not `published`. A published review stays off this list. A report count is not read and does not add a row. Each item is the review id, the current username (empty when the account has none), the body, the self-reported 800, `pr_label`, the stored reason, `created_at`, and `days_left`. Email, the account id, and the private display name stay off the item. The read writes no log line.
+
+`days_left` is a display count. The window is 14 days. The stored UTC day counts as day 0, so a review stored today has 14 days left. Each later UTC day subtracts one. The count does not go below 0. An unreadable time is 0. A future time stays at 14. The count does not publish or remove the row, does not write a log line, and is not a reason code.
+
+`POST /admin/reviews/{id}/publish` and `POST /admin/reviews/{id}/remove` are the admin account. `confirm` must be true. Publish sets the stored code to `published`, writes one log line `review_published`, and drops the public cache. A row that is already `published` stays, and that call writes no log line. Remove takes one code from `REASONS`, deletes the row, and writes one log line with that code and no body. A code outside the list is `reason_refused` and writes nothing. The flag off is a missing path. Any other account is 403. A body with `score`, `probability`, or `readiness` is rejected and writes nothing.
 
 These rules call no model. A review body or response that carries `score`, `probability`, or `readiness` is rejected. `reject_score` stays the check on the insight routes. This note changes no template, constraint, or weight, so the ontology version stays `v0.1`. A review row does not store `ontology_version`.
 
@@ -172,7 +181,7 @@ The athlete can delete their own review and keep the account. That delete requir
 
 After a publish, a hold, a review delete, a username replace shown on a published review, or an account delete, the server drops the cached public render with `REVIEWS_REVALIDATE_SECRET`. Retention follows the table. The next public read returns the rows that are still stored.
 
-The public page is the server-rendered `/reviews` route. `GET /reviews` is the public list: published rows with a username, 20 per page, sorted by `newest`, `oldest`, `fastest`, or `slowest`. It keeps `published` and does not read a report count. `POST`, `PATCH`, and `DELETE /reviews`, `GET /reviews/me`, `POST /reviews/{id}/report`, `POST /reviews/{id}/hold`, and `POST /reviews/{id}/remove` are registered. `supabase/migrations/031_review_reasons.sql` allows the hold reasons on `reviews.reason_code`. The privacy and terms pages do not yet describe a public username or a public review. That wording is a later PR. It does not gate `REVIEWS_ENABLED`.
+The public page is the server-rendered `/reviews` route. `GET /reviews` is the public list: published rows with a username, 20 per page, sorted by `newest`, `oldest`, `fastest`, or `slowest`. It keeps `published` and does not read a report count. `POST`, `PATCH`, and `DELETE /reviews`, `GET /reviews/me`, `POST /reviews/{id}/report`, `POST /reviews/{id}/hold`, and `POST /reviews/{id}/remove` are registered. The admin queue is `GET /admin/reviews`, `POST /admin/reviews/{id}/publish`, and `POST /admin/reviews/{id}/remove`. `supabase/migrations/031_review_reasons.sql` allows the hold reasons on `reviews.reason_code`. The privacy and terms pages do not yet describe a public username or a public review. That wording is a later PR. It does not gate `REVIEWS_ENABLED`.
 
 ## TB-02 impact note: marks, grading and adaptation
 
