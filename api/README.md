@@ -130,7 +130,7 @@ Reviews use no captcha (D-RV5). The form loads no captcha script, and these rout
 | --- | --- | --- |
 | `GET` | `/reviews` | Not registered. The public list is a later PR. Each row will be the current username, the body, and `created_at`, and only where the stored code is `published` and the account has a username. |
 | `GET` | `/reviews/me` | Cookie required. This account's review, or `review: null`, plus a `form_token` and `hidden_field` (`website`). The flag off is a missing path. |
-| `POST` | `/reviews` | Cookie required. The body is `body`, `pr`, the form token, and an empty `website`. The response is one `reason_code` from the list in the architecture note. `published` and `held_medical` are the codes that store a row. The 800 is labeled `self-reported`. A filled `website` or a post under 4 seconds stores nothing. |
+| `POST` | `/reviews` | Cookie required. The body is `body`, `pr`, the form token, and an empty `website`. The response is one `reason_code` from the list in the architecture note. `published` and `held_medical` are the codes that store a row. A blank `pr` stores no clock. A written 800 is labeled `self-reported`. A filled `website` or a post under 4 seconds stores nothing. |
 | `PATCH` | `/reviews` | Cookie required. Same body as POST. Replaces this account's one review. |
 | `DELETE` | `/reviews` | Cookie required. `confirm` must be true, with the form token. Removes this account's review row. The log stores `review_deleted` and no body. |
 | `POST` | `/reviews/{id}/report` | Cookie required. Any signed-in account. The body is `reason_code` from `REASONS` in `ui/reviews.py`. Stores a report and leaves the review's code as it was. A star count on the body is ignored. |

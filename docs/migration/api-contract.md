@@ -188,7 +188,7 @@ Cookie. Body: `{"username": ""}`. `200` `{"username": "", "can_change": false, "
 
 One new review per account. The count is `review_counters.posts`, increased by `bump_counter`. A second new review is `limit_refused` and writes nothing. The count is in Supabase, so a restart and a second instance still refuse. Deleting the review clears that count.
 
-The 800 is `pr`. The LF4 parser reads it. A time outside 1:30–4:10, and a clock such as `1:75`, is `pr_refused`. A stored 800 is labeled `self-reported`. It is not a pace mark.
+The 800 is `pr`. The LF4 parser reads it. A blank `pr` stores no clock and no label. A time outside 1:30–4:10, and a clock such as `1:75`, is `pr_refused`. A stored 800 is labeled `self-reported`. It is not a pace mark.
 
 A refusal is `400` `{"detail": "", "reason_code": ""}` and stores nothing, including the text. `published` and `held_medical` are the codes that store a row. A body with `score`, `probability`, `readiness`, or `readiness_score` is `400`. An unknown key, including a captcha token, is dropped and is not stored. `401` when there is no session.
 

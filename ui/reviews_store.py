@@ -257,7 +257,7 @@ def _view(row: dict | None) -> dict | None:
         "id": str(row.get("id") or ""),
         "body": str(row.get("body") or ""),
         "pr": pr,
-        "pr_label": PR_LABEL,
+        "pr_label": PR_LABEL if pr else "",
         "pr_seconds": seconds,
         "created_at": _stamp(row.get("created_at")),
         "reason_code": str(row.get("reason_code") or ""),
@@ -275,7 +275,7 @@ def _new_row(user_id: str, body: str, pr: str, pr_seconds: str, reason_code: str
         "created_at": datetime.now(timezone.utc).isoformat(),
         "pr_text": pr,
         "pr_seconds": pr_seconds,
-        "pr_label": PR_LABEL,
+        "pr_label": PR_LABEL if pr else "",
     }
 
 
@@ -357,8 +357,7 @@ def _insert(principal: Principal, directory, row: dict) -> None:
         "body": row["body"],
         "reason_code": row["reason_code"],
         "kept": False,
-        "pr_text": row["pr_text"],
-        "pr_label": PR_LABEL,
+        **_pr_columns(row),
     }
     try:
         result = _service(directory).table("reviews").insert(payload).execute()
@@ -384,8 +383,7 @@ def _replace(principal: Principal, directory, row: dict) -> None:
     payload = {
         "body": row["body"],
         "reason_code": row["reason_code"],
-        "pr_text": row["pr_text"],
-        "pr_label": PR_LABEL,
+        **_pr_columns(row),
     }
     try:
         _service(directory).table("reviews").update(payload).eq("user_id", principal.user_id).execute()
@@ -667,6 +665,14 @@ def _local_save(principal: Principal, state: dict) -> None:
         kept = read_record(principal.accounts_path, principal.email, principal.seal, previous)
         if isinstance(kept, str) and kept:
             write_record(principal.accounts_path, principal.email, principal.seal, previous, kept)
+
+
+def _pr_columns(row: dict) -> dict:
+    """SQL stores a clock with its label, or neither. An empty string is not a clock."""
+    pr = row.get("pr_text") if isinstance(row.get("pr_text"), str) else ""
+    if not pr:
+        return {"pr_text": None, "pr_label": None}
+    return {"pr_text": pr, "pr_label": PR_LABEL}
 
 
 def _seconds(pr: str) -> str:

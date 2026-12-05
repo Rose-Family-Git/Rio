@@ -220,6 +220,53 @@ def test_rules_read_the_lf4_clock_and_label_it_self_reported() -> None:
     )
     if abused.reason_code != "abuse_refused" or abused.body:
         raise AssertionError(abused)
+    blank = evaluate(
+        BODY,
+        "",
+        email_confirmed=True,
+        used_rio=True,
+        username="lane4",
+        has_review=False,
+    )
+    if blank.reason_code != "published" or blank.pr or blank.pr_label or blank.pr_seconds:
+        raise AssertionError(blank)
+    if evaluate(
+        BODY,
+        "   ",
+        email_confirmed=True,
+        used_rio=True,
+        username="lane4",
+        has_review=False,
+    ).pr:
+        raise AssertionError("spaces became a clock")
+
+
+def test_a_blank_800_is_optional_and_stores_no_clock() -> None:
+    """The form may leave the 800 empty. A written clock is still checked."""
+    directory = MemoryDirectory()
+    client = _app(directory)
+    with _env(REVIEWS_FORM_SECRET=SECRET):
+        user_id = _sign(directory, client, "ada@example.com", "lane4")
+        _use(directory, user_id)
+        token = _token(client)
+        posted = _post(client, token, pr="")
+        if posted.status_code != 200 or posted.json().get("reason_code") != "published":
+            raise AssertionError(posted.text)
+        review = posted.json()["review"]
+        if review["pr"] or review["pr_label"] or review["pr_seconds"]:
+            raise AssertionError(review)
+        stored = _stored(directory, user_id)
+        if stored is None or stored.get("pr_text") or stored.get("pr_label"):
+            raise AssertionError(stored)
+        bad = _open_write(
+            client,
+            "PATCH",
+            {"body": BODY, "pr": "1:75", "form_token": token, "website": ""},
+        )
+        if bad.status_code != 400 or bad.json().get("reason_code") != PR_REFUSED:
+            raise AssertionError(bad.text)
+        if _stored(directory, user_id).get("pr_text"):
+            raise AssertionError("a refused clock was stored")
 
 
 def test_an_eligible_runner_posts_edits_and_deletes_one_review() -> None:
