@@ -1,6 +1,7 @@
 import type { ConfirmLink } from "./confirm-link";
+import type { CoachAthlete, CoachRoster, TeamInvite, TeamMine } from "./team-home";
 import type { AdminReview, QueueReason } from "./review-queue";
-import type { JoinTeamBody, StoredShare, TeamMine } from "./team";
+import type { JoinTeamBody, StoredShare, TeamMine as AthleteTeam } from "./team";
 import type { LogRunBody, ManualList } from "./log-run";
 import { resetHeartRateSaved } from "./landing.ts";
 import { isPublicPath } from "./public-routes.ts";
@@ -700,7 +701,23 @@ export const api = {
   bikeSave: (body: { date: string; swap?: boolean; minutes?: number; distance_m?: number | null; avg_hr?: number | null }) =>
     request<BikeOffer>("/bike", { method: "POST", body: JSON.stringify(body) }),
 
-  teamHome: () => request<TeamMine>("/teams/mine"),
+  teamMine: () => request<TeamMine>("/teams/mine"),
+
+  teamHome: () => request<AthleteTeam>("/teams/mine"),
+
+  teamRoster: (teamId: string) => request<CoachRoster>(`/teams/${encodeURIComponent(teamId)}/roster`),
+
+  teamAthlete: (teamId: string, athleteId: string) =>
+    request<CoachAthlete>(`/teams/${encodeURIComponent(teamId)}/athletes/${encodeURIComponent(athleteId)}`),
+
+  createTeam: () =>
+    request<{ team_id: string; reason_code: string }>("/teams", {
+      method: "POST",
+      body: JSON.stringify({ adult: true }),
+    }),
+
+  issueInvite: (teamId: string) =>
+    request<TeamInvite>(`/teams/${encodeURIComponent(teamId)}/invites`, { method: "POST" }),
 
   joinTeam: (body: JoinTeamBody) =>
     request<{ team_id: string; status: string; share: StoredShare; reason_code: string }>("/teams/join", {
@@ -718,7 +735,16 @@ export const api = {
     request<{ team_id: string; status: string; reason_code: string }>("/teams/mine/leave", { method: "POST" }),
 
   acceptProposal: (id: string) =>
-    request<TeamMine>(`/teams/proposals/${encodeURIComponent(id)}/accept`, { method: "POST" }),
+    request<{ id: string; status: string; reason_code: string }>(
+      `/teams/mine/events/${encodeURIComponent(id)}/accept`,
+      { method: "POST", body: JSON.stringify({}) },
+    ),
+
+  declineProposal: (id: string) =>
+    request<{ id: string; status: string; reason_code: string }>(
+      `/teams/mine/events/${encodeURIComponent(id)}/decline`,
+      { method: "POST", body: JSON.stringify({}) },
+    ),
 
   stravaCallback: (code: string, state: string) =>
     request<{ connected?: boolean; athlete_name?: string }>(

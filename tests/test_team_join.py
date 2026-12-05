@@ -135,8 +135,8 @@ def test_accepting_a_missing_proposal_writes_nothing() -> None:
         athlete = _sign(directory, "ada@example.com", "Ada")
         athlete.post("/teams/join", json=_join(code))
         before = list(directory.api_teams["members"])
-        missing = athlete.post("/teams/proposals/not-a-proposal/accept")
-        if missing.status_code != 404 or missing.json().get("reason_code") != "main_race_missing":
+        missing = athlete.post("/teams/mine/events/not-a-proposal/accept", json={})
+        if missing.status_code != 404 or missing.json().get("reason_code") != "team_not_found":
             raise AssertionError(missing.text)
         if directory.api_teams["members"] != before:
             raise AssertionError("a missing proposal changed the membership")

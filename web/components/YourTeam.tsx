@@ -86,14 +86,15 @@ export function YourTeam({ framed = true, teams = false }: { framed?: boolean; t
     }
   }
 
-  async function accept(id: string) {
+  async function decide(id: string, accept: boolean) {
     setBusy(true);
     setProblem("");
     setNote("");
     try {
-      await api.acceptProposal(id);
+      if (accept) await api.acceptProposal(id);
+      else await api.declineProposal(id);
       await reload();
-      setNote("You accepted the main-race change.");
+      setNote(accept ? "You accepted the main-race change." : "You declined the main-race change.");
     } catch (caught) {
       setProblem(caught instanceof ApiError ? caught.message : "That proposal could not be saved.");
     } finally {
@@ -172,8 +173,11 @@ export function YourTeam({ framed = true, teams = false }: { framed?: boolean; t
               {home.proposals.map((item) => (
                 <li key={item.id}>
                   <p>{item.summary}</p>
-                  <button type="button" className="rio-primary" disabled={busy} onClick={() => void accept(item.id)}>
+                  <button type="button" className="rio-primary" disabled={busy} onClick={() => void decide(item.id, true)}>
                     Accept
+                  </button>
+                  <button type="button" className="rio-secondary" disabled={busy} onClick={() => void decide(item.id, false)}>
+                    Decline
                   </button>
                 </li>
               ))}

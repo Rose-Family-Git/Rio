@@ -128,7 +128,7 @@ async function install(page: Page) {
       joined = false;
       return json(route, { team_id: "team-1", status: "left", reason_code: "team_member_left" });
     }
-    if (path === "/teams/proposals/prop-1/accept" && method === "POST") {
+    if (path === "/teams/mine/events/prop-1/accept" && method === "POST") {
       posts.push({ path, body: null });
       return json(route, mine(membership, { changes: pending.changes, reason_code: "coach_main_race_accepted" }));
     }

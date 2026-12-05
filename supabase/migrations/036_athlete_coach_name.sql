@@ -1,6 +1,6 @@
 -- The athlete's coach display name. Safe to run more than once.
 -- Run this in the SQL editor. The app does not apply it.
--- Run this after 033. No new table. anon stays revoked.
+-- Run this after 035. No new table. anon stays revoked.
 --
 -- profiles row level security lets a person read only their own row.
 -- This function returns the coach's display name for the caller's

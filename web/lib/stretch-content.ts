@@ -30,7 +30,9 @@ export type Routine = {
 export type Region = {
   id: string;
   label: string;
-  /** Exercises added while a mild or moderate spot is active. */
+  /** Exercises added while a mild or moderate spot is active.
+   * A dynamic move from this list goes in the warm-up. A hold goes after the run.
+   */
   extraIds: readonly number[];
   color: string;
 };
@@ -169,6 +171,33 @@ export const SHARP_MESSAGE =
 export const STRETCH_DISCLAIMER =
   "These stretches are general guidance for runners, not medical care. If pain is sharp, swollen, or getting worse, stop and see a physio or doctor.";
 
+/** MB4. A dynamic move from a sore spot goes in the warm-up. */
+export const SORE_DYNAMIC_WARMUP = "sore_spot_dynamic_warmup";
+
+/** MB4. A static hold from a sore spot goes after the run. */
+export const SORE_HOLD_AFTER = "sore_spot_hold_after";
+
+export const DYNAMIC_WARMUP_TITLE = "Dynamic moves in the warm-up";
+export const HOLD_AFTER_TITLE = "Holds after the run";
+
+/** Copy on a dynamic extra. It names where that move goes. */
+export const DYNAMIC_WHERE = "Dynamic move, in the warm-up";
+
+/** Copy on a static hold. It names where that move goes. */
+export const HOLD_WHERE = "Hold, after the run";
+
+export const SORE_SPOT_NOTE =
+  "Tap an area. Mild or moderate adds two or three stretches from that area for 7 days. A dynamic move goes in the warm-up. A hold goes after the run. You can clear a spot any time.";
+
+export type ExtraSlot = "warm-up" | "after";
+
+export type PlacedExtra = {
+  exercise: Exercise;
+  slot: ExtraSlot;
+  where: string;
+  reason: typeof SORE_DYNAMIC_WARMUP | typeof SORE_HOLD_AFTER;
+};
+
 const WEEKDAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"] as const;
 const ISO = /^(\d{4})-(\d{2})-(\d{2})$/;
 
@@ -229,7 +258,9 @@ export type Prescription = {
   today: string;
   kind: DayKind;
   kindLabel: string;
-  extras: Exercise[];
+  extras: PlacedExtra[];
+  /** Reason codes this prescription emitted. Empty when no sore-spot extra is active. */
+  reasonCodes: readonly string[];
   routines: PrescribedRoutine[];
   sharp: Region[];
   checkIns: Region[];
@@ -345,6 +376,43 @@ export function extraExercises(spots: readonly SoreSpot[], today: string): Exerc
   return found;
 }
 
+/** A dynamic move goes in the warm-up. Anything else, including a static hold, goes after the run. */
+export function placeExtra(exercise: Exercise): PlacedExtra {
+  if (exercise.type === "D") {
+    return {
+      exercise,
+      slot: "warm-up",
+      where: DYNAMIC_WHERE,
+      reason: SORE_DYNAMIC_WARMUP,
+    };
+  }
+  return {
+    exercise,
+    slot: "after",
+    where: HOLD_WHERE,
+    reason: SORE_HOLD_AFTER,
+  };
+}
+
+/** Warm-up moves first, then the holds. Order inside each place follows the extra list. */
+export function placeExtras(exercises: readonly Exercise[]): PlacedExtra[] {
+  const warmup: PlacedExtra[] = [];
+  const after: PlacedExtra[] = [];
+  for (const exercise of exercises) {
+    const placed = placeExtra(exercise);
+    if (placed.slot === "warm-up") warmup.push(placed);
+    else after.push(placed);
+  }
+  return [...warmup, ...after];
+}
+
+export function extraReasonCodes(placed: readonly PlacedExtra[]): string[] {
+  const codes: string[] = [];
+  if (placed.some((item) => item.reason === SORE_DYNAMIC_WARMUP)) codes.push(SORE_DYNAMIC_WARMUP);
+  if (placed.some((item) => item.reason === SORE_HOLD_AFTER)) codes.push(SORE_HOLD_AFTER);
+  return codes;
+}
+
 function completionDay(value: string): string {
   return value.slice(0, 10);
 }
@@ -384,11 +452,13 @@ export function prescribe(input: {
     if (state === "sharp") sharp.push(region);
     if (state === "check-in") checkIns.push(region);
   }
+  const extras = placeExtras(extraExercises(spots, input.today));
   return {
     today: input.today,
     kind,
     kindLabel: KIND_LABEL[kind],
-    extras: extraExercises(spots, input.today),
+    extras,
+    reasonCodes: extraReasonCodes(extras),
     routines,
     sharp,
     checkIns,
