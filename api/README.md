@@ -102,7 +102,11 @@ Membership, consent, coach reads, prescribed exercises, and races and events are
 
 These routes require the same `rio_hosted` cookie. They also require `RIO_FEATURE_TEAMS` on this process. `NEXT_PUBLIC_RIO_TEAMS_ENABLED` gates the Next screens. If `RIO_FEATURE_TEAMS_USERS` is set, the account has to be on that list. A closed gate is a missing path, not a coach payload with empty fields. Every `/teams` response sends `Cache-Control: no-store`. The store uses the user token. The service role is not used.
 
-The caller is a coach only when `profiles.role` is `coach`. `api/identity.py` reads that column with the user token. Chase sets the value by hand with the service role. `POST /auth/sign-up` continues to leave the role `athlete`. Migration 002 already stops the signed-in user from writing `role`. Admin stays `RIO_ADMIN_EMAIL` and is not this role.
+The caller is a coach only when `profiles.role` is `coach`. `api/identity.py` reads that column with the user token. `POST /auth/sign-up` continues to leave the role `athlete`. Migration 002 already stops the signed-in user from writing `role`. Admin stays `RIO_ADMIN_EMAIL` and is not this role.
+
+`POST /admin/role` is how that admin sets or removes the coach role. It uses the service role. The body is `email` and `role` (`coach` or `athlete`). `coach` returns `coach_role_set`. Returning a coach to `athlete` returns `coach_role_removed`. The same role again returns `coach_role_unchanged` and writes nothing. Any other role, including `admin`, is `coach_role_refused` and writes nothing. A body with `score`, `probability`, or `readiness` is `400`.
+
+`GET /admin/membership` lists team links for that same admin. Each row is the coach and athlete names and emails, the status (`active`, `left`, or `removed`), and the share toggles (`plan`, `results`, `health`). It does not return an invite code, a Strava row, or a health measurement. There is no route that changes a membership. A missing server key, or a local account file, is `available: false`. A closed `RIO_FEATURE_TEAMS` flag does not hide this admin read. Both routes send `Cache-Control: no-store`. A cookie that is not the admin is `403`. A missing cookie is `401`.
 
 | Method | Path | What it does |
 | --- | --- | --- |

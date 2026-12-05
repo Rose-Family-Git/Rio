@@ -73,6 +73,10 @@ test("the admin page, fixture pages, and the track splash stay put", async ({ pa
   await expect(page.getByRole("heading", { name: "Admin" })).toBeVisible();
   await expect(page.getByRole("link", { name: "Admin", exact: true })).toBeVisible();
   await expect(page.getByText("Read only.")).toBeVisible();
+  await expect(page.getByText("Membership cannot be edited here.")).toBeVisible();
+  await expect(page.getByText("The membership list isn't available on this server yet.")).toBeVisible();
+  await expect(page.getByRole("button", { name: /Set coach/ })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: /Remove coach/ })).toHaveCount(0);
   await expect(page.getByRole("columnheader", { name: "Email" })).toBeVisible();
   await expect(page.getByRole("columnheader", { name: "Role" })).toHaveCount(0);
   await expect(page.getByText("Test season", { exact: true })).toBeVisible();

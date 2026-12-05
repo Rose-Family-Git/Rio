@@ -4,8 +4,8 @@
 or remove an athlete. Place, change, and remove exercises and events.
 
 Hosted calls use the signed-in Supabase key, so row level security applies.
-Chase sets profiles.role to coach by hand, outside this module. Signup
-leaves the role athlete.
+The service role is not used. Admin sets profiles.role to coach by hand
+with the service role, outside this module. Signup leaves the role athlete.
 
 Migration 023 stores membership. Migration 024 stores the write tables.
 Migration 034 adds patch, delete, decline, team-wide place, and notices.

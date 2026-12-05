@@ -28,7 +28,7 @@ Coach mode is adults only. A team link exists only when the coach and the athlet
 
 The pilot flag is the rollout control. Coach routes and coach screens exist only when `RIO_FEATURE_TEAMS` is on, `NEXT_PUBLIC_RIO_TEAMS_ENABLED` is on, and, if `RIO_FEATURE_TEAMS_USERS` is set, the account is on that list. The list is the server allowlist for the first coach and one or two adult athletes. With any of those gates closed, a coach path is missing: the same response as an unknown path, and no coach fields on an athlete payload. Layout C is the decided coach screen (D3). This note does not draw it.
 
-Chase sets `profiles.role` to `coach` by hand, with the service role (D4). Signup leaves the role `athlete`. There is no screen that grants the coach role. `RIO_ADMIN_EMAIL` stays a separate gate from the coach role.
+Chase sets `profiles.role` to `coach` from Admin, with the service role (D4). Signup leaves the role `athlete`. That screen can set the role to `coach` or return it to `athlete`, and it can list membership. It cannot edit a membership. `RIO_ADMIN_EMAIL` stays a separate gate from the coach role.
 
 The coach read set, for a linked athlete, is the display name, the team link, the plan sessions (date, weekday, template id, reason codes, target outcome, `ontology_version`), a result the athlete typed (the numbers and the rules mark on that day), a week mark that came from those typed results or from the week buttons, the exercises, races, events, and workouts this coach wrote, and a pending main-race proposal with its accept state.
 
