@@ -296,7 +296,41 @@ _REASON_ORDER = (
     "race_on_goal_date",
     "race_adjusted_to_goal_date",
     "race_adjustment_bound",
+    "coach_session_locked",
+    "adapt_locked_day",
+    "adapt_race_day",
+    "adapt_typed_result",
 )
+
+# A coach pick stores coach_session_locked on that session. adapt() then
+# leaves the day written and names which check held.
+LOCK_REASON = "coach_session_locked"
+ADAPT_LOCKED_DAY = "adapt_locked_day"
+ADAPT_RACE_DAY = "adapt_race_day"
+ADAPT_TYPED_RESULT = "adapt_typed_result"
+_HOLD_REASONS = (ADAPT_LOCKED_DAY, ADAPT_RACE_DAY, ADAPT_TYPED_RESULT)
+_RACE_DAY = "rr_800_r0_x1"
+_STRAVA_RESULT_KEYS = frozenset({
+    "laps",
+    "streams",
+    "gps",
+    "latlng",
+    "polyline",
+    "sample_hr",
+    "sample_time",
+    "average_hr",
+    "max_hr",
+    "heart_rate",
+    "distance_m",
+    "pace",
+    "pace_s_per_km",
+    "moving_seconds",
+    "elapsed_seconds",
+    "sport_type",
+    "work_m",
+    "matched",
+    "strava_id",
+})
 
 _SESSION_FIELDS = (
     "week_number",
@@ -589,15 +623,32 @@ def sequence(current_time, start_date, goal_time, goal_date, long_start_m=None, 
     return plan
 
 
-def adapt(plan: dict, week_number: int, outcome) -> dict:
+def adapt(
+    plan: dict,
+    week_number: int,
+    outcome,
+    *,
+    typed_dates=None,
+    race_dates=None,
+) -> dict:
     """Apply one week of active adaptation to the weeks after `week_number`.
 
     On track leaves the rest of the plan as written. Not hitting slides one
     phase boundary one week later (`_slide_back`). Smashing skips one boundary
     one week earlier. Each direction stops after `SLIDE_CAP_WEEKS` (3). The
     taper, phase 8, never gains or loses a week. The judged week stays as
-    written. The 10% rule still applies. The caller's plan is not changed.
-    When the plan stores a goal date, the race stays on that date.
+    written. The 10% rule still applies to the days that do change. The
+    caller's plan is not changed. When the plan stores a goal date, the race
+    stays on that date.
+
+    Inside the one week that is rebuilt, a locked day, a race day, and a day
+    with a typed result stay as written. A locked day carries
+    `coach_session_locked`. A race day is `rr_800_r0_x1`, or a date in
+    `race_dates` or on the plan's `coach_race_dates`. A typed result is a
+    date in `typed_dates` or on the plan's `typed_result_dates`. The kept
+    session gains `adapt_locked_day`, `adapt_race_day`, or
+    `adapt_typed_result`. A race-readiness workout that is not the race
+    stays eligible for the rebuild.
 
     A valid outcome in any week of a plan that already checks out does not
     raise. A slide that cannot be checked is left unapplied, so a result in
@@ -616,8 +667,10 @@ def adapt(plan: dict, week_number: int, outcome) -> dict:
     judgment = _judgment(outcome)
     if judgment == "on_track":
         return copied
+    typed = _date_set(typed_dates) | _date_set(copied.get("typed_result_dates"))
+    races = _date_set(race_dates) | _date_set(copied.get("coach_race_dates"))
     try:
-        updated = _slide_plan(copied, week_number, judgment, menu)
+        updated = _slide_plan(copied, week_number, judgment, menu, typed, races)
     except (ValueError, KeyError, TypeError):
         return copied
     if updated is None:
@@ -650,7 +703,14 @@ def copy_adapt_log(plan: object) -> list[dict]:
     return found
 
 
-def _slide_plan(copied: dict, week_number: int, judgment: str, menu) -> dict | None:
+def _slide_plan(
+    copied: dict,
+    week_number: int,
+    judgment: str,
+    menu,
+    typed_dates: set[str] | None = None,
+    race_dates: set[str] | None = None,
+) -> dict | None:
     """One boundary move, or None when this week does not slide.
 
     A week already in `adapt_log` does not slide again. The cap is counted
@@ -671,7 +731,15 @@ def _slide_plan(copied: dict, week_number: int, judgment: str, menu) -> dict | N
         changed = _skip_ahead(phases, week_number)
     if changed is None:
         return None
-    updated = _replace_one_week(copied, phases, changed, code, menu)
+    updated = _replace_one_week(
+        copied,
+        phases,
+        changed,
+        code,
+        menu,
+        typed_dates or set(),
+        race_dates or set(),
+    )
     _check(updated, menu)
     after = _phases_from(updated)
     if not _one_boundary_by_one_week(before, after):
@@ -764,7 +832,15 @@ def _one_boundary_by_one_week(before: list[int], after: list[int]) -> bool:
     return abs(moved[0][0] - moved[0][1]) == 1
 
 
-def _replace_one_week(copied: dict, phases: list[int], changed: int, code: str, menu) -> dict:
+def _replace_one_week(
+    copied: dict,
+    phases: list[int],
+    changed: int,
+    code: str,
+    menu,
+    typed_dates: set[str] | None = None,
+    race_dates: set[str] | None = None,
+) -> dict:
     """Rebuild only the week whose phase moved. Every other week stays written.
 
     The new week is built against the weeks already on the plan. The taper
@@ -783,6 +859,12 @@ def _replace_one_week(copied: dict, phases: list[int], changed: int, code: str, 
         weekly_km_m=weekly_km_meters(km),
     )
     fresh = _sessions([built[changed]], goal, menu, start, first_week=changed + 1)
+    fresh = _keep_written_days(
+        copied["sessions"],
+        fresh,
+        typed_dates or set(),
+        race_dates or set(),
+    )
     if not fresh or fresh[0]["week_number"] != changed + 1:
         raise ValueError("the slide week has no session")
     number = changed + 1
@@ -813,6 +895,7 @@ def _replace_one_week(copied: dict, phases: list[int], changed: int, code: str, 
     if isinstance(repaired_on, str) and repaired_on.strip():
         updated["race_repaired_on"] = repaired_on.strip()
     keep_race_checklist(copied, updated)
+    _carry_plan_notes(copied, updated)
     return updated
 
 
@@ -2628,7 +2711,10 @@ def _check_phases(plan: dict, phases: list[int]) -> None:
 
 def _one_phase(rows: list[dict], number: int) -> int:
     found = []
-    for row in rows:
+    # A kept day can still name the phase it was written in. The week phase
+    # is the phase on the days adapt was allowed to rebuild.
+    active = [row for row in rows if not _session_held(row)] or list(rows)
+    for row in active:
         for code in row["reason_codes"]:
             match = _PHASE_CODE.fullmatch(code)
             if match:
@@ -2795,7 +2881,246 @@ def _copy_plan(plan: dict) -> dict:
     if log:
         copied["adapt_log"] = log
     keep_race_checklist(plan, copied)
+    _carry_plan_notes(plan, copied)
     return copied
+
+
+def templates_for_phase_day(phase: int, weekday: str, *, race: bool = False) -> tuple[str, ...]:
+    """Template ids the season may place on this phase and weekday.
+
+    Tuesday and Thursday are the phase menu's quality ids. Sunday, Monday,
+    and Wednesday are the easy run. Saturday is the long run, or a short
+    aerobic run in the taper. The race day is only `rr_800_r0_x1`.
+    prescribe() still decides which of these are legal that day.
+    """
+    if race:
+        return (_RACE_DAY,)
+    if isinstance(phase, bool) or not isinstance(phase, int) or not 1 <= phase <= 8:
+        return ()
+    if not isinstance(weekday, str):
+        return ()
+    if weekday in _QUALITY_DAYS:
+        return tuple(
+            template_id
+            for template_id in _PHASE_MENU[phase]
+            if template_id != _RACE_DAY and not template_id.startswith("aer_")
+        )
+    if weekday == _LONG_DAY:
+        if phase == 8:
+            return tuple(
+                f"aer_{meters}_r0_x1"
+                for meters in taper_aerobic_meters()
+                if meters < _LONG_DEFAULT
+            )
+        return _LONG_RUNS
+    if weekday in _EASY_DAYS or (phase == 8 and weekday == "Friday"):
+        if phase == 8:
+            return ("aer_4000_r0_x1", "aer_5000_r0_x1")
+        if weekday in _EASY_DAYS:
+            return (_RECOVERY_ID,)
+    return ()
+
+
+def target_outcome(template_id: str, goal: str) -> str:
+    """The hit line for a template, including the pace rio already prints."""
+    return _outcome(template_id, goal)
+
+
+def typed_result_day(row: object) -> bool:
+    """True when the athlete saved a time or a distance on this day.
+
+    A Strava import is not a typed result, including one that filled the
+    session boxes. A watchless Done is not a typed result. A miss is not
+    one. A week mark is not a day row, so it never reaches here.
+    """
+    if not isinstance(row, dict):
+        return False
+    if row.get("completed") is True or row.get("missed") is True:
+        return False
+    if row.get("source") == "strava" or _strava_result(row):
+        return False
+    if _positive_number(row.get("numbers")):
+        return True
+    return _positive_number([row.get("distance")])
+
+
+def typed_result_dates(actuals: object) -> list[str]:
+    """ISO dates in `actuals` that are a typed result. Sorted."""
+    if not isinstance(actuals, dict):
+        return []
+    found = []
+    for key, row in actuals.items():
+        if isinstance(key, str) and _ISO_DAY.fullmatch(key) and typed_result_day(row):
+            found.append(key)
+    return sorted(found)
+
+
+def day_is_done(row: object, template_id: object = None) -> bool:
+    """True when this template's day is finished.
+
+    A watchless Done counts. A typed time or distance counts. A miss does
+    not. A Strava import does not. A row for a different template does not.
+    """
+    if not isinstance(row, dict):
+        return False
+    if template_id not in (None, "") and row.get("template_id") not in (None, "", template_id):
+        return False
+    if row.get("source") == "strava" or _strava_result(row):
+        return False
+    if row.get("missed") is True and row.get("completed") is not True:
+        return False
+    if row.get("completed") is True:
+        return True
+    return typed_result_day(row)
+
+
+def carry_session_locks(base: dict, live: dict) -> dict:
+    """Copy locked sessions from `live` onto a new copy of `base`.
+
+    Neither caller's dict is edited. A locked session is one that carries
+    `coach_session_locked`. `rio_picks` and `coach_race_dates` come from
+    `live` when it has them.
+    """
+    copied = _copy_plan(base)
+    if not isinstance(live, dict):
+        return copied
+    locked: dict[str, dict] = {}
+    sessions = live.get("sessions")
+    if isinstance(sessions, list):
+        for session in sessions:
+            if not isinstance(session, dict):
+                continue
+            day = session.get("date")
+            codes = session.get("reason_codes")
+            if (
+                isinstance(day, str)
+                and isinstance(codes, list)
+                and LOCK_REASON in codes
+            ):
+                locked[day] = session
+    if locked:
+        replaced = []
+        for session in copied["sessions"]:
+            prior = locked.get(session.get("date"))
+            if prior is None:
+                replaced.append(session)
+                continue
+            outcome = prior.get("target_outcome")
+            codes = prior.get("reason_codes")
+            template_id = prior.get("template_id")
+            replaced.append(
+                {
+                    "week_number": session["week_number"],
+                    "day_of_week": session["day_of_week"],
+                    "date": session["date"],
+                    "template_id": template_id if isinstance(template_id, str) and template_id else session["template_id"],
+                    "reason_codes": list(codes) if isinstance(codes, list) else list(session["reason_codes"]),
+                    "target_outcome": outcome if isinstance(outcome, str) and outcome else session["target_outcome"],
+                }
+            )
+        copied["sessions"] = replaced
+    _carry_plan_notes(live, copied)
+    return copied
+
+
+def _carry_plan_notes(source: dict, updated: dict) -> None:
+    """Copy rio's saved pick and coach race dates. The source is not edited."""
+    if not isinstance(source, dict) or not isinstance(updated, dict):
+        return
+    picks = source.get("rio_picks")
+    if isinstance(picks, dict):
+        clean = {}
+        for day, row in picks.items():
+            if isinstance(day, str) and _ISO_DAY.fullmatch(day) and isinstance(row, dict):
+                clean[day] = copy.deepcopy(row)
+        if clean:
+            updated["rio_picks"] = clean
+    races = source.get("coach_race_dates")
+    if isinstance(races, (list, tuple, set)):
+        days = sorted({day for day in races if isinstance(day, str) and _ISO_DAY.fullmatch(day)})
+        if days:
+            updated["coach_race_dates"] = days
+
+
+def _keep_written_days(
+    original: list[dict],
+    fresh: list[dict],
+    typed_dates: set[str],
+    race_dates: set[str],
+) -> list[dict]:
+    """Put a locked, race, or typed-result day back onto the rebuilt week."""
+    prior = {
+        session["date"]: session
+        for session in original
+        if isinstance(session, dict) and isinstance(session.get("date"), str)
+    }
+    kept: list[dict] = []
+    for session in fresh:
+        source = prior.get(session.get("date"))
+        reason = None if source is None else _hold_reason(source, race_dates, typed_dates)
+        if source is None or reason is None:
+            kept.append(session)
+            continue
+        kept.append(
+            {
+                "week_number": session["week_number"],
+                "day_of_week": session["day_of_week"],
+                "date": session["date"],
+                "template_id": source["template_id"],
+                "reason_codes": _ordered(list(source["reason_codes"]) + [reason]),
+                "target_outcome": source["target_outcome"],
+            }
+        )
+    return kept
+
+
+def _hold_reason(session: dict, race_dates: set[str], typed_dates: set[str]) -> str | None:
+    """Which of the three checks holds this day, if any.
+
+    A lock wins, then a race day, then a typed result. A race-readiness
+    workout other than the race is not a race day.
+    """
+    codes = session.get("reason_codes")
+    if isinstance(codes, list) and LOCK_REASON in codes:
+        return ADAPT_LOCKED_DAY
+    day = session.get("date")
+    if session.get("template_id") == _RACE_DAY or (isinstance(day, str) and day in race_dates):
+        return ADAPT_RACE_DAY
+    if isinstance(day, str) and day in typed_dates:
+        return ADAPT_TYPED_RESULT
+    return None
+
+
+def _session_held(session: dict) -> bool:
+    codes = session.get("reason_codes")
+    if not isinstance(codes, list):
+        return False
+    return any(code in codes for code in _HOLD_REASONS)
+
+
+def _date_set(value: object) -> set[str]:
+    if isinstance(value, str):
+        return {value} if _ISO_DAY.fullmatch(value) else set()
+    if not isinstance(value, (list, tuple, set)):
+        return set()
+    return {day for day in value if isinstance(day, str) and _ISO_DAY.fullmatch(day)}
+
+
+def _strava_result(row: dict) -> bool:
+    if row.get("strava_id"):
+        return True
+    return any(key in row for key in _STRAVA_RESULT_KEYS)
+
+
+def _positive_number(value: object) -> bool:
+    if not isinstance(value, list):
+        return False
+    for item in value:
+        if isinstance(item, bool) or not isinstance(item, (int, float)):
+            continue
+        if float(item) > 0:
+            return True
+    return False
 
 
 def work_meters(template_id: str) -> int:

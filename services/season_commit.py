@@ -15,7 +15,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-from engines.season import adapt, copy_adapt_log, keep_race_checklist
+from engines.season import adapt, carry_session_locks, copy_adapt_log, keep_race_checklist, typed_result_dates
 from ui.auto_adapt import auto_adapt
 from ui.no_watch import timed_mark
 from ui.plan_store import MARKS
@@ -93,6 +93,16 @@ def plan_for_adapt(plan: dict) -> dict:
     log = copy_adapt_log(plan)
     if log:
         copied["adapt_log"] = log
+    picks = plan.get("rio_picks")
+    if isinstance(picks, dict):
+        copied["rio_picks"] = {
+            day: dict(row) if isinstance(row, dict) else row
+            for day, row in picks.items()
+            if isinstance(day, str)
+        }
+    races = plan.get("coach_race_dates")
+    if isinstance(races, list):
+        copied["coach_race_dates"] = [day for day in races if isinstance(day, str)]
     return copied
 
 
@@ -164,10 +174,28 @@ def adapt_from_result(plan: dict, week: int, outcome: str, bases: dict, actuals:
     for later in list(bases):
         if later > week:
             del bases[later]
-    updated = adapt(bases[week], week, outcome)
+    prepared = carry_session_locks(bases[week], plan)
+    races = plan.get("coach_race_dates") if isinstance(plan, dict) else None
+    updated = adapt(
+        prepared,
+        week,
+        outcome,
+        typed_dates=typed_result_dates(actuals),
+        race_dates=races,
+    )
     # The base is the plan from before this week's results. Ticks made after
-    # that snapshot stay on the plan the athlete has open.
+    # that snapshot stay on the plan the athlete has open. A coach pick made
+    # after that snapshot stays too: carry_session_locks copied it, and the
+    # saved rio session stays on the plan adapt returns.
     keep_race_checklist(plan, updated)
+    if isinstance(plan, dict) and isinstance(plan.get("rio_picks"), dict):
+        updated["rio_picks"] = {
+            day: dict(row) if isinstance(row, dict) else row
+            for day, row in plan["rio_picks"].items()
+            if isinstance(day, str)
+        }
+    if isinstance(plan, dict) and isinstance(plan.get("coach_race_dates"), list):
+        updated["coach_race_dates"] = [day for day in plan["coach_race_dates"] if isinstance(day, str)]
     attach_actuals(updated, actuals)
     return updated
 

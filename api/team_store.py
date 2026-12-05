@@ -19,7 +19,8 @@ in-memory directory keeps those rows on api_teams.
 A pending main race does not move the stored goal or the taper dates.
 The athlete's accept is the write that moves them. Decline leaves the
 goal where it is. These functions do not rebuild the season and do not
-write a mark.
+write a mark. A coach-picked workout locks that day. Rio sets the pace.
+Unlock puts rio's session back. The mark stays what the athlete logged.
 """
 
 from __future__ import annotations
@@ -35,6 +36,15 @@ from pathlib import Path
 from api.errors import ApiError
 from api.identity import Principal
 from api.insight_flow import reject_score
+from engines.ledger import ONTOLOGY_VERSION, Ledger
+from engines.pace import workout_times
+from engines.prescribe import allowed_workouts, load_menu
+from engines.season import (
+    LOCK_REASON,
+    day_is_done,
+    target_outcome,
+    templates_for_phase_day,
+)
 from ui.cloud_store import CloudAuthError, MemoryDirectory
 
 CONSENT_VERSION = "teams/v1"
@@ -85,6 +95,12 @@ REASON_NOTIFIED = "coach_athlete_notified"
 REASON_KIND = "coach_event_kind"
 REASON_NAME = "coach_event_name"
 REASON_CLEARED = "coach_future_cleared"
+REASON_LOCK = LOCK_REASON
+REASON_UNLOCK = "coach_session_unlocked"
+REASON_NOT_ALLOWED = "workout_not_allowed"
+REASON_DONE = "day_done"
+REASON_ALLOWED = "workout_allowed"
+_PHASE_CODE = re.compile(r"^phase_([1-8])$")
 _MENU = Path(__file__).resolve().parent.parent / "rio" / "templates" / "800m"
 _EXERCISE_ID = re.compile(r"^[a-z0-9_]+$")
 _RACE_TEMPLATE = "rr_800_r0_x1"
@@ -508,6 +524,7 @@ _CHANGE_TEXT = {
     "coach_event_updated": "Updated a race or an event.",
     "coach_event_cancelled": "Cancelled a race or an event.",
     "coach_session_locked": "Locked a session.",
+    "coach_session_unlocked": "Restored rio's session.",
     "coach_future_cleared": "Cleared a later change.",
     "coach_athlete_notified": "Sent a note about a race or an event.",
     "team_member_removed": "Removed you from the team.",
@@ -1171,6 +1188,10 @@ def _write_error(exc: BaseException) -> ApiError:
             str(getattr(exc, "details", "") or ""),
         ]
     ).lower()
+    if "day is done" in text:
+        return ApiError(409, "That day is already done.", reason_code=REASON_DONE)
+    if "workout is not allowed" in text:
+        return ApiError(422, "That workout is not on the list for that day.", reason_code=REASON_NOT_ALLOWED)
     if "template is not on the menu" in text:
         return ApiError(422, "That exercise is not on the menu.", reason_code=REASON_TEMPLATE)
     if "no plan" in text:
@@ -1183,6 +1204,10 @@ def _write_error(exc: BaseException) -> ApiError:
         return ApiError(409, "That main race is already accepted.", reason_code=REASON_MAIN_CLOSED)
     if "not allowed" in text:
         return ApiError(404, "That team is not here.", reason_code=REASON_MISSING)
+    if "coach_apply_session" in text and (
+        "does not exist" in text or "could not find" in text or "schema cache" in text
+    ):
+        return ApiError(503, "Coach writes could not be saved. Run migration 038.")
     for name in (
         "coach_place_exercises",
         "coach_update_exercise",
@@ -2167,3 +2192,508 @@ def _decline_memory(directory, athlete_id, event_id) -> dict:
         REASON_MAIN_DECLINED,
     )
     return {"id": event_id, "status": "declined", "reason_code": REASON_MAIN_DECLINED, "goal_date": goal}
+
+
+def allowed_for_day(principal: Principal, directory, team_id: str, athlete_id: str, day: str) -> dict:
+    """Workouts prescribe would allow for this athlete's phase and day."""
+    _require_coach(principal)
+    token = _require_hosted(principal)
+    user_id = _user_id(principal, directory, token)
+    ident = _team_id_ok(team_id)
+    athlete = _athlete_id_ok(athlete_id)
+    text = _day(day)
+    if not ident or not athlete:
+        raise ApiError(404, "That team is not here.", reason_code=REASON_MISSING)
+    if _hosted(directory):
+        return _allowed_hosted(directory, token, ident, athlete, text)
+    return _allowed_memory(directory, user_id, ident, athlete, text)
+
+
+def pick_session(
+    principal: Principal,
+    directory,
+    team_id: str,
+    athlete_id: str,
+    day: str,
+    payload: dict,
+) -> dict:
+    """Lock one day to a workout on the allowed list. Rio sets the pace."""
+    _refuse(payload)
+    _require_coach(principal)
+    token = _require_hosted(principal)
+    user_id = _user_id(principal, directory, token)
+    ident = _team_id_ok(team_id)
+    athlete = _athlete_id_ok(athlete_id)
+    text = _day(day)
+    if not ident or not athlete:
+        raise ApiError(404, "That team is not here.", reason_code=REASON_MISSING)
+    template_id = payload.get("template_id")
+    if not isinstance(template_id, str) or not template_id.strip():
+        raise ApiError(422, "That workout is not on the list for that day.", reason_code=REASON_NOT_ALLOWED)
+    template_id = template_id.strip()
+    if _hosted(directory):
+        return _pick_hosted(directory, token, ident, athlete, text, template_id)
+    return _pick_memory(directory, user_id, ident, athlete, text, template_id)
+
+
+def unlock_session(principal: Principal, directory, team_id: str, athlete_id: str, day: str) -> dict:
+    """Drop the lock and put rio's session back. The mark stays."""
+    _require_coach(principal)
+    token = _require_hosted(principal)
+    user_id = _user_id(principal, directory, token)
+    ident = _team_id_ok(team_id)
+    athlete = _athlete_id_ok(athlete_id)
+    text = _day(day)
+    if not ident or not athlete:
+        raise ApiError(404, "That team is not here.", reason_code=REASON_MISSING)
+    if _hosted(directory):
+        return _unlock_hosted(directory, token, ident, athlete, text)
+    return _unlock_memory(directory, user_id, ident, athlete, text)
+
+
+def _plan_row(directory, athlete_id: str) -> dict:
+    row = _memory_plan(directory, athlete_id)
+    if row is None or not isinstance(row.get("plan"), dict):
+        raise ApiError(422, "That athlete has no plan.", reason_code=REASON_PLAN_REQUIRED)
+    return row
+
+
+def _season(row: dict) -> dict:
+    plan = row.get("plan")
+    if not isinstance(plan, dict) or not isinstance(plan.get("sessions"), list):
+        raise ApiError(422, "That athlete has no plan.", reason_code=REASON_PLAN_REQUIRED)
+    return plan
+
+
+def _session_on(plan: dict, day: str) -> dict:
+    for session in plan.get("sessions") or []:
+        if isinstance(session, dict) and session.get("date") == day:
+            return session
+    raise ApiError(404, "That day is not in this plan.", reason_code=REASON_MISSING)
+
+
+def _phase_of(session: dict) -> int | None:
+    for code in session.get("reason_codes") or []:
+        match = _PHASE_CODE.fullmatch(str(code))
+        if match:
+            return int(match.group(1))
+    return None
+
+
+def _actual_on(row: dict, day: str) -> dict | None:
+    actuals = row.get("actuals")
+    if not isinstance(actuals, dict):
+        return None
+    found = actuals.get(day)
+    return found if isinstance(found, dict) else None
+
+
+def _ledger_before(plan: dict, on: date) -> Ledger:
+    """Recent planned sessions, so prescribe's absolute rules see them."""
+    book = Ledger()
+    menu = {item["id"]: item for item in load_menu()}
+    window = timedelta(days=7)
+    for session in plan.get("sessions") or []:
+        if not isinstance(session, dict):
+            continue
+        text = session.get("date")
+        if not isinstance(text, str):
+            continue
+        try:
+            day = date.fromisoformat(text)
+        except ValueError:
+            continue
+        if not (on - window <= day < on):
+            continue
+        template = menu.get(session.get("template_id"))
+        if not isinstance(template, dict):
+            continue
+        book.record(
+            {
+                "family": template["family"],
+                "reason_codes": ["closed_menu_only"],
+                "date": day,
+                "source": "plan",
+                "ontology_version": ONTOLOGY_VERSION,
+            }
+        )
+    return book
+
+
+def _allowed_view(plan: dict, session: dict, day: str) -> dict:
+    phase = _phase_of(session)
+    empty = {"template_ids": [], "reason_codes": [REASON_ALLOWED]}
+    if phase is None:
+        return empty
+    try:
+        on = date.fromisoformat(day)
+    except ValueError:
+        return empty
+    candidates = templates_for_phase_day(
+        phase,
+        str(session.get("day_of_week") or ""),
+        race=session.get("template_id") == "rr_800_r0_x1",
+    )
+    listed = allowed_workouts(on, candidates, _ledger_before(plan, on))
+    ids = listed.get("template_ids")
+    codes = listed.get("reason_codes")
+    return {
+        "template_ids": [item for item in ids if isinstance(item, str)] if isinstance(ids, list) else [],
+        "reason_codes": [item for item in codes if isinstance(item, str)] if isinstance(codes, list) else [REASON_ALLOWED],
+    }
+
+
+def _allowed_ids(plan: dict, session: dict, day: str) -> list[str]:
+    return _allowed_view(plan, session, day)["template_ids"]
+
+
+def _require_open_day(row: dict, session: dict, day: str) -> None:
+    if day_is_done(_actual_on(row, day), session.get("template_id")):
+        raise ApiError(409, "That day is already done.", reason_code=REASON_DONE)
+
+
+def _outcome_for(row: dict, template_id: str) -> str:
+    goal = row.get("goal_time")
+    if not isinstance(goal, str) or not goal.strip():
+        goal = ""
+    try:
+        return target_outcome(template_id, goal.strip())
+    except (ValueError, KeyError, TypeError) as exc:
+        raise ApiError(422, "That workout is not on the list for that day.", reason_code=REASON_NOT_ALLOWED) from exc
+
+
+def _paces_for(row: dict, plan: dict, template_id: str, day: str) -> dict | None:
+    start = plan.get("start_date")
+    goal_day = plan.get("goal_date") or row.get("goal_date")
+    current = row.get("current_time")
+    goal = row.get("goal_time")
+    if not isinstance(start, str) or not isinstance(goal_day, str):
+        return None
+    if not isinstance(current, str) or not isinstance(goal, str):
+        return None
+    try:
+        clock = workout_times(
+            template_id,
+            current_mark=current,
+            goal_mark=goal,
+            start=date.fromisoformat(start),
+            goal_date=date.fromisoformat(goal_day),
+            on=date.fromisoformat(day),
+        )
+    except (TypeError, ValueError):
+        return None
+    if not isinstance(clock, dict):
+        return None
+    return {key: value for key, value in clock.items() if key not in _BANNED}
+
+
+def _lock_body(day: str, template_id: str, outcome: str, version: str, paces: dict | None, *, locked: bool, reason: str) -> dict:
+    body = {
+        "date": day,
+        "template_id": template_id,
+        "locked": locked,
+        "reason_code": reason,
+        "target_outcome": outcome,
+        "ontology_version": version,
+    }
+    if paces:
+        body["paces"] = paces
+    return body
+
+
+def _linked_or_missing(bag, coach_id, team_id, athlete_id):
+    if _linked(bag, coach_id, team_id, athlete_id) is None:
+        raise ApiError(404, "That team is not here.", reason_code=REASON_MISSING)
+
+
+def _allowed_memory(directory, coach_id, team_id, athlete_id, day) -> dict:
+    bag = _bag(directory)
+    _linked_or_missing(bag, coach_id, team_id, athlete_id)
+    row = _plan_row(directory, athlete_id)
+    plan = _season(row)
+    session = _session_on(plan, day)
+    version = _ontology_of(row) or ""
+    listed = _allowed_view(plan, session, day)
+    return {
+        "date": day,
+        "phase": _phase_of(session),
+        "workouts": listed["template_ids"],
+        "reason_code": REASON_ALLOWED,
+        "reason_codes": listed["reason_codes"],
+        "ontology_version": version,
+    }
+
+
+def _pick_memory(directory, coach_id, team_id, athlete_id, day, template_id) -> dict:
+    bag = _bag(directory)
+    _linked_or_missing(bag, coach_id, team_id, athlete_id)
+    row = _plan_row(directory, athlete_id)
+    plan = _season(row)
+    session = _session_on(plan, day)
+    _require_open_day(row, session, day)
+    allowed = _allowed_ids(plan, session, day)
+    if template_id not in allowed:
+        raise ApiError(422, "That workout is not on the list for that day.", reason_code=REASON_NOT_ALLOWED)
+    version = _require_version(directory, athlete_id)
+    outcome = _outcome_for(row, template_id)
+    _remember_rio(plan, session, day)
+    codes = list(session.get("reason_codes") or [])
+    if REASON_LOCK not in codes:
+        codes.append(REASON_LOCK)
+    session["template_id"] = template_id
+    session["reason_codes"] = codes
+    session["target_outcome"] = outcome
+    _place_lock(bag, team_id, coach_id, athlete_id, day, template_id, version)
+    return _lock_body(
+        day,
+        template_id,
+        outcome,
+        version,
+        _paces_for(row, plan, template_id, day),
+        locked=True,
+        reason=REASON_LOCK,
+    )
+
+
+def _unlock_memory(directory, coach_id, team_id, athlete_id, day) -> dict:
+    bag = _bag(directory)
+    _linked_or_missing(bag, coach_id, team_id, athlete_id)
+    row = _plan_row(directory, athlete_id)
+    plan = _season(row)
+    session = _session_on(plan, day)
+    picks = plan.get("rio_picks")
+    saved = picks.get(day) if isinstance(picks, dict) else None
+    if not isinstance(saved, dict) or not isinstance(saved.get("template_id"), str):
+        raise ApiError(404, "That day is not locked.", reason_code=REASON_MISSING)
+    template_id = saved["template_id"]
+    codes = saved.get("reason_codes")
+    outcome = saved.get("target_outcome")
+    session["template_id"] = template_id
+    session["reason_codes"] = list(codes) if isinstance(codes, list) else []
+    if isinstance(outcome, str):
+        session["target_outcome"] = outcome
+    del picks[day]
+    if not picks:
+        plan.pop("rio_picks", None)
+    _drop_lock(bag, team_id, coach_id, athlete_id, day)
+    version = _ontology_of(row) or ""
+    return _lock_body(
+        day,
+        template_id,
+        session.get("target_outcome") if isinstance(session.get("target_outcome"), str) else "",
+        version,
+        _paces_for(row, plan, template_id, day),
+        locked=False,
+        reason=REASON_UNLOCK,
+    )
+
+
+def _remember_rio(plan: dict, session: dict, day: str) -> None:
+    """Keep rio's session the first time this day is locked."""
+    picks = plan.get("rio_picks")
+    if not isinstance(picks, dict):
+        picks = {}
+        plan["rio_picks"] = picks
+    if day in picks:
+        return
+    picks[day] = {
+        "template_id": session.get("template_id"),
+        "reason_codes": list(session.get("reason_codes") or []),
+        "target_outcome": session.get("target_outcome"),
+    }
+
+
+def _place_lock(bag, team_id, coach_id, athlete_id, day, template_id, version) -> dict:
+    for row in bag["locks"]:
+        if row.get("athlete_id") == athlete_id and row.get("locked_on") == day:
+            if row.get("template_id") == template_id and row.get("ontology_version") == version:
+                return row
+            before = copy.deepcopy(row)
+            row["template_id"] = template_id
+            row["ontology_version"] = version
+            row["coach_id"] = coach_id
+            row["team_id"] = team_id
+            row["updated_at"] = _stamp()
+            _edit(
+                bag,
+                team_id,
+                athlete_id,
+                coach_id,
+                "coach_session_locks",
+                row.get("id"),
+                "update",
+                before,
+                row,
+                REASON_LOCK,
+            )
+            return row
+    row = {
+        "id": str(uuid.uuid4()),
+        "team_id": team_id,
+        "athlete_id": athlete_id,
+        "coach_id": coach_id,
+        "locked_on": day,
+        "template_id": template_id,
+        "reason_code": REASON_LOCK,
+        "ontology_version": version,
+        "created_at": _stamp(),
+        "updated_at": _stamp(),
+    }
+    bag["locks"].append(row)
+    _edit(bag, team_id, athlete_id, coach_id, "coach_session_locks", row["id"], "insert", None, row, REASON_LOCK)
+    return row
+
+
+def _drop_lock(bag, team_id, coach_id, athlete_id, day) -> None:
+    kept = []
+    for row in bag["locks"]:
+        if row.get("athlete_id") == athlete_id and row.get("locked_on") == day:
+            _edit(
+                bag,
+                team_id,
+                athlete_id,
+                coach_id,
+                "coach_session_locks",
+                row.get("id"),
+                "delete",
+                row,
+                None,
+                REASON_UNLOCK,
+            )
+            continue
+        kept.append(row)
+    bag["locks"] = kept
+
+
+def _allowed_hosted(directory, token, team_id, athlete_id, day) -> dict:
+    client, user_id = _client(directory, token)
+    _hosted_link(client, team_id, user_id, athlete_id)
+    row, plan, session = _hosted_session(client, athlete_id, day)
+    version = _ontology_of(row) or ""
+    listed = _allowed_view(plan, session, day)
+    return {
+        "date": day,
+        "phase": _phase_of(session),
+        "workouts": listed["template_ids"],
+        "reason_code": REASON_ALLOWED,
+        "reason_codes": listed["reason_codes"],
+        "ontology_version": version,
+    }
+
+
+def _pick_hosted(directory, token, team_id, athlete_id, day, template_id) -> dict:
+    client, user_id = _client(directory, token)
+    _hosted_link(client, team_id, user_id, athlete_id)
+    row, plan, session = _hosted_session(client, athlete_id, day)
+    _require_open_day(row, session, day)
+    if template_id not in _allowed_ids(plan, session, day):
+        raise ApiError(422, "That workout is not on the list for that day.", reason_code=REASON_NOT_ALLOWED)
+    outcome = _outcome_for(row, template_id)
+    version = _ontology_of(row) or ""
+    _rpc_write(
+        client,
+        "coach_apply_session",
+        {
+            "p_athlete_id": athlete_id,
+            "p_on": day,
+            "p_template_id": template_id,
+            "p_outcome": outcome,
+            "p_unlock": False,
+        },
+    )
+    return _lock_body(
+        day,
+        template_id,
+        outcome,
+        version,
+        _paces_for(row, plan, template_id, day),
+        locked=True,
+        reason=REASON_LOCK,
+    )
+
+
+def _unlock_hosted(directory, token, team_id, athlete_id, day) -> dict:
+    client, user_id = _client(directory, token)
+    _hosted_link(client, team_id, user_id, athlete_id)
+    result = _rpc_write(
+        client,
+        "coach_apply_session",
+        {
+            "p_athlete_id": athlete_id,
+            "p_on": day,
+            "p_template_id": "",
+            "p_outcome": "",
+            "p_unlock": True,
+        },
+    )
+    data = _rpc_value(result)
+    if not isinstance(data, dict) or not isinstance(data.get("template_id"), str):
+        raise ApiError(404, "That day is not locked.", reason_code=REASON_MISSING)
+    template_id = data["template_id"]
+    outcome = data.get("target_outcome") if isinstance(data.get("target_outcome"), str) else ""
+    version = data.get("ontology_version") if isinstance(data.get("ontology_version"), str) else ""
+    return _lock_body(day, template_id, outcome, version, None, locked=False, reason=REASON_UNLOCK)
+
+
+def _hosted_link(client, team_id, coach_id, athlete_id) -> None:
+    owned = _select(client, "teams", "id,coach_id", [("id", team_id), ("coach_id", coach_id)])
+    if not owned:
+        raise ApiError(404, "That team is not here.", reason_code=REASON_MISSING)
+    members = _select(
+        client,
+        "team_members",
+        "athlete_id,status",
+        [("team_id", team_id), ("athlete_id", athlete_id), ("status", "active")],
+    )
+    if not members or athlete_id == coach_id:
+        raise ApiError(404, "That team is not here.", reason_code=REASON_MISSING)
+
+
+def _hosted_session(client, athlete_id, day):
+    """The newest plan the coach can read, and the session on `day`.
+
+    coach_read_plan is the read that stays inside the share. The plan row
+    the write updates is the same sessions. Marks are not in that read.
+    """
+    data = _rpc_value(_rpc(client, "coach_read_plan", {"p_athlete_id": athlete_id}))
+    blocks = data if isinstance(data, list) else []
+    if isinstance(data, dict) and isinstance(data.get("sessions"), list):
+        blocks = [data]
+    plan = None
+    session = None
+    version = ""
+    for block in blocks:
+        if not isinstance(block, dict):
+            continue
+        if isinstance(block.get("ontology_version"), str):
+            version = block["ontology_version"]
+        for item in block.get("sessions") or []:
+            if isinstance(item, dict) and str(item.get("date") or "")[:10] == day:
+                plan = {
+                    "ontology_version": version,
+                    "start_date": block.get("start_date"),
+                    "goal_date": block.get("goal_date"),
+                    "sessions": block.get("sessions"),
+                }
+                session = {
+                    "date": day,
+                    "day_of_week": item.get("weekday") or item.get("day_of_week"),
+                    "template_id": item.get("template_id"),
+                    "reason_codes": list(item.get("reason_codes") or []),
+                    "target_outcome": item.get("target_outcome") or "",
+                }
+    if plan is None or session is None:
+        raise ApiError(404, "That day is not in this plan.", reason_code=REASON_MISSING)
+    row = {"plan": plan, "ontology_version": version, "actuals": {}}
+    # Done-day reads use the results share. A missing read leaves the day open.
+    try:
+        results = _rpc_value(_rpc(client, "coach_read_results", {"p_athlete_id": athlete_id}))
+    except ApiError:
+        results = None
+    if isinstance(results, dict) and isinstance(results.get("typed_results"), list):
+        actuals = {}
+        for item in results["typed_results"]:
+            if isinstance(item, dict) and str(item.get("date") or "")[:10] == day:
+                actuals[day] = item
+        row["actuals"] = actuals
+    return row, plan, session

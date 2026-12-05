@@ -280,6 +280,49 @@ def print_ontology_version() -> None:
     print_pace_ontology()
 
 
+def allowed_workouts(on, candidates, ledger: Ledger | None = None) -> dict:
+    """Template ids from `candidates` that prescribe() would allow on `on`.
+
+    The absolute rules are the same ones prescribe() runs. Preferences are
+    not applied: this is the allowed list, not the one id prescribe picks.
+    The caller's ledger is not changed. An id that is not in the frozen
+    menu is left out. The reason code is `workout_allowed`. Absolute rules
+    that removed a candidate are included after it, in paper order.
+    """
+    get_pace_config()
+    rules = load_constraints()
+    menu = load_menu()
+    menu_ids = {template["id"] for template in menu}
+    by_id = {template["id"]: template for template in menu}
+    pool = []
+    seen: set[str] = set()
+    for template_id in candidates or ():
+        if not isinstance(template_id, str) or template_id in seen:
+            continue
+        seen.add(template_id)
+        template = by_id.get(template_id)
+        if template is not None:
+            pool.append(template)
+    book = ledger if isinstance(ledger, Ledger) else Ledger()
+    start = _as_date(on)
+    legal, fired = _legal_templates(
+        pool,
+        rules,
+        start,
+        book.entries,
+        book.capacities,
+        book.goal,
+        [],
+        menu_ids,
+    )
+    return {
+        "ontology_version": rules["ontology_version"],
+        "template_ids": [template["id"] for template in legal],
+        "reason_code": "workout_allowed",
+        "reason_codes": ["workout_allowed", *_in_paper_order(fired, rules)],
+    }
+
+
 def prescribe(ledger: Ledger, on=None) -> dict:
     """Return one to three prescription rows starting on `on`.
 
