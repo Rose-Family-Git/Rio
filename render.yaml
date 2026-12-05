@@ -49,6 +49,8 @@ services:
         sync: false
       - key: RIO_FEATURE_TEAMS_USERS
         sync: false
+      - key: REVIEWS_REVALIDATE_SECRET
+        sync: false
 
   - type: cron
     name: rio-reviews-digest

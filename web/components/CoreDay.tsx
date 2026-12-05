@@ -10,11 +10,13 @@ import {
   CORE_DISCLAIMER,
   CORE_EXERCISES,
   circuitFor,
+  coreSupportExercises,
 } from "@/lib/core-content";
 import type { StretchSession } from "@/lib/stretch-content";
 import type { CoreState } from "@/lib/types";
 import { LoadError } from "./ErrorText";
 import { ChunkList } from "./present/ChunkList";
+import { SupportLog } from "./SupportLog";
 
 export function CoreDay({ date, session, bare = false }: { date: string; session?: StretchSession; bare?: boolean }) {
   const [state, setState] = useState<CoreState | null>(null);
@@ -81,6 +83,7 @@ export function CoreDay({ date, session, bare = false }: { date: string; session
               {exercise.howTo}
             </p>
           ))}
+          <SupportLog part="core" day={date} title="Core work" exercises={coreSupportExercises(circuit.exercises)} />
           {canSave ? (
             <button
               type="button"

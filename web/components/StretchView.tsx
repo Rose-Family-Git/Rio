@@ -8,7 +8,7 @@ import { Nav } from "./Nav";
 import { RequireUser } from "./RequireUser";
 import { ApiError, api, isSignedOut } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
-import { EXERCISE_AREAS, SHARP_MESSAGE, regionById, type Exercise, type StretchType } from "@/lib/stretch-content";
+import { EXERCISE_AREAS, SHARP_MESSAGE, regionById, stretchSupportExercises, type Exercise, type StretchType } from "@/lib/stretch-content";
 import {
   DYNAMIC_WARMUP_TITLE,
   HOLD_AFTER_TITLE,
@@ -26,6 +26,7 @@ import {
 } from "@/lib/stretch";
 import type { StretchState } from "@/lib/types";
 import { LoadError } from "./ErrorText";
+import { SupportLog } from "./SupportLog";
 
 type Mode = "loading" | "ready" | "error";
 
@@ -78,16 +79,23 @@ function ExerciseBlock({ exercise, where, reason }: { exercise: Exercise; where?
   );
 }
 
-function ExtraMoves({ extras, slot }: { extras: readonly PlacedExtra[]; slot: ExtraSlot }) {
+function ExtraMoves({ extras, slot, day }: { extras: readonly PlacedExtra[]; slot: ExtraSlot; day: string }) {
   const rows = extras.filter((item) => item.slot === slot);
   if (rows.length === 0) return null;
   const warmup = slot === "warm-up";
+  const title = warmup ? DYNAMIC_WARMUP_TITLE : HOLD_AFTER_TITLE;
   return (
     <div data-testid={warmup ? "stretch-extras-warmup" : "stretch-extras-after"}>
-      <h3>{warmup ? DYNAMIC_WARMUP_TITLE : HOLD_AFTER_TITLE}</h3>
+      <h3>{title}</h3>
       {rows.map((item) => (
         <ExerciseBlock key={item.exercise.id} exercise={item.exercise} where={item.where} reason={item.reason} />
       ))}
+      <SupportLog
+        part={warmup ? "stretch-extra-warmup" : "stretch-extra-after"}
+        day={day}
+        title={title}
+        exercises={stretchSupportExercises(rows.map((item) => item.exercise))}
+      />
     </div>
   );
 }
@@ -235,7 +243,7 @@ function StretchBody() {
                   </button>
                 </div>
               ))}
-              <ExtraMoves extras={prescription.extras} slot="warm-up" />
+              <ExtraMoves extras={prescription.extras} slot="warm-up" day={today} />
               <p className="rio-eyebrow">Your routines</p>
               {prescription.routines.map((item) => (
                 <section key={item.routine.id} className="rio-stretch-routine" aria-labelledby={`routine-${item.routine.id}`}>
@@ -261,9 +269,15 @@ function StretchBody() {
                   {item.exercises.map((exercise) => (
                     <ExerciseBlock key={`${item.routine.id}-${exercise.id}`} exercise={exercise} />
                   ))}
+                  <SupportLog
+                    part={item.routine.id}
+                    day={today}
+                    title={item.routine.name}
+                    exercises={stretchSupportExercises(item.exercises)}
+                  />
                 </section>
               ))}
-              <ExtraMoves extras={prescription.extras} slot="after" />
+              <ExtraMoves extras={prescription.extras} slot="after" day={today} />
             </section>
             <section className="rio-stretch-map" aria-labelledby="stretch-map">
               <h2 id="stretch-map">Sore spots</h2>
