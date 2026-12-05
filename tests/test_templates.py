@@ -68,11 +68,11 @@ def test_lines_and_the_easy_cutoff_name_themselves() -> None:
     threshold = _times("thr_1000_r60_x5")
     power = _times("ap_600_r75_x6")
     easy = _times("aer_5000_r0_x1")
-    if threshold is None or threshold["reason_codes"] != ["pace_line_threshold"]:
+    if threshold is None or threshold["reason_codes"] != ["pace_progress_today_800", "pace_line_threshold"]:
         raise AssertionError(threshold)
-    if power is None or power["reason_codes"] != ["pace_line_aerobic_power"]:
+    if power is None or power["reason_codes"] != ["pace_progress_today_800", "pace_line_aerobic_power"]:
         raise AssertionError(power)
-    if easy is None or easy["reason_codes"] != ["pace_easy_cutoff_1_55"]:
+    if easy is None or easy["reason_codes"] != ["pace_progress_today_800", "pace_easy_cutoff_1_55"]:
         raise AssertionError(easy)
     if power["fraction"] >= threshold["fraction"]:
         raise AssertionError("aerobic power was not faster than threshold")

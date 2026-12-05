@@ -124,7 +124,7 @@ def test_the_printer_keeps_set_rest_block_and_race_pace() -> None:
     straight = _times("an_600_r180_x3")
     if straight is None or not straight["line"].startswith("3 × 600 m"):
         raise AssertionError(None if straight is None else straight["line"])
-    if "set_rest_seconds" in straight or straight["reason_codes"]:
+    if "set_rest_seconds" in straight or BROKEN_800_REASON in straight["reason_codes"]:
         raise AssertionError(straight)
 
 

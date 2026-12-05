@@ -13428,7 +13428,7 @@
       "template_id": "mv_60_r120_x10",
       "on": "2026-06-01",
       "result": {
-        "line": "10 \u00d7 60 m @ 7.1 s, 120 s rest",
+        "line": "10 × 60 m @ 7.1 s, 120 s rest",
         "tolerance": "6.9-7.3 s",
         "block": "19:11.0",
         "block_seconds": "1151.0",
@@ -13495,8 +13495,8 @@
             "high": "7.3"
           }
         ],
-        "scheduled_seconds": "121.8829341317365269461077844",
-        "effective_seconds": "121.8829341317365269461077844",
+        "scheduled_seconds": "121.8227272727272727272727273",
+        "effective_seconds": "121.8227272727272727272727273",
         "factor": "1",
         "status": "on track",
         "reason_codes": [
@@ -13510,7 +13510,7 @@
       "template_id": "spd_200_r180_x6",
       "on": "2026-06-01",
       "result": {
-        "line": "6 \u00d7 200 m @ 27.6 s, 180 s rest",
+        "line": "6 × 200 m @ 27.6 s, 180 s rest",
         "tolerance": "27.4-27.8 s",
         "block": "17:45.6",
         "block_seconds": "1065.6",
@@ -13553,8 +13553,8 @@
             "high": "27.8"
           }
         ],
-        "scheduled_seconds": "121.8829341317365269461077844",
-        "effective_seconds": "121.8829341317365269461077844",
+        "scheduled_seconds": "121.8227272727272727272727273",
+        "effective_seconds": "121.8227272727272727272727273",
         "factor": "1",
         "status": "on track",
         "reason_codes": [
@@ -13568,119 +13568,125 @@
       "template_id": "rr_800_r0_x1",
       "on": "2026-06-01",
       "result": {
-        "line": "1 \u00d7 800 m @ 2:01.9",
-        "tolerance": "121.3-122.5 s",
-        "block": "2:01.9",
-        "block_seconds": "121.9",
+        "line": "1 × 800 m @ 2:01.8",
+        "tolerance": "121.2-122.4 s",
+        "block": "2:01.8",
+        "block_seconds": "121.8",
         "rest_seconds": 0,
         "reps": [
           {
             "meters": 800,
-            "seconds": "121.9",
-            "low": "121.3",
-            "high": "122.5"
+            "seconds": "121.8",
+            "low": "121.2",
+            "high": "122.4"
           }
         ],
-        "scheduled_seconds": "121.8829341317365269461077844",
-        "effective_seconds": "121.8829341317365269461077844",
+        "scheduled_seconds": "121.8227272727272727272727273",
+        "effective_seconds": "121.8227272727272727272727273",
         "factor": "1",
         "status": "on track",
-        "reason_codes": [],
-        "ontology_version": "rio/v0.3"
+        "reason_codes": [
+          "pace_progress_today_800"
+        ],
+        "ontology_version": "rio/v0.3",
+        "fraction": "1.00"
       }
     },
     {
       "template_id": "se_400_r90_x6",
       "on": "2026-06-01",
       "result": {
-        "line": "6 \u00d7 400 m @ 1:02.8, 90 s rest",
-        "tolerance": "62.5-63.1 s",
-        "block": "13:46.8",
-        "block_seconds": "826.8",
+        "line": "6 × 400 m @ 1:02.7, 90 s rest",
+        "tolerance": "62.4-63.0 s",
+        "block": "13:46.2",
+        "block_seconds": "826.2",
         "rest_seconds": 90,
         "reps": [
           {
             "meters": 400,
-            "seconds": "62.8",
-            "low": "62.5",
-            "high": "63.1"
+            "seconds": "62.7",
+            "low": "62.4",
+            "high": "63.0"
           },
           {
             "meters": 400,
-            "seconds": "62.8",
-            "low": "62.5",
-            "high": "63.1"
+            "seconds": "62.7",
+            "low": "62.4",
+            "high": "63.0"
           },
           {
             "meters": 400,
-            "seconds": "62.8",
-            "low": "62.5",
-            "high": "63.1"
+            "seconds": "62.7",
+            "low": "62.4",
+            "high": "63.0"
           },
           {
             "meters": 400,
-            "seconds": "62.8",
-            "low": "62.5",
-            "high": "63.1"
+            "seconds": "62.7",
+            "low": "62.4",
+            "high": "63.0"
           },
           {
             "meters": 400,
-            "seconds": "62.8",
-            "low": "62.5",
-            "high": "63.1"
+            "seconds": "62.7",
+            "low": "62.4",
+            "high": "63.0"
           },
           {
             "meters": 400,
-            "seconds": "62.8",
-            "low": "62.5",
-            "high": "63.1"
+            "seconds": "62.7",
+            "low": "62.4",
+            "high": "63.0"
           }
         ],
-        "scheduled_seconds": "121.8829341317365269461077844",
-        "effective_seconds": "121.8829341317365269461077844",
+        "scheduled_seconds": "121.8227272727272727272727273",
+        "effective_seconds": "121.8227272727272727272727273",
         "factor": "1",
         "status": "on track",
-        "reason_codes": [],
-        "ontology_version": "rio/v0.3"
+        "reason_codes": [
+          "pace_progress_today_800"
+        ],
+        "ontology_version": "rio/v0.3",
+        "fraction": "1.03"
       }
     },
     {
       "template_id": "an_400_r45_x4",
       "on": "2026-06-01",
       "result": {
-        "line": "2 \u00d7 (400 + 400) @ 1:00.9, 45 s and 3 min",
-        "tolerance": "60.6-61.2 s",
-        "block": "8:33.6",
-        "block_seconds": "513.6",
+        "line": "2 × (400 + 400) @ 1:00.4, 45 s and 3 min",
+        "tolerance": "60.1-60.7 s",
+        "block": "8:31.6",
+        "block_seconds": "511.6",
         "rest_seconds": 45,
         "reps": [
           {
             "meters": 400,
-            "seconds": "60.9",
-            "low": "60.6",
-            "high": "61.2"
+            "seconds": "60.4",
+            "low": "60.1",
+            "high": "60.7"
           },
           {
             "meters": 400,
-            "seconds": "60.9",
-            "low": "60.6",
-            "high": "61.2"
+            "seconds": "60.4",
+            "low": "60.1",
+            "high": "60.7"
           },
           {
             "meters": 400,
-            "seconds": "60.9",
-            "low": "60.6",
-            "high": "61.2"
+            "seconds": "60.4",
+            "low": "60.1",
+            "high": "60.7"
           },
           {
             "meters": 400,
-            "seconds": "60.9",
-            "low": "60.6",
-            "high": "61.2"
+            "seconds": "60.4",
+            "low": "60.1",
+            "high": "60.7"
           }
         ],
-        "scheduled_seconds": "121.8829341317365269461077844",
-        "effective_seconds": "121.8829341317365269461077844",
+        "scheduled_seconds": "121.8227272727272727272727273",
+        "effective_seconds": "121.8227272727272727272727273",
         "factor": "1",
         "status": "on track",
         "reason_codes": [
@@ -13695,110 +13701,113 @@
       "template_id": "ap_800_r90_x4",
       "on": "2026-06-01",
       "result": {
-        "line": "4 \u00d7 800 m @ 2:28.3, 90 s rest",
-        "tolerance": "147.6-149.0 s",
-        "block": "14:23.2",
-        "block_seconds": "863.2",
+        "line": "4 × 800 m @ 2:28.2, 90 s rest",
+        "tolerance": "147.5-148.9 s",
+        "block": "14:22.8",
+        "block_seconds": "862.8",
         "rest_seconds": 90,
         "reps": [
           {
             "meters": 800,
-            "seconds": "148.3",
-            "low": "147.6",
-            "high": "149.0"
+            "seconds": "148.2",
+            "low": "147.5",
+            "high": "148.9"
           },
           {
             "meters": 800,
-            "seconds": "148.3",
-            "low": "147.6",
-            "high": "149.0"
+            "seconds": "148.2",
+            "low": "147.5",
+            "high": "148.9"
           },
           {
             "meters": 800,
-            "seconds": "148.3",
-            "low": "147.6",
-            "high": "149.0"
+            "seconds": "148.2",
+            "low": "147.5",
+            "high": "148.9"
           },
           {
             "meters": 800,
-            "seconds": "148.3",
-            "low": "147.6",
-            "high": "149.0"
+            "seconds": "148.2",
+            "low": "147.5",
+            "high": "148.9"
           }
         ],
-        "scheduled_seconds": "121.8829341317365269461077844",
-        "effective_seconds": "121.8829341317365269461077844",
+        "scheduled_seconds": "121.8227272727272727272727273",
+        "effective_seconds": "121.8227272727272727272727273",
         "factor": "1",
         "status": "on track",
         "reason_codes": [
+          "pace_progress_today_800",
           "pace_line_aerobic_power"
         ],
         "ontology_version": "rio/v0.3",
-        "fraction": "1.216452432634730538922155689"
+        "fraction": "1.216505113636363636363636364"
       }
     },
     {
       "template_id": "thr_1600_r90_x3",
       "on": "2026-06-01",
       "result": {
-        "line": "3 \u00d7 1600 m @ 5:22.2, 90 s rest",
-        "tolerance": "320.6-323.8 s",
-        "block": "19:06.6",
-        "block_seconds": "1146.6",
+        "line": "3 × 1600 m @ 5:22.1, 90 s rest",
+        "tolerance": "320.5-323.7 s",
+        "block": "19:06.3",
+        "block_seconds": "1146.3",
         "rest_seconds": 90,
         "reps": [
           {
             "meters": 1600,
-            "seconds": "322.2",
-            "low": "320.6",
-            "high": "323.8"
+            "seconds": "322.1",
+            "low": "320.5",
+            "high": "323.7"
           },
           {
             "meters": 1600,
-            "seconds": "322.2",
-            "low": "320.6",
-            "high": "323.8"
+            "seconds": "322.1",
+            "low": "320.5",
+            "high": "323.7"
           },
           {
             "meters": 1600,
-            "seconds": "322.2",
-            "low": "320.6",
-            "high": "323.8"
+            "seconds": "322.1",
+            "low": "320.5",
+            "high": "323.7"
           }
         ],
-        "scheduled_seconds": "121.8829341317365269461077844",
-        "effective_seconds": "121.8829341317365269461077844",
+        "scheduled_seconds": "121.8227272727272727272727273",
+        "effective_seconds": "121.8227272727272727272727273",
         "factor": "1",
         "status": "on track",
         "reason_codes": [
+          "pace_progress_today_800",
           "pace_line_threshold"
         ],
         "ontology_version": "rio/v0.3",
-        "fraction": "1.321883476347305389221556886"
+        "fraction": "1.321937722727272727272727273"
       }
     },
     {
       "template_id": "aer_5000_r0_x1",
       "on": "2026-06-01",
       "result": {
-        "line": "1 \u00d7 5000 m @ 19:40.7",
-        "tolerance": "1174.8-1186.6 s",
-        "block": "19:40.7",
-        "block_seconds": "1180.7",
+        "line": "1 × 5000 m @ 19:40.2",
+        "tolerance": "1174.3-1186.1 s",
+        "block": "19:40.2",
+        "block_seconds": "1180.2",
         "rest_seconds": 0,
         "reps": [
           {
             "meters": 5000,
-            "seconds": "1180.7",
-            "low": "1174.8",
-            "high": "1186.6"
+            "seconds": "1180.2",
+            "low": "1174.3",
+            "high": "1186.1"
           }
         ],
-        "scheduled_seconds": "121.8829341317365269461077844",
-        "effective_seconds": "121.8829341317365269461077844",
+        "scheduled_seconds": "121.8227272727272727272727273",
+        "effective_seconds": "121.8227272727272727272727273",
         "factor": "1",
         "status": "on track",
         "reason_codes": [
+          "pace_progress_today_800",
           "pace_easy_cutoff_1_55"
         ],
         "ontology_version": "rio/v0.3",
@@ -13909,8 +13918,8 @@
     ]
   },
   "phase_story_week_1": {
-    "collapsed": "Phase 1 \u2014 Base + spark",
-    "phase_line": "Phase 1 \u2014 Base + spark",
+    "collapsed": "Phase 1 — Base + spark",
+    "phase_line": "Phase 1 — Base + spark",
     "phase_length": "Phase length 11 weeks",
     "season_week": "Season week 1",
     "sentences": [
@@ -13927,7 +13936,7 @@
       "Still aerobic-first. Short fast reps step up from phase 1."
     ],
     "panel": {
-      "headline": "Phase 1 \u2014 Base + spark",
+      "headline": "Phase 1 — Base + spark",
       "phase_length": "Phase length 11 weeks",
       "season_week": "Season week 1",
       "focus": "Mostly easy aerobic, short max-velocity and speed. Builds the engine. Short fast reps stay short.",

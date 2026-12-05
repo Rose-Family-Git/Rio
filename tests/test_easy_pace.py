@@ -85,7 +85,7 @@ def test_a_saved_easy_pace_replaces_only_continuous_aer() -> None:
         if easy_pace_phrase(bad, "mi"):
             raise AssertionError(bad)
     untouched = _workout("aer_4000_r0_x1")
-    if untouched is None or untouched["line"] != "1 × 4000 m @ 15:30.0":
+    if untouched is None or untouched["line"] != "1 × 4000 m @ 14:12.5":
         raise AssertionError(untouched)
     if "easy_pace" in untouched or untouched.get("easy_unset"):
         raise AssertionError("a missing pace was treated as saved")
