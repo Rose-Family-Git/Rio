@@ -139,7 +139,6 @@ def create_app(
     app.include_router(bike_router)
     app.include_router(manual_router)
     app.include_router(email_router)
-    app.include_router(team_router)
 
     @app.exception_handler(ApiError)
     def _api_error(_request: Request, exc: ApiError) -> JSONResponse:
