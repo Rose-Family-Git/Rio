@@ -375,7 +375,7 @@ def test_migration_035_allows_held_burst_and_writes_no_rows() -> None:
         if needle not in sql:
             raise AssertionError(needle)
     if "insert into" in sql:
-        raise AssertionError("035 writes a row")
+        raise AssertionError("033 writes a row")
     readme = (ROOT / "supabase" / "migrations" / "README.md").read_text(encoding="utf-8")
     if "035_review_burst.sql" not in readme or "safe to run again" not in readme.lower():
         raise AssertionError("the migration note is missing")
