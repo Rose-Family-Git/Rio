@@ -22,7 +22,6 @@ if str(ROOT) not in sys.path:
 from services.activity_pull import PULL_PAGES, run_activity_pull
 from services.season_commit import (
     apply_activity_marks,
-    commit_mark,
     commit_result,
     commit_watchless_mark,
 )
@@ -169,35 +168,65 @@ def test_empty_or_invalid_text_does_not_store_a_result() -> None:
             raise AssertionError((text, outcome, actuals))
 
 
-def test_a_bad_mark_returns_the_error_and_keeps_the_plan() -> None:
+def test_unconfirmed_strava_reps_do_not_set_a_mark() -> None:
+    """A Strava lap list waits. The same reps set a mark after the runner confirms them."""
     plan = _plan()
-    actuals: dict = {"2026-04-21": {"mark": "on_track"}}
-    outcome = commit_mark(plan, 1, "nope", actuals, {3: "on_track"}, {})
-    if outcome.committed or outcome.plan is not None:
-        raise AssertionError(outcome)
-    if outcome.error is None or "outcome" not in outcome.error:
-        raise AssertionError(outcome.error)
-    if actuals != {"2026-04-21": {"mark": "on_track"}}:
-        raise AssertionError(actuals)
+    session = _tuesday(plan)
+    bases: dict = {}
+    activity = {
+        "id": "strava-1",
+        "source": "strava",
+        "date": session["date"],
+        "matched": True,
+        "name": "Run",
+        "reps": [20],
+        "template_id": session["template_id"],
+    }
+    skipped = apply_activity_marks(plan, [activity], {}, goal_seconds("1:55.0"), bases, {})
+    if skipped.applied or skipped.marks or skipped.actuals:
+        raise AssertionError(skipped)
+    if skipped.reason_codes != ["activity_strava_excluded"]:
+        raise AssertionError(skipped.reason_codes)
+    confirmed = dict(activity)
+    confirmed["id"] = "strava-1"
+    confirmed["source"] = "confirmed"
+    confirmed["confirmed"] = True
+    kept = apply_activity_marks(plan, [confirmed], {}, goal_seconds("1:55.0"), bases, {})
+    if not kept.applied or kept.marks != {1: "smashing"}:
+        raise AssertionError(kept)
 
 
-def test_watchless_mark_uses_the_same_adapt() -> None:
+def test_watchless_time_is_graded_and_a_blank_done_is_not() -> None:
     plan = _plan()
     session = _tuesday(plan)
     actuals: dict = {}
-    row = {
-        "text": "54",
-        "numbers": [54],
+    blank = {
+        "text": "",
+        "numbers": [],
         "mark": "smashing",
         "template_id": session["template_id"],
         "completed": True,
     }
-    outcome = commit_watchless_mark(plan, session, row, actuals, {}, {})
+    quiet = commit_watchless_mark(plan, session, blank, actuals, {}, {}, goal_seconds("1:55.0"))
+    if not quiet.committed or quiet.marks != {} or quiet.plan is not plan:
+        raise AssertionError(quiet)
+    stored = actuals[session["date"]]
+    if stored.get("mark") or stored.get("completed") is not True:
+        raise AssertionError(stored)
+    row = {
+        "text": "15",
+        "numbers": [15],
+        "mark": "on_track",
+        "template_id": session["template_id"],
+        "completed": True,
+    }
+    outcome = commit_watchless_mark(plan, session, row, actuals, {}, {}, goal_seconds("1:55.0"))
     if not outcome.committed or outcome.marks != {1: "smashing"}:
         raise AssertionError(outcome)
-    if actuals[session["date"]] is not row:
-        raise AssertionError(actuals)
-    if outcome.note_detail != "54":
+    graded = actuals[session["date"]]
+    if graded.get("mark") != "smashing" or graded is row:
+        raise AssertionError("the hand mark was kept")
+    if outcome.note_detail != "15":
         raise AssertionError(outcome.note_detail)
 
 
@@ -581,8 +610,8 @@ def main() -> None:
     test_pull_pages_match_the_shell()
     test_commit_result_adapts_once_from_the_quality_base()
     test_empty_or_invalid_text_does_not_store_a_result()
-    test_a_bad_mark_returns_the_error_and_keeps_the_plan()
-    test_watchless_mark_uses_the_same_adapt()
+    test_unconfirmed_strava_reps_do_not_set_a_mark()
+    test_watchless_time_is_graded_and_a_blank_done_is_not()
     test_activity_marks_store_the_pull_and_skip_a_second_pass()
     test_hosted_save_skips_an_unchanged_digest_and_omits_hidden_state()
     test_memory_directory_round_trip_and_past_delete()

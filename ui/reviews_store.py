@@ -18,6 +18,7 @@ from datetime import datetime, timezone
 from api.errors import ApiError
 from api.identity import Principal
 from api.username_flow import read_state
+from ui.access import viewer_is_admin
 from ui.accounts import AccountError, last_key, read_record, record_keys, write_record
 from ui.cloud_store import CloudAuthError, MemoryDirectory
 from ui.past_seasons import KEY_PREFIX
@@ -31,6 +32,10 @@ from ui.reviews import (
     PUBLISHED,
     REASONS,
     REASON_REFUSED,
+    REPLY_LABEL,
+    REPLY_LIMIT,
+    REPLY_REFUSED,
+    REPLY_STORED,
     REPORT_DUPLICATE,
     REPORT_NOTED,
     REVALIDATE_HEADER,
@@ -40,6 +45,7 @@ from ui.reviews import (
     RULE_VERSION,
     STORE_CODES,
     days_left,
+    evaluate_reply,
     hold_medical,
     message_for,
     parse_pr,
@@ -52,7 +58,7 @@ from ui.reviews import (
 
 REVIEW_RECORD = "rio.api.reviews.v1"
 _SELECT = "id,user_id,body,reason_code,kept,created_at,pr_text,pr_label,stars,prompt_source"
-_PUBLIC_SELECT = "user_id,body,created_at,pr_text,pr_label,reason_code"
+_PUBLIC_SELECT = "id,user_id,body,created_at,pr_text,pr_label,reason_code"
 _UNAVAILABLE = "Reviews could not be saved. Run migration 030."
 _PUBLIC_UNAVAILABLE = "Reviews could not be loaded. Run migration 030."
 PUBLIC_PAGE_SIZE = 20
@@ -90,8 +96,17 @@ def public_reviews(directory, *, sort: object = "newest", page: object = "1") ->
     ordered = _order_public(_collect_public(directory), chosen)
     start = (number - 1) * PUBLIC_PAGE_SIZE
     window = ordered[start : start + PUBLIC_PAGE_SIZE]
+    founder_ids = _founder_ids(directory, [str(row.get("user_id") or "") for row in window])
+    replies = _reply_bodies(directory, [str(row.get("id") or "") for row in window])
     return {
-        "reviews": [_public_view(row) for row in window],
+        "reviews": [
+            _public_view(
+                row,
+                founder=str(row.get("user_id") or "") in founder_ids,
+                reply=replies.get(str(row.get("id") or "")),
+            )
+            for row in window
+        ],
         "total": len(ordered),
         "page": number,
         "page_size": PUBLIC_PAGE_SIZE,
@@ -177,6 +192,7 @@ def delete_review(principal: Principal, directory) -> None:
         review_id = str(current.get("id") or "")
         _log(principal, directory, review_id, REVIEW_DELETED)
         _remove(principal, directory)
+        _drop_reply(directory, review_id)
         note_revalidate(directory)
     except ApiError:
         raise
@@ -278,10 +294,41 @@ def remove_review_for_reason(principal: Principal, directory, review_id: object,
     code = _chosen(reason_code)
     found = _require_review(directory, review_id)
     try:
-        _log(principal, directory, str(found["id"]), code)
+        review_id = str(found["id"])
+        _log(principal, directory, review_id, code)
         _remove_found(directory, found)
+        _drop_reply(directory, review_id)
         note_revalidate(directory)
         return code
+    except ApiError:
+        raise
+    except CloudAuthError as exc:
+        raise ApiError(401, str(exc)) from exc
+    except AccountError as exc:
+        raise ApiError(401, str(exc)) from exc
+
+
+def save_reply(principal: Principal, directory, review_id: object, body: object) -> str:
+    """Store one owner reply under a published review.
+
+    A link, an email address, a phone number, or an abuse-list match stores
+    nothing and leaves the review where it is. A second reply stores nothing.
+    The log records reply_stored and no body. The label is not stored.
+    """
+    found = _require_review(directory, review_id)
+    if not review_visible(found.get("reason_code")):
+        raise ApiError(400, message_for(REPLY_REFUSED), reason_code=REPLY_REFUSED)
+    code, text = evaluate_reply(body)
+    if code != REPLY_STORED:
+        raise ApiError(400, message_for(code), reason_code=code)
+    key = str(found.get("id") or "")
+    try:
+        if _reply_exists(directory, key):
+            raise ApiError(400, message_for(REPLY_LIMIT), reason_code=REPLY_LIMIT)
+        _insert_reply(principal, directory, key, text)
+        _log(principal, directory, key, REPLY_STORED)
+        note_revalidate(directory)
+        return REPLY_STORED
     except ApiError:
         raise
     except CloudAuthError as exc:
@@ -440,7 +487,10 @@ def _from_stored(row: dict, username: str) -> dict | None:
     pr = row.get("pr_text") if isinstance(row.get("pr_text"), str) else ""
     if not pr and isinstance(row.get("pr"), str):
         pr = row["pr"]
+    user_id = row.get("user_id")
     return {
+        "id": str(row.get("id") or ""),
+        "user_id": "" if user_id is None else str(user_id),
         "username": handle,
         "body": body,
         "created_at": _stamp(row.get("created_at")),
@@ -449,14 +499,20 @@ def _from_stored(row: dict, username: str) -> dict | None:
     }
 
 
-def _public_view(row: dict) -> dict:
-    return {
+def _public_view(row: dict, *, founder: bool, reply: str | None) -> dict:
+    """One public review. The account id stays off it. The reply label is fixed."""
+    shown = {
         "username": row["username"],
         "body": row["body"],
         "created_at": row["created_at"],
         "pr": row["pr"],
         "pr_label": PR_LABEL if row.get("pr") else "",
+        "founder": founder,
+        "reply": None,
     }
+    if reply:
+        shown["reply"] = {"body": reply, "label": REPLY_LABEL}
+    return shown
 
 
 def _order_public(rows: list[dict], sort: str) -> list[dict]:
@@ -816,6 +872,156 @@ def _insert_report(directory, review_id: str, reporter_id: str, reason_code: str
     return True
 
 
+def _founder_ids(directory, user_ids: list[str]) -> set[str]:
+    """Account ids whose email is the founder. The email is not returned."""
+    unique = [item for item in dict.fromkeys(user_ids) if item]
+    if not unique or directory is None:
+        return set()
+    if _memory(directory):
+        users = getattr(directory, "users", None)
+        if not isinstance(users, dict):
+            return set()
+        return {
+            user_id
+            for user_id in unique
+            if isinstance(users.get(user_id), dict) and viewer_is_admin(users[user_id].get("email"))
+        }
+    if not _hosted_ready(directory):
+        return set()
+    found: set[str] = set()
+    try:
+        client = _service(directory)
+        for start in range(0, len(unique), 80):
+            chunk = unique[start : start + 80]
+            result = client.table("profiles").select("id,email").in_("id", chunk).execute()
+            for row in _rows(result):
+                user_id = str(row.get("id") or "")
+                if user_id and viewer_is_admin(row.get("email")):
+                    found.add(user_id)
+    except Exception as exc:
+        raise ApiError(503, _PUBLIC_UNAVAILABLE) from exc
+    return found
+
+
+def _reply_bodies(directory, review_ids: list[str]) -> dict[str, str]:
+    """Reply text that can be shown. A link is left out. The label is not read."""
+    unique = [item for item in dict.fromkeys(review_ids) if item]
+    if not unique or directory is None:
+        return {}
+    if _memory(directory):
+        bag = getattr(directory, "api_review_replies", None)
+        if not isinstance(bag, dict):
+            return {}
+        found: dict[str, str] = {}
+        for review_id in unique:
+            body = _visible_reply(bag.get(review_id))
+            if body:
+                found[review_id] = body
+        return found
+    if not _hosted_ready(directory):
+        return {}
+    found = {}
+    try:
+        client = _service(directory)
+        for start in range(0, len(unique), 80):
+            chunk = unique[start : start + 80]
+            result = client.table("review_replies").select("review_id,body").in_("review_id", chunk).execute()
+            for row in _rows(result):
+                review_id = str(row.get("review_id") or "")
+                body = _visible_reply(row)
+                if review_id and body:
+                    found[review_id] = body
+    except Exception as exc:
+        raise ApiError(503, _PUBLIC_UNAVAILABLE) from exc
+    return found
+
+
+def _visible_reply(row: object) -> str:
+    """Reply text that passed the reply rules. A link returns empty."""
+    if not isinstance(row, dict):
+        return ""
+    code, text = evaluate_reply(row.get("body"))
+    if code != REPLY_STORED:
+        return ""
+    return text
+
+
+def _reply_exists(directory, review_id: str) -> bool:
+    if not review_id or directory is None:
+        return False
+    if _memory(directory):
+        bag = getattr(directory, "api_review_replies", None)
+        return isinstance(bag, dict) and review_id in bag
+    if not _hosted_ready(directory):
+        return False
+    try:
+        found = (
+            _service(directory)
+            .table("review_replies")
+            .select("id")
+            .eq("review_id", review_id)
+            .limit(1)
+            .execute()
+        )
+    except Exception as exc:
+        raise ApiError(503, _UNAVAILABLE) from exc
+    return bool(_rows(found))
+
+
+def _insert_reply(principal: Principal, directory, review_id: str, body: str) -> None:
+    """The reply row is the review, the author, and the text. No email."""
+    if directory is not None and _memory(directory):
+        bag = _memory_replies(directory)
+        if review_id in bag:
+            raise ApiError(400, message_for(REPLY_LIMIT), reason_code=REPLY_LIMIT)
+        bag[review_id] = {
+            "review_id": review_id,
+            "author_id": principal.user_id,
+            "body": body,
+            "created_at": datetime.now(timezone.utc).isoformat(),
+        }
+        return
+    if directory is None or not _hosted_ready(directory):
+        raise ApiError(503, _UNAVAILABLE)
+    try:
+        _service(directory).table("review_replies").insert(
+            {
+                "review_id": review_id,
+                "author_id": principal.user_id,
+                "body": body,
+            }
+        ).execute()
+    except Exception as exc:
+        if _unique(exc):
+            raise ApiError(400, message_for(REPLY_LIMIT), reason_code=REPLY_LIMIT) from exc
+        raise ApiError(503, _UNAVAILABLE) from exc
+
+
+def _drop_reply(directory, review_id: str) -> None:
+    """Remove the reply with its review. Hosted rows also cascade."""
+    if not review_id or directory is None:
+        return
+    if _memory(directory):
+        bag = getattr(directory, "api_review_replies", None)
+        if isinstance(bag, dict):
+            bag.pop(review_id, None)
+        return
+    if not _hosted_ready(directory):
+        return
+    try:
+        _service(directory).table("review_replies").delete().eq("review_id", review_id).execute()
+    except Exception as exc:
+        raise ApiError(503, _UNAVAILABLE) from exc
+
+
+def _memory_replies(directory) -> dict:
+    found = getattr(directory, "api_review_replies", None)
+    if not isinstance(found, dict):
+        found = {}
+        setattr(directory, "api_review_replies", found)
+    return found
+
+
 def _memory_reports(directory) -> list:
     found = getattr(directory, "api_review_reports", None)
     if not isinstance(found, list):
@@ -909,7 +1115,7 @@ def _queue_item(row: dict, now: datetime | None) -> dict:
 def _log(principal: Principal, directory, review_id: str, reason_code: str) -> None:
     """A reason code only. The review text is not copied here."""
     allowed = reason_code in STORE_CODES or reason_code in REASONS
-    if reason_code not in (REVIEW_DELETED, REVIEW_PUBLISHED) and not allowed:
+    if reason_code not in (REVIEW_DELETED, REVIEW_PUBLISHED, REPLY_STORED) and not allowed:
         return
     entry = {"review_id": review_id, "actor_id": principal.user_id, "reason_code": reason_code}
     if principal.kind == "local" or directory is None or _memory(directory):

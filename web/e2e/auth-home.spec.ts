@@ -370,7 +370,8 @@ test("home shows rest-day copy, extras, the open index, and no-watch controls", 
   await expect(page.getByText("Shakeout")).toBeVisible();
   await expect(page.getByRole("button", { name: "Done" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Couldn't finish" })).toBeVisible();
-  await expect(page.getByRole("button", { name: "On track" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "On track" })).toHaveCount(0);
+  await expect(page.getByText("A clock time is graded by the rules.")).toBeVisible();
   await expect(page.getByRole("button", { name: "Details" })).toHaveCount(0);
   await expect(page.getByText("A training block is one phase of the season.")).toHaveCount(0);
   await expect(page.getByText("A timed effort is a run you logged.")).toHaveCount(0);

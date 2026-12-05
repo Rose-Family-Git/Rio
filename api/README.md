@@ -54,8 +54,8 @@ All of these require the cookie.
 | `GET` | `/seasons/current` | Plan, marks, actuals, digest, notes, and the saved prefs. |
 | `POST` | `/seasons` | Generate. Body is `current_time`, `start_date`, `goal_time`, `goal_date`, the same four Start fields. Calls `sequence()`. |
 | `POST` | `/seasons/current/results` | One result. Calls `judge`, then `adapt`. |
-| `POST` | `/seasons/current/watchless` | A Done completion. Body is `date`, `outcome` (`Behind`, `On target`, or `Ahead`), and an optional `time`. TB-02 keeps the route. The `outcome` string is not a mark once the code PR lands. A time is graded. Done with no time does not store a mark. |
-| `POST` | `/seasons/current/marks` | Removed by TB-02. The process still registers it until the code PR. Body today is `week` and `choice` (`on_track`, `not_hitting`, or `smashing`). After that PR the route is not registered. |
+| `POST` | `/seasons/current/watchless` | A Done completion. Body is `date`, an optional `outcome` (ignored as a mark), and an optional `time`. A time is graded by the rules. Done with no time stores the completion and does not store a mark. |
+| `POST` | `/seasons/current/marks` | Not registered. The response is 404. |
 | `POST` | `/seasons/current/race-date` | Move the stored 800 onto the goal date. Body may include `goal_time`. A different goal time is refused. An open season with no marks is already repaired on read. |
 | `POST` | `/seasons/current/notes` | Save a note for a date. This does not call the model. |
 | `GET` | `/seasons/past` | Seasons whose goal date is before today. |
@@ -158,13 +158,14 @@ Reviews use no captcha (D-RV5). The form loads no captcha script, and these rout
 
 | Method | Path | What it does |
 | --- | --- | --- |
-| `GET` | `/reviews` | Public. No cookie. Each row is the current username, the body, `created_at`, `pr`, and `pr_label` (`self-reported`), and only where the stored code is `published` and the account has a username. `sort` is `newest`, `oldest`, `fastest`, or `slowest`. `page` is 1-based and holds 20 rows. The flag off is a missing path. |
+| `GET` | `/reviews` | Public. No cookie. Each row is the current username, the body, `created_at`, `pr`, `pr_label` (`self-reported`), `founder`, and `reply`, and only where the stored code is `published` and the account has a username. `founder` is true for the `RIO_ADMIN_EMAIL` account. `reply.label` is `Reply from the owner` when a reply is stored. `sort` is `newest`, `oldest`, `fastest`, or `slowest`. `page` is 1-based and holds 20 rows. The flag off is a missing path. |
 | `GET` | `/reviews/me` | Cookie required. This account's review, or `review: null`, plus a `form_token` and `hidden_field` (`website`). The flag off is a missing path. |
 | `GET` | `/reviews/prompt` | Cookie required. Whether the prompt card asks. `standing=1` is the standing link. A finished block or season end comes from the plan dates. This read writes nothing. Week 1, a prompt under 30 days ago, and don't ask again do not ask. The flag off is a missing path. |
 | `POST` | `/reviews/prompt` | Cookie required. `action` is `shown` or `opt_out`. `shown` records the ask. `opt_out` is don't ask again. Any other action writes nothing. |
 | `POST` | `/reviews` | Cookie required. The body is `body`, `pr`, the form token, and an empty `website`. The response is one `reason_code` from the list in the architecture note. `published` and `held_medical` are the codes that store a row. A blank `pr` stores no clock. A written 800 is labeled `self-reported`. A filled `website` or a post under 4 seconds stores nothing. |
 | `PATCH` | `/reviews` | Cookie required. Same body as POST. Replaces this account's one review. |
 | `DELETE` | `/reviews` | Cookie required. `confirm` must be true, with the form token. Removes this account's review row. The log stores `review_deleted` and no body. |
+| `POST` | `/reviews/{id}/reply` | Founder cookie (`RIO_ADMIN_EMAIL`). `confirm` must be true. Stores one reply under a published review. The public label is `Reply from the owner`. A link is `link_refused` and stores nothing. A second reply is `reply_limit`. The log stores `reply_stored` and no body. Any other account is 403. A star count is ignored. |
 | `POST` | `/reviews/{id}/report` | Cookie required. Any signed-in account. The body is `reason_code` from `REASONS` in `ui/reviews.py`. Stores a report and leaves the review's code as it was. A star count on the body is ignored. |
 | `POST` | `/reviews/{id}/hold` | Admin cookie. `confirm` must be true, with a `reason_code` from `REASONS`. Stores that hold. `medical` stores `held_medical` and only while `REVIEWS_HOLD_MEDICAL` is on. One log line, no body. |
 | `POST` | `/reviews/{id}/remove` | Admin cookie. `confirm` must be true, with a `reason_code` from `REASONS`. Deletes the row and writes one log line with that reason and no body. |
@@ -183,7 +184,7 @@ A body or response with `score`, `probability`, or `readiness` is rejected. `rej
 
 ## TB-02 marks, grading and adaptation
 
-`docs/architecture.md` holds the rule. The routes in the table above are the ones this process registers today. The code PR unregisters `POST /seasons/current/marks` and updates `docs/migration/api-contract.md`.
+`docs/architecture.md` holds the rule. `POST /seasons/current/marks` is not registered. `docs/migration/api-contract.md` records that.
 
 A mark is stored only when grading produces it. The removed route is `POST /seasons/current/marks`. Its body, `week` and `choice` (`on_track`, `not_hitting`, or `smashing`), is not accepted on a replacement route.
 

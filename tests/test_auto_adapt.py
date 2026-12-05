@@ -131,8 +131,8 @@ def test_a_quality_day_uses_work_times_and_adapts_later_weeks() -> None:
     if actuals_again.get(tuesday["date"])["numbers"] != [20]:
         raise AssertionError("the stored times were replaced")
     stacked = adapt(updated, 1, "smashing")
-    if stacked["sessions"] == updated["sessions"]:
-        raise AssertionError("the double-adapt check no longer moves")
+    if stacked["sessions"] != updated["sessions"]:
+        raise AssertionError("a second smashing on the same week slid again")
 
 
 def test_not_hitting_wins_and_a_hand_mark_stays() -> None:
@@ -281,24 +281,43 @@ def test_a_later_week_adapts_from_that_week() -> None:
 
 
 def test_a_changed_future_workout_is_not_judged_in_the_same_call() -> None:
-    """Week 1's adapt can replace week 2. That new workout is not judged yet."""
+    """Week 1 slides one later week. That new workout is not judged yet.
+
+    Week 2 keeps the workout it already had.
+    """
     plan = _plan()
     tuesday = _session(plan, 1, "Tuesday")
-    later = _session(plan, 2, "Thursday")
+    slid = adapt(plan, 1, "smashing")
+    if _ids(slid, 2) != _ids(plan, 2):
+        raise AssertionError("week 1 rewrote week 2")
+    replaced = None
+    for week in range(2, plan["season_length_weeks"] + 1):
+        if _ids(slid, week) == _ids(plan, week):
+            continue
+        for day in ("Tuesday", "Thursday"):
+            old = _session(plan, week, day)
+            new = _session(slid, week, day)
+            if old["template_id"] != new["template_id"]:
+                replaced = old
+                break
+        if replaced is not None:
+            break
+    if replaced is None:
+        raise AssertionError("week 1 did not replace a later quality day")
     updated, actuals, marks = auto_adapt(
         plan,
         [
             _activity(tuesday, "now", [20]),
-            _activity(later, "later", [8]),
+            _activity(replaced, "later", [8]),
         ],
         {},
         GOAL,
         {},
     )
-    if marks != {1: "smashing"} or later["date"] in actuals:
+    if marks != {1: "smashing"} or replaced["date"] in actuals:
         raise AssertionError((marks, list(actuals)))
-    if updated["sessions"] != adapt(plan, 1, "smashing")["sessions"]:
-        raise AssertionError("week 2 was adapted from the workout it replaced")
+    if updated["sessions"] != slid["sessions"]:
+        raise AssertionError("the replaced week was adapted from the workout it lost")
 
 
 def test_live_pages_pull_recent_and_judge() -> None:

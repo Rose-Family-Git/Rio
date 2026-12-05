@@ -937,7 +937,7 @@ After a successful Generate, once, if Strava is not connected and the person has
 
 **Sees:** "Mark", then "On track", "Not hitting", "Smashing". The applied mark is shown once it is stored. This also sits on each week of Full season.
 **Now:** `_render_mark`; labels `ui/dashboard.py` `MARK_LABEL`
-**API:** `POST /seasons/current/marks` body `{week, choice}`. `choice` is `on_track`, `not_hitting`, or `smashing`. This route does not call the model.
+**API:** `POST /seasons/current/marks` is not registered (404). A logged result sets the mark. This route does not call the model.
 **Step 3:** 3.2. The confirm dialog is W8.
 **Status:** done
 **Verify:** Each button. With confirm-adapt on, the dialog comes first. With it off, later weeks move immediately. The marked week itself stays as written.
@@ -1044,7 +1044,7 @@ After a successful Generate, once, if Strava is not connected and the person has
 
 **Sees:** "Confirm this result before the plan changes." or, for Done with a time, "Confirm this workout before the plan changes." or, for a week mark, "Confirm {On track|Not hitting|Smashing} before the plan changes." Buttons "Confirm" and "Cancel". Only when Settings "Ask me before a timed run changes later weeks" is on. Cancel drops the pending change.
 **Now:** `_confirm_adapt`, `_render_result`, `_render_watchless`, `_render_mark`
-**API:** MISSING (static) for the dialog. The setting is `PATCH /settings` `confirm_adapt`. Confirm then calls `POST /seasons/current/results`, `POST /seasons/current/watchless`, or `POST /seasons/current/marks`. The API applies the mark. It does not know about the dialog.
+**API:** MISSING (static) for the dialog. The setting is `PATCH /settings` `confirm_adapt`. Confirm then calls `POST /seasons/current/results` or `POST /seasons/current/watchless`. The API grades that save. It does not know about the dialog. `POST /seasons/current/marks` is not registered.
 **Step 3:** 3.3 for the dialog on a result. The setting is 3.7 (Settings G5). The week-mark copy is 3.2 (B11).
 **Status:** done
 **Verify:** Setting on: the dialog shows and Cancel leaves later weeks alone. Setting off: no dialog, later weeks move. An adapt error is red via `_finish_commit`. `web/e2e/session.spec.ts` "a quality day states the rep time" (Cancel posts nothing; Confirm posts once) and "no-watch shows Done". `web/lib/session.test.ts` "confirm copy matches the dialog". Full-page screenshot `session-confirm-side-by-side.png` shows Confirm and Cancel on both apps. Plan after the save is `session-plan-after.png`.
