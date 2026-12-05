@@ -5,7 +5,7 @@
 - Pace is one table. The anchor is the fastest rio-owned 800 in 8 weeks, else the Profile mark. A Strava-derived time is not a mark.
 - The pace in use gets faster by at most 0.5% a week, then holds flat for 21 days. Easy cutoff is 1.55 everywhere. Race-rep floor is 0.90 times the anchor. Threshold and aerobic power are the lines in `rio/v0.3/pace.yml` (`intercept − per_second × s`). Aerobic power stays faster than threshold from 90 to 250 seconds. Short reps use the goal-pace table from the first day.
 - Steady (MB1) is a shared band. Support sessions (PA8) are their own domain. Each pace rule emits the reason code named in `docs/pace-bands.md`.
-- Total weekly distance rises by at most 10%. The hard-session cap is a separate test. A refused long-run step holds on Saturday.
+- Total weekly distance rises by at most 10%. Hard distance rises at most about 20% a week, or 400 m from a low week, and that rise does not break the 10% total. The hard-session count is a separate test. A refused long-run step holds on Saturday.
 - Phase 8 taper volume is the short week in `docs/load-caps.md`. A drop is allowed. Injury levels change only after a check-in. The weekly strength set adds no running meters and no hard session.
 - No goal probability and no readiness score.
 - 800m is the only scored event in this phase.

@@ -259,7 +259,9 @@ def test_plan_keeps_threshold_in_zone_4_and_leaves_aerobic_power_on_pace(tmp_pat
     if pace.status_code != 200:
         raise AssertionError(pace.text)
     start = date.today() - timedelta(days=2)
-    goal = start + timedelta(days=140)
+    # Threshold reps are long. A short season never reaches them under the
+    # hard-distance cap. This span is long enough for that stimulus to fit.
+    goal = start + timedelta(days=280)
     made = client.post(
         "/seasons",
         json={
