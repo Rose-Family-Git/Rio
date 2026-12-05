@@ -9,7 +9,21 @@ import { RequireUser } from "./RequireUser";
 import { ApiError, api, isSignedOut } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { EXERCISE_AREAS, SHARP_MESSAGE, regionById, stretchSupportExercises, type Exercise, type StretchType } from "@/lib/stretch-content";
-import { filterExercises, prescribe, spotState, weekLabel, weekProgress, type Routine, type SoreSpot, type StretchSession } from "@/lib/stretch";
+import {
+  DYNAMIC_WARMUP_TITLE,
+  HOLD_AFTER_TITLE,
+  SORE_SPOT_NOTE,
+  filterExercises,
+  prescribe,
+  spotState,
+  weekLabel,
+  weekProgress,
+  type ExtraSlot,
+  type PlacedExtra,
+  type Routine,
+  type SoreSpot,
+  type StretchSession,
+} from "@/lib/stretch";
 import type { StretchState } from "@/lib/types";
 import { LoadError } from "./ErrorText";
 import { SupportLog } from "./SupportLog";
@@ -50,10 +64,11 @@ function typeLabel(type: StretchType): string {
   return type === "D" ? "Dynamic" : "Static";
 }
 
-function ExerciseBlock({ exercise }: { exercise: Exercise }) {
+function ExerciseBlock({ exercise, where, reason }: { exercise: Exercise; where?: string; reason?: string }) {
   return (
-    <article className="rio-stretch-card">
+    <article className="rio-stretch-card" data-reason={reason}>
       <h3>{exercise.name}</h3>
+      {where ? <p className="rio-stretch-where">{where}</p> : null}
       <p className="rio-stretch-meta">
         {exercise.area} · {typeLabel(exercise.type)} · {exercise.dose}
       </p>
@@ -61,6 +76,27 @@ function ExerciseBlock({ exercise }: { exercise: Exercise }) {
         <p>{exercise.howTo}</p>
       </Disclosure>
     </article>
+  );
+}
+
+function ExtraMoves({ extras, slot, day }: { extras: readonly PlacedExtra[]; slot: ExtraSlot; day: string }) {
+  const rows = extras.filter((item) => item.slot === slot);
+  if (rows.length === 0) return null;
+  const warmup = slot === "warm-up";
+  const title = warmup ? DYNAMIC_WARMUP_TITLE : HOLD_AFTER_TITLE;
+  return (
+    <div data-testid={warmup ? "stretch-extras-warmup" : "stretch-extras-after"}>
+      <h3>{title}</h3>
+      {rows.map((item) => (
+        <ExerciseBlock key={item.exercise.id} exercise={item.exercise} where={item.where} reason={item.reason} />
+      ))}
+      <SupportLog
+        part={warmup ? "stretch-extra-warmup" : "stretch-extra-after"}
+        day={day}
+        title={title}
+        exercises={stretchSupportExercises(rows.map((item) => item.exercise))}
+      />
+    </div>
   );
 }
 
@@ -207,20 +243,7 @@ function StretchBody() {
                   </button>
                 </div>
               ))}
-              {prescription.extras.length > 0 ? (
-                <div data-testid="stretch-extras">
-                  <h3>Extra for sore spots</h3>
-                  {prescription.extras.map((exercise) => (
-                    <ExerciseBlock key={exercise.id} exercise={exercise} />
-                  ))}
-                  <SupportLog
-                    part="stretch-extra"
-                    day={today}
-                    title="Extra for sore spots"
-                    exercises={stretchSupportExercises(prescription.extras)}
-                  />
-                </div>
-              ) : null}
+              <ExtraMoves extras={prescription.extras} slot="warm-up" day={today} />
               <p className="rio-eyebrow">Your routines</p>
               {prescription.routines.map((item) => (
                 <section key={item.routine.id} className="rio-stretch-routine" aria-labelledby={`routine-${item.routine.id}`}>
@@ -254,12 +277,11 @@ function StretchBody() {
                   />
                 </section>
               ))}
+              <ExtraMoves extras={prescription.extras} slot="after" day={today} />
             </section>
             <section className="rio-stretch-map" aria-labelledby="stretch-map">
               <h2 id="stretch-map">Sore spots</h2>
-              <p className="rio-note">
-                Tap an area. Mild or moderate adds two or three stretches from that area for 7 days, at the top of each day. You can clear a spot any time.
-              </p>
+              <p className="rio-note">{SORE_SPOT_NOTE}</p>
               <BodyMap selected={picked} onPick={setPicked} />
               {pickedRegion ? (
                 <div className="rio-severity" role="group" aria-label={`How ${pickedRegion.label} feels`}>

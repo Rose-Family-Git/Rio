@@ -14,7 +14,7 @@ from engines.explain import SPEND_CAP_MICRO_USD
 from engines.season import adapt, sequence
 from ui.auto_adapt import auto_adapt
 from ui.plan_store import dump_record, load_record
-from ui.result import goal_seconds
+from ui.result import day_targets, goal_seconds
 
 START = date(2026, 4, 19)
 GOAL_DAY = date(2027, 3, 19)
@@ -45,6 +45,24 @@ def _activity(session: dict, ident: object, reps: object, *, matched: bool = Tru
     if matched:
         row["template_id"] = session["template_id"]
     return row
+
+
+def _shown_rep(template_id: str) -> float:
+    """The family's shown rep time at the goal. Short reps use that goal."""
+    shown = day_targets(template_id, GOAL, goal_mark="1:55.0")
+    if not shown:
+        raise AssertionError(template_id)
+    return float(shown[0])
+
+
+def _slow_rep(template_id: str) -> float:
+    """Far enough past the shown time to be not hitting, and one decimal."""
+    return round(_shown_rep(template_id) * 1.2, 1)
+
+
+def _fast_rep(template_id: str) -> float:
+    """Far enough inside the shown time to be smashing, and one decimal."""
+    return round(_shown_rep(template_id) * 0.9, 1)
 
 
 def _ids(plan: dict, week: int) -> list[str]:
@@ -142,7 +160,7 @@ def test_not_hitting_wins_and_a_hand_mark_stays() -> None:
         smashed,
         [
             _activity(tuesday, "tue", [20]),
-            _activity(thursday, "thu", [9.5, None]),
+            _activity(thursday, "thu", [_slow_rep(thursday["template_id"]), None]),
         ],
         after_smash,
         GOAL,
@@ -150,8 +168,9 @@ def test_not_hitting_wins_and_a_hand_mark_stays() -> None:
     )
     if actuals[tuesday["date"]]["numbers"] != [20] or actuals[tuesday["date"]]["mark"] != "smashing":
         raise AssertionError("the first day's mark was overwritten")
-    if actuals[thursday["date"]]["mark"] != "not_hitting" or actuals[thursday["date"]]["numbers"] != [9.5]:
-        raise AssertionError(actuals[thursday["date"]])
+    saved = actuals[thursday["date"]]
+    if saved["mark"] != "not_hitting" or not saved["numbers"] or saved["numbers"][0] <= _shown_rep(thursday["template_id"]):
+        raise AssertionError(saved)
     if marks != {1: "not_hitting"}:
         raise AssertionError(marks)
     direct = adapt(plan, 1, "not_hitting")
@@ -181,7 +200,7 @@ def test_on_track_leaves_later_weeks() -> None:
     tuesday = _session(plan, 1, "Tuesday")
     updated, actuals, marks = auto_adapt(
         plan,
-        [_activity(tuesday, "steady", [21.56])],
+        [_activity(tuesday, "steady", [_shown_rep(tuesday["template_id"])])],
         {},
         "1:55.0",
         {},
@@ -205,7 +224,7 @@ def test_recovery_long_run_extra_and_empty_reps_do_not_adapt() -> None:
         [_activity(tuesday, "missing", None)],
         [
             _activity(tuesday, "extra-fast", [20], matched=False),
-            _activity(tuesday, "real", [21.56]),
+            _activity(tuesday, "real", [_shown_rep(tuesday["template_id"])]),
         ],
     ]
     for activities in cases:
@@ -248,7 +267,7 @@ def test_a_later_week_adapts_from_that_week() -> None:
     thursday = _session(plan, 2, "Thursday")
     updated, actuals, marks = auto_adapt(
         plan,
-        [_activity(thursday, "wk2", [8])],
+        [_activity(thursday, "wk2", [_fast_rep(thursday["template_id"])])],
         {},
         GOAL,
         {},

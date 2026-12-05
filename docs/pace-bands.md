@@ -34,6 +34,14 @@ A race-pace rep reaches the goal before phase 7. The share of the path is the re
 
 A broken 800 (`an_400_r45_x4`, `an_400_r45_x6`) keeps those ids. It prints sets of (400 + 400), keeps the 45 s piece rest and the 3 min set rest, and times each piece on that same race-pace path. The block includes the set rests. The reason code is `pace_broken_800_race`. The race-rep floor still applies to those pieces.
 
+## Race splits
+
+`RACE_SPLIT_SHARE` in `engines/pace.py` is 0.229, 0.483, and 0.742. Those are the cumulative shares of the race time at 200 m, 400 m, and 600 m. The finish is the whole time. `race_splits` rounds each share to a tenth of a second, half up, the same tenth a rep time uses. Under a minute the clock is that tenth. A minute or more is `m:ss.t`.
+
+A 2:00.0 goal is 27.5 / 58.0 / 1:29.0 / 2:00.0. The call is "Go out in 58.0, close in 62.0." Go out is the 400. Close is the finish minus that 400. Both stay in tenths.
+
+A goal is that 800 time. A smaller race, under 800 m, with no goal uses today's 800. The shares multiply that time. The season goal is not used in its place. The row stores `ontology_version` `rio/v0.3`. It does not store a score, a probability, or a readiness value.
+
 ## Bands
 
 One list, fast to slow. Constant families keep one multiplier. Aerobic power and threshold are the lines, one fraction for each `s`. Short reps use the goal 800. This contract does not add a second fraction for the same family.
@@ -52,9 +60,11 @@ One list, fast to slow. Constant families keep one multiplier. Aerobic power and
 
 Steady is band MB1. It has no target fraction of its own. A ratio strictly slower than the threshold line and strictly faster than the easy cutoff is steady. A steady session is prescribed inside that span. It is one row of this table, not a private mechanics table.
 
+The bands meet. Fast to slow, every pace ratio sits in one band. Everything faster than the speed fraction is max velocity. Speed, race, speed endurance, and anaerobic each run from their own fraction up to the next fraction. Aerobic power runs from its line up to the threshold line. The threshold band is that one ratio. Steady is the open span after it. Easy is the cutoff and every slower ratio. `engines/pace_config.py` checks this cover when it loads the file, for every whole second from the file's minimum through its maximum. A file that leaves a gap fails at startup. The same check is `tests/test_band_contiguity.py`. A continuous run that no rep rule claimed takes the one band its pace falls in, with reason code `continuous_pace`. The run is not unsure because of its pace. Steady also emits `pace_band_steady`.
+
 ## Support domain (PA8)
 
-Support sessions are the support domain. They are outside the 800 bands. A support session does not supply an anchor time, does not spend the 0.5 percent ceiling, and does not start or end the 21-day hold. The ledger stores that domain in memory, with `pace_support_domain`, and the entry is not a capacity deposit. The table is `support_sessions` (migration 027). A row is the day, the part, the exercise ids, and a result that logs sets, reps or seconds, and load for each exercise. `GET /support` and `POST /support` are that log. A missing table reads as empty. The log does not supply an anchor time, spend the ceiling, or start the hold. The runner enters it in `web/components/SupportLog.tsx`, one line per exercise, on the stretch routine, the core circuit, and the injury block.
+Support sessions are the support domain. They are outside the 800 bands. A support session does not supply an anchor time, does not spend the 0.5 percent ceiling, and does not start or end the 21-day hold. The ledger stores that domain in memory, with `pace_support_domain`, and the entry is not a capacity deposit. The table is `support_sessions` (migration 027). A row is the day, the part, the exercise ids, and a result that logs sets, reps or seconds, and load for each exercise. `GET /support` and `POST /support` are that log. A missing table reads as empty. The log does not supply an anchor time, spend the ceiling, or start the hold. The runner enters it in `web/components/SupportLog.tsx`, one line per exercise, on the stretch routine, the core circuit, and the injury block. A dynamic sore-spot move is logged with the warm-up, and a hold is logged after the run.
 
 Classification of one support session, and the constants for that session, live in `rio/v0.3/support.yml`. `engines/support_rules.py` is the only reader. The families are strength, hypertrophy, power, endurance, and stretch. A hold is the isometric tag. ACSM rest is the rest between the sets of that one session. Behm stretch is the per-muscle seconds. The file does not set a weekly frequency, a phase length, or a second session. A support family on the ledger is still not a capacity deposit. It adds no running meters and no hard session.
 
@@ -103,6 +113,8 @@ Each rule emits a reason code when it decides the pace. A row can carry more tha
 | `pace_race_goal_early` | A race-pace rep was on the goal before today's 800 |
 | `pace_progress_today_800` | The rep used today's 800 |
 | `pace_broken_800_race` | A broken 800 kept its set rest and timed each piece at race pace |
+| `pace_race_split_goal` | Race splits used the race goal |
+| `pace_race_split_today_800` | A smaller race had no goal, so the splits used today's 800 |
 
 `engines/progress.py` also emits these when the progression rule is the one that decided the day. They sit in one closed list with the codes above.
 

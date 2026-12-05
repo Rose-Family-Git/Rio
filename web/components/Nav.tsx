@@ -6,6 +6,7 @@ import { useEffect, useRef, useState } from "react";
 import { WakeHint } from "./LoadingScreen";
 import { api, stopPreview } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
+import { teamsEnabled } from "@/lib/flags";
 import { forgetLanding, landingPath, rememberedLanding, rememberLanding } from "@/lib/landing";
 import { PHONE_HEADER_QUERY, stepHeaderScroll } from "@/lib/header-scroll";
 import { navShouldArm } from "@/lib/motion";
@@ -64,6 +65,8 @@ export function Nav({ active, pending = false }: { active?: string; pending?: bo
     active === "Foam rolling";
   const moreOpen = path === "/more" || MORE.some((item) => path === item.href) || active === "More";
   const admin = athlete?.role === "admin";
+  const coach = teamsEnabled() && athlete?.role === "coach";
+  const pages = coach ? [{ href: "/home", label: "Home" }, { href: "/team", label: "Team" }, ...NAV.slice(1)] : NAV;
   const startSession = sessionHref(athlete?.next_session || planned);
 
   useEffect(() => {
@@ -140,7 +143,7 @@ export function Nav({ active, pending = false }: { active?: string; pending?: bo
     place();
     window.addEventListener("resize", place);
     return () => window.removeEventListener("resize", place);
-  }, [path, trainingOpen, moreOpen, menuOpen, showApp]);
+  }, [path, trainingOpen, moreOpen, menuOpen, showApp, coach]);
 
   useEffect(() => {
     if (!menuOpen) return;
@@ -241,7 +244,7 @@ export function Nav({ active, pending = false }: { active?: string; pending?: bo
       </div>
       <nav className="rio-links" aria-label="Pages">
           <span className="rio-nav-indicator" aria-hidden="true" />
-          {NAV.map((item) => {
+          {pages.map((item) => {
             const on =
               item.label === "Library"
                 ? trainingOpen

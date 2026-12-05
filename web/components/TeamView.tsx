@@ -1,0 +1,229 @@
+"use client";
+
+import { notFound } from "next/navigation";
+import { useEffect, useState } from "react";
+import { ErrorText, LoadError } from "./ErrorText";
+import { Footer } from "./Footer";
+import { InviteDialog } from "./InviteDialog";
+import { Nav } from "./Nav";
+import { RequireUser } from "./RequireUser";
+import { TeamAthlete } from "./TeamAthlete";
+import { ApiError, api } from "@/lib/api";
+import { useAuth } from "@/lib/auth";
+import {
+  STRAVA_NOTE,
+  dateFormatOf,
+  flagLabels,
+  markText,
+  unitsOf,
+  withoutScores,
+  type CoachAthlete,
+  type CoachRoster,
+  type RosterAthlete,
+} from "@/lib/team-home";
+
+export function TeamView() {
+  const { status, athlete } = useAuth();
+  if (status === "in" && athlete?.role !== "coach") notFound();
+  return (
+    <RequireUser title="Team" pageClass="page-team">
+      <TeamHome />
+    </RequireUser>
+  );
+}
+
+function TeamHome() {
+  const { athlete } = useAuth();
+  const units = unitsOf(athlete?.prefs.units);
+  const dateFormat = dateFormatOf(athlete?.prefs.date_format);
+  const today = athlete?.today || "";
+  const [teamId, setTeamId] = useState("");
+  const [roster, setRoster] = useState<CoachRoster | null>(null);
+  const [selected, setSelected] = useState("");
+  const [detail, setDetail] = useState<CoachAthlete | null>(null);
+  const [pendingDetail, setPendingDetail] = useState(false);
+  const [mode, setMode] = useState<"loading" | "empty" | "ready" | "error">("loading");
+  const [problem, setProblem] = useState("");
+  const [adult, setAdult] = useState(false);
+  const [opening, setOpening] = useState(false);
+  const [inviteOpen, setInviteOpen] = useState(false);
+
+  useEffect(() => {
+    let live = true;
+    void api
+      .teamMine()
+      .then((body) => {
+        if (!live) return;
+        const mine = withoutScores(body);
+        const id = mine.teams.find((team) => team.team_id)?.team_id || "";
+        if (!id) {
+          setMode("empty");
+          return;
+        }
+        setTeamId(id);
+        return api.teamRoster(id).then((next) => {
+          if (!live) return;
+          const clean = withoutScores(next);
+          setRoster(clean);
+          setSelected(clean.athletes[0]?.athlete_id || "");
+          setMode("ready");
+        });
+      })
+      .catch((caught: unknown) => {
+        if (!live) return;
+        setProblem(caught instanceof ApiError ? caught.message : "The team could not be loaded.");
+        setMode("error");
+      });
+    return () => {
+      live = false;
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!teamId || !selected) return;
+    let live = true;
+    void api
+      .teamAthlete(teamId, selected)
+      .then((body) => {
+        if (!live) return;
+        setDetail(withoutScores(body));
+        setPendingDetail(false);
+      })
+      .catch((caught: unknown) => {
+        if (!live) return;
+        setDetail(null);
+        setPendingDetail(false);
+        setProblem(caught instanceof ApiError ? caught.message : "That athlete could not be loaded.");
+      });
+    return () => {
+      live = false;
+    };
+  }, [teamId, selected]);
+
+  const choose = (id: string) => {
+    if (id === selected) return;
+    setProblem("");
+    setDetail(null);
+    setPendingDetail(true);
+    setSelected(id);
+  };
+
+  const openTeam = () => {
+    if (adult !== true || opening) return;
+    setOpening(true);
+    setProblem("");
+    void api
+      .createTeam()
+      .then((created) => {
+        setTeamId(created.team_id);
+        setRoster({
+          team_id: created.team_id,
+          strava_note: STRAVA_NOTE,
+          reason_code: created.reason_code,
+          athletes: [],
+        });
+        setMode("ready");
+      })
+      .catch((caught: unknown) => {
+        setProblem(caught instanceof ApiError ? caught.message : "The team could not be opened.");
+      })
+      .finally(() => setOpening(false));
+  };
+
+  const note = roster?.strava_note || STRAVA_NOTE;
+  const row = roster?.athletes.find((item) => item.athlete_id === selected) || null;
+
+  return (
+    <div className="page-team">
+      <Nav active="Team" />
+      <main>
+        <header className="rio-hero">
+          <h1>Team</h1>
+        </header>
+        {mode === "loading" ? <p className="rio-wait">Loading</p> : null}
+        {mode === "error" ? <LoadError message={problem} onRetry={() => window.location.reload()} /> : null}
+        {mode === "empty" || mode === "ready" ? (
+          <div className="rio-team-layout">
+            <aside className="rio-team-roster" aria-label="Roster" data-testid="team-roster">
+              <div className="rio-team-roster-head">
+                <h2>Roster</h2>
+                <button type="button" className="rio-secondary" disabled={!teamId} onClick={() => setInviteOpen(true)}>
+                  Invite
+                </button>
+              </div>
+              <p className="rio-note" data-testid="team-strava-note">
+                {note}
+              </p>
+              {mode === "empty" ? (
+                <form
+                  className="rio-team-open"
+                  onSubmit={(event) => {
+                    event.preventDefault();
+                    openTeam();
+                  }}
+                >
+                  <p className="rio-empty">No athletes yet.</p>
+                  <label className="rio-check">
+                    <input type="checkbox" checked={adult} onChange={(event) => setAdult(event.target.checked)} />
+                    I am 18 or older
+                  </label>
+                  <button type="submit" className="rio-primary" disabled={!adult || opening}>
+                    Open a team
+                  </button>
+                </form>
+              ) : null}
+              {roster && roster.athletes.length === 0 ? <p className="rio-empty">No athletes yet.</p> : null}
+              {roster && roster.athletes.length > 0 ? (
+                <ul>
+                  {roster.athletes.map((item) => (
+                    <li key={item.athlete_id}>
+                      <RosterButton item={item} selected={item.athlete_id === selected} onChoose={choose} />
+                    </li>
+                  ))}
+                </ul>
+              ) : null}
+              {problem && mode === "ready" ? <ErrorText>{problem}</ErrorText> : null}
+            </aside>
+            <TeamAthlete
+              athlete={row}
+              detail={detail}
+              pending={pendingDetail || (Boolean(selected) && detail == null && !problem)}
+              known={!pendingDetail && (detail != null || !selected)}
+              units={units}
+              today={today}
+              dateFormat={dateFormat}
+            />
+          </div>
+        ) : null}
+        <Footer />
+      </main>
+      {inviteOpen && teamId ? (
+        <InviteDialog teamId={teamId} dateFormat={dateFormat} onClose={() => setInviteOpen(false)} />
+      ) : null}
+    </div>
+  );
+}
+
+function RosterButton({
+  item,
+  selected,
+  onChoose,
+}: {
+  item: RosterAthlete;
+  selected: boolean;
+  onChoose: (id: string) => void;
+}) {
+  const flags = flagLabels(item.flags);
+  return (
+    <button
+      type="button"
+      className={selected ? "rio-roster-row is-selected" : "rio-roster-row"}
+      aria-current={selected ? "true" : undefined}
+      onClick={() => onChoose(item.athlete_id)}
+    >
+      <span className="rio-roster-name">{item.display_name || "Athlete"}</span>
+      <span className="rio-roster-mark">{markText(item.mark)}</span>
+      {flags.length ? <span className="rio-roster-flags">{flags.join(" · ")}</span> : null}
+    </button>
+  );
+}
