@@ -4,8 +4,8 @@
 or remove an athlete. Place, change, and remove exercises and events.
 
 Hosted calls use the signed-in Supabase key, so row level security applies.
-Chase sets profiles.role to coach by hand, outside this module. Signup
-leaves the role athlete.
+The service role is not used. Admin sets profiles.role to coach by hand
+with the service role, outside this module. Signup leaves the role athlete.
 
 Migration 023 stores membership. Migration 024 stores the write tables.
 Migration 034 adds patch, delete, decline, team-wide place, and notices.
@@ -462,16 +462,28 @@ def _require_adult(adult: object) -> None:
         raise ApiError(422, "Confirm you are 18 or older.", reason_code=REASON_ADULT)
 
 
-def _mine_body(teams: list, membership: dict | None) -> dict:
-    return {"teams": teams, "membership": membership, "reason_code": REASON_MINE}
+def _mine_body(
+    teams: list,
+    membership: dict | None,
+    proposals: list | None = None,
+    changes: list | None = None,
+) -> dict:
+    return {
+        "teams": teams,
+        "membership": membership,
+        "proposals": proposals or [],
+        "changes": changes or [],
+        "reason_code": REASON_MINE,
+    }
 
 
-def _membership_body(row: dict, coach_id: str) -> dict:
+def _membership_body(row: dict, coach_id: str, coach_name: str = "") -> dict:
     return {
         "team_id": row.get("team_id") or "",
         "status": "active",
         "share": _share_copy(row.get("share")),
         "coach_id": coach_id,
+        "coach_name": coach_name or "your coach",
     }
 
 
@@ -482,6 +494,121 @@ def _member_body(row: dict, name: str) -> dict:
         "status": "active",
         "share": _share_copy(row.get("share")),
     }
+
+
+_CHANGE_TEXT = {
+    "coach_main_race_proposed": "Proposed a main-race change.",
+    "coach_main_race_accepted": "Accepted a main-race change.",
+    "coach_main_race_declined": "Declined a main-race change.",
+    "coach_exercise_placed": "Placed an exercise.",
+    "coach_exercise_updated": "Updated an exercise.",
+    "coach_exercise_removed": "Removed an exercise.",
+    "coach_exercise_logged": "Logged an exercise.",
+    "coach_event_placed": "Placed a race or an event.",
+    "coach_event_updated": "Updated a race or an event.",
+    "coach_event_cancelled": "Cancelled a race or an event.",
+    "coach_session_locked": "Locked a session.",
+    "coach_future_cleared": "Cleared a later change.",
+    "coach_athlete_notified": "Sent a note about a race or an event.",
+    "team_member_removed": "Removed you from the team.",
+}
+
+
+def _proposal_from(row: dict) -> dict | None:
+    if row.get("is_main") is not True or row.get("status") != "pending":
+        return None
+    name = row.get("name") if isinstance(row.get("name"), str) else ""
+    day = str(row.get("event_on") or "")[:10]
+    summary = f"Main race {name} on {day}." if name and day else "Main-race change."
+    return {
+        "id": str(row.get("id") or ""),
+        "kind": "main_race",
+        "status": "pending",
+        "summary": summary,
+        "reason_code": "coach_main_race_proposed",
+    }
+
+
+def _change_from(row: dict) -> dict | None:
+    reason = row.get("reason_code")
+    summary = _CHANGE_TEXT.get(reason) if isinstance(reason, str) else None
+    if not summary:
+        return None
+    return {
+        "id": str(row.get("id") or ""),
+        "at": str(row.get("created_at") or ""),
+        "reason_code": reason,
+        "summary": summary,
+    }
+
+
+def _memory_proposals(bag: dict, user_id: str) -> list:
+    found = []
+    for row in bag.get("events") or []:
+        if not isinstance(row, dict) or row.get("athlete_id") != user_id:
+            continue
+        item = _proposal_from(row)
+        if item and item["id"]:
+            found.append(item)
+    return found
+
+
+def _memory_changes(bag: dict, user_id: str) -> list:
+    found = []
+    for row in bag.get("edits") or []:
+        if not isinstance(row, dict) or row.get("athlete_id") != user_id:
+            continue
+        item = _change_from(row)
+        if item and item["id"]:
+            found.append(item)
+    return found
+
+
+def _quiet_rows(client, table: str, columns: str, filters: list[tuple[str, str]]) -> list:
+    try:
+        return _select(client, table, columns, filters)
+    except Exception:
+        return []
+
+
+def _hosted_proposals(client, user_id: str) -> list:
+    rows = _quiet_rows(
+        client,
+        "team_events",
+        "id,name,event_on,status,is_main,reason_code",
+        [("athlete_id", user_id)],
+    )
+    found = []
+    for row in rows:
+        item = _proposal_from(row)
+        if item and item["id"]:
+            found.append(item)
+    return found
+
+
+def _hosted_changes(client, user_id: str) -> list:
+    rows = _quiet_rows(
+        client,
+        "coach_edit_log",
+        "id,reason_code,created_at",
+        [("athlete_id", user_id)],
+    )
+    found = []
+    for row in rows:
+        item = _change_from(row)
+        if item and item["id"]:
+            found.append(item)
+    return found
+
+
+def _coach_label(client) -> str:
+    try:
+        data = _rpc_value(_rpc(client, "athlete_coach_name", {}))
+    except Exception:
+        return "your coach"
+    if isinstance(data, str) and data.strip():
+        return data.strip()
+    return "your coach"
 
 
 def mine(principal: Principal, directory) -> dict:
@@ -515,8 +642,8 @@ def _mine_memory(directory, user_id: str, is_coach: bool) -> dict:
             if team.get("id") == row.get("team_id"):
                 coach_id = str(team.get("coach_id") or "")
                 break
-        membership = _membership_body(row, coach_id)
-    return _mine_body(teams, membership)
+        membership = _membership_body(row, coach_id, _display_name(directory, coach_id))
+    return _mine_body(teams, membership, _memory_proposals(bag, user_id), _memory_changes(bag, user_id))
 
 
 def _mine_hosted(directory, token: str, user_id: str, is_coach: bool) -> dict:
@@ -543,9 +670,14 @@ def _mine_hosted(directory, token: str, user_id: str, is_coach: bool) -> dict:
                 if team.get("id") == row.get("team_id"):
                     coach_id = str(team.get("coach_id") or "")
                     break
-            membership = _membership_body(row, coach_id)
+            membership = _membership_body(row, coach_id, _coach_label(client))
             break
-    return _mine_body(teams, membership)
+    return _mine_body(
+        teams,
+        membership,
+        _hosted_proposals(client, user_id),
+        _hosted_changes(client, user_id),
+    )
 
 
 def _hosted_name(client, athlete_id: str) -> str:

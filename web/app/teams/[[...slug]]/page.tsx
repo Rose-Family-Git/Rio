@@ -1,19 +1,17 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import { TeamPage } from "@/components/TeamPage";
 import { teamsEnabled } from "@/lib/flags";
 
-export const metadata: Metadata = { title: "Teams · RIO" };
+export const metadata: Metadata = {
+  title: "Your team · RIO",
+  robots: { index: false, follow: false },
+};
 
 // Flag-off calls notFound(), which drops this segment on purpose.
 export const instant = false;
 
 export default function Page() {
   if (!teamsEnabled()) notFound();
-  // Pilot shell only. Coach layout and Team UI land in later COA PRs.
-  return (
-    <main>
-      <h1>Teams</h1>
-      <p>Coach mode is enabled for this build.</p>
-    </main>
-  );
+  return <TeamPage teams={teamsEnabled()} />;
 }
