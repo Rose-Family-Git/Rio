@@ -520,6 +520,7 @@ def home_view(
         "next_session": None,
         "broken": False,
         "race_date": _race_date_payload(None, today),
+        "race_week": None,
     }
     athlete = body.get("athlete")
     if isinstance(athlete, dict):
@@ -662,6 +663,14 @@ def home_view(
     template = body["season"]["next"].get("template_id") if isinstance(body["season"].get("next"), dict) else None
     if isinstance(actual, dict) and actual.get("template_id") == template and isinstance(body["season"].get("next"), dict):
         body["season"]["next"]["actual"] = actual
+    from ui.race_week import race_week_view
+
+    body["race_week"] = race_week_view(
+        today,
+        goal,
+        season.plan.get("race_checklist") if isinstance(season.plan, dict) else None,
+        date_format=date_format,
+    )
     body["race_date"] = _race_date_payload(season, today)
     return body
 
