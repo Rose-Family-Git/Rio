@@ -2,6 +2,7 @@ import type { ConfirmLink } from "./confirm-link";
 import type { CoachAthlete, CoachRoster, TeamInvite, TeamMine } from "./team-home";
 import type { AdminReview, QueueReason } from "./review-queue";
 import type { LogRunBody, ManualList } from "./log-run";
+import type { SupportState, SupportWrite } from "./support-log";
 import { resetHeartRateSaved } from "./landing.ts";
 import { isPublicPath } from "./public-routes.ts";
 import type {
@@ -691,6 +692,12 @@ export const api = {
 
   foamSummary: (start: string, end: string) =>
     request<WorkSummary>(`/foam/summary?start=${encodeURIComponent(start)}&end=${encodeURIComponent(end)}`),
+
+  support: (day?: string) =>
+    request<SupportState>(day ? `/support?day=${encodeURIComponent(day)}` : "/support"),
+
+  supportLog: (body: SupportWrite) =>
+    request<SupportState>("/support", { method: "POST", body: JSON.stringify(body) }),
 
   bike: (day: string) => request<BikeOffer>(`/bike?day=${encodeURIComponent(day)}`),
 

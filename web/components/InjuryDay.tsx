@@ -8,6 +8,7 @@ import {
   INJURY_DISCLAIMER,
   areaWaiting,
   dayBlocks,
+  injurySupportExercises,
   levelOn,
   type DayBlock,
   type LevelName,
@@ -16,6 +17,7 @@ import type { StretchSession } from "@/lib/stretch-content";
 import type { InjuryState } from "@/lib/types";
 import { LoadError } from "./ErrorText";
 import { ChunkList } from "./present/ChunkList";
+import { SupportLog } from "./SupportLog";
 
 function label(level: LevelName): string {
   if (level === "easy") return "Easy";
@@ -106,6 +108,7 @@ export function InjuryDay({ date, bare = false }: { date: string; bare?: boolean
             due={waiting.has(block.id)}
             onCheckIn={() => void run(`${block.id}-up`, () => api.injuryCheckIn(block.id))}
             checkBusy={busy === `${block.id}-up`}
+            date={date}
           />
         ))
       )}
@@ -129,6 +132,7 @@ function Block({
   due,
   onCheckIn,
   checkBusy,
+  date,
 }: {
   block: DayBlock;
   done: boolean;
@@ -140,6 +144,7 @@ function Block({
   due: boolean;
   onCheckIn: () => void;
   checkBusy: boolean;
+  date: string;
 }) {
   return (
     <article className="rio-recover-item">
@@ -165,6 +170,12 @@ function Block({
               </p>
             ))}
           </Disclosure>
+          <SupportLog
+            part={block.id}
+            day={date}
+            title={block.title}
+            exercises={injurySupportExercises(block.exercises)}
+          />
         </>
       ) : null}
       {canSave && !block.boneMessage ? (

@@ -747,7 +747,7 @@ The athlete. `200` `{"id": "", "status": "declined", "reason_code": "coach_main_
 
 ## Support sessions
 
-Migration 027. The signed-in athlete only. A missing table reads as an empty list. A save while the table is missing is `503`.
+Migration 027. The signed-in athlete only. A missing table reads as an empty list. A save while the table is missing is `503`. The web form is `web/components/SupportLog.tsx`. It posts one part at a time, with one result line per exercise.
 
 `result` on the response is the per-exercise log. The stored jsonb also carries `reason_code` `pace_support_domain` and `ontology_version` `rio/v0.3`. Those two fields are on the response as well. A body that carries `score`, `probability`, `readiness`, or `readiness_score` is `400`. The log does not move the pace anchor and does not call a model.
 
