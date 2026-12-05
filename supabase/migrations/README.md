@@ -68,7 +68,7 @@ The service role bypasses those policies. The app uses it only on the server, an
 
 `036_athlete_coach_name.sql` returns the display name of the coach on the caller's active team. It adds no table. Email stays off. Row level security on the profile stays as it is. `anon` cannot execute the function. Run it after 035. It is safe to run again. Until it has been run, a hosted athlete sees "your coach" in Your team.
 
-`036_review_prompt.sql` adds `reviews.stars`, `reviews.prompt_source`, and `review_prompt_state.source`. A star count is 1 to 5 or null. A source is `block`, `season_end`, or `standing_link`, or null. The public read does not select them. Running the file writes no rows. Row level security stays on. `anon` and `authenticated` stay revoked. Run it after 035. It is safe to run again. Until it has been run, a hosted prompt cannot be stored. `004` stays unused. `025` and `026` stay reserved.
+`037_review_prompt.sql` adds `reviews.stars`, `reviews.prompt_source`, and `review_prompt_state.source`. A star count is 1 to 5 or null. A source is `block`, `season_end`, or `standing_link`, or null. The public read does not select them. Running the file writes no rows. Row level security stays on. `anon` and `authenticated` stay revoked. Run it after 036. It is safe to run again. Until it has been run, a hosted prompt cannot be stored. `004` stays unused. `025` and `026` stay reserved.
 
 After the SQL:
 
