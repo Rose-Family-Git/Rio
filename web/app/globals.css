@@ -97,6 +97,8 @@
   --fs-body: 1rem;
   --fs-eyebrow: 13px;
   --fs-eyebrow-phone: 16px;
+  /* D3. The countdown is larger than the headline it sits in. */
+  --fs-num: clamp(4.75rem, 10vw, 8.5rem);
 
   /* token table: space */
   --space-1: 4px;
@@ -130,7 +132,7 @@
   --shade: linear-gradient(180deg, rgba(18, 17, 16, 0.62) 0%, rgba(18, 17, 16, 0.78) 100%);
 
   /* token table: pattern
-     Grain on the paper. Quiet days use the hatch. */
+     D3 texture. Grain on the paper. Quiet days use the hatch. */
   --pattern: radial-gradient(rgba(18, 17, 16, 0.045) 0.55px, transparent 0.7px), radial-gradient(rgba(18, 17, 16, 0.03) 0.55px, transparent 0.7px);
   --pattern-size: 7px 7px, 11px 11px;
   --hatch: repeating-linear-gradient(135deg, #f4f1ec 0 6px, #e6dfd3 6px 7px);
@@ -763,7 +765,13 @@ summary:focus-visible,
 }
 .page-home .rio-hero { background: transparent; padding: 38.4px 0 19.2px; }
 .rio-display { font-size: clamp(2.675rem, 5.9vw, 5.35rem); max-width: 16ch; color: var(--on-nav); }
-.rio-display-num { color: var(--accent); }
+.rio-display-num {
+  color: var(--accent);
+  font-size: var(--fs-num);
+  letter-spacing: -0.05em;
+  line-height: 0.88;
+  font-variant-numeric: tabular-nums;
+}
 .rio-display-rest { color: var(--on-nav); }
 .rio-home-grid {
   display: grid;
@@ -976,14 +984,14 @@ summary:focus-visible,
 }
 
 .auth-screen {
+  position: relative;
+  overflow: clip;
   min-height: 100dvh;
   padding: var(--space-5) var(--gutter) 40px;
   background-color: var(--nav);
-  /* The floodlight photo is a black sky. The shared page shade hides the lamps. */
+  background-image: none;
+  /* The floodlight photo is a black sky. The shade sits on the image, not in this background. */
   --auth-shade: linear-gradient(180deg, rgba(18, 17, 16, 0.22) 0%, rgba(18, 17, 16, 0.42) 100%);
-  background-image: var(--auth-shade), image-set(url("/photos/login.avif") type("image/avif"), url("/photos/login.webp") type("image/webp"), url("/photos/login.jpg") type("image/jpeg"));
-  background-size: cover;
-  background-position: center;
 }
 .rio-auth-card {
   position: relative;
@@ -1290,14 +1298,6 @@ button.rio-text-link:disabled {
   }
   .auth-screen {
     --auth-shade: linear-gradient(180deg, rgba(18, 17, 16, 0.08) 0%, rgba(18, 17, 16, 0.28) 100%);
-    background-image: var(--auth-shade), image-set(url("/photos/login-800.avif") type("image/avif"), url("/photos/login-800.webp") type("image/webp"), url("/photos/login-800.jpg") type("image/jpeg"));
-  }
-}
-@media (max-width: 700px) {
-  .auth-screen {
-    /* The lamps sit mid-frame. Cover on a tall phone hides them behind the card. */
-    background-size: auto 175%, auto 175%;
-    background-position: center 88%, center 88%;
   }
 }
 @media (max-width: 800px) {
@@ -2176,7 +2176,8 @@ button.rio-text-link:disabled {
   }
   .rio-splash-copy, .rio-stagger > *,
   .rio-primary, .rio-secondary, .rio-phase, a.rio-cal-day, a.rio-card,
-  .rio-mini, .rio-daycard, .rio-lib-row, .rio-stretch-card, .rio-past-item, .rio-past-row,
+  .rio-mini, .rio-daycard, .rio-lib-row, .rio-lib-focus-panel, .rio-lib-focus-backdrop,
+  .rio-stretch-card, .rio-past-item, .rio-past-row,
   .rio-result-figure, .rio-win-spring {
     animation: none !important;
     opacity: 1 !important;

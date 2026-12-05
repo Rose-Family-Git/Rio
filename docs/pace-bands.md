@@ -30,7 +30,9 @@ Prescription reads those lines and that cutoff from the pace file. Classificatio
 
 The race-rep floor is `0.90`. A race-rep target (`rr`, the race band at `1.00`) is never written faster than `0.90` times the anchor. A correction that would go faster is raised to `0.90`. Max velocity and speed are the short-rep families. Their target is the goal 800 times the family multiplier, on every date, including the first. That is the short-rep goal-pace table. It does not wait for today's 800 to reach the goal. Speed 150 stays on that table.
 
-A race-pace rep reaches the goal before phase 7. The share of the path is the rep length divided by 800, so 200 m is on the goal once a quarter of that path is done, 300 m at three eighths, and 400 m at half. The 800 follows today's 800 until phase 7. Anaerobic 600 is not in that table. It stays on today's 800 for the whole path. The floor is the race-rep rule.
+A race-pace rep reaches the goal before phase 7. The share of the path is the rep length divided by 800, so 200 m is on the goal once a quarter of that path is done, 300 m at three eighths, and 400 m at half. The 800 follows today's 800 until phase 7. Anaerobic 600 is not in that table. It stays on today's 800 for the whole path.
+
+A broken 800 (`an_400_r45_x4`, `an_400_r45_x6`) keeps those ids. It prints sets of (400 + 400), keeps the 45 s piece rest and the 3 min set rest, and times each piece on that same race-pace path. The block includes the set rests. The reason code is `pace_broken_800_race`. The race-rep floor still applies to those pieces.
 
 ## Bands
 
@@ -54,6 +56,31 @@ Steady is band MB1. It has no target fraction of its own. A ratio strictly slowe
 
 Support sessions are the support domain. They are outside the 800 bands. A support session does not supply an anchor time, does not spend the 0.5 percent ceiling, and does not start or end the 21-day hold. The ledger stores that domain in memory, with `pace_support_domain`, and the entry is not a capacity deposit. The table is `support_sessions` (migration 027). A row is the day, the part, the exercise ids, and a result that logs sets, reps or seconds, and load for each exercise. `GET /support` and `POST /support` are that log. A missing table reads as empty. The log does not supply an anchor time, spend the ceiling, or start the hold.
 
+Classification of one support session, and the constants for that session, live in `rio/v0.3/support.yml`. `engines/support_rules.py` is the only reader. The families are strength, hypertrophy, power, endurance, and stretch. A hold is the isometric tag. ACSM rest is the rest between the sets of that one session. Behm stretch is the per-muscle seconds. The file does not set a weekly frequency, a phase length, or a second session. A support family on the ledger is still not a capacity deposit. It adds no running meters and no hard session.
+
+| Code | When it fires |
+| --- | --- |
+| `support_one_session` | The rules labelled one session |
+| `support_programme_refused` | The body was a second session, a week, or a frequency |
+| `support_family_strength` | Reps sat in the heavy strength band, or the work was a hold |
+| `support_family_hypertrophy` | Reps sat in the hypertrophy band and not all in the heavy band |
+| `support_family_power` | The part was plyo or power |
+| `support_family_endurance` | Reps sat past the endurance bound |
+| `support_family_stretch` | The session was a stretch and had no rep-counted work |
+| `support_isometric` | An exercise was a hold |
+| `support_acsm_rest_strength` | Strength rest is the heavy-load window in the support file |
+| `support_acsm_rest_hypertrophy` | Hypertrophy rest is the shorter window in the support file |
+| `support_acsm_rest_power` | Power rest is the same window as heavy strength |
+| `support_acsm_rest_endurance` | Endurance rest is under the bound in the support file |
+| `support_acsm_rest_outside` | A logged rest sat outside that window |
+| `support_behm_static_under_60s` | Static stretch before power stayed at the file's bound |
+| `support_behm_static_over_60s` | Static stretch before power was over that bound |
+| `support_behm_dynamic` | Dynamic work met the file's per-muscle minimum |
+| `support_behm_dynamic_short` | Dynamic work was shorter than that minimum |
+| `support_behm_static_separate` | The stretch was its own session, not before power |
+| `support_no_pattern` | The session matched no support family |
+| `support_conflicting_rules` | Two support families matched |
+
 ## Reason codes
 
 Each rule emits a reason code when it decides the pace. A row can carry more than one. The codes are:
@@ -75,6 +102,7 @@ Each rule emits a reason code when it decides the pace. A row can carry more tha
 | `pace_short_rep_goal` | A short rep used the goal-pace table |
 | `pace_race_goal_early` | A race-pace rep was on the goal before today's 800 |
 | `pace_progress_today_800` | The rep used today's 800 |
+| `pace_broken_800_race` | A broken 800 kept its set rest and timed each piece at race pace |
 
 `engines/progress.py` also emits these when the progression rule is the one that decided the day. They sit in one closed list with the codes above.
 

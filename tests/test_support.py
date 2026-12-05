@@ -92,8 +92,8 @@ def test_migration_027_scopes_support_rows_to_auth_uid() -> None:
     readme = (ROOT / "supabase" / "migrations" / "README.md").read_text(encoding="utf-8")
     if "027_support_sessions.sql" not in readme or "safe to run again" not in readme.lower():
         raise AssertionError("the migration note is missing")
-    if "024` through `026` stay reserved" not in readme and "024 through 026 stay reserved" not in readme:
-        raise AssertionError("024 through 026 stay reserved")
+    if "025` and `026` stay reserved" not in readme and "025 and 026 stay reserved" not in readme:
+        raise AssertionError("025 and 026 stay reserved")
     source = (ROOT / "api" / "support_store.py").read_text(encoding="utf-8")
     routes = (ROOT / "api" / "support_routes.py").read_text(encoding="utf-8")
     for banned in ("engines.progress", "engines.explain", "openai", "anthropic"):

@@ -82,6 +82,7 @@ _REQUIRED_REASONS = (
     "pace_short_rep_goal",
     "pace_race_goal_early",
     "pace_progress_today_800",
+    "pace_broken_800_race",
 )
 _SUPPORT_KEYS = (
     "item",

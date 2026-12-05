@@ -160,7 +160,7 @@ test("the plan calendar fills the page, and a session log appears only inside a 
 
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto("/more");
-  await expect(page.locator(".rio-more-row")).toHaveCount(7);
+  await expect(page.locator(".rio-more-row")).toHaveCount(8);
   const more = await page.evaluate(() => {
     const tiles = [...document.querySelectorAll(".rio-more-row")].map((node) => node.getBoundingClientRect());
     const edge = Math.max(...tiles.map((box) => box.right));
@@ -174,7 +174,7 @@ test("the plan calendar fills the page, and a session log appears only inside a 
       short: [...rows.values()].filter((right) => edge - right > 2).length,
     };
   });
-  expect(more.count).toBe(7);
+  expect(more.count).toBe(8);
   expect(more.short).toBe(1);
 
   await page.goto("/recovery");
