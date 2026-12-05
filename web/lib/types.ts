@@ -592,6 +592,7 @@ export type SessionResponse = {
   show_id: boolean;
   boxes: number;
   seed: (number | null)[];
+  seed_from_strava?: boolean;
   summary: string;
   match: { reps: string; work: string; heart_rate: string } | null;
   heart_rate: string;

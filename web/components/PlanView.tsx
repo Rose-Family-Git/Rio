@@ -66,14 +66,8 @@ function namedSeason(params: URLSearchParams) {
   return { current_time, start_date, goal_time, goal_date };
 }
 const CAL_DOW = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
-const MARK_CHOICES = [
-  ["on_track", "On track"],
-  ["not_hitting", "Not hitting"],
-  ["smashing", "Smashing"],
-] as const;
 
 type Mode = "loading" | "ready" | "missing" | "bad" | "error";
-type Pending = { week: number; choice: string };
 
 export function PlanView() {
   return (
@@ -99,8 +93,6 @@ function PlanBody() {
   const [view, setView] = useState<PlanViewName>("Calendar");
   const [rise, setRise] = useState(false);
   const [picked, setPicked] = useState<number | null>(null);
-  const [pending, setPending] = useState<Pending | null>(null);
-  const [markError, setMarkError] = useState("");
   const [attempt, setAttempt] = useState(0);
   const expire = useCallback(() => {
     setProblem("Plan could not be loaded.");
@@ -182,30 +174,6 @@ function PlanBody() {
     window.sessionStorage.setItem(VIEW_KEY, next);
   }
 
-  async function commit(week: number, choice: string) {
-    if (!plan) return;
-    if (previewing()) {
-      setPending(null);
-      return;
-    }
-    setMarkError("");
-    try {
-      await api.markWeek(week, choice, plan.digest);
-      setPending(null);
-      await load(plan.month);
-    } catch (caught) {
-      setMarkError(caught instanceof ApiError ? caught.message : "The mark could not be saved.");
-    }
-  }
-
-  function chooseMark(week: number, choice: string) {
-    if (plan?.prefs.confirm_adapt) {
-      setPending({ week, choice });
-      return;
-    }
-    void commit(week, choice);
-  }
-
   const title = plan && mode === "ready" ? lengthText(plan.weeks.length) : "Plan";
   const range =
     plan && mode === "ready"
@@ -254,16 +222,9 @@ function PlanBody() {
             activityNote={activityNote}
             view={view}
             picked={picked}
-            pending={pending}
-            markError={markError}
             onView={chooseView}
             onMonth={(month) => void load(month)}
             onWeek={setPicked}
-            onChoose={chooseMark}
-            onConfirm={() => {
-              if (pending) void commit(pending.week, pending.choice);
-            }}
-            onCancel={() => setPending(null)}
           />
         ) : null}
         <Footer page="plan" />
@@ -279,14 +240,9 @@ function PlanReady({
   activityNote,
   view,
   picked,
-  pending,
-  markError,
   onView,
   onMonth,
   onWeek,
-  onChoose,
-  onConfirm,
-  onCancel,
 }: {
   plan: PlanResponse;
   season: CurrentSeason | null;
@@ -294,14 +250,9 @@ function PlanReady({
   activityNote: string;
   view: PlanViewName;
   picked: number | null;
-  pending: Pending | null;
-  markError: string;
   onView: (view: PlanViewName) => void;
   onMonth: (month: string) => void;
   onWeek: (week: number) => void;
-  onChoose: (week: number, choice: string) => void;
-  onConfirm: () => void;
-  onCancel: () => void;
 }) {
   const format = plan.prefs.date_format || "iso";
   const showIds = plan.prefs.show_ids === true;
@@ -483,25 +434,11 @@ function PlanReady({
             activities={activities}
             activityNote={activityNote}
             showIds={showIds}
-            pending={pending}
-            markError={markError}
             onWeek={onWeek}
-            onChoose={onChoose}
-            onConfirm={onConfirm}
-            onCancel={onCancel}
           />
         ) : null}
         {view === "Full season" ? (
-          <FullSeason
-            plan={plan}
-            format={format}
-            showIds={showIds}
-            pending={pending}
-            markError={markError}
-            onChoose={onChoose}
-            onConfirm={onConfirm}
-            onCancel={onCancel}
-          />
+          <FullSeason plan={plan} format={format} showIds={showIds} />
         ) : null}
       </div>
       </div>
@@ -601,12 +538,7 @@ function ThisWeek({
   activities,
   activityNote,
   showIds,
-  pending,
-  markError,
   onWeek,
-  onChoose,
-  onConfirm,
-  onCancel,
 }: {
   plan: PlanResponse;
   week: number;
@@ -619,12 +551,7 @@ function ThisWeek({
   activities: ActivitiesResponse | null;
   activityNote: string;
   showIds: boolean;
-  pending: Pending | null;
-  markError: string;
   onWeek: (week: number) => void;
-  onChoose: (week: number, choice: string) => void;
-  onConfirm: () => void;
-  onCancel: () => void;
 }) {
   const days = daysFor(plan, week);
   const phase = phaseOf(plan, week);
@@ -714,16 +641,12 @@ function ThisWeek({
           ))}
         </div>
       ) : null}
-      <Marks
-        week={week}
-        applied={applied}
-        showApplied
-        pending={pending}
-        markError={markError}
-        onChoose={onChoose}
-        onConfirm={onConfirm}
-        onCancel={onCancel}
-      />
+      {applied ? (
+        <div className="rio-week-mark">
+          <p className="rio-mark-label">Mark</p>
+          <p className="rio-week-meta">{markLabel(applied)}</p>
+        </div>
+      ) : null}
     </section>
   );
 }
@@ -732,20 +655,10 @@ function FullSeason({
   plan,
   format,
   showIds,
-  pending,
-  markError,
-  onChoose,
-  onConfirm,
-  onCancel,
 }: {
   plan: PlanResponse;
   format: string;
   showIds: boolean;
-  pending: Pending | null;
-  markError: string;
-  onChoose: (week: number, choice: string) => void;
-  onConfirm: () => void;
-  onCancel: () => void;
 }) {
   return (
     <section>
@@ -792,16 +705,6 @@ function FullSeason({
                 </Expander>
               </>
             )}
-            <Marks
-              week={row.week}
-              applied={applied}
-              showApplied={false}
-              pending={pending}
-              markError={pending?.week === row.week ? markError : ""}
-              onChoose={onChoose}
-              onConfirm={onConfirm}
-              onCancel={onCancel}
-            />
           </article>
         );
       })}
@@ -908,60 +811,6 @@ function PaceLines({ session }: { session: PlanSession }) {
       {prescription.tolerance ? <p className="rio-pace-range">Target range {prescription.tolerance}</p> : null}
       {prescription.block ? <p className="rio-pace-block">Block {prescription.block}</p> : null}
       <HeartPace heart={prescription.heart} />
-    </div>
-  );
-}
-
-function Marks({
-  week,
-  applied,
-  showApplied,
-  pending,
-  markError,
-  onChoose,
-  onConfirm,
-  onCancel,
-}: {
-  week: number;
-  applied: string | undefined;
-  showApplied: boolean;
-  pending: Pending | null;
-  markError: string;
-  onChoose: (week: number, choice: string) => void;
-  onConfirm: () => void;
-  onCancel: () => void;
-}) {
-  const asking = pending?.week === week ? pending : null;
-  return (
-    <div className="rio-week-mark">
-      {showApplied && applied ? <p className="rio-week-meta">{markLabel(applied)}</p> : null}
-      <p className="rio-mark-label">Mark</p>
-      <div className="rio-marks">
-        {MARK_CHOICES.map(([choice, label]) => (
-          <button
-            key={choice}
-            type="button"
-            className={applied === choice ? "rio-primary" : "rio-secondary"}
-            aria-pressed={applied === choice}
-            onClick={() => onChoose(week, choice)}
-          >
-            {label}
-          </button>
-        ))}
-      </div>
-      <p className="rio-settings-note">Not hitting moves later weeks back a phase. Smashing moves them forward.</p>
-      {asking ? (
-        <div className="rio-confirm">
-          <p className="rio-week-meta">Confirm {markLabel(asking.choice)} before the plan changes.</p>
-          <button type="button" className="rio-primary" onClick={onConfirm}>
-            Confirm
-          </button>
-          <button type="button" className="rio-secondary" onClick={onCancel}>
-            Cancel
-          </button>
-        </div>
-      ) : null}
-      {markError ? <ErrorText>{markError}</ErrorText> : null}
     </div>
   );
 }

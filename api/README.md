@@ -54,8 +54,8 @@ All of these require the cookie.
 | `GET` | `/seasons/current` | Plan, marks, actuals, digest, notes, and the saved prefs. |
 | `POST` | `/seasons` | Generate. Body is `current_time`, `start_date`, `goal_time`, `goal_date`, the same four Start fields. Calls `sequence()`. |
 | `POST` | `/seasons/current/results` | One result. Calls `judge`, then `adapt`. |
-| `POST` | `/seasons/current/watchless` | A Done completion. Body is `date`, `outcome` (`Behind`, `On target`, or `Ahead`), and an optional `time`. TB-02 keeps the route. The `outcome` string is not a mark once the code PR lands. A time is graded. Done with no time does not store a mark. |
-| `POST` | `/seasons/current/marks` | Removed by TB-02. The process still registers it until the code PR. Body today is `week` and `choice` (`on_track`, `not_hitting`, or `smashing`). After that PR the route is not registered. |
+| `POST` | `/seasons/current/watchless` | A Done completion. Body is `date`, an optional `outcome` (ignored as a mark), and an optional `time`. A time is graded by the rules. Done with no time stores the completion and does not store a mark. |
+| `POST` | `/seasons/current/marks` | Not registered. The response is 404. |
 | `POST` | `/seasons/current/race-date` | Move the stored 800 onto the goal date. Body may include `goal_time`. A different goal time is refused. An open season with no marks is already repaired on read. |
 | `POST` | `/seasons/current/notes` | Save a note for a date. This does not call the model. |
 | `GET` | `/seasons/past` | Seasons whose goal date is before today. |
@@ -181,7 +181,7 @@ A body or response with `score`, `probability`, or `readiness` is rejected. `rej
 
 ## TB-02 marks, grading and adaptation
 
-`docs/architecture.md` holds the rule. The routes in the table above are the ones this process registers today. The code PR unregisters `POST /seasons/current/marks` and updates `docs/migration/api-contract.md`.
+`docs/architecture.md` holds the rule. `POST /seasons/current/marks` is not registered. `docs/migration/api-contract.md` records that.
 
 A mark is stored only when grading produces it. The removed route is `POST /seasons/current/marks`. Its body, `week` and `choice` (`on_track`, `not_hitting`, or `smashing`), is not accepted on a replacement route.
 

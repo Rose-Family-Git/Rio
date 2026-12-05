@@ -1348,6 +1348,7 @@ def _rest_payload(season, day: str, date_format: str) -> dict | None:
         "show_id": False,
         "boxes": 0,
         "seed": [],
+        "seed_from_strava": False,
         "summary": "",
         "match": None,
         "heart_rate": "",
@@ -1452,8 +1453,14 @@ def session_view(
     logging = "done" if prefs.get("no_watch") is True else "times"
     count = result_box_count(template) if hard and logging == "times" else 0
     seed = _seed_slots(same, count) if count else []
+    seed_from_strava = False
     if count and same is None and isinstance(match, dict) and not any(slot is not None for slot in seed):
-        seed = fit_slots(match.get("reps"), count)
+        fitted = fit_slots(match.get("reps"), count)
+        if any(slot is not None for slot in fitted):
+            from engines.activity_source import rio_record, strava_derived
+
+            seed = fitted
+            seed_from_strava = strava_derived(match) and not rio_record(match)
     extra_hr = ""
     target = presented.get("target") if isinstance(presented.get("target"), str) else ""
     if not target:
@@ -1481,6 +1488,7 @@ def session_view(
         "show_id": prefs.get("show_ids") is True,
         "boxes": count,
         "seed": seed,
+        "seed_from_strava": seed_from_strava,
         "summary": _result_summary(same),
         "match": block,
         "heart_rate": extra_hr,
