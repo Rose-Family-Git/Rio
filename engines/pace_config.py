@@ -3,8 +3,9 @@
 """rio/v0.3/pace.yml is the only copy of the pace numbers.
 
 The loader caches the checked file. A bad file raises before a caller
-can read a number. The prescriber, the classifier, and the ledger print
-the ontology version from this file.
+can read a number. The bands meet, so every pace ratio sits in one band.
+The prescriber, the classifier, and the ledger print the ontology
+version from this file.
 """
 
 from __future__ import annotations
@@ -12,7 +13,7 @@ from __future__ import annotations
 import os
 import re
 from dataclasses import dataclass
-from decimal import Decimal
+from decimal import Decimal, InvalidOperation
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -106,6 +107,22 @@ class PaceConfigError(ValueError):
 
 
 @dataclass(frozen=True)
+class PaceSpan:
+    """One band on the pace line.
+
+    `low` and `high` are ratios. None is unbounded. A boundary belongs to
+    the span whose inclusive flag is set, so neighboring spans meet and
+    do not overlap.
+    """
+
+    band: str
+    low: Decimal | None
+    low_inclusive: bool
+    high: Decimal | None
+    high_inclusive: bool
+
+
+@dataclass(frozen=True)
 class PaceConfig:
     """The checked pace table. Numbers are Decimal or int, as written."""
 
@@ -149,6 +166,43 @@ class PaceConfig:
         if not number.is_finite():
             return False
         return abs(number - target) <= target * self.tolerance_share
+
+    def pace_intervals(self, seconds: Decimal | int) -> tuple[PaceSpan, ...]:
+        """The bands at this 800, fast to slow. They cover every ratio.
+
+        Everything faster than the speed fraction is max velocity. Each
+        later point band runs from its own fraction up to the next one.
+        The threshold band is that one line. Steady is the open span
+        after it, up to the easy cutoff. Easy is the cutoff and every
+        slower ratio.
+        """
+        clock = _seconds_decimal(seconds)
+        speed = self.multipliers["spd"]
+        race = self.multipliers["rr"]
+        endurance = self.multipliers["se"]
+        anaerobic = self.multipliers["an"]
+        aerobic = _line_at(self.lines["aerobic_power"], clock)
+        threshold = _line_at(self.lines["threshold"], clock)
+        easy = self.easy_cutoff
+        return (
+            PaceSpan("max_velocity", None, False, speed, False),
+            PaceSpan("speed", speed, True, race, False),
+            PaceSpan("race", race, True, endurance, False),
+            PaceSpan("speed_endurance", endurance, True, anaerobic, False),
+            PaceSpan("anaerobic", anaerobic, True, aerobic, False),
+            PaceSpan("aerobic_power", aerobic, True, threshold, False),
+            PaceSpan("threshold", threshold, True, threshold, True),
+            PaceSpan("steady", threshold, False, easy, False),
+            PaceSpan("easy", easy, True, None, False),
+        )
+
+    def band_for_ratio(self, ratio: Decimal | int | float, seconds: Decimal | int) -> str:
+        """The one band that contains this pace ratio at this 800."""
+        number = _ratio_decimal(ratio)
+        found = [span.band for span in self.pace_intervals(seconds) if _contains(span, number)]
+        if len(found) != 1:
+            raise PaceConfigError("bands do not cover this pace")
+        return found[0]
 
     def as_export(self) -> dict:
         """JSON-safe copy. Decimals stay the spellings from the file."""
@@ -443,7 +497,7 @@ def _validate(parsed: dict, path: Path) -> PaceConfig:
         if code not in seen:
             raise PaceConfigError(f"{path} reason_codes is missing {code}")
 
-    return PaceConfig(
+    loaded = PaceConfig(
         path=path,
         ontology_version=version,
         anchor=anchor,
@@ -465,6 +519,8 @@ def _validate(parsed: dict, path: Path) -> PaceConfig:
         reason_codes=tuple(codes),
         raw=parsed,
     )
+    _require_band_cover(loaded, path)
+    return loaded
 
 
 def _line_formula(value: object, where: str) -> dict[str, Decimal]:
@@ -476,8 +532,124 @@ def _line_formula(value: object, where: str) -> dict[str, Decimal]:
     }
 
 
-def _line_at(formula: dict[str, Decimal], seconds: int) -> Decimal:
-    return formula["intercept"] - formula["per_second"] * Decimal(seconds)
+def _line_at(formula: dict[str, Decimal], seconds: Decimal | int) -> Decimal:
+    number = seconds if isinstance(seconds, Decimal) else Decimal(seconds)
+    return formula["intercept"] - formula["per_second"] * number
+
+
+def _seconds_decimal(seconds: object) -> Decimal:
+    if isinstance(seconds, bool) or not isinstance(seconds, (int, Decimal)):
+        raise PaceConfigError("pace seconds are not a time")
+    number = seconds if isinstance(seconds, Decimal) else Decimal(seconds)
+    if not number.is_finite():
+        raise PaceConfigError("pace seconds are not a time")
+    return number
+
+
+def _ratio_decimal(ratio: object) -> Decimal:
+    if isinstance(ratio, bool) or not isinstance(ratio, (int, float, Decimal)):
+        raise PaceConfigError("pace ratio is not a number")
+    try:
+        number = ratio if isinstance(ratio, Decimal) else Decimal(str(ratio))
+    except (InvalidOperation, ValueError) as exc:
+        raise PaceConfigError("pace ratio is not a number") from exc
+    if not number.is_finite():
+        raise PaceConfigError("pace ratio is not a number")
+    return number
+
+
+def _contains(span: PaceSpan, ratio: Decimal) -> bool:
+    if span.low is not None:
+        if span.low_inclusive:
+            if ratio < span.low:
+                return False
+        elif ratio <= span.low:
+            return False
+    if span.high is not None:
+        if span.high_inclusive:
+            if ratio > span.high:
+                return False
+        elif ratio >= span.high:
+            return False
+    return True
+
+
+def _span_open(span: PaceSpan) -> bool:
+    if span.low is None or span.high is None:
+        return True
+    if span.low < span.high:
+        return True
+    return span.low == span.high and span.low_inclusive and span.high_inclusive
+
+
+def _spans_meet(left: PaceSpan, right: PaceSpan) -> bool:
+    if left.high is None or left.high != right.low:
+        return False
+    return left.high_inclusive != right.low_inclusive
+
+
+def _span_probe(span: PaceSpan) -> Decimal:
+    if span.low is not None and span.high is not None and span.low == span.high:
+        return span.low
+    if span.low is None and span.high is not None:
+        return span.high - Decimal(1)
+    if span.high is None and span.low is not None:
+        return span.low + Decimal(1)
+    if span.low is None or span.high is None:
+        return Decimal(0)
+    return (span.low + span.high) / 2
+
+
+def _require_band_cover(config: PaceConfig, path: Path) -> None:
+    """Every whole second in range: the bands meet and cover every ratio."""
+    for seconds in range(config.plausible_min, config.plausible_max + 1):
+        spans = config.pace_intervals(seconds)
+        if tuple(span.band for span in spans) != _BAND_ORDER:
+            raise PaceConfigError(f"{path} bands are out of order at {seconds} seconds")
+        if spans[0].low is not None or spans[-1].high is not None:
+            raise PaceConfigError(f"{path} bands leave a gap at {seconds} seconds")
+        for span in spans:
+            if not _span_open(span):
+                raise PaceConfigError(f"{path} bands leave a gap at {seconds} seconds")
+        for left, right in zip(spans, spans[1:]):
+            if not _spans_meet(left, right):
+                raise PaceConfigError(f"{path} bands leave a gap at {seconds} seconds")
+        edges: list[Decimal] = []
+        for span in spans:
+            if span.low is not None:
+                edges.append(span.low)
+            if span.high is not None:
+                edges.append(span.high)
+        for edge in edges:
+            owners = [span.band for span in spans if _contains(span, edge)]
+            if len(owners) != 1:
+                raise PaceConfigError(f"{path} bands leave a gap at {seconds} seconds")
+        for span in spans:
+            if config.band_for_ratio(_span_probe(span), seconds) != span.band:
+                raise PaceConfigError(f"{path} bands leave a gap at {seconds} seconds")
+        _require_named_targets(config, seconds, path)
+
+
+def _require_named_targets(config: PaceConfig, seconds: int, path: Path) -> None:
+    """Each named fraction sits in its own band. Steady holds the span between."""
+    clock = Decimal(seconds)
+    named = {
+        "max_velocity": config.multipliers["mv"],
+        "speed": config.multipliers["spd"],
+        "race": config.multipliers["rr"],
+        "speed_endurance": config.multipliers["se"],
+        "anaerobic": config.multipliers["an"],
+        "aerobic_power": _line_at(config.lines["aerobic_power"], clock),
+        "threshold": _line_at(config.lines["threshold"], clock),
+        "easy": config.easy_cutoff,
+    }
+    for band, ratio in named.items():
+        if config.band_for_ratio(ratio, seconds) != band:
+            raise PaceConfigError(f"{path} bands leave a gap at {seconds} seconds")
+    threshold = named["threshold"]
+    easy = named["easy"]
+    if config.band_for_ratio((threshold + easy) / 2, seconds) != "steady":
+        raise PaceConfigError(f"{path} bands leave a gap at {seconds} seconds")
 
 
 def _lines_stay_ordered(
