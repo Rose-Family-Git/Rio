@@ -43,6 +43,7 @@ export const PRIVATE_PREFIXES = [
   "/plan",
   "/profile",
   "/recovery",
+  "/review",
   "/session",
   "/settings",
   "/start",
