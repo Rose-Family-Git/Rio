@@ -214,9 +214,3 @@ export function watchlessSummary(saved: { mark?: string; text?: string } | null 
   if (text) parts.push(text);
   return parts.join(" · ");
 }
-
-export function needsOutcome(quality: boolean, choice: string): string {
-  if (!quality) return "";
-  if (choice === "Behind" || choice === "On track" || choice === "Ahead") return "";
-  return "Choose behind, on target, or ahead.";
-}

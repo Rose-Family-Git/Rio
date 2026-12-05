@@ -536,13 +536,6 @@ export const api = {
   libraryFocus: (templateId: string) =>
     request<LibraryFocus>(`/library/${encodeURIComponent(templateId)}`),
 
-  markWeek: (week: number, choice: string, digest: string) =>
-    request<SeasonWrite>("/seasons/current/marks", {
-      method: "POST",
-      body: JSON.stringify({ week, choice }),
-      headers: digest ? { "If-Match": digest } : {},
-    }),
-
   session: (date: string) =>
     request<SessionResponse>(
       `/sessions/${encodeURIComponent(date)}${previewing() ? "?preview=test" : ""}`,

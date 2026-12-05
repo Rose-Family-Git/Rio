@@ -33,7 +33,7 @@ Model keys (`RIO_EXPLAIN_API_KEY`, `RIO_EXPLAIN_MODEL`, `RIO_EXPLAIN_BASE_URL`) 
 | `units` | `miles` when pace is `mi`, otherwise `km` |
 | `date_format` | `iso` or `short` |
 | `start_date` | `today` or `sunday` |
-| `confirm_adapt` | bool. The client shows the confirm dialog. The API applies the mark on POST. |
+| `confirm_adapt` | bool. The client shows the confirm dialog before a logged result or a timed Done. The API grades that save. It does not take a hand-picked week mark. |
 | `today` | `YYYY-MM-DD` in the saved time zone. Popped onto the parent object on season and athlete responses. |
 | `logging` | `done` when `no_watch` is true, otherwise `times` |
 | `intro_seen` | `true`, `false`, or `null` when the athlete has not stored it |
@@ -270,13 +270,13 @@ Body:
 
 ### `POST /seasons/current/watchless`
 
-Body: `{"date": "", "outcome": "Ahead", "time": "1:12.4", "note": null}`.
+Body: `{"date": "", "outcome": "", "time": "1:12.4", "note": null}`.
 
-`outcome` is `Behind`, `On target`, or `Ahead`. `time` may be empty. `missed: true` stores Couldn't finish: no time, no mark, and later weeks stay put. `200` matches the result route, including `insight`. A time on a hard day adapts later weeks. Done with no time does not. `400` when the date or the time is unusable.
+`outcome` is accepted and is not the mark. `time` may be empty. `missed: true` stores Couldn't finish: no time, no mark, and later weeks stay put. `200` matches the result route, including `insight`. A time on a hard day is graded by the rules and can adapt later weeks. Done with no time stores the completion and does not store a mark. `400` when the date or the time is unusable.
 
 ### `POST /seasons/current/marks`
 
-Body: `{"week": 1, "choice": "on_track"}`. `choice` is `on_track`, `not_hitting`, or `smashing`. `200` is `season` plus `committed`. This route does not call the model. `400` when the week or the choice is unusable.
+Not registered. The response is 404. The old body, `week` plus `choice` (`on_track`, `not_hitting`, or `smashing`), is not accepted on any route.
 
 ### `POST /seasons/current/race-date`
 
@@ -793,7 +793,7 @@ The Next.js app can be built against the routes above. These are still not API r
 
 - About, Creators, photos, and the startup splash. They are static. The hero order is `GET /admin/hero`. The splash itself is not.
 - The Streamlit Google button stays hidden. The Next button is off until `NEXT_PUBLIC_GOOGLE_AUTH_ENABLED` is `true`. The API routes are above. The Streamlit "check your email" screen stays hidden.
-- Confirm-before-adapt stays on the client. `confirm_adapt` is a setting. The API applies the mark on POST.
+- Confirm-before-adapt stays on the client for a logged result and a timed Done. `confirm_adapt` is a setting. The API grades that save. `POST /seasons/current/marks` is not registered.
 - Workout and digest jobs still live in this process. A restart loses a job that had not finished. A saved note remains on the season.
 
 Jay runs `supabase/migrations/010_strava_oauth.sql` in the SQL editor before a hosted Strava connect. It is safe to run again. Row level security is on, and only the service role is granted the table. The index is `strava_oauth_pkey` on `user_id` and `strava_oauth_expires_at` on `expires_at`. The trigger is `strava_oauth_touch_updated_at`. Migrations 005 through 009 are already applied. The Streamlit callback does not use this table.

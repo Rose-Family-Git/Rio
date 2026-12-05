@@ -629,7 +629,6 @@ function Watchless({
   readOnly: boolean;
   onSaved: () => void;
 }) {
-  const [choice, setChoice] = useState("");
   const [time, setTime] = useState("");
   const [open, setOpen] = useState(false);
   const [error, setError] = useState("");
@@ -655,15 +654,11 @@ function Watchless({
 
   function send(missed: boolean) {
     if (readOnly || previewing()) return;
-    if (!missed && hard && choice !== "Behind" && choice !== "On track" && choice !== "Ahead") {
-      setError("Choose behind, on target, or ahead.");
-      return;
-    }
     const flight = queue.current.push(missed, "once", async (flag) => {
       setError("");
       try {
         const spoken = postelOutbound(time);
-        await api.watchless({ date: day, outcome: choice, time: spoken === null ? time : spoken, missed: flag });
+        await api.watchless({ date: day, outcome: "", time: spoken === null ? time : spoken, missed: flag });
         setPending(false);
         onSaved();
       } catch (caught) {
@@ -676,10 +671,6 @@ function Watchless({
   }
 
   function done() {
-    if (hard && choice !== "Behind" && choice !== "On track" && choice !== "Ahead") {
-      setError("Choose behind, on target, or ahead.");
-      return;
-    }
     if (hard && confirmAdapt && time.trim()) {
       setPending(true);
       setError("");
@@ -691,20 +682,7 @@ function Watchless({
   return (
     <div className="rio-watchless">
       {saved?.missed ? <p className="rio-settings-note">Saved as couldn&apos;t finish. Finished after all? Tap Done.</p> : null}
-      {hard ? (
-        <div className="rio-done-choices" role="group" aria-label="How it felt">
-          {[
-            ["Behind", "Behind"],
-            ["On track", "On track"],
-            ["Ahead", "Ahead"],
-          ].map(([label, value]) => (
-            <button key={value} type="button" className={choice === value ? "rio-primary" : "rio-secondary"} aria-pressed={choice === value} onClick={() => setChoice(value)}>
-              {label}
-            </button>
-          ))}
-        </div>
-      ) : null}
-      {hard ? <p className="rio-settings-note">Behind: slower than the target. On track: within 3%. Ahead: faster.</p> : null}
+      {hard ? <p className="rio-settings-note">A clock time is graded by the rules. Done with no time does not set a mark.</p> : null}
       {open ? (
         <>
           <label htmlFor="done-time">Time</label>

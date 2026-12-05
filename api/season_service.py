@@ -30,7 +30,6 @@ from api.state import (
 )
 from engines.season import repair_stored_race, sequence
 from services.season_commit import (
-    commit_mark,
     commit_result,
     commit_watchless_mark,
     quality_day,
@@ -46,7 +45,7 @@ from services.season_store import (
 from ui.accounts import AccountError
 from ui.cloud_session import plan_has_sessions, season_digest
 from ui.cloud_store import CloudAuthError, MemoryDirectory
-from ui.no_watch import finish_session, timed_mark
+from ui.no_watch import finish_session
 from ui.past_seasons import (
     is_past_season,
     season_entries,
@@ -680,21 +679,6 @@ def _commit_fields(season: OpenSeason, outcome) -> bool:
     return True
 
 
-def commit_week(principal: Principal, directory, today: date, week: int, choice: str) -> tuple[OpenSeason, bool]:
-    if isinstance(week, bool) or not isinstance(week, int) or week < 1:
-        raise ApiError(400, "That week is not in this season.")
-    if choice not in MARKS:
-        raise ApiError(400, "Choose on track, not hitting, or smashing.")
-    season = open_season(principal, directory, today)
-    previous = season.digest
-    outcome = commit_mark(season.plan, week, choice, season.actuals, season.marks, season.bases)
-    changed = _commit_fields(season, outcome)
-    if changed:
-        _refresh_digest(season)
-        _save(principal, directory, season, previous)
-    return season, changed
-
-
 def commit_text(
     principal: Principal,
     directory,
@@ -784,7 +768,22 @@ def commit_done(
     row = finished["row"]
     previous = season.digest
     changed = False
-    if timed_mark(row) and quality_day(session):
+    if quality_day(session):
+        from api.screens import _pace_logs
+
+        prefs = account_prefs(principal, directory)
+        targets = day_targets(
+            session.get("template_id"),
+            goal_seconds(season.inputs[2]),
+            goal_mark=season.inputs[2],
+            on=session.get("date"),
+            current=season.inputs[0],
+            start=season.inputs[1],
+            goal_date=season.inputs[3],
+            logs=_pace_logs(season),
+            easy_pace=prefs.get("easy_pace") or "",
+            easy_unit=prefs.get("easy_pace_unit") or "mi",
+        )
         outcome = commit_watchless_mark(
             season.plan,
             session,
@@ -792,6 +791,13 @@ def commit_done(
             season.actuals,
             season.marks,
             season.bases,
+            goal_seconds(season.inputs[2]),
+            targets,
+            current=season.inputs[0],
+            goal_mark=season.inputs[2],
+            logs=_pace_logs(season),
+            easy_pace=prefs.get("easy_pace") or "",
+            easy_unit=prefs.get("easy_pace_unit") or "mi",
         )
         changed = _commit_fields(season, outcome)
     else:

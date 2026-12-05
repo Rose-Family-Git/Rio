@@ -178,8 +178,11 @@ def test_a_quality_result_adapts_and_an_easy_done_does_not(tmp_path: Path) -> No
     if quiet.status_code != 200 or quiet.json().get("quality_base_weeks"):
         raise AssertionError(quiet.text)
     refused = client.post("/seasons/current/watchless", json={"date": hard["date"], "outcome": "", "time": "1:12.4"})
-    if refused.status_code != 400 or "Choose behind, on target, or ahead." not in refused.json()["detail"]:
+    if refused.status_code != 200 or refused.json()["actuals"][hard["date"]].get("completed") is not True:
         raise AssertionError(refused.text)
+    graded = refused.json()["actuals"][hard["date"]].get("mark")
+    if graded not in ("on_track", "not_hitting", "smashing"):
+        raise AssertionError(refused.json()["actuals"][hard["date"]])
     bad = client.post("/seasons/current/watchless", json={"date": hard["date"], "outcome": "On target", "time": "abc"})
     if bad.status_code != 400 or "Enter one time, like 1:12.4, or leave it blank." not in bad.json()["detail"]:
         raise AssertionError(bad.text)
