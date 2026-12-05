@@ -41,10 +41,17 @@ Distances
     printer does not fill the gap with an even split. An id that is
     not on the menu still steps evenly from the first meter to the last.
 
+Broken 800s
+    an_400_r45_x4 and an_400_r45_x6 stay those ids. Each prints sets of
+    (400 + 400), with the 45 s piece rest from the id and a 3 min set
+    rest that is not in the id. Each piece uses the race family. The
+    block includes the set rests. The reason code is pace_broken_800_race.
+
 Rounding
     Each rep is rounded to a tenth of a second, half up, after the raw
     seconds are rounded to six decimals. The block time uses those tenths,
-    plus the rest between reps. Rest after the last rep is not included.
+    plus the rest between reps. A broken 800 also adds the set rest
+    between sets. Rest after the last piece is not included.
 
 Tolerance
     Each rep has a window of the tolerance share of its time, and at
@@ -125,7 +132,13 @@ _PACE_REASONS = (
     "pace_line_threshold",
     "pace_easy_cutoff_1_55",
     "pace_race_rep_floor_0_90",
+    "pace_broken_800_race",
 )
+# Broken 800s. The id keeps the piece and the short rest. The set rest
+# is three minutes and is not part of the id.
+BROKEN_800_IDS = frozenset({"an_400_r45_x4", "an_400_r45_x6"})
+BROKEN_800_SET_REST = 180
+BROKEN_800_REASON = "pace_broken_800_race"
 _LINE_FAMILY = {"ap": "aerobic_power", "thr": "threshold"}
 
 STATUS_ON_TRACK = "on track"
@@ -534,7 +547,10 @@ def workout_times(
     effective = scheduled * factor
     anchor = _as_anchor(anchor_seconds, scheduled)
     family, shape, first, last, rest, reps = parsed
-    distances = _distances(shape, first, last, reps, template_id.strip())
+    token = template_id.strip()
+    grouped = broken_800(token)
+    pace_family = grouped["pace_family"] if grouped else family
+    distances = _distances(shape, first, last, reps, token)
     rate = _easy_rate(family, shape, reps, easy_pace, easy_unit)
     unset = (
         easy_pace is not None
@@ -550,7 +566,7 @@ def workout_times(
         if rate is not None:
             raw = Decimal(meters) * rate / span
         else:
-            raw, pace_codes = _work_seconds(meters, effective, anchor, goal, family)
+            raw, pace_codes = _work_seconds(meters, effective, anchor, goal, pace_family)
         seconds = _tenths(raw)
         half = _tolerance_half(seconds)
         rows.append(
@@ -561,9 +577,15 @@ def workout_times(
                 "high": seconds + half,
             }
         )
-    block = _block(rows, rest)
+    if grouped:
+        pace_codes = _broken_codes(pace_codes)
+        block = _broken_block(rows, rest, grouped["set_rest"])
+        line = _broken_line(rows, grouped["sets"], rest, grouped["set_rest"])
+    else:
+        block = _block(rows, rest)
+        line = _line(rows, rest)
     result = {
-        "line": _line(rows, rest),
+        "line": line,
         "tolerance": _tolerance_text(rows),
         "block": _clock(block),
         "block_seconds": block,
@@ -576,9 +598,11 @@ def workout_times(
         "reason_codes": list(pace_codes),
         "ontology_version": PACE_ONTOLOGY_VERSION,
     }
+    if grouped:
+        result["set_rest_seconds"] = grouped["set_rest"]
     if rate is None and pace_codes:
         base = goal if "pace_short_rep_goal" in pace_codes else effective
-        result["fraction"] = family_fraction(family, base)
+        result["fraction"] = family_fraction(pace_family, base)
     if rate is not None:
         phrase = easy_pace_phrase(easy_pace, easy_unit)
         result["easy_pace"] = phrase
@@ -831,7 +855,9 @@ def _rep_display(bundle: dict, run: dict, speed: bool) -> dict:
     distances = [int(row["meters"]) for row in reps]
     times = _lap_seconds(run, distances)
     same = len({row["seconds"] for row in reps}) == 1 and len(set(distances)) == 1
-    if same:
+    if bundle.get("set_rest_seconds"):
+        planned = str(bundle.get("line") or "—")
+    elif same:
         planned = f"Target {rep_time_text(reps[0]['seconds'])}"
         if rest > 0:
             planned = f"{planned} · {rest} s rest"
@@ -1017,6 +1043,8 @@ def _log_target(
     scheduled = scheduled_seconds(current, goal, start, goal_day, entry.on)
     effective = scheduled * factor
     logged = entry.template_id.strip() if isinstance(entry.template_id, str) else ""
+    grouped = broken_800(logged)
+    pace_family = grouped["pace_family"] if grouped else family
     distances = _distances(shape, first, last, reps, logged)
     rate = _easy_rate(family, shape, reps, easy_pace, easy_unit)
     if rate is not None:
@@ -1028,7 +1056,7 @@ def _log_target(
         return total / Decimal(len(distances))
     total = Decimal(0)
     for meters in distances:
-        raw, _codes = _work_seconds(meters, effective, scheduled, goal, family)
+        raw, _codes = _work_seconds(meters, effective, scheduled, goal, pace_family)
         total += raw
     return total / Decimal(len(distances))
 
@@ -1072,6 +1100,74 @@ def _parse_id(template_id: object) -> tuple[str, str, int, int, int, int] | None
     elif last < first:
         return None
     return family, shape, first, last, rest, reps
+
+
+def broken_800(template_id: object) -> dict | None:
+    """Sets of (400 + 400) for a frozen broken 800. None for every other id.
+
+    The id keeps the piece and the short rest. The 3 min set rest is not
+    in the id. The pieces are timed at race pace. The id itself stays.
+    """
+    if not isinstance(template_id, str):
+        return None
+    token = template_id.strip()
+    if token not in BROKEN_800_IDS:
+        return None
+    parsed = _parse_id(token)
+    if parsed is None:
+        return None
+    family, shape, first, _last, rest, reps = parsed
+    if family != "an" or shape or first != 400 or rest <= 0 or reps < 2 or reps % 2:
+        return None
+    return {
+        "template_id": token,
+        "sets": reps // 2,
+        "piece_meters": first,
+        "piece_rest": rest,
+        "set_rest": BROKEN_800_SET_REST,
+        "pieces": reps,
+        "pace_family": "rr",
+    }
+
+
+def _broken_codes(codes: tuple[str, ...]) -> tuple[str, ...]:
+    found = [BROKEN_800_REASON]
+    for code in codes:
+        if code not in found:
+            found.append(code)
+    if any(code not in _PACE_REASONS for code in found):
+        raise ValueError("pace reason code is not in the list")
+    return tuple(found)
+
+
+def _broken_block(rows: list[dict], piece_rest: int, set_rest: int) -> Decimal:
+    """Work, the rest inside each set, and the rest between sets.
+
+    The rest after the last piece is left out.
+    """
+    pieces = len(rows)
+    if pieces < 2 or pieces % 2:
+        return _block(rows, piece_rest)
+    sets = pieces // 2
+    total = sum((row["seconds"] for row in rows), Decimal(0))
+    total += Decimal(piece_rest) * Decimal(sets)
+    if sets > 1 and set_rest > 0:
+        total += Decimal(set_rest) * Decimal(sets - 1)
+    return total
+
+
+def _broken_line(rows: list[dict], sets: int, piece_rest: int, set_rest: int) -> str:
+    row = rows[0]
+    return (
+        f"{sets} × ({row['meters']} + {row['meters']}) @ {_rep_time_text(row['seconds'])}, "
+        f"{piece_rest} s and {_rest_label(set_rest)}"
+    )
+
+
+def _rest_label(seconds: int) -> str:
+    if seconds >= 60 and seconds % 60 == 0:
+        return f"{seconds // 60} min"
+    return f"{seconds} s"
 
 
 def _distances(
