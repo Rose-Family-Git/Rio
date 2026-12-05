@@ -2170,7 +2170,8 @@ button.rio-text-link:disabled {
   }
   .rio-splash-copy, .rio-stagger > *,
   .rio-primary, .rio-secondary, .rio-phase, a.rio-cal-day, a.rio-card,
-  .rio-mini, .rio-daycard, .rio-lib-row, .rio-stretch-card, .rio-past-item, .rio-past-row {
+  .rio-mini, .rio-daycard, .rio-lib-row, .rio-lib-focus-panel, .rio-lib-focus-backdrop,
+  .rio-stretch-card, .rio-past-item, .rio-past-row {
     animation: none !important;
     opacity: 1 !important;
     transform: none !important;

@@ -261,6 +261,7 @@ function LibraryBody() {
         <div className="rio-lib-focus" role="presentation">
           <button type="button" className="rio-lib-focus-backdrop" aria-label="Dismiss overlay" onClick={closeFocus} />
           <div className="rio-lib-focus-panel" role="dialog" aria-modal="true" aria-label="Workout">
+            <span className="rio-lib-focus-handle" aria-hidden="true" />
             <p className="rio-error">{focusProblem}</p>
             <button type="button" className="rio-secondary" onClick={closeFocus}>Close</button>
           </div>

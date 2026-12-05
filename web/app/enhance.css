@@ -724,26 +724,58 @@ html[data-rio-vt] .rio-stagger > * { animation: none; }
   display: block; width: 100%; padding: 16px; background: var(--surface); border: var(--hairline);
   border-radius: var(--radius-card); color: inherit; font: inherit; text-align: left; cursor: pointer;
 }
-.rio-lib-focus { position: fixed; inset: 0; z-index: 40; display: grid; place-items: end center; }
-.rio-lib-focus-backdrop { position: absolute; inset: 0; border: 0; margin: 0; padding: 0; background: rgba(20, 18, 16, 0.45); cursor: pointer; }
-.rio-lib-focus-panel {
-  position: relative; z-index: 1; width: min(36rem, 100%); max-height: min(88dvh, 100%); overflow: auto;
-  margin: 0; padding: 17.6px 18.4px 22.4px; background: var(--surface); border: var(--hairline);
-  border-radius: var(--radius-card) var(--radius-card) 0 0; box-shadow: none;
+/* Phone: a sheet on the bottom edge. Wide screen: a centred card.
+   Open is opacity and transform only, and it uses the 250 ms page ceiling. */
+.rio-lib-focus { position: fixed; inset: 0; z-index: 46; display: grid; place-items: end center; }
+.rio-lib-focus-backdrop {
+  position: absolute; inset: 0; border: 0; margin: 0; padding: 0;
+  background: rgba(20, 18, 16, 0.45); cursor: pointer;
+  animation: rio-focus-fade var(--rio-dur-page) var(--rio-ease-out) backwards;
 }
-.rio-lib-focus-toolbar { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.55rem; margin-bottom: 13.6px; }
-.rio-lib-focus-nav { display: flex; gap: 0.45rem; }
+.rio-lib-focus-panel {
+  position: relative; z-index: 1; width: 100%; max-height: min(88dvh, 100%); overflow: auto;
+  margin: 0; padding: var(--space-3) var(--space-4) calc(var(--space-5) + env(safe-area-inset-bottom, 0px));
+  background: var(--surface); border: var(--hairline);
+  border-radius: var(--radius-card) var(--radius-card) 0 0; box-shadow: none;
+  animation: rio-focus-sheet var(--rio-dur-page) var(--rio-ease-out) backwards;
+}
+.rio-lib-focus-handle {
+  display: block; width: 36px; height: 4px; margin: 0 auto var(--space-3);
+  border-radius: var(--radius-pill); background: var(--line);
+}
+.rio-lib-focus-toolbar { display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--space-2); margin-bottom: var(--space-3); }
+.rio-lib-focus-nav { display: flex; gap: var(--space-2); }
 .rio-lib-focus-nav [aria-disabled="true"] { opacity: 0.45; cursor: default; }
 .rio-lib-focus-panel h2 { margin: 0; font-family: var(--display); font-weight: 800; font-size: clamp(1.35rem, 3vw, 1.9rem); letter-spacing: -0.03em; line-height: 1.1; }
-.rio-lib-focus-description { margin: 8.8px 0 0; line-height: 1.45; }
-.rio-lib-focus-sets, .rio-lib-focus-purpose, .rio-lib-focus-pace { margin: 15.2px 0 0; line-height: 1.4; }
-.rio-lib-focus-sets .rio-eyebrow, .rio-lib-focus-purpose .rio-eyebrow, .rio-lib-focus-pace .rio-eyebrow { display: block; margin-bottom: 3.2px; }
-.rio-lib-focus-steps { margin: 15.2px 0 0; }
-.rio-lib-focus-steps h3 { margin: 0 0 5.6px; font-size: var(--fs-floor); font-weight: 700; letter-spacing: 0.14em; color: var(--muted); }
-.rio-lib-focus-steps ol { margin: 0; padding-left: 18.4px; line-height: 1.45; }
+.rio-lib-focus-description { margin: var(--space-2) 0 0; line-height: 1.45; }
+.rio-lib-focus-sets, .rio-lib-focus-purpose, .rio-lib-focus-pace { margin: var(--space-4) 0 0; line-height: 1.4; }
+.rio-lib-focus-sets .rio-eyebrow, .rio-lib-focus-purpose .rio-eyebrow, .rio-lib-focus-pace .rio-eyebrow { display: block; margin-bottom: var(--space-1); }
+.rio-lib-focus-steps { margin: var(--space-4) 0 0; }
+.rio-lib-focus-steps h3 { margin: 0 0 var(--space-1); font-size: var(--fs-floor); font-weight: 700; letter-spacing: 0.14em; color: var(--muted); }
+.rio-lib-focus-steps ol { margin: 0; padding-left: var(--space-4); line-height: 1.45; }
+.rio-poster-play {
+  display: grid; margin-top: var(--space-4); border-radius: var(--radius-card); overflow: hidden;
+  background: var(--nav); aspect-ratio: 16 / 9;
+}
+.rio-poster-play video { grid-area: 1 / 1; width: 100%; height: 100%; object-fit: cover; background: var(--nav); }
+.rio-poster-play-btn {
+  grid-area: 1 / 1; place-self: center; min-width: 44px; min-height: 44px; padding: 0 var(--space-4);
+  border: 0; border-radius: var(--radius-pill); background: var(--button); color: #fff;
+  font: inherit; font-size: var(--fs-body); font-weight: 700; cursor: pointer;
+}
+@keyframes rio-focus-fade { from { opacity: 0; } }
+@keyframes rio-focus-sheet { from { opacity: 0; transform: translateY(var(--rio-slide)); } }
+@keyframes rio-focus-card { from { opacity: 0; transform: translateY(var(--rio-rise)); } }
 @media (min-width: 720px) {
   .rio-lib-focus { place-items: center; }
-  .rio-lib-focus-panel { border-radius: var(--radius-card); max-height: min(80dvh, 40rem); }
+  .rio-lib-focus-panel {
+    width: min(32rem, calc(100% - var(--space-8)));
+    max-height: min(80dvh, 40rem);
+    padding: var(--space-5);
+    border-radius: var(--radius-card);
+    animation-name: rio-focus-card;
+  }
+  .rio-lib-focus-handle { display: none; }
 }
 .rio-v3 .rio-lib-cap { display: inline-flex; margin-top: 8px; padding: 2px 8px; border-radius: var(--radius-pill); background: var(--tag); color: var(--ink); font-size: var(--fs-floor); font-weight: 600; line-height: 16px; }
 .rio-v3 .rio-lib-id { font-family: ui-monospace, monospace; font-size: var(--fs-floor); }

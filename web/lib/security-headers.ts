@@ -6,7 +6,9 @@ Google's own CSP guide). Google Analytics 4, after the visitor accepts,
 needs www.googletagmanager.com plus the collect hosts in Google's no-ads
 list. Ads hosts (doubleclick, googlesyndication, googleadservices) stay
 out. Site fonts are self-hosted, so fonts.gstatic.com stays out.
-Violations POST to `/csp-report` and the body is discarded.
+The library focus clip is a same-origin file. `media-src 'self'`
+allows that clip and no other host. Violations POST to `/csp-report`
+and the body is discarded.
 
 `frame-ancestors` is in the same policy, with `X-Frame-Options` for older
 browsers.
@@ -50,6 +52,7 @@ function contentSecurityPolicy(dev: boolean): string {
     "style-src 'self' 'unsafe-inline' https://accounts.google.com",
     `img-src ${img.join(" ")}`,
     "font-src 'self'",
+    "media-src 'self'",
     `connect-src ${connect.join(" ")}`,
     "frame-src https://vercel.live https://accounts.google.com",
     "form-action 'self'",
