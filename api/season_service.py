@@ -28,7 +28,7 @@ from api.state import (
     save_hosted_state,
     save_local_state,
 )
-from engines.season import repair_stored_race, sequence
+from engines.season import keep_race_checklist, repair_stored_race, sequence
 from services.season_commit import (
     commit_mark,
     commit_result,
@@ -613,6 +613,26 @@ def remember_note(principal: Principal, directory, today: date, day: str, note: 
     return season
 
 
+def tick_race_checklist(principal: Principal, directory, today: date, payload: dict) -> dict:
+    """Tick one goal-race item, or store the start time. The plan key is race_checklist."""
+    from ui.race_week import apply_race_checklist
+
+    season = open_season(principal, directory, today)
+    result = apply_race_checklist(season.plan, season.inputs[3], today, payload)
+    if not result["ok"]:
+        raise ApiError(400, result["detail"], reason_code=result["reason_code"])
+    if result["changed"]:
+        previous = season.digest
+        season.plan = result["plan"]
+        _refresh_digest(season)
+        _save(principal, directory, season, previous)
+    view = result["view"]
+    if isinstance(view, dict):
+        view = dict(view)
+        view["reason_code"] = result["reason_code"]
+    return view
+
+
 def generate(principal: Principal, directory, today: date, payload: dict) -> OpenSeason:
     inputs = parse_inputs(payload)
     from api.screens import usual_for_generate
@@ -648,6 +668,7 @@ def clear_current(principal: Principal, directory, today: date, confirm: bool) -
     if confirm is not True:
         raise ApiError(400, "Confirm before clearing marks and actuals.")
     season = open_season(principal, directory, today)
+    previous_plan = season.plan if isinstance(season.plan, dict) else {}
     try:
         plan = sequence(
             *season.inputs,
@@ -656,6 +677,7 @@ def clear_current(principal: Principal, directory, today: date, confirm: bool) -
         )
     except ValueError as exc:
         raise ApiError(400, str(exc)) from exc
+    keep_race_checklist(previous_plan, plan)
     previous = season.digest
     season.plan = plan
     season.marks = {}

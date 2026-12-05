@@ -693,6 +693,16 @@ Reads the stored plan, the marks, and today. Writes the next workout on or after
 
 Does not pull activities, adapt, or call a model. Extra activities are rendered by the page, not by this module.
 
+### `ui/race_week.py`
+
+The goal-race checklist on Today (`/home`).
+
+Reads today, the goal date, and the plan's `race_checklist`. Writes the card for D−7 through D0, and the next stored checklist when a tick or a start time is accepted. The card is hidden before D−7 and the day after the goal. A smaller race is not listed. Morning rows use 45, 30, 20, 12, and 5 minutes before the start, the same countdown as the race warm-up. Those rows say "45 min before" until a start time is stored, then they say the clock time. Ticks and the start time live on `race_checklist` and stay when `adapt()` rebuilds later weeks. A score, a probability, or a readiness value is refused and is not stored.
+
+Reason codes: `race_checklist_goal`, `race_checklist_window`, `race_checklist_before`, `race_checklist_after`, `race_checklist_clock`, `race_checklist_clock_waiting`, `race_checklist_ticked`, `race_checklist_unticked`, `race_checklist_start`, `race_checklist_start_cleared`, `race_checklist_closed`, `race_checklist_unknown`, `race_checklist_refused`.
+
+Does not call a model. Does not change a template, a constraint, or a weight, so the ontology version stays. Does not add a migration. `POST /seasons/current/race-checklist` is the tick route.
+
 ### `ui/calendar.py`
 
 One month of the stored plan.
