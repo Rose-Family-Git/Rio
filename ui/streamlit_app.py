@@ -2338,6 +2338,51 @@ def _workout_text(template_id: object) -> str:
     return _copy(_WORKOUT_TEXT.get(key, key))
 
 
+def _why_pace_html(session: object) -> str:
+    """One why line and one pace line. Separate from the purpose tag."""
+    if not isinstance(session, dict):
+        return ""
+    marks = _pace_marks()
+    if marks is None:
+        return ""
+    current, start, goal_mark, goal_day = marks
+    raw_day = session.get("date")
+    if isinstance(raw_day, date):
+        day_text = raw_day.isoformat()
+    else:
+        day_text = str(raw_day or "").strip()
+    on = None
+    if day_text:
+        try:
+            on = date.fromisoformat(day_text)
+        except ValueError:
+            on = None
+    template = str(session.get("template_id") or "").strip()
+    bundle = _pace_bundle(template, day_text) if template and day_text else None
+    easy = _saved_easy()
+    from ui.insights import notes_for_session
+
+    notes = notes_for_session(
+        session,
+        current_mark=current,
+        goal=goal_mark,
+        start=start.isoformat(),
+        race_date=goal_day.isoformat(),
+        on=on,
+        easy_pace=easy[0] if easy else "",
+        easy_unit=easy[1] if easy else "mi",
+        times=bundle,
+    )
+    why = str(notes["why_today"].get("line") or "")
+    pace = str(notes["pace_why"].get("line") or "")
+    if not why and not pace:
+        return ""
+    return (
+        f'<p class="rio-why-today">{_esc(why)}</p>'
+        f'<p class="rio-pace-why">{_esc(pace)}</p>'
+    )
+
+
 def _day_html(session: dict, *, first: bool = False) -> str:
     status = _status_label(session["reason_codes"])
     status_html = f'<div class="rio-status">{_esc(status)}</div>' if status else ""
@@ -2350,6 +2395,7 @@ def _day_html(session: dict, *, first: bool = False) -> str:
         "</div>"
         '<div class="rio-work">'
         f'<div class="rio-name">{_esc(_workout_text(session["template_id"]))}</div>'
+        f'{_why_pace_html(session)}'
         f'{_id_html(session["template_id"])}'
         f'{_split_html(session.get("template_id"), session.get("date"))}'
         f'<div class="rio-target">{_esc(_copy(session["target_outcome"]))}</div>'
@@ -2410,6 +2456,7 @@ def _week_day_card(session: dict) -> str:
         f'<div class="rio-daycard-dow">{_esc(session["day_of_week"])}</div>'
         f'<div class="rio-daycard-date">{_esc(_date_text(session["date"]))}</div>'
         f'<div class="rio-daycard-work">{_esc(_workout_text(session["template_id"]))}</div>'
+        f'{_why_pace_html(session)}'
         f'{_id_html(session["template_id"], "rio-daycard-id")}'
         f'{_split_html(session.get("template_id"), session.get("date"))}'
         f'<div class="rio-daycard-target">{_esc(_copy(session["target_outcome"]))}</div>'
@@ -2431,6 +2478,7 @@ def _mini_day(session: dict) -> str:
         f'<div class="rio-mini-dow">{_esc(session["day_of_week"])}</div>'
         f'<div class="rio-mini-date">{_esc(_date_text(session["date"]))}</div>'
         f'<div class="rio-mini-work">{_esc(work)}</div>'
+        f'{_why_pace_html(session)}'
         f"{split}"
         "</div>"
     )
@@ -3841,6 +3889,7 @@ def _track_stage(workout: dict | None) -> str:
         '<div class="rio-track-stage rio-next-band">'
         f'<div class="rio-track-frame">{_track_svg()}</div>'
         f'<div class="rio-track-facts">{details}{ident}{split}</div>'
+        f'{_why_pace_html(workout) if isinstance(workout, dict) else ""}'
         "</div>"
     )
 
@@ -5135,6 +5184,7 @@ def page_session() -> None:
         workout = f'<div class="rio-session-split">{workout}{supplied}</div>'
     parts = [
         workout,
+        _why_pace_html(session),
         _split_html(session.get("template_id"), session.get("date")),
         _label("Structure"),
         _note(_structure_text(session["template_id"])),

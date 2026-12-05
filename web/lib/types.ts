@@ -101,6 +101,21 @@ export type WorkoutFacts = {
   reps: string;
 };
 
+/** One why line for this session. Separate from the purpose tag. */
+export type WhyToday = {
+  line: string;
+  reason_code: string;
+  family: string;
+};
+
+/** One pace line naming the rule and the input. */
+export type PaceWhy = {
+  line: string;
+  reason_code: string;
+  rule: string;
+  input: string;
+};
+
 export type WorkoutCard = {
   date?: string;
   shown_date?: string;
@@ -108,6 +123,8 @@ export type WorkoutCard = {
   template_id?: string;
   label?: string;
   purpose?: string;
+  why_today?: WhyToday | null;
+  pace_why?: PaceWhy | null;
   facts?: WorkoutFacts | null;
   prescription?: Prescription | null;
   race?: RaceSplits;
@@ -308,6 +325,8 @@ export type PlanSession = {
   template_id?: string;
   label?: string;
   purpose?: string;
+  why_today?: WhyToday | null;
+  pace_why?: PaceWhy | null;
   target?: string;
   reason_codes?: string[];
   prescription?: Prescription | null;
@@ -581,6 +600,8 @@ export type SessionResponse = {
   digest: string;
   label: string;
   purpose?: string;
+  why_today?: WhyToday | null;
+  pace_why?: PaceWhy | null;
   structure: string;
   target: string;
   reasons: string[];

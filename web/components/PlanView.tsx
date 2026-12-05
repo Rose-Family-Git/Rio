@@ -54,6 +54,7 @@ import {
 import type { ActivitiesResponse, BikeWeek, CurrentSeason, PlanDay, PlanResponse, PlanSession } from "@/lib/types";
 import { ErrorText, LoadError } from "./ErrorText";
 import { PurposeTag } from "./PurposeTag";
+import { WhyLines } from "./WhyLines";
 
 const VIEW_KEY = "rio_plan_last";
 
@@ -721,6 +722,7 @@ function DayCard({ session, detail, showIds }: { session: PlanSession; detail: s
       <div className="rio-daycard-dow">{session.day_of_week}</div>
       <div className="rio-daycard-date">{session.shown_date || session.date}</div>
       <PurposeTag purpose={session.purpose} />
+      <WhyLines why={session.why_today} pace={session.pace_why} />
       <div className="rio-daycard-work">{work}</div>
       {showIds && templateId ? <div className="rio-template-id rio-daycard-id">{templateId}</div> : null}
       <PaceLines session={session} />
@@ -759,6 +761,7 @@ function DayRow({
       </div>
       <div className="rio-work">
         <PurposeTag purpose={session.purpose} />
+        <WhyLines why={session.why_today} pace={session.pace_why} />
         <div className="rio-name">{work}</div>
         {showIds && templateId ? <div className="rio-template-id">{templateId}</div> : null}
         <PaceLines session={session} />

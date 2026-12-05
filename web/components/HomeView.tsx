@@ -27,6 +27,7 @@ import { useLoadDeadline } from "@/lib/skeleton";
 import type { HomeResponse, WorkoutCard } from "@/lib/types";
 import { ErrorText, LoadError } from "./ErrorText";
 import { PurposeTag } from "./PurposeTag";
+import { WhyLines } from "./WhyLines";
 import { RaceWeekCard } from "./RaceWeekCard";
 
 const MARKS: Record<string, string> = {
@@ -98,6 +99,7 @@ function WorkoutFacts({ card, title, showId }: { card: WorkoutCard; title: strin
         </p>
         <PurposeTag purpose={card.purpose} />
       </div>
+      <WhyLines why={card.why_today} pace={card.pace_why} />
       <Fact label="Distance" value={facts?.distance || "—"} />
       <Fact label="Pace" value={facts?.pace || "—"} />
       <Fact label="Rest" value={facts?.rest || "—"} />
@@ -527,6 +529,7 @@ function DayCard({ card }: { card: WorkoutCard }) {
     <div className={`rio-mini ${edgeClass(work)}`}>
       <div className="rio-mini-dow">{card.day_of_week || "—"}</div>
       <PurposeTag purpose={card.purpose} />
+      <WhyLines why={card.why_today} pace={card.pace_why} />
       <div className="rio-mini-date">{card.shown_date || card.date}</div>
       <div className="rio-mini-work">{work}</div>
       {card.prescription?.line ? <p className="rio-pace-line">{card.prescription.line}</p> : null}
