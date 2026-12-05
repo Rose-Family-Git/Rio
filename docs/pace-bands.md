@@ -42,6 +42,24 @@ A 2:00.0 goal is 27.5 / 58.0 / 1:29.0 / 2:00.0. The call is "Go out in 58.0, clo
 
 A goal is that 800 time. A smaller race, under 800 m, with no goal uses today's 800. The shares multiply that time. The season goal is not used in its place. The row stores `ontology_version` `rio/v0.3`. It does not store a score, a probability, or a readiness value.
 
+## Race gaps
+
+`ui/race_gap.py` is the pure comparison. It takes four typed cumulative splits and the goal those `race_splits` clocks came from. A gap is the 200 m between two of those splits. The first gap starts at 0. Within 3% of the model gap is on track. The 3% line itself stays on track. Slower than that is behind. Faster is ahead. The family is the band that typed 200 m ran, against the same 800. The model gap keeps its own family.
+
+Typing the 2:00.0 line, 27.5 / 58.0 / 1:29.0 / 2:00.0, is on track on every gap. Those gaps are 27.5, 30.5, 31.0, and 31.0. The families are max velocity, race readiness, speed endurance, and speed endurance. 28.3 and 26.7 on the opening stay on track. 28.4 is behind. 26.6 is ahead. Exactly 3%, 28.325 and 26.675, stays on track.
+
+A lap dict, a Strava row, and a list of laps are not splits. The times on them are not read. The row stores `ontology_version` `rio/v0.3`. It does not store a score, a probability, or a readiness value.
+
+| Code | When it fires |
+| --- | --- |
+| `race_gap_typed` | The four splits were typed clocks |
+| `race_gap_on_track` | That gap is within 3% of the model gap |
+| `race_gap_behind` | That gap is slower than the model by more than 3% |
+| `race_gap_ahead` | That gap is faster than the model by more than 3% |
+| `race_gap_family_<family>` | The typed gap ran in that pace family |
+| `race_gap_not_typed` | The input was not four increasing typed splits |
+| `race_gap_strava_refused` | The input was a Strava row or a list of laps |
+
 ## Bands
 
 One list, fast to slow. Constant families keep one multiplier. Aerobic power and threshold are the lines, one fraction for each `s`. Short reps use the goal 800. This contract does not add a second fraction for the same family.
