@@ -5,6 +5,7 @@
   "lighthousePaths": [
     "/",
     "/about",
+    "/reviews",
     "/sign-in",
     "/create-account",
     "/forgot-password",

@@ -27,6 +27,7 @@ from ui.reviews import (
     LIMIT_REFUSED,
     MEDICAL,
     PR_LABEL,
+    PUBLISHED,
     REASONS,
     REASON_REFUSED,
     REPORT_DUPLICATE,
@@ -37,14 +38,20 @@ from ui.reviews import (
     STORE_CODES,
     hold_medical,
     message_for,
+    parse_pr,
     reason_ok,
+    review_visible,
     revalidate_secret,
     visibility_code,
 )
 
 REVIEW_RECORD = "rio.api.reviews.v1"
 _SELECT = "id,user_id,body,reason_code,kept,created_at,pr_text,pr_label"
+_PUBLIC_SELECT = "user_id,body,created_at,pr_text,pr_label,reason_code"
 _UNAVAILABLE = "Reviews could not be saved. Run migration 030."
+_PUBLIC_UNAVAILABLE = "Reviews could not be loaded. Run migration 030."
+PUBLIC_PAGE_SIZE = 20
+PUBLIC_SORTS = ("newest", "oldest", "fastest", "slowest")
 _REVIEW_ID = re.compile(
     r"^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
 )
@@ -65,6 +72,26 @@ def account_facts(principal: Principal, directory) -> dict:
         raise ApiError(401, str(exc)) from exc
     except AccountError as exc:
         raise ApiError(401, str(exc)) from exc
+
+
+def public_reviews(directory, *, sort: object = "newest", page: object = "1") -> dict:
+    """Published reviews that still have a username. Held and removed rows stay out.
+
+    The service role reads. A null user id has no username, so a kept review
+    is off this list. The 800 is labeled self-reported. It is not a mark.
+    """
+    chosen = sort if isinstance(sort, str) and sort in PUBLIC_SORTS else "newest"
+    number = _page_number(page)
+    ordered = _order_public(_collect_public(directory), chosen)
+    start = (number - 1) * PUBLIC_PAGE_SIZE
+    window = ordered[start : start + PUBLIC_PAGE_SIZE]
+    return {
+        "reviews": [_public_view(row) for row in window],
+        "total": len(ordered),
+        "page": number,
+        "page_size": PUBLIC_PAGE_SIZE,
+        "sort": chosen,
+    }
 
 
 def load_review(principal: Principal, directory) -> dict | None:
@@ -263,6 +290,163 @@ def _view(row: dict | None) -> dict | None:
         "reason_code": str(row.get("reason_code") or ""),
         "rule_version": RULE_VERSION,
     }
+
+
+def _collect_public(directory) -> list[dict]:
+    if directory is None:
+        return []
+    if _memory(directory):
+        return _memory_public(directory)
+    return _hosted_public(directory)
+
+
+def _memory_public(directory) -> list[dict]:
+    bag = getattr(directory, "api_reviews", None)
+    names = getattr(directory, "api_usernames", None)
+    if not isinstance(bag, dict):
+        return []
+    if not isinstance(names, dict):
+        names = {}
+    rows: list[dict] = []
+    for key, row in bag.items():
+        if not isinstance(row, dict) or not review_visible(row.get("reason_code")):
+            continue
+        if "user_id" in row and not row.get("user_id"):
+            continue
+        user_id = str(row.get("user_id") or key or "")
+        built = _from_stored(row, _handle(names.get(user_id)))
+        if built is not None:
+            rows.append(built)
+    return rows
+
+
+def _hosted_public(directory) -> list[dict]:
+    client = _service(directory)
+    try:
+        found = client.table("reviews").select(_PUBLIC_SELECT).eq("reason_code", PUBLISHED).execute()
+    except Exception as exc:
+        raise ApiError(503, _PUBLIC_UNAVAILABLE) from exc
+    stored = []
+    ids: list[str] = []
+    for row in _rows(found):
+        if not review_visible(row.get("reason_code")):
+            continue
+        user_id = row.get("user_id")
+        if not user_id:
+            continue
+        ids.append(str(user_id))
+        stored.append(row)
+    try:
+        names = _hosted_usernames(client, ids)
+    except Exception as exc:
+        raise ApiError(503, _PUBLIC_UNAVAILABLE) from exc
+    rows: list[dict] = []
+    for row in stored:
+        built = _from_stored(row, names.get(str(row.get("user_id") or ""), ""))
+        if built is not None:
+            rows.append(built)
+    return rows
+
+
+def _hosted_usernames(client, user_ids: list[str]) -> dict[str, str]:
+    found: dict[str, str] = {}
+    unique = list(dict.fromkeys(user_ids))
+    for start in range(0, len(unique), 80):
+        chunk = unique[start : start + 80]
+        if not chunk:
+            continue
+        result = client.table("usernames").select("user_id,username").in_("user_id", chunk).execute()
+        for row in _rows(result):
+            user_id = str(row.get("user_id") or "")
+            handle = _handle(row.get("username"))
+            if user_id and handle:
+                found[user_id] = handle
+    return found
+
+
+def _from_stored(row: dict, username: str) -> dict | None:
+    handle = username.strip()
+    body = row.get("body") if isinstance(row.get("body"), str) else ""
+    body = body.strip()
+    if not handle or not body or "@" in handle:
+        return None
+    pr = row.get("pr_text") if isinstance(row.get("pr_text"), str) else ""
+    if not pr and isinstance(row.get("pr"), str):
+        pr = row["pr"]
+    return {
+        "username": handle,
+        "body": body,
+        "created_at": _stamp(row.get("created_at")),
+        "pr": pr.strip(),
+        "pr_seconds_n": _pace(row),
+    }
+
+
+def _public_view(row: dict) -> dict:
+    return {
+        "username": row["username"],
+        "body": row["body"],
+        "created_at": row["created_at"],
+        "pr": row["pr"],
+        "pr_label": PR_LABEL,
+    }
+
+
+def _order_public(rows: list[dict], sort: str) -> list[dict]:
+    if sort == "oldest":
+        return sorted(rows, key=lambda row: (row["created_at"], row["username"]))
+    if sort == "fastest":
+        return sorted(rows, key=lambda row: (row["pr_seconds_n"] is None, row["pr_seconds_n"] or 0, row["created_at"], row["username"]))
+    if sort == "slowest":
+        return sorted(
+            rows,
+            key=lambda row: (row["pr_seconds_n"] is None, -(row["pr_seconds_n"] or 0), row["created_at"], row["username"]),
+        )
+    return sorted(rows, key=lambda row: (row["created_at"], row["username"]), reverse=True)
+
+
+def _pace(row: dict) -> int | None:
+    raw = row.get("pr_seconds")
+    if isinstance(raw, int) and not isinstance(raw, bool):
+        return raw
+    if isinstance(raw, str) and raw.isdigit():
+        return int(raw)
+    text = row.get("pr_text") if isinstance(row.get("pr_text"), str) else ""
+    if not text and isinstance(row.get("pr"), str):
+        text = row["pr"]
+    if not text:
+        return None
+    try:
+        _shown, seconds = parse_pr(text)
+    except Exception:
+        return None
+    if isinstance(seconds, str) and seconds.isdigit():
+        return int(seconds)
+    return None
+
+
+def _handle(value: object) -> str:
+    if isinstance(value, dict):
+        value = value.get("username")
+    if not isinstance(value, str):
+        return ""
+    return value.strip()
+
+
+def _page_number(value: object) -> int:
+    if isinstance(value, bool):
+        return 1
+    if isinstance(value, int):
+        number = value
+    elif isinstance(value, str) and value.isdigit():
+        number = int(value)
+    else:
+        return 1
+    if number < 1:
+        return 1
+    if number > 10000:
+        return 10000
+    return number
 
 
 def _new_row(user_id: str, body: str, pr: str, pr_seconds: str, reason_code: str) -> dict:
