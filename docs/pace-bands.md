@@ -42,6 +42,12 @@ A 2:00.0 goal is 27.5 / 58.0 / 1:29.0 / 2:00.0. The call is "Go out in 58.0, clo
 
 A goal is that 800 time. A smaller race, under 800 m, with no goal uses today's 800. The shares multiply that time. The season goal is not used in its place. The row stores `ontology_version` `rio/v0.3`. It does not store a score, a probability, or a readiness value.
 
+## Free 800 table
+
+`/tools/800` is a public page. It is in the sitemap and it works signed out. The table is static HTML, so the rows are there with JavaScript off. Each whole second from 1:30.0 through 4:10.0 is one row. The 200, 400, 600, and finish are `race_splits` for that 800 as the goal. The reason code is `pace_race_split_goal`. A 2:00.0 row is 27.5 / 58.0 / 1:29.0 / 2:00.0, and the call is "Go out in 58.0, close in 62.0."
+
+The 400 and the 600 are also a rough range: one second slower through one second faster than that split. The reason code is `tool_800_rough_range`. The range is a label on the split. It is not a separate 400 or 600 race, and it does not change the pace in use. The page has no form and does not send the 800 to the server. It does not store a score, a probability, or a readiness value. It does not change a template, a constraint, or a weight, so the ontology stays `rio/v0.3`.
+
 ## Bands
 
 One list, fast to slow. Constant families keep one multiplier. Aerobic power and threshold are the lines, one fraction for each `s`. Short reps use the goal 800. This contract does not add a second fraction for the same family.
