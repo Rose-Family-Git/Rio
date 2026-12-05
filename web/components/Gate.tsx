@@ -87,10 +87,13 @@ export function Gate({ children }: { children: ReactNode }) {
     else if (!seen) node.classList.add("is-entering");
     window.sessionStorage.setItem("rio-splash-motion", "1");
     if (reduce || !fine) return;
+    const photo = node.querySelector<HTMLElement>(".rio-splash-photo");
     const move = (event: PointerEvent) => {
       const x = (event.clientX / window.innerWidth - 0.5) * 16;
       const y = (event.clientY / window.innerHeight - 0.5) * 16;
-      node.style.backgroundPosition = `calc(70% + ${x}px) calc(50% + ${y}px)`;
+      const position = `calc(70% + ${x}px) calc(50% + ${y}px)`;
+      node.style.backgroundPosition = position;
+      if (photo) photo.style.objectPosition = position;
     };
     window.addEventListener("pointermove", move);
     return () => window.removeEventListener("pointermove", move);

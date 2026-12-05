@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { LCP_IMAGE } from "@/lib/lcp-image";
 import { SPLASH_LINE } from "@/lib/product-message";
 import { Footer, PhotoCredit } from "./Footer";
 import { SplashContinue } from "./SplashContinue";
@@ -9,6 +10,19 @@ const GIANT = "https://www.pexels.com/@giantasparagus/";
 export function Splash() {
   return (
     <>
+      <picture className="rio-splash-picture">
+        <source srcSet={LCP_IMAGE.srcSet} sizes={LCP_IMAGE.sizes} type={LCP_IMAGE.type} />
+        <source srcSet={LCP_IMAGE.jpgSrcSet} sizes={LCP_IMAGE.sizes} />
+        <img
+          className="rio-splash-photo"
+          src={LCP_IMAGE.src}
+          width={LCP_IMAGE.width}
+          height={LCP_IMAGE.height}
+          alt=""
+          fetchPriority="high"
+        />
+      </picture>
+      <div className="rio-splash-shade" aria-hidden="true" />
       <main className="rio-splash-copy">
         <p className="rio-brand-mark">RIO</p>
         <p className="rio-brand-owned">Runner Intelligence Owned</p>

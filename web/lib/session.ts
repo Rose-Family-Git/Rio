@@ -1,4 +1,5 @@
 import { weekdayName } from "./plan.ts";
+import { acceptPostelKey, postelSecondsToken } from "./postel-time.ts";
 
 /** Session page copy and the result boxes. Pace stays on GET /sessions.
 
@@ -170,13 +171,7 @@ export function nextSessionDate(season: { today?: string; plan?: { sessions?: { 
 }
 
 export function timeToken(value: string): string | null {
-  const text = value.trim();
-  if (!/^\d+(\.\d+)?$/.test(text)) return null;
-  const number = Number(text);
-  if (!Number.isFinite(number) || number <= 0) return null;
-  const rounded = Math.round(number * 100) / 100;
-  if (Number.isInteger(rounded)) return String(rounded);
-  return String(rounded);
+  return postelSecondsToken(value);
 }
 
 export function filledTimes(values: string[]): string {
@@ -186,11 +181,9 @@ export function filledTimes(values: string[]): string {
     .join(", ");
 }
 
-/** A keystroke that is not part of a time is ignored. */
+/** A keystroke that is not part of a time is ignored. A clock and a unit phrase are. */
 export function acceptTimeKey(current: string, next: string): string {
-  if (next === "") return "";
-  if (/^\d*\.?\d*$/.test(next)) return next;
-  return current;
+  return acceptPostelKey(current, next);
 }
 
 export function slotsFrom(values: string[]): (number | null)[] {

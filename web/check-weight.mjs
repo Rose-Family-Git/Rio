@@ -125,6 +125,47 @@ export function pagePathFromUrl(url) {
   return pathname.length > 1 && pathname.endsWith("/") ? pathname.slice(0, -1) : pathname || "/";
 }
 
+const BANNED_RECORD_KEYS = ["score", "probability", "readiness"];
+
+export function buildPagespeedRecord({ recordedOn, lcpImage, scores }) {
+  const pages = [];
+  for (const [path, value] of Object.entries(scores || {})) {
+    const performance = toLighthousePoints(value);
+    if (!path.startsWith("/") || performance == null) continue;
+    pages.push({ path, performance });
+  }
+  pages.sort((a, b) => a.path.localeCompare(b.path));
+  return {
+    recordedOn,
+    tool: "lighthouse",
+    formFactor: "desktop",
+    throttling: "provided",
+    lcpImage,
+    pages,
+  };
+}
+
+export function assertPagespeedRecord(record) {
+  const text = JSON.stringify(record);
+  for (const key of BANNED_RECORD_KEYS) {
+    if (text.includes(`"${key}"`)) throw new Error(`PageSpeed record must not include ${key}`);
+  }
+  if (!record || record.tool !== "lighthouse") throw new Error("PageSpeed record is missing the lighthouse tool");
+  if (record.formFactor !== "desktop" || record.throttling !== "provided") {
+    throw new Error("PageSpeed record must use desktop and provided throttling");
+  }
+  if (typeof record.lcpImage !== "string" || !record.lcpImage.endsWith(".webp")) {
+    throw new Error("PageSpeed record is missing the LCP image");
+  }
+  if (!Array.isArray(record.pages) || record.pages.length === 0) throw new Error("PageSpeed record has no pages");
+  for (const page of record.pages) {
+    if (typeof page.path !== "string" || !page.path.startsWith("/")) throw new Error("PageSpeed record has a bad path");
+    if (!Number.isInteger(page.performance) || page.performance < 0 || page.performance > 100) {
+      throw new Error(`PageSpeed record has a bad performance value for ${page.path}`);
+    }
+  }
+}
+
 export function scoresFromLighthouseDir(dir) {
   const grouped = new Map();
   if (!dir || !fs.existsSync(dir)) return {};
@@ -184,6 +225,9 @@ function parseArgs(argv) {
     else if (key === "--lighthouse") args.lighthouse = value;
     else if (key === "--history") args.history = value;
     else if (key === "--record-history") args.recordHistory = value;
+    else if (key === "--write-record") args.writeRecord = value;
+    else if (key === "--recorded-on") args.recordedOn = value;
+    else if (key === "--lcp-image") args.lcpImage = value;
     else if (key === "--write-baseline") args.writeBaseline = value;
     else if (key === "--event") args.eventName = value;
     else if (key === "--ref") args.ref = value;
@@ -245,6 +289,16 @@ export function runCheck(options) {
       const next = rememberRun(history, recorded, budget.mainRunsBeforeFail);
       fs.mkdirSync(path.dirname(path.resolve(options.recordHistory)), { recursive: true });
       fs.writeFileSync(options.recordHistory, `${JSON.stringify(next, null, 2)}\n`);
+    }
+    if (options.writeRecord) {
+      const record = buildPagespeedRecord({
+        recordedOn: options.recordedOn || new Date().toISOString().slice(0, 10),
+        lcpImage: options.lcpImage || "/photos/startup-track-1200.webp",
+        scores: measured,
+      });
+      assertPagespeedRecord(record);
+      fs.mkdirSync(path.dirname(path.resolve(options.writeRecord)), { recursive: true });
+      fs.writeFileSync(options.writeRecord, `${JSON.stringify(record, null, 2)}\n`);
     }
     if (Object.keys(baselineScores).length > 0) {
       violations.push(
