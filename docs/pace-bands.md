@@ -28,7 +28,7 @@ The aerobic-power line and the threshold line are the `lines` in the pace file. 
 
 Prescription reads those lines and that cutoff from the pace file. Classification reads the race band, the aerobic-power line at the reference 800, the easy cutoff, the anaerobic band, and the threshold line from that file and multiplies them by the runner's reference 800 (`reference_800` in `engines/pace.py`), the same time trial anchor `engines/progress.py` uses. A 600–1000 m rep at or slower than that aerobic-power line, and not slower than the private cap, is aerobic power. A ratio faster than that line is not aerobic power. A ratio within the rep tolerance share of the anaerobic band is that band. The threshold line is the line at that 800. A ratio within the rep tolerance share of the threshold line is that line. A ratio at the easy cutoff is easy. The private limits `1.40` (the slow cap on that aerobic-power label) and `1.90` (talkable) still name those two labels. They are not in the pace file.
 
-The race-rep floor is `0.90`. A race-rep target (`rr`, the race band at `1.00`) is never written faster than `0.90` times the anchor. A correction that would go faster is raised to `0.90`. Max velocity and speed are the short-rep families. Their target is the goal 800 times the family multiplier, on every date, including the first. That is the short-rep goal-pace table. It does not wait for the scheduled 800 to reach the goal. The floor is the race-rep rule.
+The race-rep floor is `0.90`. A race-rep target (`rr`, the race band at `1.00`) is never written faster than `0.90` times the anchor. A correction that would go faster is raised to `0.90`. A broken 800 (`an_400_r45_x4`, `an_400_r45_x6`) keeps those ids. It prints sets of (400 + 400), keeps the 45 s piece rest and the 3 min set rest, and times each piece at race pace. The block includes the set rests. The reason code is `pace_broken_800_race`. The race-rep floor still applies to those pieces. Max velocity and speed are the short-rep families. Their target is the goal 800 times the family multiplier, on every date, including the first. That is the short-rep goal-pace table. It does not wait for the scheduled 800 to reach the goal. The floor is the race-rep rule.
 
 ## Bands
 
@@ -71,6 +71,7 @@ Each rule emits a reason code when it decides the pace. A row can carry more tha
 | `pace_band_steady` | The ratio fell in the steady band (MB1) |
 | `pace_support_domain` | The session is support (PA8) and left the anchor, the ceiling, and the hold alone |
 | `pace_short_rep_goal` | A short rep used the goal-pace table |
+| `pace_broken_800_race` | A broken 800 kept its set rest and timed each piece at race pace |
 
 `engines/progress.py` also emits these when the progression rule is the one that decided the day. They sit in one closed list with the codes above.
 

@@ -80,6 +80,7 @@ _REQUIRED_REASONS = (
     "pace_easy_cutoff_1_55",
     "pace_race_rep_floor_0_90",
     "pace_short_rep_goal",
+    "pace_broken_800_race",
 )
 _SUPPORT_KEYS = (
     "item",

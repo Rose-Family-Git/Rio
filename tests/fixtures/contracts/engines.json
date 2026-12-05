@@ -13564,43 +13564,47 @@
       "template_id": "an_400_r45_x4",
       "on": "2026-06-01",
       "result": {
-        "line": "4 \u00d7 400 m @ 1:04.6, 45 s rest",
-        "tolerance": "64.3-64.9 s",
-        "block": "6:33.4",
-        "block_seconds": "393.4",
+        "line": "2 \u00d7 (400 + 400) @ 1:00.9, 45 s and 3 min",
+        "tolerance": "60.6-61.2 s",
+        "block": "8:33.6",
+        "block_seconds": "513.6",
         "rest_seconds": 45,
         "reps": [
           {
             "meters": 400,
-            "seconds": "64.6",
-            "low": "64.3",
-            "high": "64.9"
+            "seconds": "60.9",
+            "low": "60.6",
+            "high": "61.2"
           },
           {
             "meters": 400,
-            "seconds": "64.6",
-            "low": "64.3",
-            "high": "64.9"
+            "seconds": "60.9",
+            "low": "60.6",
+            "high": "61.2"
           },
           {
             "meters": 400,
-            "seconds": "64.6",
-            "low": "64.3",
-            "high": "64.9"
+            "seconds": "60.9",
+            "low": "60.6",
+            "high": "61.2"
           },
           {
             "meters": 400,
-            "seconds": "64.6",
-            "low": "64.3",
-            "high": "64.9"
+            "seconds": "60.9",
+            "low": "60.6",
+            "high": "61.2"
           }
         ],
         "scheduled_seconds": "121.8829341317365269461077844",
         "effective_seconds": "121.8829341317365269461077844",
         "factor": "1",
         "status": "on track",
-        "reason_codes": [],
-        "ontology_version": "rio/v0.3"
+        "reason_codes": [
+          "pace_broken_800_race"
+        ],
+        "ontology_version": "rio/v0.3",
+        "set_rest_seconds": 180,
+        "fraction": "1.00"
       }
     },
     {
