@@ -152,7 +152,12 @@ test("the login photo is a modern image and the credit stays", async ({ page }) 
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/sign-in");
   await expect(page.getByText("Photo by Steve Pancrate on Pexels")).toBeVisible();
-  const image = await page.locator(".auth-screen").evaluate((el) => getComputedStyle(el).backgroundImage);
-  expect(image).toMatch(/login-800\.(avif|webp)/);
-  expect(image).not.toContain("startup-track");
+  const photo = page.locator(".auth-screen .rio-auth-photo");
+  await expect(photo).toBeVisible();
+  await expect(photo).toHaveAttribute("fetchpriority", "high");
+  const src = await photo.evaluate((node) => (node as HTMLImageElement).currentSrc);
+  expect(src).toMatch(/login-800\.webp$/);
+  expect(src).not.toContain("startup-track");
+  const background = await page.locator(".auth-screen").evaluate((el) => getComputedStyle(el).backgroundImage);
+  expect(background).toBe("none");
 });
