@@ -426,6 +426,7 @@ html[data-rio-vt] .rio-stagger > * { animation: none; }
 .rio-v3.page-home .rio-display { font-size: clamp(56px, 6vw, 88px); line-height: 1; max-width: none; }
 .rio-v3.page-home .rio-display-num,
 .rio-v3.page-home .rio-display-rest { color: #fff; }
+.rio-v3.page-home .rio-display-num { font-size: var(--fs-num); }
 .rio-v3.page-home .rio-home-grid { position: relative; z-index: 1; }
 .rio-v3.page-home .rio-stat-row {
   position: relative;
