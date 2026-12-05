@@ -110,6 +110,8 @@ A coach read for a linked athlete returns the display name, the plan sessions, a
 
 A coach write is one of four calls: place a prescribed exercise, place a race or event, place a workout whose template id is already on the menu, or remove the athlete from the team. Removing the athlete drops the link and leaves the account, the plan, and the Strava rows in place. None of the four calls `judge()`, `adapt()`, or a model, and none of them writes a mark.
 
+Migration `024_coach_writes.sql` stores those writes. Each function records the row before and after on `coach_edit_log`. This process still has no coach route and does not call the functions.
+
 Health toggles default off. Coach responses omit `heart_rate`, `injury_areas`, `injury_completions`, and `sore_spots`.
 
 Every coach response omits Strava. That includes `strava_tokens`, `strava_oauth`, `strava_activities`, `run_hr_streams`, a bike row's `strava_id`, and the measurements a Strava ride wrote onto that bike row. It also includes any completion, recap, chart, or total built from a Strava row. `GET /strava/connect`, `GET /strava/callback`, and `POST /strava/sync` stay the athlete's routes. A coach call does not run them and does not receive their bodies.
