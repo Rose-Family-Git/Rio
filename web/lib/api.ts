@@ -390,7 +390,7 @@ export const api = {
       body: JSON.stringify({ email, password }),
     }),
 
-  deleteAccount: (body: { confirm: boolean; email?: string; password?: string }) =>
+  deleteAccount: (body: { confirm: boolean; email?: string; password?: string; keep_review?: boolean }) =>
     request<{ deleted: boolean }>("/auth/delete", {
       method: "POST",
       body: JSON.stringify(body),
