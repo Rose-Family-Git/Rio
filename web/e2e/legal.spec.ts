@@ -12,11 +12,15 @@ test("privacy and terms are public pages with footer links", async ({ page }) =>
   await expect(page.getByText("Short notes from a model")).toHaveCount(0);
   await expect(page.getByText("Jay")).toHaveCount(0);
   await expect(page.getByRole("heading", { name: "Privacy policy" })).toBeVisible();
-  await expect(page.getByText("Updated December 4, 2026.")).toBeVisible();
+  await expect(page.getByText("Updated December 5, 2026.")).toBeVisible();
   await expect(page.getByText("Chase Rose, an individual")).toBeVisible();
   await expect(page.getByText("riorunning.app@gmail.com").first()).toBeVisible();
   await expect(page.getByText("The governing law chosen here is the law of the State of California.")).toBeVisible();
   await expect(page.getByText("RIO is not directed to children under 13.")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Public username" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Reviews" })).toBeVisible();
+  await expect(page.getByText("Keep my review").first()).toBeVisible();
+  await expect(page.getByText("The box starts unchecked.")).toBeVisible();
   await expect(
     page.getByText("Google's sign-in script loads only after you tap Continue with Google"),
   ).toBeVisible();
@@ -36,12 +40,13 @@ test("privacy and terms are public pages with footer links", async ({ page }) =>
   await expect(page.getByText("Short notes from a model")).toHaveCount(0);
   await expect(page.getByText("Jay")).toHaveCount(0);
   await expect(page.getByRole("heading", { name: "Terms" })).toBeVisible();
-  await expect(page.getByText("Updated December 4, 2026.").first()).toBeVisible();
+  await expect(page.getByText("Updated December 5, 2026.").first()).toBeVisible();
   await expect(page.getByText(ONE_MESSAGE).first()).toBeVisible();
   await expect(page.getByText("Users must be at least 13.")).toBeVisible();
   await expect(page.getByText("Chase Rose, an individual")).toBeVisible();
   await expect(page.getByText("The governing law chosen here is the law of the State of California.")).toBeVisible();
   await expect(page.getByText("No warranty, liability cap, or refund rule is stated, because none is decided.")).toBeVisible();
+  await expect(page.getByText("A signed-in account can post one public review.")).toBeVisible();
   await expect(page.getByRole("heading", { name: "Intervals.icu" })).toBeVisible();
   await expect(page.getByText("ACTIVITY:READ").first()).toBeVisible();
   await expect(page.getByText("Photo by")).toHaveCount(0);

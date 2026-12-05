@@ -34,12 +34,20 @@ test("the reviews page is server rendered and stays on the public list", () => {
   const page = readFileSync(new URL("../app/reviews/page.tsx", import.meta.url), "utf8");
   const card = readFileSync(new URL("../components/ReviewCard.tsx", import.meta.url), "utf8");
   const summary = readFileSync(new URL("../components/ReviewSummary.tsx", import.meta.url), "utf8");
-  for (const source of [page, card, summary]) {
+  const how = readFileSync(new URL("../components/HowReviewsWork.tsx", import.meta.url), "utf8");
+  const copy = readFileSync(new URL("./review-privacy.ts", import.meta.url), "utf8");
+  for (const source of [page, card, summary, how]) {
     assert.equal(source.includes("use client"), false, source.slice(0, 40));
     for (const word of BANNED) assert.equal(source.includes(word), false, word);
   }
   assert.match(page, /ReviewCard/);
   assert.match(page, /ReviewSummary/);
+  assert.match(page, /HowReviewsWork/);
+  assert.match(how, /How reviews work/);
+  assert.match(how, /KEEP_REVIEW_LABEL/);
+  assert.match(how, /KEEP_REVIEW_NOTE/);
+  assert.match(copy, /Keep my review/);
+  assert.match(copy, /self-reported 800 are removed/);
   assert.match(page, /instant = false/);
   assert.match(page, /EMPTY_REVIEWS/);
   assert.equal(REVIEW_SORTS.length >= 2, true);

@@ -144,13 +144,13 @@ Cookie. Body: `{"email": "", "password": ""}`.
 
 ### `POST /auth/delete`
 
-Cookie. Body: `{"confirm": false, "email": "", "password": ""}`.
+Cookie. Body: `{"confirm": false, "email": "", "password": "", "keep_review": false}`.
 
-`confirm` must be true. `400` `{"detail": "Confirm to delete this account."}` otherwise. The cookie is cleared on success. `200` `{"deleted": true}`.
+`confirm` must be true. `400` `{"detail": "Confirm to delete this account."}` otherwise. The cookie is cleared on success. `200` `{"deleted": true}`. `keep_review` defaults false. False removes this account's review. True keeps the review text, removes the username, and clears the self-reported 800. That review is not on `GET /reviews`. The log reason is `review_removed_with_profile` or `review_kept_user_cleared`, and the log stores no review text.
 
-A hosted delete matches Settings: the checkbox is enough. The signed-in client deletes that athlete’s rows. The service role is used only to delete the auth user, which is what Streamlit already does. Row level security still applies to the row deletes.
+A hosted delete matches Settings: the confirm checkbox is enough. Keep my review is a second checkbox and starts unchecked. The signed-in client deletes that athlete’s rows. The service role is used only to delete the auth user, which is what Streamlit already does. Row level security still applies to the row deletes. When `keep_review` is true and the review cannot be marked kept, the account is not deleted.
 
-A local delete matches Settings too: `email` must be this account’s email, and `password` must match. `400` when either does not.
+A local delete matches Settings too: `email` must be this account’s email, and `password` must match. `400` when either does not. `keep_review` true on a local file is `400` `{"detail": "A local account has no public review to keep."}` and the account stays.
 
 ### `GET /auth/google`
 

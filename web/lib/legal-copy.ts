@@ -10,8 +10,9 @@ import { ONE_MESSAGE } from "./product-message.ts";
 import { ANALYTICS_PRIVACY_SENTENCE } from "./analytics.ts";
 import { GOOGLE_PRIVACY_SENTENCE } from "./google-auth.ts";
 import { INTERVALS_DISCONNECT, INTERVALS_NOT_OFFERED, INTERVALS_PERMISSION } from "./intervals-permission.ts";
+import { KEEP_REVIEW_LABEL, KEEP_REVIEW_NOTE } from "./review-privacy.ts";
 
-export const LEGAL_UPDATED = "December 4, 2026";
+export const LEGAL_UPDATED = "December 5, 2026";
 
 export type LegalBlock =
   | { kind: "p"; text: string }
@@ -34,7 +35,7 @@ export const PRIVACY: LegalPage = {
   path: "/privacy",
   title: "Privacy policy",
   description:
-    "What RIO stores: your account, training you enter, Strava runs, Intervals.icu activities, and the session cookie.",
+    "What RIO stores: your account, a public username, one review, training you enter, Strava runs, and the session cookie.",
   sections: [
     {
       id: "what-this-is",
@@ -87,6 +88,16 @@ export const PRIVACY: LegalPage = {
         {
           kind: "p",
           text: "A copy of the app run without Supabase keeps the account in a file on that computer. That mode does not offer password-reset email. The public site uses the hosted account.",
+        },
+      ],
+    },
+    {
+      id: "username",
+      title: "Public username",
+      blocks: [
+        {
+          kind: "p",
+          text: "A public username is separate from the name on the account. You choose it while signed in. It is 1 to 40 letters and digits, with at least one letter. The public review shows that username. The name on the account, the email, and the account id are not shown on the public review page. A different username is refused until 30 days after the last change. The first save is not a change. Deleting the account removes the username, and another account can use that handle. Reset plan and deleting one season leave the username in place.",
         },
       ],
     },
@@ -177,7 +188,7 @@ export const PRIVACY: LegalPage = {
         },
         {
           kind: "p",
-          text: "What is stored: the profile (email, display name, role, and when the account was created), the 800 meter goal, the plan and the logged days, season notes, stretch completions, sore spots, injury-prevention areas and the days those exercises were marked done, core done marks, foam-rolling done marks, Strava tokens, imported Strava runs, the connect nonce, and the session. When Intervals.icu is connected, that token and those activities are stored too, including a device name when one is sent.",
+          text: "What is stored: the profile (email, display name, role, and when the account was created), the public username, one review (the text and an optional self-reported 800), the 800 meter goal, the plan and the logged days, season notes, stretch completions, sore spots, injury-prevention areas and the days those exercises were marked done, core done marks, foam-rolling done marks, Strava tokens, imported Strava runs, the connect nonce, and the session. When Intervals.icu is connected, that token and those activities are stored too, including a device name when one is sent.",
         },
       ],
     },
@@ -195,11 +206,25 @@ export const PRIVACY: LegalPage = {
         },
         {
           kind: "p",
-          text: "The pages use sessionStorage for interface state: whether the splash was already shown, which page last played its entrance, and the plan view you picked. The account is not stored in localStorage. Settings, under Danger zone, has Clear local data. That clears localStorage and sessionStorage in that browser and signs you out. It does not delete the account on the server.",
+          text: "The pages use sessionStorage for interface state: whether the splash was already shown, which page last played its entrance, and the plan view you picked. The account is not stored in localStorage. Settings, under Danger zone, has Clear local data. That clears localStorage and sessionStorage in that browser and signs you out. It does not delete the account on the server. It also leaves the public username and the review on the server.",
         },
         {
           kind: "p",
           text: ANALYTICS_PRIVACY_SENTENCE,
+        },
+      ],
+    },
+    {
+      id: "reviews",
+      title: "Reviews",
+      blocks: [
+        {
+          kind: "p",
+          text: "You can post one review while signed in. The review is the text you write, up to 500 characters, and an optional 800 meter time. That time is labeled self-reported. It is not a pace mark and it does not change the 800 on your profile. The public page shows the username, the text, the date, and that self-reported 800 when the review was posted. A review that is held is not on that page. Your email, the name on the account, the plan, and heart rate are not stored on the review.",
+        },
+        {
+          kind: "p",
+          text: "You can delete that review and keep the account. The review leaves the public page. Reset plan and deleting one season leave the review in place.",
         },
       ],
     },
@@ -217,7 +242,11 @@ export const PRIVACY: LegalPage = {
         },
         {
           kind: "p",
-          text: "Settings, Danger zone, Delete my account asks you to check “I understand this permanently deletes my season and runs”. On the hosted site that checkbox is the confirmation. A local file account also asks for the email and the password. The server then deletes the session rows, the logged results, the plans, the goal row, and the profile, and then deletes the Supabase Auth user. Rows that reference the profile are removed with it, including Strava tokens and activities, Intervals.icu tokens and activities, stretch completions, sore spots, injury-prevention areas and done marks, core done marks, foam-rolling done marks, season state, and the Strava connect nonce, where those records are present.",
+          text: "Settings, Danger zone, Delete my account asks you to check “I understand this permanently deletes my season and runs”. On the hosted site that checkbox is the confirmation. A local file account also asks for the email and the password. The server then deletes the session rows, the logged results, the plans, the goal row, and the profile, and then deletes the Supabase Auth user. Rows that reference the profile are removed with it, including Strava tokens and activities, Intervals.icu tokens and activities, stretch completions, sore spots, injury-prevention areas and done marks, core done marks, foam-rolling done marks, season state, and the Strava connect nonce, where those records are present. The public username is removed with the account.",
+        },
+        {
+          kind: "p",
+          text: `${KEEP_REVIEW_LABEL} sits on that same delete. The box starts unchecked. ${KEEP_REVIEW_NOTE} The kept text has no account attached to it.`,
         },
         {
           kind: "p",
@@ -232,7 +261,7 @@ export const TERMS: LegalPage = {
   path: "/terms",
   title: "Terms",
   description:
-    "What RIO does, how the account works, and how a season or the account is deleted.",
+    "What RIO does, how the account and a public review work, and how a season or the account is deleted.",
   sections: [
     {
       id: "what-this-is",
@@ -287,6 +316,10 @@ export const TERMS: LegalPage = {
         {
           kind: "p",
           text: "You can delete one season from Past seasons, including the season you are training on. Reset plan, in Settings, removes stored seasons and leaves the account. Disconnect, under Strava in Settings, tells Strava to deauthorize and deletes the imported runs stored here. Delete my account, in Settings, removes the account as the privacy policy describes, then the app returns you to sign-in.",
+        },
+        {
+          kind: "p",
+          text: "A signed-in account can post one public review. The page shows the public username and an optional 800 labeled self-reported. That time is not a pace mark. Delete my account removes the review unless Keep my review is checked. The privacy policy says what that check keeps and what it removes.",
         },
       ],
     },
