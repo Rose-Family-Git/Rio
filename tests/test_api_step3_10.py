@@ -32,6 +32,7 @@ def test_non_admin_is_forbidden_and_preview_does_not_write_this_login() -> None:
             raise AssertionError(signed.text)
         guarded = (
             "/admin/accounts",
+            "/admin/membership",
             "/admin/hero",
             "/admin/test-season",
             "/fixtures",

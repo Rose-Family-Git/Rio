@@ -4,8 +4,8 @@
 or remove an athlete.
 
 Hosted calls use the signed-in Supabase key, so row level security applies.
-The service role is not used. Chase sets profiles.role to coach by hand,
-outside this module. Signup leaves the role athlete.
+The service role is not used. Admin sets profiles.role to coach with the
+service role, outside this module. Signup leaves the role athlete.
 
 Migration 023 stores the rows. An invite keeps the sha256 of an 8-character
 code, not the code. Join requires adult confirmation and consent version

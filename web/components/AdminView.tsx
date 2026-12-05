@@ -12,6 +12,22 @@ import { ErrorText } from "./ErrorText";
 
 type Account = { email: string; display_name: string; role: string };
 type Photo = { id: string; file: string; credit: string; source: string; enabled: boolean };
+type Membership = {
+  team_id: string;
+  coach_name: string;
+  coach_email: string;
+  athlete_name: string;
+  athlete_email: string;
+  status: string;
+  share: { plan: boolean; results: boolean; health: boolean };
+};
+
+function shareLine(share: Membership["share"] | undefined): string {
+  const plan = share?.plan === true;
+  const results = share?.results === true;
+  const health = share?.health === true;
+  return `Plan ${plan ? "on" : "off"}, results ${results ? "on" : "off"}, health ${health ? "on" : "off"}`;
+}
 
 export function AdminView() {
   return (
@@ -28,6 +44,8 @@ function AdminBody() {
   const local = athlete?.kind === "local";
   const [accounts, setAccounts] = useState<Account[] | null>(null);
   const [available, setAvailable] = useState(true);
+  const [memberships, setMemberships] = useState<Membership[] | null>(null);
+  const [membershipAvailable, setMembershipAvailable] = useState(true);
   const [photos, setPhotos] = useState<Photo[]>([]);
   const [note, setNote] = useState("");
   const [error, setError] = useState("");
@@ -40,15 +58,34 @@ function AdminBody() {
     if (!allowed) return;
     void (async () => {
       try {
-        const [listed, hero] = await Promise.all([api.adminAccounts(), api.hero()]);
+        const [listed, hero, links] = await Promise.all([api.adminAccounts(), api.hero(), api.adminMembership()]);
         setAvailable(listed.available);
         setAccounts(listed.accounts);
+        setMembershipAvailable(links.available);
+        setMemberships(links.memberships);
         setPhotos(hero.photos);
       } catch (caught) {
         setError(caught instanceof ApiError ? caught.message : "That page is for the admin account.");
       }
     })();
   }, [allowed]);
+
+  async function setRole(email: string, role: "coach" | "athlete") {
+    setBusy(true);
+    setError("");
+    setNote("");
+    try {
+      const saved = await api.setCoachRole(email, role);
+      setAccounts((current) =>
+        current ? current.map((row) => (row.email === saved.email ? { ...row, role: saved.role } : row)) : current,
+      );
+      setNote(saved.role === "coach" ? "Coach role saved." : "Coach role removed.");
+    } catch (caught) {
+      setError(caught instanceof ApiError ? caught.message : "That role could not be saved.");
+    } finally {
+      setBusy(false);
+    }
+  }
 
   async function loadSeason() {
     setBusy(true);
@@ -163,14 +200,83 @@ function AdminBody() {
                     <tr key={row.email}>
                       <td>{row.email || "—"}</td>
                       <td>{row.display_name || "—"}</td>
-                      {local ? null : <td>{row.role || "athlete"}</td>}
+                      {local ? null : (
+                        <td>
+                          <div>{row.role || "athlete"}</div>
+                          {row.role === "coach" ? (
+                            <button
+                              type="button"
+                              className="rio-secondary"
+                              disabled={busy}
+                              aria-label={`Remove coach role for ${row.email}`}
+                              onClick={() => void setRole(row.email, "athlete")}
+                            >
+                              Remove coach
+                            </button>
+                          ) : row.role === "athlete" || !row.role ? (
+                            <button
+                              type="button"
+                              className="rio-secondary"
+                              disabled={busy}
+                              aria-label={`Set coach role for ${row.email}`}
+                              onClick={() => void setRole(row.email, "coach")}
+                            >
+                              Set coach
+                            </button>
+                          ) : null}
+                        </td>
+                      )}
                     </tr>
                   ))}
                 </tbody>
               </table>
             </div>
           ) : null}
-          <p className="rio-note">Read only.</p>
+          <p className="rio-note">
+            {local
+              ? "Read only."
+              : "The coach role can be set or removed. Nothing else on this list is edited."}
+          </p>
+        </section>
+        <section className="rio-card">
+          <p className="rio-mark-label">Membership</p>
+          <p className="rio-note">Membership cannot be edited here.</p>
+          {!membershipAvailable ? (
+            <p className="rio-note">The membership list isn&apos;t available on this server yet.</p>
+          ) : null}
+          {membershipAvailable && memberships && memberships.length === 0 ? (
+            <p className="rio-empty">No team links yet.</p>
+          ) : null}
+          {membershipAvailable && memberships && memberships.length > 0 ? (
+            <div className="rio-table-wrap">
+              <table className="rio-table">
+                <thead>
+                  <tr>
+                    <th>Coach</th>
+                    <th>Athlete</th>
+                    <th>Status</th>
+                    <th>Share</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {memberships.map((row) => (
+                    <tr key={`${row.team_id}:${row.athlete_email}:${row.status}`}>
+                      <td>
+                        {row.coach_name || "—"}
+                        <div>{row.coach_email || "—"}</div>
+                      </td>
+                      <td>
+                        {row.athlete_name || "—"}
+                        <div>{row.athlete_email || "—"}</div>
+                      </td>
+                      <td>{row.status || "—"}</td>
+                      <td>{shareLine(row.share)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          ) : null}
         </section>
         <section className="rio-card">
           <p className="rio-mark-label">Test season</p>

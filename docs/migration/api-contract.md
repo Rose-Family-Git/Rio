@@ -586,6 +586,14 @@ Body: `{"confirm": true}`. `200` `{"deleted": true, "message": "TEST Athlete was
 
 Body: `{"photos": [{"id": "", "enabled": true, "credit": ""}]}`. The id list must be the startup set, each once. `200` is the hero object plus `saved: true`. `400` when a credit or an id is unusable. `RIO_HERO_PATH`, when set, is the JSON file. Unset, the file stays `ui/assets/hero_rotation.json`. The splash does not read this file.
 
+### `POST /admin/role`
+
+Admin cookie. Body: `{"email": "", "role": "coach"}` or `"role": "athlete"`. `200` `{"email": "", "role": "coach", "reason_code": "coach_role_set"}`. Removing coach is `coach_role_removed` and stores `athlete`. The same role again is `coach_role_unchanged` and writes nothing. `admin`, a missing account, and a local account file are `400` `coach_role_refused` and write nothing. A profile whose role is already `admin` is left as it is. A body with `score`, `probability`, or `readiness` is `400`. The response sends `Cache-Control: no-store`. Signup still leaves `athlete`. This route uses the service role. `RIO_ADMIN_EMAIL` stays a separate gate.
+
+### `GET /admin/membership`
+
+Admin cookie. `200` `{"available": true, "memberships": [], "reason_code": "admin_membership_read"}`. A row is `team_id`, `coach_name`, `coach_email`, `athlete_name`, `athlete_email`, `status` (`active`, `left`, or `removed`), and `share` (`plan`, `results`, `health` as booleans). No invite code, no Strava field, and no health measurement. `available` is false when the server key is missing or the account file is local. There is no POST, PATCH, or DELETE for this path. The response sends `Cache-Control: no-store`. The teams flag does not have to be on.
+
 `GET /home`, `GET /plan`, `GET /activities`, and `GET /sessions/{day}` accept `preview=test` for the admin. That read uses the TEST athlete and does not replace the caller's season. A missing test season is 404 "Load the test season first." A write that sends `X-RIO-Preview: test` is 400 "This login is not changed.", except `POST /auth/sign-out`. `GET /home` adds `broken: true` when a stored plan has no usable length. The page shows "—" and no tiles.
 
 ## Fixtures
@@ -636,7 +644,7 @@ Admin. `200` `{"rows": [{"name": "", "template_id": "", "parameters": {}, "param
 
 ## Teams
 
-Migration 023. The cookie is required. `RIO_FEATURE_TEAMS` has to be on. When `RIO_FEATURE_TEAMS_USERS` is set, the account has to be on that list. A closed gate is `404` `{"detail": "Not Found"}`. Every response sends `Cache-Control: no-store`. Calls use the user token. `profiles.role` is read in `api/identity.py`. Chase sets `coach` by hand. Signup leaves `athlete`.
+Migration 023. The cookie is required. `RIO_FEATURE_TEAMS` has to be on. When `RIO_FEATURE_TEAMS_USERS` is set, the account has to be on that list. A closed gate is `404` `{"detail": "Not Found"}`. Every response sends `Cache-Control: no-store`. Calls use the user token. `profiles.role` is read in `api/identity.py`. `POST /admin/role` sets `coach`. Signup leaves `athlete`. Admin membership is `GET /admin/membership` and is not a write.
 
 `consent_version` on join is `teams/v1`. Share scopes are `plan`, `results`, and `health`. Plan and results start on. Health starts off. Plan stays on while the athlete is an active member.
 

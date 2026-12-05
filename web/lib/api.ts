@@ -563,6 +563,27 @@ export const api = {
   adminAccounts: () =>
     request<{ available: boolean; accounts: { email: string; display_name: string; role: string }[] }>("/admin/accounts"),
 
+  adminMembership: () =>
+    request<{
+      available: boolean;
+      reason_code: string;
+      memberships: {
+        team_id: string;
+        coach_name: string;
+        coach_email: string;
+        athlete_name: string;
+        athlete_email: string;
+        status: string;
+        share: { plan: boolean; results: boolean; health: boolean };
+      }[];
+    }>("/admin/membership"),
+
+  setCoachRole: (email: string, role: "coach" | "athlete") =>
+    request<{ email: string; role: string; reason_code: string }>("/admin/role", {
+      method: "POST",
+      body: JSON.stringify({ email, role }),
+    }),
+
   testSeason: () =>
     request<{ loaded: boolean; name?: string; inputs?: string[]; runs?: number; plan?: Record<string, unknown> }>(
       "/admin/test-season",
