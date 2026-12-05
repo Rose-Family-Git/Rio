@@ -7,6 +7,7 @@ import { Nav } from "./Nav";
 import { RequireUser } from "./RequireUser";
 import { ApiError, api } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
+import { STAGGER_HOLD_MS } from "@/lib/motion";
 import {
   GOAL_ERROR,
   PACE_ERROR,
@@ -79,7 +80,7 @@ function ProfileBody() {
     if (!arm || mode === "loading") return;
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setRise(true);
-    const timer = window.setTimeout(() => setRise(false), 280);
+    const timer = window.setTimeout(() => setRise(false), STAGGER_HOLD_MS);
     return () => window.clearTimeout(timer);
   }, [arm, mode]);
 

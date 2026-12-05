@@ -6,6 +6,7 @@ import { Nav } from "./Nav";
 import { RequireUser } from "./RequireUser";
 import { CREATORS } from "@/lib/creators";
 import { useAuth } from "@/lib/auth";
+import { STAGGER_HOLD_MS } from "@/lib/motion";
 
 const PHOTO = "/photos/chase-blocks.jpg";
 
@@ -37,7 +38,7 @@ function CreatorsBody() {
     if (!arm) return;
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setRise(true);
-    const timer = window.setTimeout(() => setRise(false), 280);
+    const timer = window.setTimeout(() => setRise(false), STAGGER_HOLD_MS);
     return () => window.clearTimeout(timer);
   }, [arm]);
 

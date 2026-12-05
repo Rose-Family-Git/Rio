@@ -7,6 +7,7 @@ import { Footer } from "./Footer";
 import { Nav } from "./Nav";
 import { RequireUser } from "./RequireUser";
 import { useAuth } from "@/lib/auth";
+import { STAGGER_HOLD_MS } from "@/lib/motion";
 import { MORE_LINKS } from "@/lib/profile";
 
 export function MoreView() {
@@ -37,7 +38,7 @@ function MoreBody() {
     if (!arm) return;
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setRise(true);
-    const timer = window.setTimeout(() => setRise(false), 280);
+    const timer = window.setTimeout(() => setRise(false), STAGGER_HOLD_MS);
     return () => window.clearTimeout(timer);
   }, [arm]);
 
