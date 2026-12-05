@@ -214,9 +214,10 @@ def test_reloading_does_not_mint_a_new_session_cookie() -> None:
 def test_splash_stays_on_the_track_photo() -> None:
     splash = (ROOT / "web" / "components" / "Splash.tsx").read_text(encoding="utf-8")
     startup = (ROOT / "ui" / "startup.py").read_text(encoding="utf-8")
+    photo = (ROOT / "web" / "lib" / "lcp-image.ts").read_text(encoding="utf-8")
     if "Photo by Giant Asparagus on Pexels" not in splash:
         raise AssertionError("the splash credit changed")
     if "enabled_frames" in startup:
         raise AssertionError("the splash started rotating hero frames")
-    if "startup-track" not in (ROOT / "web" / "app" / "globals.css").read_text(encoding="utf-8"):
+    if "LCP_IMAGE" not in splash or "startup-track" not in photo:
         raise AssertionError("the splash photo is not the track")

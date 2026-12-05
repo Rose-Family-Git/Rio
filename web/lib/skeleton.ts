@@ -2,6 +2,9 @@
 
 import { useEffect } from "react";
 
+/** Doherty threshold. The skeleton is the response when the page is not ready inside this. */
+export const DOHERTY_MS = 400;
+
 /** No grey skeleton or loading wait may stay longer than this. */
 export const SKELETON_MAX_MS = 8_000;
 

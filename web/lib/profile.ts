@@ -32,9 +32,9 @@ export function cleanGoal(value: string): string | null {
   return text;
 }
 
-/** 7:25, or null. Faster than 1:00 or slower than 30:00 is not stored. */
+/** 7:25, 7m25, 725, or 7.25. Faster than 1:00 or slower than 30:00 is not stored. The stored text is m:ss. */
 export function canonicalEasyPace(value: string): string | null {
-  let text = value.trim();
+  let text = easyPaceClock(value.trim());
   const trail = EASY_TRAIL.exec(text);
   if (trail) text = `${Number(trail[1])}:${trail[2]}`;
   const match = EASY.exec(text);
@@ -42,6 +42,19 @@ export function canonicalEasyPace(value: string): string | null {
   const total = Number(match[1]) * 60 + Number(match[2]);
   if (total < 60 || total > 30 * 60) return null;
   return `${Math.floor(total / 60)}:${String(total % 60).padStart(2, "0")}`;
+}
+
+/** Minutes and seconds written with a word, a packed number, or a dot. `7:25` stays `7:25`. */
+function easyPaceClock(text: string): string {
+  const words = text.match(/^(\d{1,2})\s*(?:m|min|mins|minute|minutes)\s*(\d{1,2})\s*(?:s|sec|secs|second|seconds)?$/i);
+  if (words && Number(words[2]) < 60) return `${Number(words[1])}:${words[2].padStart(2, "0")}`;
+  if (!text.includes(":")) {
+    const packed = text.match(/^(\d{1,2})(\d{2})$/);
+    if (packed && Number(packed[2]) < 60) return `${Number(packed[1])}:${packed[2]}`;
+    const dotted = text.match(/^(\d{1,2})\.(\d{2})$/);
+    if (dotted && Number(dotted[2]) < 60) return `${Number(dotted[1])}:${dotted[2]}`;
+  }
+  return text;
 }
 
 export function easyPacePhrase(pace: string, unit: string): string {

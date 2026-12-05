@@ -26,7 +26,7 @@ The day the pace in use changes is the start of a flat hold. For 21 days after t
 
 The aerobic-power line and the threshold line are the `lines` in the pace file. Each fraction is `intercept − per_second × s`, where `s` is the 800 time in seconds. Aerobic power is a smaller fraction than threshold for every whole second from the file's minimum through its maximum, so aerobic power is faster. Easy has one cutoff, the `easy_cutoff`, at every `s`. A ratio at the line carries that line's label. A ratio at the easy cutoff is easy. A ratio faster than the easy cutoff is not easy.
 
-Prescription reads those lines and that cutoff from the pace file. Classification reads the race band, the aerobic-power line at the reference 800, and the easy cutoff from that file and multiplies them by the runner's reference 800 (`reference_800` in `engines/pace.py`), the same time trial anchor `engines/progress.py` uses. A 600–1000 m rep at that aerobic-power line is aerobic power. A ratio faster than that line is not, so the anaerobic share is not aerobic power. A ratio at the easy cutoff is easy. The private limits `1.40` (the slow cap on that aerobic-power label) and `1.90` (talkable) still name those two labels. They are not in the pace file.
+Prescription reads those lines and that cutoff from the pace file. Classification reads the race band, the aerobic-power line at the reference 800, the easy cutoff, the anaerobic band, and the threshold line from that file and multiplies them by the runner's reference 800 (`reference_800` in `engines/pace.py`), the same time trial anchor `engines/progress.py` uses. A 600–1000 m rep at or slower than that aerobic-power line, and not slower than the private cap, is aerobic power. A ratio faster than that line is not aerobic power. A ratio within the rep tolerance share of the anaerobic band is that band. The threshold line is the line at that 800. A ratio within the rep tolerance share of the threshold line is that line. A ratio at the easy cutoff is easy. The private limits `1.40` (the slow cap on that aerobic-power label) and `1.90` (talkable) still name those two labels. They are not in the pace file.
 
 The race-rep floor is `0.90`. A race-rep target (`rr`, the race band at `1.00`) is never written faster than `0.90` times the anchor. A correction that would go faster is raised to `0.90`. Max velocity and speed are the short-rep families. Their target is the goal 800 times the family multiplier, on every date, including the first. That is the short-rep goal-pace table. It does not wait for the scheduled 800 to reach the goal. The floor is the race-rep rule.
 
@@ -90,6 +90,7 @@ Each rule emits a reason code when it decides the pace. A row can carry more tha
 | `pace_flat_hold_21d` | The 21-day flat hold kept the pace in use unchanged |
 | `pace_line_aerobic_power` | The aerobic-power line labeled or set the pace |
 | `pace_line_threshold` | The threshold line labeled or set the pace |
+| `pace_band_anaerobic` | The anaerobic band labeled the pace |
 | `pace_easy_cutoff_1_55` | The easy cutoff labeled or set the pace |
 | `pace_race_rep_floor_0_90` | A race-rep target was held at 0.90 times the anchor |
 | `pace_band_steady` | The ratio fell in the steady band (MB1) |

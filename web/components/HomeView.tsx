@@ -13,6 +13,7 @@ import { SkeletonBlocks } from "./PageSkeleton";
 import { RequireUser } from "./RequireUser";
 import { StretchLink } from "./StretchLink";
 import { TrackArt } from "./TrackArt";
+import { ResultNumber } from "./ResultNumber";
 import { ApiError, api, isSignedOut, peekHome, previewing, stopPreview } from "@/lib/api";
 import { createSaveQueue } from "@/lib/save-queue";
 import { useAuth } from "@/lib/auth";
@@ -21,6 +22,7 @@ import { HR_PROMPT_KEY, heartPromptOpen, heartRateSatisfied, subscribeHeartRate 
 import { pageShouldRise } from "@/lib/motion";
 import { linkError, phaseLine } from "@/lib/plan";
 import { homeGreeting, homePlanTitle } from "@/lib/home-name";
+import { postelOutbound } from "@/lib/postel-time";
 import { useLoadDeadline } from "@/lib/skeleton";
 import type { HomeResponse, WorkoutCard } from "@/lib/types";
 import { ErrorText, LoadError } from "./ErrorText";
@@ -70,16 +72,7 @@ function HomeCredit() {
 }
 
 function Countdown({ days }: { days: number }) {
-  const text = String(days);
-  return (
-    <span className="rio-roll">
-      {text.split("").map((digit, index) => (
-        <span key={`${digit}-${index}`} style={{ animationDelay: `${index * 40}ms` }}>
-          {digit}
-        </span>
-      ))}
-    </span>
-  );
+  return <span className="rio-result-num">{String(days)}</span>;
 }
 
 function edgeClass(text: string): string {
@@ -445,7 +438,7 @@ function HomeMain({
       <div className="rio-home-tail">
         {!showedPhase ? <p className="rio-index rio-index-pad">03  /  Open</p> : null}
         <div className="rio-quick">
-          <Link href="/plan">Plan</Link>
+          <Link className="rio-frequent" href="/plan">Plan</Link>
           <Link href="/activity">Activity</Link>
           <Link href="/library">Library</Link>
           <Link href="/more">More</Link>
@@ -652,7 +645,12 @@ function Watchless({
     if (saved.mark === "on_track") parts.push("On track");
     if (saved.mark === "smashing") parts.push("Ahead");
     if (saved.text) parts.push(saved.text);
-    return <p className="rio-week-meta">{parts.join(" · ")}</p>;
+    const text = parts.join(" · ");
+    return (
+      <p className="rio-week-meta">
+        <ResultNumber text={text} mark={saved.mark} onceId={`${day}:${text}`} />
+      </p>
+    );
   }
 
   function send(missed: boolean) {
@@ -664,7 +662,8 @@ function Watchless({
     const flight = queue.current.push(missed, "once", async (flag) => {
       setError("");
       try {
-        await api.watchless({ date: day, outcome: choice, time, missed: flag });
+        const spoken = postelOutbound(time);
+        await api.watchless({ date: day, outcome: choice, time: spoken === null ? time : spoken, missed: flag });
         setPending(false);
         onSaved();
       } catch (caught) {

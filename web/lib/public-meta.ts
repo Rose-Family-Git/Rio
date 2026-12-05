@@ -25,6 +25,10 @@ export const PUBLIC_PAGE = {
     description:
       "RIO plans an 800 m season from the times you enter and the runs you log. Strava can bring the runs in.",
   },
+  "/reviews": {
+    title: "Reviews · RIO",
+    description: "Read what runners wrote about RIO. Each review shows a username and a self-reported 800.",
+  },
   "/sign-in": {
     title: "Log in · RIO",
     description: "Log in to RIO to open the season built from your times and your runs.",
@@ -32,6 +36,10 @@ export const PUBLIC_PAGE = {
   "/create-account": {
     title: "Create account · RIO",
     description: "Create a RIO account. The plan is built from the times you enter and the runs you log.",
+  },
+  "/create-account/thanks": {
+    title: "Thank you · RIO",
+    description: "Thank you for creating a RIO account. Confirm the email we sent, then log in.",
   },
   "/forgot-password": {
     title: "Forgot password · RIO",

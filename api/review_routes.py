@@ -1,6 +1,6 @@
-# review_routes.py — post, edit, and delete one review. The public list is later.
+# review_routes.py — one review per account, and the public list.
 
-"""Cookie required. The form token comes from GET /reviews/me.
+"""GET /reviews is public. The form token comes from GET /reviews/me.
 
 REVIEWS_ENABLED off is a missing path. A write while the form secret is
 unset stores nothing. The hidden field stays empty. A post under 4 seconds
@@ -46,6 +46,7 @@ from ui.reviews_store import (
     delete_review,
     hold_review,
     load_review,
+    public_reviews,
     remove_review_for_reason,
     report_review,
     save_review,
@@ -99,6 +100,14 @@ def _payload(who, **fields) -> dict:
 
 def _refused(code: str, message: str | None = None) -> None:
     raise ApiError(400, message or message_for(code), reason_code=code)
+
+
+@router.get("/reviews")
+def list_reviews(request: Request, sort: str = "newest", page: str = "1") -> dict:
+    """Published reviews. No cookie. The flag off is a missing path."""
+    if not reviews_enabled():
+        raise ApiError(404, message_for(REVIEWS_DISABLED), reason_code=REVIEWS_DISABLED)
+    return public_reviews(request.app.state.directory, sort=sort, page=page)
 
 
 @router.get("/reviews/me")
