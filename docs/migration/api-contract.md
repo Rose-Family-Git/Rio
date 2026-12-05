@@ -634,6 +634,51 @@ Admin. `200` `{"rows": [{"name": "", "template_id": "", "parameters": {}, "param
 
 `200` the four `goal.yml` fields: `current_mark`, `target_time`, `target_date`, `limiting_capacities`. `unknown` stays `unknown`.
 
+## Teams
+
+Migration 023. The cookie is required. `RIO_FEATURE_TEAMS` has to be on. When `RIO_FEATURE_TEAMS_USERS` is set, the account has to be on that list. A closed gate is `404` `{"detail": "Not Found"}`. Every response sends `Cache-Control: no-store`. Calls use the user token. `profiles.role` is read in `api/identity.py`. Chase sets `coach` by hand. Signup leaves `athlete`.
+
+`consent_version` on join is `teams/v1`. Share scopes are `plan`, `results`, and `health`. Plan and results start on. Health starts off. Plan stays on while the athlete is an active member.
+
+| Result | Status | Reason |
+| --- | --- | --- |
+| Expired code | `410` | `team_join_expired` |
+| Wrong code | `400` | `team_join_rejected` |
+| 6th attempt in an hour | `429` | `team_join_limited` |
+| `adult` is not true | `422` | `team_adult_required` |
+| Already an active member | `409` | `team_already_member` |
+| `plan: false` | `422` | `team_plan_required` |
+
+`adult` false, a bad consent version, and `plan: false` write nothing. A wrong or expired code writes a join attempt and no membership. Each share toggle that changes writes one `team_share_set` row.
+
+### `POST /teams`
+
+Coach. Body: `{"adult": true}`. `200` `{"team_id": "", "reason_code": "team_created"}`. An athlete is `403`.
+
+### `POST /teams/{team_id}/invites`
+
+Coach of that team. `200` `{"team_id": "", "code": "", "expires_at": "", "reason_code": "team_invite_issued"}`. `code` is eight letters or digits. It is not stored.
+
+### `POST /teams/join`
+
+Body: `{"code": "", "adult": true, "consent_version": "teams/v1", "share": {"plan": true, "results": true, "health": false}}`. `share` may be omitted. `200` `{"team_id": "", "status": "active", "share": {}, "reason_code": "team_member_joined"}`.
+
+### `GET /teams/mine`
+
+`200` `{"teams": [], "membership": null, "reason_code": "teams_mine"}`. A coach team lists active members with `athlete_id`, `display_name`, `status`, and `share`. `membership` is this athlete's active link: `team_id`, `status`, `share`, `coach_id`.
+
+### `PATCH /teams/mine/share`
+
+Body is any of `plan`, `results`, and `health` as booleans. `200` returns `team_id`, `share`, and `reason_code` `team_share_set`. An unchanged share returns `team_share_unchanged` and writes no consent row.
+
+### `POST /teams/mine/leave`
+
+`200` `{"team_id": "", "status": "left", "reason_code": "team_member_left"}`.
+
+### `POST /teams/{team_id}/athletes/{athlete_id}/remove`
+
+Coach of that team. `200` `{"team_id": "", "athlete_id": "", "status": "removed", "reason_code": "team_member_removed"}`. The plan is not deleted.
+
 ## Support sessions
 
 Migration 027. The signed-in athlete only. A missing table reads as an empty list. A save while the table is missing is `503`.
