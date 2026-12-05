@@ -102,7 +102,11 @@ def create_app(
         """Coach routes are not cached. A closed flag is still a teams path."""
         response = await call_next(request)
         path = request.url.path
-        if path == "/teams" or path.startswith("/teams/"):
+        if (
+            path == "/teams"
+            or path.startswith("/teams/")
+            or path in ("/admin/membership", "/admin/role")
+        ):
             response.headers["Cache-Control"] = "no-store"
         return response
 
@@ -135,6 +139,7 @@ def create_app(
     app.include_router(bike_router)
     app.include_router(manual_router)
     app.include_router(email_router)
+    app.include_router(team_router)
 
     @app.exception_handler(ApiError)
     def _api_error(_request: Request, exc: ApiError) -> JSONResponse:

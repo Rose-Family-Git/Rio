@@ -14,7 +14,17 @@ from datetime import date, timedelta
 from api.errors import ApiError
 from api.identity import Principal
 from api.prefs import account_prefs, athlete_payload
-from engines.pace import PACE_MILE, PaceLog, pace_unit, project_800, workout_recipe, workout_times
+from engines.pace import (
+    PACE_MILE,
+    PaceLog,
+    pace_unit,
+    project_800,
+    race_splits,
+    rep_time_text,
+    today_800,
+    workout_recipe,
+    workout_times,
+)
 from ui.accounts import AccountError, normalize_name, read_local, write_easy_pace, write_local
 from ui.activities import with_matched_distances
 from ui.activity_board import build_cards, group_weeks, heart_points, week_summary, weekly_meters
@@ -226,6 +236,94 @@ def _shown_log_target(season, template: str, day: date, logs: list[PaceLog], eas
     return shown_rep_target(found)
 
 
+_RACE_BANNED = ("score", "probability", "readiness", "readiness_score")
+
+
+def _tenth(value: object) -> str:
+    from decimal import Decimal
+
+    if isinstance(value, Decimal):
+        return f"{value:.1f}"
+    return str(value)
+
+
+def _public_splits(raw: dict) -> dict:
+    """The race_splits row as JSON. Seconds stay tenths. Scores stay off."""
+    body = {
+        "split_meters": [int(item) for item in raw["split_meters"]],
+        "seconds": [_tenth(item) for item in raw["seconds"]],
+        "clocks": [str(item) for item in raw["clocks"]],
+        "line": str(raw["line"]),
+        "go_out_seconds": _tenth(raw["go_out_seconds"]),
+        "close_seconds": _tenth(raw["close_seconds"]),
+        "call": str(raw["call"]),
+        "basis_seconds": _tenth(raw["basis_seconds"]),
+        "race_meters": int(raw["race_meters"]),
+        "reason_codes": [str(code) for code in raw["reason_codes"]],
+        "ontology_version": str(raw["ontology_version"]),
+    }
+    for key in _RACE_BANNED:
+        if key in body:
+            raise ValueError(f"{key} is not a race field")
+    return body
+
+
+def _sessions_of(season) -> list:
+    plan = getattr(season, "plan", None)
+    if not isinstance(plan, dict) and isinstance(season, dict):
+        plan = season.get("plan")
+    sessions = plan.get("sessions") if isinstance(plan, dict) else None
+    return sessions if isinstance(sessions, list) else []
+
+
+def _session_on(season, on: date) -> dict | None:
+    text = on.isoformat()
+    for session in _sessions_of(season):
+        if isinstance(session, dict) and str(session.get("date") or "") == text:
+            return session
+    return None
+
+
+def _race_fields(season, session: dict, as_of: date) -> dict:
+    """Goal splits and today's-800 splits. Empty unless this session is the race.
+
+    `race` multiplies the season goal. `race_today` multiplies today's 800
+    on `as_of`. A named 800 is the goal rule, so both rows carry
+    `pace_race_split_goal`. The field name says which 800 was split.
+    """
+    from engines.bike import day_kind
+
+    if day_kind(session) != "race" or not isinstance(as_of, date):
+        return {}
+    inputs = getattr(season, "inputs", None)
+    if not isinstance(inputs, (tuple, list)) or len(inputs) < 4:
+        return {}
+    scheduled = today_800(
+        inputs[0],
+        inputs[2],
+        date.fromisoformat(str(inputs[1])),
+        date.fromisoformat(str(inputs[3])),
+        as_of,
+    )
+    clock = rep_time_text(scheduled)
+    if not clock:
+        return {}
+    return {
+        "race": _public_splits(race_splits(inputs[2])),
+        "race_today": _public_splits(race_splits(clock)),
+    }
+
+
+def race_day_fields(season, on: date) -> dict:
+    """`race` and `race_today` when `on` is a race day. Any other day is empty."""
+    if not isinstance(on, date):
+        return {}
+    session = _session_on(season, on)
+    if session is None:
+        return {}
+    return _race_fields(season, session, on)
+
+
 def _pace_status(season, today: date, easy_pace: str, easy_unit: str, logs: list[PaceLog]) -> str:
     if not logs:
         return "No runs yet"
@@ -257,10 +355,12 @@ def _present_session(
     logs: list[PaceLog],
     heart: dict | None = None,
     learned: dict | None = None,
+    as_of: date | None = None,
 ) -> dict:
     """The card copy, the facts, the clock line, and one purpose tag.
 
     Purpose is build, recover, or sharpen. The stored plan is not changed.
+    A race day also carries `race` and `race_today`. Other days omit both.
     """
     shown = dict(session)
     template = str(session.get("template_id") or "").strip()
@@ -344,6 +444,9 @@ def _present_session(
     purpose, reason = session_purpose(session)
     shown["purpose"] = purpose
     shown["purpose_reason"] = reason
+    basis = as_of if isinstance(as_of, date) else day
+    if isinstance(basis, date):
+        shown.update(_race_fields(season, session, basis))
     from engines.heart_targets import zone_assignment
 
     _zone, codes = zone_assignment(template)
@@ -450,6 +553,7 @@ def _next_days(
                         logs=logs,
                         heart=heart,
                         learned=learned,
+                        as_of=today,
                     )
                 )
             )
@@ -520,6 +624,7 @@ def home_view(
         "next_session": None,
         "broken": False,
         "race_date": _race_date_payload(None, today),
+        "race_week": None,
     }
     athlete = body.get("athlete")
     if isinstance(athlete, dict):
@@ -599,6 +704,7 @@ def home_view(
                 logs=logs,
                 heart=heart,
                 learned=learned,
+                as_of=today,
             )
         )
     upcoming = []
@@ -616,6 +722,7 @@ def home_view(
                         logs=logs,
                         heart=heart,
                         learned=learned,
+                        as_of=today,
                     )
                 )
             )
@@ -654,6 +761,7 @@ def home_view(
         "logging": "done" if prefs["prefs"].get("no_watch") is True else "times",
         "next_session": next_session_day(sessions, today),
     }
+    body["season"].update(race_day_fields(season, today))
     stamp_reason(body, strava_left_out(season.activities if isinstance(season.activities, list) else []))
     body["next_session"] = body["season"]["next_session"]
     day = body["season"]["next"].get("date") if isinstance(body["season"].get("next"), dict) else None
@@ -662,6 +770,14 @@ def home_view(
     template = body["season"]["next"].get("template_id") if isinstance(body["season"].get("next"), dict) else None
     if isinstance(actual, dict) and actual.get("template_id") == template and isinstance(body["season"].get("next"), dict):
         body["season"]["next"]["actual"] = actual
+    from ui.race_week import race_week_view
+
+    body["race_week"] = race_week_view(
+        today,
+        goal,
+        season.plan.get("race_checklist") if isinstance(season.plan, dict) else None,
+        date_format=date_format,
+    )
     body["race_date"] = _race_date_payload(season, today)
     return body
 
@@ -735,6 +851,7 @@ def plan_view(
             logs=logs,
             heart=heart,
             learned=learned,
+            as_of=today,
         )
         for key in ("probability", "readiness", "readiness_score"):
             ready.pop(key, None)
@@ -1276,6 +1393,7 @@ def session_view(
     from engines.heart_targets import training_logs
 
     logs = training_logs(_pace_logs(season, easy_pace, easy_unit), heart)
+    as_of = resolved.get("today") if isinstance(resolved.get("today"), date) else None
     presented = _present_session(
         found,
         season,
@@ -1286,6 +1404,7 @@ def session_view(
         logs=logs,
         heart=heart,
         learned=learned,
+        as_of=as_of,
     )
     template = str(found.get("template_id") or "")
     recipe = workout_recipe(template)
@@ -1369,6 +1488,9 @@ def session_view(
         "targets": _rep_targets(clock, count),
         "rest": False,
     }
+    if "race" in presented and "race_today" in presented:
+        payload["race"] = presented["race"]
+        payload["race_today"] = presented["race_today"]
     zone_reasons = presented.get("heart_zone_reasons")
     if isinstance(zone_reasons, list) and zone_reasons:
         payload["heart_zone_reasons"] = list(zone_reasons)
