@@ -8,6 +8,7 @@ is refused. Unknown keys are dropped. A captcha key is one of those. The
 self-reported 800 is not a pace mark. The client address is not read. A
 report from any signed-in account leaves the review where it is. Holds and
 removals are the admin account, and each removal writes one log line.
+The founder posts one reply under a published review. A link stores nothing.
 """
 
 from __future__ import annotations
@@ -49,6 +50,7 @@ from ui.reviews_store import (
     public_reviews,
     remove_review_for_reason,
     report_review,
+    save_reply,
     save_review,
 )
 
@@ -80,6 +82,13 @@ class ReportBody(BaseModel):
 class ModerationBody(BaseModel):
     model_config = ConfigDict(extra="allow")
     reason_code: str = ""
+    confirm: bool = False
+    stars: int | None = None
+
+
+class ReplyBody(BaseModel):
+    model_config = ConfigDict(extra="allow")
+    body: str = ""
     confirm: bool = False
     stars: int | None = None
 
@@ -181,6 +190,18 @@ def _write(body: ReviewBody, request: Request, *, editing: bool) -> dict:
     )
 
 
+@router.post("/reviews/{review_id}/reply")
+def reply_to_review(review_id: str, body: ReplyBody, request: Request) -> dict:
+    """The founder posts one reply. A link stores nothing. Stars are not read."""
+    who = _open(request)
+    _staff(who)
+    reject_banned(_sent(body))
+    if body.confirm is not True:
+        _refused(CONFIRM_REQUIRED)
+    code = save_reply(who, request.app.state.directory, review_id, body.body)
+    return {"reason_code": code, "detail": message_for(code)}
+
+
 @router.post("/reviews/{review_id}/report")
 def report(review_id: str, body: ReportBody, request: Request) -> dict:
     """Any signed-in account can report. The review stays as it is."""
@@ -231,7 +252,7 @@ def _form(user_id: str, token: str, website: str) -> None:
         _refused(FILL_REFUSED)
 
 
-def _sent(body: ReviewBody | DeleteBody | ReportBody | ModerationBody) -> dict:
+def _sent(body: ReviewBody | DeleteBody | ReportBody | ModerationBody | ReplyBody) -> dict:
     """Declared fields plus unknown keys, so a banned key is still refused."""
     sent = body.model_dump()
     extra = body.model_extra or {}

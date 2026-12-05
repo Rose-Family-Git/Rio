@@ -3,6 +3,8 @@ import { readFileSync } from "node:fs";
 import test from "node:test";
 import {
   EMPTY_REVIEWS,
+  FOUNDER_CHIP,
+  REPLY_LABEL,
   REVIEW_PAGE_SIZE,
   REVIEW_SORTS,
   parsePublicList,
@@ -91,6 +93,56 @@ test("held, removed, and nameless rows stay out of the first 20", () => {
   assert.equal(parsed.closed, false);
   assert.equal(JSON.stringify(parsed).includes('"score"'), false);
   assert.equal(visibleReview(null), null);
+});
+
+test("a reply keeps the exact label and a link stays off the card", () => {
+  const card = readFileSync(new URL("../components/ReviewCard.tsx", import.meta.url), "utf8");
+  const source = readFileSync(new URL("./reviews-public.ts", import.meta.url), "utf8");
+  const replyAt = card.indexOf("rio-review-reply");
+  assert.equal(replyAt > 0, true);
+  const reply = card.slice(replyAt);
+  assert.match(source, new RegExp(`FOUNDER_CHIP = "${FOUNDER_CHIP}"`));
+  assert.match(source, new RegExp(`REPLY_LABEL = "${REPLY_LABEL}"`));
+  assert.match(card, /rio-review-chip">\{FOUNDER_CHIP\}/);
+  assert.match(reply, /\{REPLY_LABEL\}/);
+  assert.equal(reply.includes("<a"), false);
+  assert.equal(reply.includes("href"), false);
+  const shown = visibleReview({
+    username: "lane4",
+    body: "The season was clear.",
+    created_at: "2026-06-02T00:00:00+00:00",
+    pr: "2:05",
+    founder: false,
+    reply: { body: "Glad the season stayed clear.", label: REPLY_LABEL },
+  });
+  assert.ok(shown);
+  assert.equal(shown.founder, false);
+  assert.equal(shown.reply?.label, REPLY_LABEL);
+  assert.equal(shown.reply?.body, "Glad the season stayed clear.");
+  const founder = visibleReview({
+    username: "chase",
+    body: "I run the same plan.",
+    created_at: "2026-06-03T00:00:00+00:00",
+    founder: true,
+    reply: null,
+  });
+  assert.equal(founder?.founder, true);
+  assert.equal(founder?.reply, null);
+  const linked = visibleReview({
+    username: "lane4",
+    body: "The season was clear.",
+    created_at: "2026-06-02T00:00:00+00:00",
+    reply: { body: "See https://example.com/plan", label: REPLY_LABEL },
+  });
+  assert.equal(linked?.reply, null);
+  const renamed = visibleReview({
+    username: "lane4",
+    body: "The season was clear.",
+    created_at: "2026-06-02T00:00:00+00:00",
+    reply: { body: "Glad the season stayed clear.", label: "Chase" },
+  });
+  assert.equal(renamed?.reply, null);
+  assert.equal(visibleReview({ username: "lane4", body: "The season was clear.", founder: "yes" })?.founder, false);
 });
 
 test("the read url stays on the reviews path", () => {

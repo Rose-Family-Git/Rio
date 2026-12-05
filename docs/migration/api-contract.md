@@ -194,7 +194,7 @@ A refusal is `400` `{"detail": "", "reason_code": ""}` and stores nothing, inclu
 
 ### `GET /reviews`
 
-No cookie. `200` `{"reviews": [], "total": 0, "page": 1, "page_size": 20, "sort": "newest"}`. Each review is `username`, `body`, `created_at`, `pr`, and `pr_label` (`self-reported`). Only a `published` row whose account still has a username is included. A `held_medical` row, a hold reason from `REASONS`, a deleted row, and a kept row with no username are left out. A report count is not read. `sort` is `newest`, `oldest`, `fastest`, or `slowest`. Anything else is `newest`. `page` is 1-based. A page has 20 reviews. `404` `{"detail": "Not found.", "reason_code": "reviews_disabled"}` when reviews are off. The response has no `score`, `probability`, or `readiness`.
+No cookie. `200` `{"reviews": [], "total": 0, "page": 1, "page_size": 20, "sort": "newest"}`. Each review is `username`, `body`, `created_at`, `pr`, `pr_label` (`self-reported`), `founder`, and `reply`. `founder` is true when that account is the founder (`RIO_ADMIN_EMAIL`). `reply` is null, or `{ "body": "", "label": "Reply from the owner" }` when an owner reply is stored. The label is that exact string. A reply whose text has a link is left off. Only a `published` row whose account still has a username is included. A `held_medical` row, a hold reason from `REASONS`, a deleted row, and a kept row with no username are left out. A report count is not read. `sort` is `newest`, `oldest`, `fastest`, or `slowest`. Anything else is `newest`. `page` is 1-based. A page has 20 reviews. `404` `{"detail": "Not found.", "reason_code": "reviews_disabled"}` when reviews are off. The response has no `score`, `probability`, or `readiness`.
 
 ### `GET /reviews/me`
 
@@ -211,6 +211,10 @@ Cookie. The same body as POST. Replaces this account's review. `200` is the same
 ### `DELETE /reviews`
 
 Cookie. Body: `{"confirm": true, "form_token": "", "website": ""}`. `confirm` must be true. `website` stays empty. The same hidden-field and 4 second checks apply. `200` `{"reason_code": "review_deleted", "detail": "", "review": null, "form_token": "", "hidden_field": "website"}`. The account stays. The post count for that account is cleared. The log stores `review_deleted` and no body.
+
+### `POST /reviews/{id}/reply`
+
+Founder cookie (`RIO_ADMIN_EMAIL`). Any other account is `403`. No cookie is `401`. Body: `{"body": "", "confirm": true}`. `confirm` must be true. `200` `{"reason_code": "reply_stored", "detail": "The reply is under that review."}`. The reply is stored under that published review. The public list shows it with `label` `Reply from the owner`. The log stores `reply_stored` and no body. The review's `reason_code` stays `published`. A second reply is `400` `reply_limit` and the first reply stays. A review that is not published is `400` `reply_refused` and stores nothing. A link in the text is `400` `link_refused` and stores nothing. `confirm` false is `400` `confirm_required`. A missing id is `review_missing`. A body with `score`, `probability`, `readiness`, or `readiness_score` is `400` and writes nothing. A star count is ignored. `404` when reviews are off. The response does not include the reply text.
 
 ### `POST /reviews/{id}/report`
 

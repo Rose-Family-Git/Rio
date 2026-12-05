@@ -66,6 +66,8 @@ The service role bypasses those policies. The app uses it only on the server, an
 
 `035_review_burst.sql` allows `held_burst` on `reviews.reason_code`. That is the digest job's hold for a burst of new accounts. `published` stays the public row. Running the file writes no rows. Row level security stays on. `anon` and `authenticated` stay revoked. Run it after 033. It is safe to run again. Until it has been run, the digest job cannot store `held_burst`. `004` stays unused. `025` and `026` stay reserved.
 
+`036_review_replies.sql` keeps one reply per review. The reply table comes from 029. This file adds a unique index on `review_id`. The row stays the review id, the author id, and the text. The label is not a column. Running the file writes no rows. Row level security stays on. `anon` and `authenticated` stay revoked. The service role keeps the table. Run it after 035. It is safe to run again. Until it has been run, a second reply can still be rejected by the API. `004` stays unused. `025` and `026` stay reserved.
+
 After the SQL:
 
 1. Authentication, URL configuration. Site URL: `https://www.riorunning.com`. The live Render values of `RIO_FRONTEND_ORIGIN` and `RIO_CALLBACK_BASE_URL` are that origin, scheme and host, no path, no trailing slash. Strava's Authorization Callback Domain is `www.riorunning.com`.
