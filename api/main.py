@@ -27,6 +27,7 @@ from api.heart_rate_routes import router as heart_rate_router
 from api.injury_routes import router as injury_router
 from api.insight_routes import router as insight_router
 from api.manual_routes import router as manual_router
+from api.review_admin_routes import router as review_admin_router
 from api.review_routes import router as review_router
 from api.routes import auth_router, health_router, season_router
 from api.screen_routes import router as screen_router
@@ -96,6 +97,15 @@ def create_app(
             )
         return await call_next(request)
 
+    @app.middleware("http")
+    async def _teams_no_store(request: Request, call_next):
+        """Coach routes are not cached. A closed flag is still a teams path."""
+        response = await call_next(request)
+        path = request.url.path
+        if path == "/teams" or path.startswith("/teams/"):
+            response.headers["Cache-Control"] = "no-store"
+        return response
+
     app.add_middleware(
         CORSMiddleware,
         allow_origins=[settings.frontend_origin],
@@ -108,6 +118,7 @@ def create_app(
     app.include_router(account_router)
     app.include_router(username_router)
     app.include_router(review_router)
+    app.include_router(review_admin_router)
     app.include_router(season_router)
     app.include_router(admin_router)
     app.include_router(fixture_router)
@@ -116,6 +127,7 @@ def create_app(
     app.include_router(screen_router)
     app.include_router(stretch_router)
     app.include_router(support_router)
+    app.include_router(team_router)
     app.include_router(heart_rate_router)
     app.include_router(injury_router)
     app.include_router(core_router)

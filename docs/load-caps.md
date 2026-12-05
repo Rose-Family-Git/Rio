@@ -1,6 +1,6 @@
 # Load caps and support training
 
-Ontology `rio/v0.3` for the season rows this contract writes. `sequence()` and a rewritten `adapt()` store that tag. The ledger constant stays `v0.1`. LF1 taper placement is in the season engine. This note is the contract for taper volume (LF1), the 10% cap on total weekly distance (MB7), the separate hard-session cap (MB9), hold placement (MB4), the weekly strength set (E3), block spacing (MB5), and injury levels that change only after a check-in (MB6). The distance cap is in the season engine. The hard-session cap and the Saturday hold are still ahead of the code.
+Ontology `rio/v0.3` for the season rows this contract writes. `sequence()` and a rewritten `adapt()` store that tag. The ledger constant stays `v0.1`. LF1 taper placement is in the season engine. This note is the contract for taper volume (LF1), the 10% cap on total weekly distance (MB7), the separate hard-session cap (MB9), hold placement (MB4), the weekly strength set (E3), block spacing (MB5), and injury levels that change only after a check-in (MB6). The distance cap and the hard-session distance cap are in the season engine. The Saturday hold is still ahead of the code.
 
 Source pages 26, 35–38, and 10–11 of the build PDF are not in the repo. The numbers below are the ones the season, injury, and support code already use, with the three changes the item names require: the distance cap counts every planned work meter, a refused step is marked on the day that held, and an injury level moves only when the athlete checks in.
 
@@ -40,9 +40,14 @@ distance_cap: # MB7
 
 hard_session_cap: # MB9
   separate_from: distance_cap
-  rise_max: 0.10
-  test: "new * 10 <= previous * 11"
-  counts: non_aerobic_sessions
+  meters: non_aerobic_work # reps times rep length; family is not aerobic
+  rise_max: 0.20
+  test: "new * 5 <= previous * 6"
+  low_week_meters: 400
+  low_week_test: "new <= previous + 400"
+  never_breaks: distance_cap
+  count_rise_max: 0.10
+  count_test: "new * 10 <= previous * 11"
   quality_days: [Tuesday, Thursday]
   max_quality_days: 2
 
@@ -105,15 +110,17 @@ Week 1 is judged as the full Sunday–Saturday week. Days before the start date 
 
 ## Hard-session cap (MB9)
 
-The hard-session cap is its own test. A hard session is one whose family is not aerobic. The count uses the same integer test, `new * 10 <= previous * 11`, on the count alone. Distance does not enter it. A week can pass the distance cap and fail the hard-session cap, and the other way around.
+The hard-session distance cap is its own test. A hard session is one whose family is not aerobic. Hard distance is the sum of planned work meters on those sessions. From one week to the next that sum rises by at most about 20 percent, or by 400 m when the previous week is low. The 20 percent test is integer: `new * 5 <= previous * 6`. The low-week test is `new <= previous + 400`. A rise passes when either test passes. The ceiling is the larger of the two. A smaller new week passes. The first week has no previous hard distance, so this cap does not cut it. Current weekly kilometers are a total, not a hard-distance baseline.
 
-A training week places at most two quality sessions, Tuesday then Thursday. A third hard session is not placed. With two hard sessions, the next week may stay at two (`20 <= 22`) and may not go to three (`30 > 22`). With one, the next week stays at one (`10 <= 11`) and may not go to two (`20 > 11`). With zero, a hard session does not fit. The taper's one or two touches may fall.
+The same week still has to pass the 10 percent total. A hard-distance rise that would push total planned work past `new * 10 <= previous * 11` is refused. A week can pass the total and fail the hard-distance cap. The phase 2 to phase 3 jump is that case: the total can rise by less than 10 percent while hard meters more than triple. The cap shortens the quality pair instead.
 
-Secondary work is dropped before primary work. The hard trim runs before the distance cap chooses the long run. A hard trim emits `hard_session_cap`.
+A training week still places at most two quality sessions, Tuesday then Thursday. The count uses `new * 10 <= previous * 11` on the count alone. A third hard session is not placed. With two hard sessions, the next week may stay at two (`20 <= 22`) and may not go to three (`30 > 22`).
+
+When the weight-chosen pair would break the distance cap, the week takes another described pair under the ceiling. A pair that includes a primary family is preferred when one fits. Among those, a primary family the previous week did not run is preferred, so the phase's stimuli arrive as soon as the meters allow. Then the longer pair. Then the higher capacity weight. Otherwise a pair from the phase's primary and secondary families is preferred. The described menu fills the rest of the rise until a phase template fits. Secondary work is not kept ahead of primary work. The trim runs before the distance cap chooses the long run. A distance trim emits `hard_session_cap`. The weight choice is unchanged on a week the cap does not cut.
 
 ## Hold placement (MB4)
 
-When the distance cap refuses the next 500 m Saturday step, Saturday stays on the previous rung. The step does not skip ahead. That Saturday carries `ten_percent_hold` together with `weekly_distance_cap`. Sunday, Monday, and Wednesday stay `aer_5000_r0_x1`. Tuesday and Thursday stay quality. The hard-session cap is what trims those days.
+When the distance cap refuses the next 500 m Saturday step, Saturday stays on the previous rung. The step does not skip ahead. That Saturday carries `ten_percent_hold` together with `weekly_distance_cap`. Sunday, Monday, and Wednesday stay `aer_5000_r0_x1`. Tuesday and Thursday stay quality. The hard-session distance cap may shorten those days. The count cap is what drops an extra hard day.
 
 If Saturday is already on the 5 km rung and the week still misses the distance cap, one easy day may become `aer_4000_r0_x1`. That easy day carries `ten_percent_hold`. A week of `aer_5000_r0_x1` is preferred whenever it fits. The hold is not moved onto Tuesday or Thursday.
 
@@ -164,7 +171,7 @@ Step back is the check-in that lowers the level. `POST /injury/areas/{area_id}/s
 | `taper_volume` | A phase 8 session in the 42% then 60% taper cut (LF1) |
 | `weekly_distance_cap` | The 10% total-distance cap cut the week (MB7) |
 | `week_1_current_volume` | Week 1 used the current weekly distance from Start as its baseline (MB7) |
-| `hard_session_cap` | The hard-session count cap cut the week (MB9) |
+| `hard_session_cap` | The hard-session distance cap cut the week (MB9) |
 | `ten_percent_hold` | Saturday kept the previous long-run rung, or an easy day became `aer_4000_r0_x1`, because of that distance cap (MB4) |
 | `weekly_strength_set` | The general-prevention four are on this day (E3) |
 | `block_spacing` | A rebuild or plyo block is on a day the plan left open (MB5) |

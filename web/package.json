@@ -11,6 +11,7 @@
     "lint": "eslint",
     "typecheck": "tsc --noEmit",
     "test:unit": "node --experimental-strip-types --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --test lib/*.test.ts scripts/copy-static.test.mjs check-weight.test.mjs",
+    "test:tokens": "node --experimental-strip-types --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --test lib/token-guard.test.ts",
     "test": "npm run test:unit && playwright test"
   },
   "dependencies": {

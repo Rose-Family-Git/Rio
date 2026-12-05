@@ -174,6 +174,15 @@ def _sets_and_reps(recipe: dict | None, units: str, facts: dict) -> str:
 
     if not isinstance(recipe, dict):
         return "—"
+    from engines.pace import broken_800
+
+    grouped = broken_800(recipe.get("template_id"))
+    if grouped is not None:
+        meters = grouped["piece_meters"]
+        return (
+            f"{grouped['sets']} × ({meters} + {meters})"
+            f" · {grouped['piece_rest']} s and {grouped['set_rest'] // 60} min"
+        )
     rest = str(facts.get("rest") or "—")
     if rest in ("", "—"):
         rest = "No rest"

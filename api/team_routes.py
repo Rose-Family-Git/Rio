@@ -1,108 +1,119 @@
-# team_routes.py — athlete join, share, leave, and the coach's next read.
+# team_routes.py — membership and consent. Closed when the teams flag is off.
 
-"""Closed gates are a missing path. A signed-in athlete joins with an
-8-character code and the 18+ check. Toggles write consent rows.
-Leaving is visible on the coach's next request.
+"""The cookie is the session. The store uses that account's user token.
+
+A closed flag, or an allowlist that leaves this account out, is a missing
+path. Responses send Cache-Control: no-store from the app middleware.
 """
 
 from __future__ import annotations
 
 from fastapi import APIRouter, Request
+from pydantic import BaseModel, ConfigDict
 
 from api.errors import ApiError
-from api.flags import REASON_TEAMS_FLAG_OFF, teams_access
+from api.flags import feature_teams_enabled, teams_access
 from api.insight_flow import reject_score
-from api.routes import _resolved
-from api.team_rules import REASON_SHARE_INVALID, json_object
+from api.routes import _principal
 from api.team_store import (
-    coach_read,
-    decide_proposal,
+    accept_main_race,
+    create_team,
     issue_invite,
     join_team,
     leave_team,
-    load_home,
-    propose_main_race,
-    set_share,
+    mine,
+    patch_share,
+    remove_athlete,
 )
 
 router = APIRouter(prefix="/teams", tags=["teams"])
 
 
-def _open(request: Request):
-    settings = request.app.state.settings
-    if not settings.feature_teams:
-        raise ApiError(404, "Not found.", reason_code=REASON_TEAMS_FLAG_OFF)
-    who, _resolved_view = _resolved(request)
-    allowed, reason = teams_access(
-        who.email,
-        who.user_id,
-        enabled=True,
-        users=settings.feature_teams_users,
-    )
-    if not allowed:
-        raise ApiError(404, "Not found.", reason_code=reason)
-    return who
+class CreateBody(BaseModel):
+    model_config = ConfigDict(extra="allow")
+
+    adult: bool | None = None
 
 
-async def _body(request: Request) -> dict:
-    try:
-        found = await request.json()
-    except Exception as exc:
-        raise ApiError(400, "That team update could not be read.", reason_code=REASON_SHARE_INVALID) from exc
-    payload = json_object(found)
+class JoinBody(BaseModel):
+    model_config = ConfigDict(extra="allow")
+
+    code: str = ""
+    adult: bool | None = None
+    consent_version: str = ""
+    share: dict | None = None
+
+
+class ShareBody(BaseModel):
+    model_config = ConfigDict(extra="allow")
+
+    plan: bool | None = None
+    results: bool | None = None
+    health: bool | None = None
+
+
+def _incoming(body: BaseModel) -> dict:
+    payload = body.model_dump(exclude_unset=True)
+    extra = body.model_extra or {}
+    payload.update(extra)
     reject_score(payload)
     return payload
 
 
-@router.get("/me")
-def team_home(request: Request) -> dict:
+def _open(request: Request):
+    """Missing when the pilot flag is off or this account is off the list."""
+    if not feature_teams_enabled():
+        raise ApiError(404, "Not Found")
+    who = _principal(request)
+    allowed, _reason = teams_access(who.email, who.user_id)
+    if not allowed:
+        raise ApiError(404, "Not Found")
+    return who
+
+
+@router.post("")
+def post_team(body: CreateBody, request: Request) -> dict:
     who = _open(request)
-    return load_home(request.app, who, request.app.state.directory)
+    return create_team(who, request.app.state.directory, _incoming(body))
 
 
 @router.post("/join")
-async def team_join(request: Request) -> dict:
+def post_join(body: JoinBody, request: Request) -> dict:
     who = _open(request)
-    return join_team(request.app, who, request.app.state.directory, await _body(request))
+    return join_team(who, request.app.state.directory, _incoming(body))
 
 
-@router.patch("/me")
-async def team_share(request: Request) -> dict:
+@router.get("/mine")
+def get_mine(request: Request) -> dict:
     who = _open(request)
-    return set_share(request.app, who, request.app.state.directory, await _body(request))
+    return mine(who, request.app.state.directory)
 
 
-@router.post("/leave")
-async def team_leave(request: Request) -> dict:
+@router.patch("/mine/share")
+def patch_mine_share(body: ShareBody, request: Request) -> dict:
     who = _open(request)
-    return leave_team(request.app, who, request.app.state.directory, await _body(request))
+    return patch_share(who, request.app.state.directory, _incoming(body))
 
 
-@router.post("/invites")
-async def team_invite(request: Request) -> dict:
+@router.post("/mine/leave")
+def post_leave(request: Request) -> dict:
     who = _open(request)
-    return issue_invite(request.app, who, request.app.state.directory, await _body(request))
+    return leave_team(who, request.app.state.directory)
 
 
-@router.post("/proposals")
-async def team_propose(request: Request) -> dict:
+@router.post("/proposals/{event_id}/accept")
+def post_accept(event_id: str, request: Request) -> dict:
     who = _open(request)
-    return propose_main_race(request.app, who, request.app.state.directory, await _body(request))
+    return accept_main_race(who, request.app.state.directory, event_id)
 
 
-@router.post("/proposals/{proposal_id}/accept")
-async def team_accept(proposal_id: str, request: Request) -> dict:
+@router.post("/{team_id}/invites")
+def post_invite(team_id: str, request: Request) -> dict:
     who = _open(request)
-    return decide_proposal(request.app, who, request.app.state.directory, proposal_id, True, await _body(request))
+    return issue_invite(who, request.app.state.directory, team_id)
 
 
-@router.post("/proposals/{proposal_id}/decline")
-async def team_decline(proposal_id: str, request: Request) -> dict:
+@router.post("/{team_id}/athletes/{athlete_id}/remove")
+def post_remove(team_id: str, athlete_id: str, request: Request) -> dict:
     who = _open(request)
-    return decide_proposal(request.app, who, request.app.state.directory, proposal_id, False, await _body(request))
-
-
-@router.get("/athletes/{athlete_id}")
-def team_athlete(athlete_id: str, request: Request) -> dict:
-    who = _open(request)
-    return coach_read(request.app, who, request.app.state.directory, athlete_id)
+    return remove_athlete(who, request.app.state.directory, team_id, athlete_id)

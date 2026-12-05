@@ -1,517 +1,126 @@
-# team_store.py — team membership for the signed-in athlete.
+# team_store.py — team membership and consent. The user token is the only key.
 
-"""Memory and local accounts keep one bag per process. Hosted accounts use
-migration 023: join_team, the share update, and the consent trigger.
+"""Create a team, issue one invite, join, read mine, change share, leave,
+or remove an athlete.
 
-A leave is stored when the athlete asks. The coach's next read sees it.
-Heart rate, injuries, and recovery stay off until that one health flag is on.
-The service role is not used. No Strava row is copied.
+Hosted calls use the signed-in Supabase key, so row level security applies.
+The service role is not used. Chase sets profiles.role to coach by hand,
+outside this module. Signup leaves the role athlete.
+
+Migration 023 stores the rows. An invite keeps the sha256 of an 8-character
+code, not the code. Join requires adult confirmation and consent version
+teams/v1. Plan stays on while the athlete is a member. Each share change
+writes one team_consent_log row per toggle, the same write the membership
+trigger performs. The in-memory directory keeps those rows on api_teams.
 """
 
 from __future__ import annotations
 
 import hashlib
+import secrets
 import uuid
 from datetime import datetime, timedelta, timezone
 
 from api.errors import ApiError
 from api.identity import Principal
-from api.team_rules import (
-    REASON_ADULT_CONFIRMED,
-    REASON_ADULT_REQUIRED,
-    REASON_ALREADY_MEMBER,
-    REASON_COACH_REQUIRED,
-    REASON_INVITE_INVALID,
-    REASON_INVITE_ISSUED,
-    REASON_INVITE_TAKEN,
-    REASON_JOIN_ACCEPTED,
-    REASON_JOIN_EXPIRED,
-    REASON_JOIN_REJECTED,
-    REASON_MAIN_RACE_ACCEPTED,
-    REASON_MAIN_RACE_DECLINED,
-    REASON_MAIN_RACE_MISSING,
-    REASON_CONFIRM_REQUIRED,
-    REASON_MAIN_RACE_PROPOSED,
-    REASON_MEMBER_ACTIVE,
-    REASON_MEMBER_JOINED,
-    REASON_MEMBER_LEFT,
-    REASON_MEMBER_MISSING,
-    REASON_MEMBER_REMOVED,
-    REASON_PROPOSAL_INVALID,
-    REASON_SHARE_SET,
-    REASON_SHARE_UNCHANGED,
-    adult_confirmed,
-    code_ok,
-    confirmed,
-    default_share,
-    fail,
-    invite_code,
-    join_share,
-    proposal_fields,
-    proposal_summary,
-    public_share,
-    share_update,
-    stored_share,
-)
+from api.insight_flow import reject_score
 from ui.cloud_store import CloudAuthError, MemoryDirectory
 
-# SQL allows these attempt reasons. team_already_member stays on the response.
-_ATTEMPT_REASONS = {
-    REASON_JOIN_ACCEPTED: "accepted",
-    REASON_JOIN_REJECTED: "rejected",
-    REASON_JOIN_EXPIRED: "expired",
-    REASON_ADULT_REQUIRED: "rejected",
+CONSENT_VERSION = "teams/v1"
+ATTEMPT_LIMIT = 5
+_HOUR = timedelta(hours=1)
+_INVITE_DAYS = 14
+_CODE_ALPHABET = "23456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz"
+_BANNED = ("score", "probability", "readiness", "readiness_score")
+_SCOPES = ("plan", "results", "health")
+DEFAULT_SHARE = {"plan": True, "results": True, "health": False}
+
+REASON_ADULT = "team_adult_required"
+REASON_ADULT_CONFIRMED = "team_adult_confirmed"
+REASON_CONSENT = "team_consent_required"
+REASON_PLAN = "team_plan_required"
+REASON_ALREADY = "team_already_member"
+REASON_LIMITED = "team_join_limited"
+REASON_REJECTED = "team_join_rejected"
+REASON_EXPIRED = "team_join_expired"
+REASON_JOINED = "team_member_joined"
+REASON_CREATED = "team_created"
+REASON_INVITE = "team_invite_issued"
+REASON_SHARE = "team_share_set"
+REASON_SHARE_SAME = "team_share_unchanged"
+REASON_LEFT = "team_member_left"
+REASON_REMOVED = "team_member_removed"
+REASON_ROLE = "team_role_required"
+REASON_MISSING = "team_not_found"
+REASON_MINE = "teams_mine"
+REASON_PROPOSAL = "main_race_missing"
+REASON_ACCEPTED = "coach_main_race_accepted"
+
+_CHANGE_TEXT = {
+    "coach_main_race_proposed": "Proposed a main-race change.",
+    "coach_main_race_accepted": "Accepted a main-race change.",
+    "coach_exercise_placed": "Placed an exercise.",
+    "coach_exercise_logged": "Logged an exercise.",
+    "coach_event_placed": "Placed a race or an event.",
+    "coach_session_locked": "Locked a session.",
+    "coach_future_cleared": "Cleared a later change.",
+    "team_member_removed": "Removed you from the team.",
 }
+
+
+def _stamp(moment: datetime | None = None) -> str:
+    current = moment or datetime.now(timezone.utc)
+    if current.tzinfo is None:
+        current = current.replace(tzinfo=timezone.utc)
+    current = current.astimezone(timezone.utc).replace(microsecond=0)
+    return current.isoformat().replace("+00:00", "Z")
+
+
+def _moment(value: object) -> datetime | None:
+    if isinstance(value, datetime):
+        current = value
+    elif isinstance(value, str) and value.strip():
+        try:
+            current = datetime.fromisoformat(value.strip().replace("Z", "+00:00"))
+        except ValueError:
+            return None
+    else:
+        return None
+    if current.tzinfo is None:
+        current = current.replace(tzinfo=timezone.utc)
+    return current.astimezone(timezone.utc)
 
 
 def _now() -> datetime:
     return datetime.now(timezone.utc)
 
 
-def _iso(moment: datetime) -> str:
-    return moment.replace(microsecond=0).isoformat().replace("+00:00", "Z")
+def _share_copy(share: object) -> dict:
+    raw = share if isinstance(share, dict) else {}
+    return {key: raw.get(key) is True for key in _SCOPES}
 
 
-def _empty() -> dict:
-    return {
-        "teams": {},
-        "members": [],
-        "invites": [],
-        "consent": [],
-        "attempts": [],
-        "proposals": [],
-        "changes": [],
-    }
+def _banned(value: object) -> bool:
+    if isinstance(value, dict):
+        if any(key in value for key in _BANNED):
+            return True
+        return any(_banned(item) for item in value.values())
+    if isinstance(value, list):
+        return any(_banned(item) for item in value)
+    return False
 
 
-def _bag(app, directory) -> dict | None:
-    if isinstance(directory, MemoryDirectory):
-        found = getattr(directory, "api_teams", None)
-        if not isinstance(found, dict):
-            found = _empty()
-            directory.api_teams = found
-        return found
-    if _hosted(directory):
-        return None
-    found = getattr(app.state, "teams_local", None)
-    if not isinstance(found, dict):
-        found = _empty()
-        app.state.teams_local = found
-    return found
+def _refuse(payload: dict) -> None:
+    reject_score(payload)
+    if _banned(payload):
+        raise ApiError(400, "A plan with a score is rejected.")
 
 
-def _hosted(directory) -> bool:
-    return (
-        directory is not None
-        and not isinstance(directory, MemoryDirectory)
-        and hasattr(directory, "_user_client")
-    )
-
-
-def _ident() -> str:
-    return str(uuid.uuid4())
-
-
-def _hash(code: str) -> str:
-    return hashlib.sha256(code.encode("utf-8")).hexdigest()
-
-
-def _display(directory, principal: Principal, user_id: str) -> str:
-    users = getattr(directory, "users", None) if directory is not None else None
-    if isinstance(users, dict):
-        user = users.get(user_id)
-        if isinstance(user, dict):
-            name = user.get("display_name")
-            if isinstance(name, str) and name.strip():
-                return name.strip()
-    if principal.user_id == user_id:
-        name = principal.display_name
-        if isinstance(name, str) and name.strip():
-            return name.strip()
-    return ""
-
-
-def _coach_name(directory, principal: Principal, coach_id: str) -> str:
-    name = _display(directory, principal, coach_id)
-    return name or "your coach"
-
-
-def _active(bag: dict, athlete_id: str) -> dict | None:
-    rows = [
-        row
-        for row in bag["members"]
-        if row["athlete_id"] == athlete_id and row["status"] == "active"
-    ]
-    if not rows:
-        return None
-    rows.sort(key=lambda row: row["joined_at"])
-    return rows[-1]
-
-
-def _team(bag: dict, team_id: str) -> dict | None:
-    found = bag["teams"].get(team_id)
-    return found if isinstance(found, dict) else None
-
-
-def _consent(bag: dict, team_id: str, user_id: str, actor_id: str, reason: str, share: dict | None) -> None:
-    bag["consent"].append(
-        {
-            "id": _ident(),
-            "team_id": team_id,
-            "user_id": user_id,
-            "actor_id": actor_id,
-            "reason_code": reason,
-            "share": None if share is None else stored_share(public_share(share)),
-            "created_at": _iso(_now()),
-        }
-    )
-
-
-def _attempt(bag: dict, user_id: str, team_id: str | None, reason: str) -> None:
-    outcome = _ATTEMPT_REASONS.get(reason, "rejected")
-    stored = reason if reason in _ATTEMPT_REASONS else REASON_JOIN_REJECTED
-    bag["attempts"].append(
-        {
-            "id": _ident(),
-            "user_id": user_id,
-            "team_id": team_id,
-            "outcome": outcome,
-            "reason_code": stored,
-            "created_at": _iso(_now()),
-        }
-    )
-
-
-def _change(bag: dict, athlete_id: str, team_id: str, reason: str, summary: str) -> None:
-    bag["changes"].append(
-        {
-            "id": _ident(),
-            "athlete_id": athlete_id,
-            "team_id": team_id,
-            "at": _iso(_now()),
-            "reason_code": reason,
-            "summary": summary,
-        }
-    )
-
-
-def _home(directory, principal: Principal, bag: dict, athlete_id: str, reason: str) -> dict:
-    member = _active(bag, athlete_id)
-    if member is None:
-        return {"member": None, "proposals": [], "changes": [], "reason_code": reason}
-    team = _team(bag, member["team_id"]) or {}
-    coach_id = str(team.get("coach_id") or "")
-    proposals = [
-        {
-            "id": row["id"],
-            "kind": "main_race",
-            "status": "pending",
-            "summary": row["summary"],
-            "reason_code": REASON_MAIN_RACE_PROPOSED,
-        }
-        for row in bag["proposals"]
-        if row["athlete_id"] == athlete_id
-        and row["team_id"] == member["team_id"]
-        and row["status"] == "pending"
-    ]
-    changes = [
-        {
-            "id": row["id"],
-            "at": row["at"],
-            "reason_code": row["reason_code"],
-            "summary": row["summary"],
-        }
-        for row in bag["changes"]
-        if row["athlete_id"] == athlete_id and row["team_id"] == member["team_id"]
-    ]
-    return {
-        "member": {
-            "team_id": member["team_id"],
-            "coach_name": _coach_name(directory, principal, coach_id),
-            "status": "active",
-            "share": public_share(member["share"]),
-            "reason_code": reason if reason != REASON_MEMBER_LEFT else REASON_MEMBER_ACTIVE,
-        },
-        "proposals": proposals,
-        "changes": changes,
-        "reason_code": reason,
-    }
-
-
-def _find_invite(bag: dict, code: str) -> dict | None:
-    digest = _hash(code)
-    for row in bag["invites"]:
-        if row["code_hash"] == digest:
-            return row
-    return None
-
-
-def _join_memory(directory, principal: Principal, bag: dict, payload: dict) -> dict:
-    user_id = principal.user_id
-    code = invite_code(payload)
-    if not code_ok(code):
-        _attempt(bag, user_id, None, REASON_JOIN_REJECTED)
-        fail(400, REASON_JOIN_REJECTED)
-    invite = _find_invite(bag, code)
-    if invite is None or invite.get("consumed_at"):
-        _attempt(bag, user_id, None if invite is None else invite.get("team_id"), REASON_JOIN_REJECTED)
-        fail(400, REASON_JOIN_REJECTED)
-    expires = datetime.fromisoformat(str(invite["expires_at"]).replace("Z", "+00:00"))
-    if expires <= _now():
-        _attempt(bag, user_id, invite["team_id"], REASON_JOIN_EXPIRED)
-        fail(400, REASON_JOIN_EXPIRED)
-    team = _team(bag, invite["team_id"])
-    if team is None or team.get("coach_id") == user_id:
-        _attempt(bag, user_id, invite["team_id"], REASON_JOIN_REJECTED)
-        fail(400, REASON_JOIN_REJECTED)
-    if not adult_confirmed(payload):
-        _attempt(bag, user_id, invite["team_id"], REASON_ADULT_REQUIRED)
-        fail(400, REASON_ADULT_REQUIRED)
-    share = join_share(payload)
-    current = _active(bag, user_id)
-    if current is not None and current["team_id"] != invite["team_id"]:
-        fail(400, REASON_ALREADY_MEMBER)
-    if current is not None and current["team_id"] == invite["team_id"]:
-        _attempt(bag, user_id, invite["team_id"], REASON_JOIN_ACCEPTED)
-        _apply_share(bag, current, user_id, share)
-        return _home(directory, principal, bag, user_id, REASON_JOIN_ACCEPTED)
-    moment = _iso(_now())
-    existing = next(
-        (row for row in bag["members"] if row["team_id"] == invite["team_id"] and row["athlete_id"] == user_id),
-        None,
-    )
-    if existing is None:
-        existing = {
-            "team_id": invite["team_id"],
-            "athlete_id": user_id,
-            "share": stored_share(default_share()),
-            "adult_confirmed_at": moment,
-            "status": "active",
-            "joined_at": moment,
-            "removed_at": None,
-        }
-        bag["members"].append(existing)
-    else:
-        existing["status"] = "active"
-        existing["removed_at"] = None
-    _consent(bag, invite["team_id"], user_id, user_id, REASON_ADULT_CONFIRMED, existing["share"])
-    _consent(bag, invite["team_id"], user_id, user_id, REASON_MEMBER_JOINED, existing["share"])
-    _attempt(bag, user_id, invite["team_id"], REASON_JOIN_ACCEPTED)
-    _apply_share(bag, existing, user_id, share)
-    return _home(directory, principal, bag, user_id, REASON_JOIN_ACCEPTED)
-
-
-def _apply_share(bag: dict, member: dict, user_id: str, share: dict) -> str:
-    current = stored_share(public_share(member["share"]))
-    wanted = stored_share(share)
-    if current == wanted:
-        member["share"] = wanted
-        return REASON_SHARE_UNCHANGED
-    member["share"] = wanted
-    _consent(bag, member["team_id"], user_id, user_id, REASON_SHARE_SET, wanted)
-    return REASON_SHARE_SET
-
-
-def _set_share_memory(directory, principal: Principal, bag: dict, payload: dict) -> dict:
-    member = _active(bag, principal.user_id)
-    if member is None:
-        fail(404, REASON_MEMBER_MISSING)
-    current = public_share(member["share"])
-    nxt = share_update(payload, current)
-    reason = _apply_share(bag, member, principal.user_id, nxt)
-    return _home(directory, principal, bag, principal.user_id, reason)
-
-
-def _leave_memory(directory, principal: Principal, bag: dict, payload: dict) -> dict:
-    if not confirmed(payload):
-        fail(400, REASON_CONFIRM_REQUIRED)
-    member = _active(bag, principal.user_id)
-    if member is None:
-        fail(404, REASON_MEMBER_MISSING)
-    member["status"] = "left"
-    member["removed_at"] = _iso(_now())
-    _consent(bag, member["team_id"], principal.user_id, principal.user_id, REASON_MEMBER_LEFT, None)
-    return _home(directory, principal, bag, principal.user_id, REASON_MEMBER_LEFT)
-
-
-def _coach_team(bag: dict, coach_id: str) -> dict | None:
-    rows = [row for row in bag["teams"].values() if row.get("coach_id") == coach_id]
-    if not rows:
-        return None
-    rows.sort(key=lambda row: row["created_at"])
-    return rows[0]
-
-
-def _issue_memory(directory, principal: Principal, bag: dict, payload: dict) -> dict:
-    if principal.role != "coach":
-        fail(404, REASON_COACH_REQUIRED)
-    if not adult_confirmed(payload):
-        fail(400, REASON_ADULT_REQUIRED)
-    code = invite_code(payload)
-    if not code_ok(code):
-        fail(400, REASON_INVITE_INVALID)
-    digest = _hash(code)
-    if any(row["code_hash"] == digest for row in bag["invites"]):
-        fail(400, REASON_INVITE_TAKEN)
-    team = _coach_team(bag, principal.user_id)
-    moment = _now()
-    if team is None:
-        team = {
-            "id": _ident(),
-            "coach_id": principal.user_id,
-            "coach_adult_confirmed_at": _iso(moment),
-            "created_at": _iso(moment),
-        }
-        bag["teams"][team["id"]] = team
-    for row in bag["invites"]:
-        if row["team_id"] == team["id"] and not row.get("consumed_at"):
-            row["consumed_at"] = _iso(moment)
-    expires = moment + timedelta(days=14)
-    bag["invites"].append(
-        {
-            "id": _ident(),
-            "team_id": team["id"],
-            "code_hash": digest,
-            "created_by": principal.user_id,
-            "created_at": _iso(moment),
-            "expires_at": _iso(expires),
-            "consumed_at": None,
-        }
-    )
-    _consent(bag, team["id"], principal.user_id, principal.user_id, REASON_INVITE_ISSUED, None)
-    return {"expires_at": _iso(expires), "reason_code": REASON_INVITE_ISSUED}
-
-
-def _propose_memory(directory, principal: Principal, bag: dict, payload: dict) -> dict:
-    if principal.role != "coach":
-        fail(404, REASON_COACH_REQUIRED)
-    team = _coach_team(bag, principal.user_id)
-    if team is None:
-        fail(404, REASON_MEMBER_MISSING)
-    athlete_id = payload.get("athlete_id")
-    if not isinstance(athlete_id, str) or not athlete_id.strip() or len(athlete_id) > 128:
-        fail(400, REASON_PROPOSAL_INVALID)
-    athlete_id = athlete_id.strip()
-    member = _active(bag, athlete_id)
-    if member is None or member["team_id"] != team["id"]:
-        fail(404, REASON_MEMBER_MISSING)
-    goal_time, goal_date = proposal_fields(payload)
-    summary = proposal_summary(goal_time, goal_date)
-    bag["proposals"].append(
-        {
-            "id": _ident(),
-            "team_id": team["id"],
-            "athlete_id": athlete_id,
-            "kind": "main_race",
-            "status": "pending",
-            "summary": summary,
-            "goal_time": goal_time,
-            "goal_date": goal_date,
-        }
-    )
-    _change(bag, athlete_id, team["id"], REASON_MAIN_RACE_PROPOSED, "Proposed a main-race change.")
-    return {"reason_code": REASON_MAIN_RACE_PROPOSED, "summary": summary}
-
-
-def _decide_memory(directory, principal: Principal, bag: dict, proposal_id: str, accept: bool, payload: dict) -> dict:
-    if not confirmed(payload):
-        fail(400, REASON_CONFIRM_REQUIRED)
-    member = _active(bag, principal.user_id)
-    if member is None:
-        fail(404, REASON_MEMBER_MISSING)
-    found = next((row for row in bag["proposals"] if row["id"] == proposal_id), None)
-    if (
-        found is None
-        or found["athlete_id"] != principal.user_id
-        or found["team_id"] != member["team_id"]
-        or found["status"] != "pending"
-    ):
-        fail(404, REASON_MAIN_RACE_MISSING)
-    reason = REASON_MAIN_RACE_ACCEPTED if accept else REASON_MAIN_RACE_DECLINED
-    found["status"] = "accepted" if accept else "declined"
-    return _home(directory, principal, bag, principal.user_id, reason)
-
-
-def _coach_read_memory(directory, principal: Principal, bag: dict, athlete_id: str) -> dict:
-    if principal.role != "coach":
-        fail(404, REASON_COACH_REQUIRED)
-    team = _coach_team(bag, principal.user_id)
-    if team is None or not athlete_id:
-        fail(404, REASON_MEMBER_MISSING)
-    rows = [
-        row
-        for row in bag["members"]
-        if row["athlete_id"] == athlete_id and row["team_id"] == team["id"]
-    ]
-    active = next((row for row in rows if row["status"] == "active"), None)
-    if active is None:
-        if rows:
-            fail(404, REASON_MEMBER_LEFT)
-        fail(404, REASON_MEMBER_MISSING)
-    return {
-        "display_name": _display(directory, principal, athlete_id) or "Athlete",
-        "team_id": team["id"],
-        "athlete_id": athlete_id,
-        "status": "active",
-        "share": public_share(active["share"]),
-        "reason_code": REASON_MEMBER_ACTIVE,
-    }
-
-
-def load_home(app, principal: Principal, directory) -> dict:
-    bag = _bag(app, directory)
-    if bag is None:
-        return _home_hosted(principal, directory, REASON_MEMBER_ACTIVE)
-    return _home(directory, principal, bag, principal.user_id, REASON_MEMBER_ACTIVE)
-
-
-def join_team(app, principal: Principal, directory, payload: dict) -> dict:
-    bag = _bag(app, directory)
-    if bag is None:
-        return _join_hosted(principal, directory, payload)
-    return _join_memory(directory, principal, bag, payload)
-
-
-def set_share(app, principal: Principal, directory, payload: dict) -> dict:
-    bag = _bag(app, directory)
-    if bag is None:
-        return _share_hosted(principal, directory, payload)
-    return _set_share_memory(directory, principal, bag, payload)
-
-
-def leave_team(app, principal: Principal, directory, payload: dict) -> dict:
-    bag = _bag(app, directory)
-    if bag is None:
-        return _leave_hosted(principal, directory, payload)
-    return _leave_memory(directory, principal, bag, payload)
-
-
-def issue_invite(app, principal: Principal, directory, payload: dict) -> dict:
-    bag = _bag(app, directory)
-    if bag is None:
-        return _issue_hosted(principal, directory, payload)
-    return _issue_memory(directory, principal, bag, payload)
-
-
-def propose_main_race(app, principal: Principal, directory, payload: dict) -> dict:
-    bag = _bag(app, directory)
-    if bag is None:
-        fail(404, REASON_MAIN_RACE_MISSING)
-    return _propose_memory(directory, principal, bag, payload)
-
-
-def decide_proposal(app, principal: Principal, directory, proposal_id: str, accept: bool, payload: dict) -> dict:
-    bag = _bag(app, directory)
-    if bag is None:
-        fail(404, REASON_MAIN_RACE_MISSING)
-    return _decide_memory(directory, principal, bag, proposal_id, accept, payload)
-
-
-def coach_read(app, principal: Principal, directory, athlete_id: str) -> dict:
-    bag = _bag(app, directory)
-    if bag is None:
-        return _coach_hosted(principal, directory, athlete_id)
-    return _coach_read_memory(directory, principal, bag, athlete_id)
+def _require_hosted(principal: Principal) -> str:
+    token = principal.token
+    if principal.kind != "hosted" or not isinstance(token, str) or not token:
+        raise ApiError(403, "Only a coach can do that.", reason_code=REASON_ROLE)
+    return token
 
 
 def _rows(result) -> list:
@@ -523,290 +132,953 @@ def _rows(result) -> list:
     return []
 
 
-def _user_client(directory, principal: Principal):
-    token = principal.token
-    if not isinstance(token, str) or not token:
-        raise ApiError(401, "Sign in again.")
-    try:
-        client = directory._user_client(token)
-        user_id = directory._token_user(client, token)
-    except CloudAuthError as exc:
-        raise ApiError(401, "Sign in again.") from exc
-    return client, user_id
+def _hosted(directory) -> bool:
+    return (
+        directory is not None
+        and not isinstance(directory, MemoryDirectory)
+        and hasattr(directory, "_user_client")
+    )
 
 
-def _unavailable(exc: BaseException) -> bool:
+def _missing_table(exc: BaseException) -> bool:
+    code = str(getattr(exc, "code", "") or "")
+    if code in {"42P01", "PGRST205", "42883"}:
+        return True
     text = " ".join(
         [
             str(exc),
             str(getattr(exc, "message", "") or ""),
             str(getattr(exc, "details", "") or ""),
-            str(getattr(exc, "code", "") or ""),
         ]
     ).lower()
-    if "team_members" not in text and "join_team" not in text and "teams" not in text:
+    if "team" not in text and "023" not in text:
         return False
     return (
         "does not exist" in text
         or "schema cache" in text
         or "could not find" in text
-        or "pgrst202" in text
-        or "pgrst205" in text
-        or "42p01" in text
+        or "undefined function" in text
     )
 
 
-def _call(action):
+def _store_error(exc: BaseException, *, writing: bool) -> ApiError:
+    text = str(exc).lower()
+    if "not allowed" in text:
+        return ApiError(403, "Only a coach can do that.", reason_code=REASON_ROLE)
+    if _missing_table(exc):
+        message = "Teams could not be saved. Run migration 023." if writing else "Teams could not be loaded. Run migration 023."
+        return ApiError(503, message)
+    message = "Teams could not be saved. Run migration 023." if writing else "Teams could not be loaded. Run migration 023."
+    return ApiError(503, message)
+
+
+def _client(directory, token: str):
     try:
-        return action()
-    except ApiError:
+        client = directory._user_client(token)
+        user_id = directory._token_user(client, token)
+    except CloudAuthError:
         raise
+    except Exception as exc:
+        raise _store_error(exc, writing=False) from exc
+    if not isinstance(user_id, str) or not user_id:
+        raise ApiError(401, "Sign in again.")
+    return client, user_id
+
+
+def _user_id(principal: Principal, directory, token: str) -> str:
+    if _hosted(directory):
+        _client_unused, user_id = _client(directory, token)
+        return user_id
+    try:
+        return directory.user_id(token)
     except CloudAuthError as exc:
         raise ApiError(401, "Sign in again.") from exc
+
+
+def _blank_bag() -> dict:
+    return {"teams": [], "members": [], "invites": [], "consent": [], "attempts": []}
+
+
+def _bag(directory) -> dict:
+    found = getattr(directory, "api_teams", None)
+    if not isinstance(found, dict):
+        found = _blank_bag()
+        directory.api_teams = found
+    for key, value in _blank_bag().items():
+        if not isinstance(found.get(key), list):
+            found[key] = value
+    return found
+
+
+def _select(client, table: str, columns: str, filters: list[tuple[str, str]]) -> list:
+    try:
+        query = client.table(table).select(columns)
+        for key, value in filters:
+            query = query.eq(key, value)
+        return _rows(query.execute())
+    except CloudAuthError:
+        raise
     except Exception as exc:
-        if _unavailable(exc):
-            raise ApiError(503, "Teams are not available yet. Run migration 023.") from exc
-        raise ApiError(503, "The team could not be saved.") from exc
+        raise _store_error(exc, writing=False) from exc
 
 
-def _latest_attempt(client, user_id: str) -> str:
-    result = (
-        client.table("team_join_attempts")
-        .select("reason_code")
-        .eq("user_id", user_id)
-        .order("created_at", desc=True)
-        .limit(1)
-        .execute()
+def _insert(client, table: str, payload: dict) -> list:
+    try:
+        return _rows(client.table(table).insert(payload).execute())
+    except CloudAuthError:
+        raise
+    except Exception as exc:
+        raise _store_error(exc, writing=True) from exc
+
+
+def _update(client, table: str, payload: dict, filters: list[tuple[str, str]]) -> list:
+    try:
+        query = client.table(table).update(payload)
+        for key, value in filters:
+            query = query.eq(key, value)
+        return _rows(query.execute())
+    except CloudAuthError:
+        raise
+    except Exception as exc:
+        raise _store_error(exc, writing=True) from exc
+
+
+def _rpc(client, name: str, args: dict):
+    try:
+        return client.rpc(name, args).execute()
+    except CloudAuthError:
+        raise
+    except Exception as exc:
+        raise _store_error(exc, writing=True) from exc
+
+
+def _rpc_value(result) -> object:
+    data = getattr(result, "data", None)
+    if isinstance(data, list):
+        return data[0] if data else None
+    return data
+
+
+def _code_hash(code: object) -> str | None:
+    if not isinstance(code, str) or len(code) != 8:
+        return None
+    if any(char not in "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789" for char in code):
+        return None
+    return hashlib.sha256(code.encode()).hexdigest()
+
+
+def _new_code() -> str:
+    return "".join(secrets.choice(_CODE_ALPHABET) for _ in range(8))
+
+
+def _team_id_ok(value: object) -> str:
+    if not isinstance(value, str):
+        return ""
+    text = value.strip().lower()
+    try:
+        parsed = uuid.UUID(text)
+    except ValueError:
+        return ""
+    if str(parsed) != text:
+        return ""
+    return text
+
+
+def _athlete_id_ok(value: object) -> str:
+    if not isinstance(value, str):
+        return ""
+    text = value.strip()
+    if not text or len(text) > 128:
+        return ""
+    if any(char not in "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-" for char in text):
+        return ""
+    return text
+
+
+def _scope_patch(raw: object) -> dict | None:
+    """Booleans for the scopes the body sent. None when share was omitted."""
+    if raw is None:
+        return None
+    if not isinstance(raw, dict):
+        raise ApiError(400, "Share is plan, results, and health.")
+    cleaned: dict = {}
+    for key, value in raw.items():
+        if key not in _SCOPES or not isinstance(value, bool):
+            raise ApiError(400, "Share is plan, results, and health.")
+        cleaned[key] = value
+    return cleaned
+
+
+def _within_hour(stamp: object, now: datetime) -> bool:
+    moment = _moment(stamp)
+    if moment is None:
+        return False
+    return moment > now - _HOUR
+
+
+def _log(bag: dict, team_id: str, user_id: str, actor_id: str, reason: str, share: dict | None) -> None:
+    bag["consent"].append(
+        {
+            "id": str(uuid.uuid4()),
+            "team_id": team_id,
+            "user_id": user_id,
+            "actor_id": actor_id,
+            "reason_code": reason,
+            "share": None if share is None else _share_copy(share),
+            "created_at": _stamp(),
+        }
     )
-    rows = _rows(result)
-    if not rows:
-        return REASON_JOIN_REJECTED
-    reason = rows[0].get("reason_code")
-    if reason in {REASON_JOIN_REJECTED, REASON_JOIN_EXPIRED, REASON_ADULT_REQUIRED}:
-        return str(reason)
-    return REASON_JOIN_REJECTED
 
 
-def _member_rows(client, user_id: str) -> list:
-    result = (
-        client.table("team_members")
-        .select("team_id,share,status,joined_at")
-        .eq("athlete_id", user_id)
-        .execute()
+def _attempt(bag: dict, user_id: str, outcome: str, reason: str, team_id: str | None) -> None:
+    bag["attempts"].append(
+        {
+            "id": str(uuid.uuid4()),
+            "user_id": user_id,
+            "team_id": team_id,
+            "outcome": outcome,
+            "reason_code": reason,
+            "created_at": _stamp(),
+        }
     )
-    return _rows(result)
+
+
+def _display_name(directory, user_id: str) -> str:
+    users = getattr(directory, "users", None)
+    if not isinstance(users, dict):
+        return ""
+    user = users.get(user_id)
+    if not isinstance(user, dict):
+        return ""
+    name = user.get("display_name")
+    return name if isinstance(name, str) else ""
+
+
+def _coach_teams(bag: dict, user_id: str) -> list:
+    return [row for row in bag["teams"] if row.get("coach_id") == user_id]
+
+
+def _active_members(bag: dict, user_id: str) -> list:
+    return [
+        row
+        for row in bag["members"]
+        if row.get("athlete_id") == user_id and row.get("status") == "active"
+    ]
+
+
+def _pair(bag: dict, team_id: str, athlete_id: str) -> dict | None:
+    for row in bag["members"]:
+        if row.get("team_id") == team_id and row.get("athlete_id") == athlete_id:
+            return row
+    return None
+
+
+def _memory_attempts(directory, user_id: str, now: datetime) -> list:
+    if not isinstance(getattr(directory, "api_teams", None), dict):
+        return []
+    return [
+        row
+        for row in _bag(directory)["attempts"]
+        if row.get("user_id") == user_id and _within_hour(row.get("created_at"), now)
+    ]
+
+
+def _hosted_attempts(directory, token: str, user_id: str, now: datetime) -> list:
+    client, _owner = _client(directory, token)
+    rows = _select(client, "team_join_attempts", "created_at,reason_code,team_id", [("user_id", user_id)])
+    return [row for row in rows if _within_hour(row.get("created_at"), now)]
+
+
+def _attempt_rows(directory, token: str, user_id: str, now: datetime) -> list:
+    if _hosted(directory):
+        return _hosted_attempts(directory, token, user_id, now)
+    return _memory_attempts(directory, user_id, now)
+
+
+def _memory_active(directory, user_id: str) -> list:
+    if not isinstance(getattr(directory, "api_teams", None), dict):
+        return []
+    return _active_members(_bag(directory), user_id)
+
+
+def _hosted_active(directory, token: str, user_id: str) -> list:
+    client, _owner = _client(directory, token)
+    rows = _select(
+        client,
+        "team_members",
+        "team_id,athlete_id,share,status",
+        [("athlete_id", user_id), ("status", "active")],
+    )
+    return [row for row in rows if row.get("status") == "active"]
+
+
+def _active(directory, token: str, user_id: str) -> list:
+    if _hosted(directory):
+        return _hosted_active(directory, token, user_id)
+    return _memory_active(directory, user_id)
+
+
+def _require_coach(principal: Principal) -> None:
+    if principal.role != "coach":
+        raise ApiError(403, "Only a coach can do that.", reason_code=REASON_ROLE)
+
+
+def _require_adult(adult: object) -> None:
+    if adult is not True:
+        raise ApiError(422, "Confirm you are 18 or older.", reason_code=REASON_ADULT)
+
+
+def _mine_body(
+    teams: list,
+    membership: dict | None,
+    proposals: list | None = None,
+    changes: list | None = None,
+) -> dict:
+    return {
+        "teams": teams,
+        "membership": membership,
+        "proposals": proposals or [],
+        "changes": changes or [],
+        "reason_code": REASON_MINE,
+    }
+
+
+def _membership_body(row: dict, coach_id: str, coach_name: str = "") -> dict:
+    return {
+        "team_id": row.get("team_id") or "",
+        "status": "active",
+        "share": _share_copy(row.get("share")),
+        "coach_id": coach_id,
+        "coach_name": coach_name or "your coach",
+    }
+
+
+def _member_body(row: dict, name: str) -> dict:
+    return {
+        "athlete_id": row.get("athlete_id") or "",
+        "display_name": name,
+        "status": "active",
+        "share": _share_copy(row.get("share")),
+    }
+
+
+def _proposal_from(row: dict) -> dict | None:
+    if row.get("is_main") is not True or row.get("status") != "pending":
+        return None
+    name = row.get("name") if isinstance(row.get("name"), str) else ""
+    day = str(row.get("event_on") or "")[:10]
+    summary = f"Main race {name} on {day}." if name and day else "Main-race change."
+    return {
+        "id": str(row.get("id") or ""),
+        "kind": "main_race",
+        "status": "pending",
+        "summary": summary,
+        "reason_code": "coach_main_race_proposed",
+    }
+
+
+def _change_from(row: dict) -> dict | None:
+    reason = row.get("reason_code")
+    summary = _CHANGE_TEXT.get(reason) if isinstance(reason, str) else None
+    if not summary:
+        return None
+    return {
+        "id": str(row.get("id") or ""),
+        "at": str(row.get("created_at") or ""),
+        "reason_code": reason,
+        "summary": summary,
+    }
+
+
+def _memory_proposals(bag: dict, user_id: str) -> list:
+    found = []
+    for row in bag.get("events") or []:
+        if not isinstance(row, dict) or row.get("athlete_id") != user_id:
+            continue
+        item = _proposal_from(row)
+        if item and item["id"]:
+            found.append(item)
+    return found
+
+
+def _memory_changes(bag: dict, user_id: str) -> list:
+    found = []
+    for row in bag.get("edits") or []:
+        if not isinstance(row, dict) or row.get("athlete_id") != user_id:
+            continue
+        item = _change_from(row)
+        if item and item["id"]:
+            found.append(item)
+    return found
+
+
+def _quiet_rows(client, table: str, columns: str, filters: list[tuple[str, str]]) -> list:
+    try:
+        return _select(client, table, columns, filters)
+    except Exception:
+        return []
+
+
+def _hosted_proposals(client, user_id: str) -> list:
+    rows = _quiet_rows(
+        client,
+        "team_events",
+        "id,name,event_on,status,is_main,reason_code",
+        [("athlete_id", user_id)],
+    )
+    found = []
+    for row in rows:
+        item = _proposal_from(row)
+        if item and item["id"]:
+            found.append(item)
+    return found
+
+
+def _hosted_changes(client, user_id: str) -> list:
+    rows = _quiet_rows(
+        client,
+        "coach_edit_log",
+        "id,reason_code,created_at",
+        [("athlete_id", user_id)],
+    )
+    found = []
+    for row in rows:
+        item = _change_from(row)
+        if item and item["id"]:
+            found.append(item)
+    return found
 
 
 def _coach_label(client) -> str:
     try:
-        result = client.rpc("athlete_coach_name").execute()
-    except Exception as exc:
-        text = str(exc).lower()
-        if "athlete_coach_name" in text:
-            return "your coach"
-        raise
-    data = getattr(result, "data", None)
+        data = _rpc_value(_rpc(client, "athlete_coach_name", {}))
+    except Exception:
+        return "your coach"
     if isinstance(data, str) and data.strip():
         return data.strip()
     return "your coach"
 
 
-def _home_from_rows(client, rows: list, reason: str) -> dict:
-    active = [row for row in rows if row.get("status") == "active"]
-    if not active:
-        return {"member": None, "proposals": [], "changes": _hosted_changes(client, rows), "reason_code": reason}
-    active.sort(key=lambda row: str(row.get("joined_at") or ""))
-    member = active[-1]
-    team_id = str(member.get("team_id") or "")
-    return {
-        "member": {
+def mine(principal: Principal, directory) -> dict:
+    """Teams this coach owns, and this athlete's active membership."""
+    token = _require_hosted(principal)
+    user_id = _user_id(principal, directory, token)
+    if _hosted(directory):
+        return _mine_hosted(directory, token, user_id, principal.role == "coach")
+    return _mine_memory(directory, user_id, principal.role == "coach")
+
+
+def _mine_memory(directory, user_id: str, is_coach: bool) -> dict:
+    if not isinstance(getattr(directory, "api_teams", None), dict):
+        return _mine_body([], None)
+    bag = _bag(directory)
+    teams = []
+    if is_coach:
+        for team in _coach_teams(bag, user_id):
+            members = []
+            for row in bag["members"]:
+                if row.get("team_id") != team.get("id") or row.get("status") != "active":
+                    continue
+                members.append(_member_body(row, _display_name(directory, str(row.get("athlete_id") or ""))))
+            teams.append({"team_id": team.get("id") or "", "members": members})
+    membership = None
+    active = _active_members(bag, user_id)
+    if active:
+        row = active[0]
+        coach_id = ""
+        for team in bag["teams"]:
+            if team.get("id") == row.get("team_id"):
+                coach_id = str(team.get("coach_id") or "")
+                break
+        membership = _membership_body(row, coach_id, _display_name(directory, coach_id))
+    return _mine_body(teams, membership, _memory_proposals(bag, user_id), _memory_changes(bag, user_id))
+
+
+def _mine_hosted(directory, token: str, user_id: str, is_coach: bool) -> dict:
+    client, _owner = _client(directory, token)
+    team_rows = _select(client, "teams", "id,coach_id", [])
+    member_rows = _select(client, "team_members", "team_id,athlete_id,share,status", [])
+    teams = []
+    if is_coach:
+        for team in team_rows:
+            if team.get("coach_id") != user_id or not team.get("id"):
+                continue
+            members = []
+            for row in member_rows:
+                if row.get("team_id") != team.get("id") or row.get("status") != "active":
+                    continue
+                name = _hosted_name(client, str(row.get("athlete_id") or ""))
+                members.append(_member_body(row, name))
+            teams.append({"team_id": team.get("id"), "members": members})
+    membership = None
+    for row in member_rows:
+        if row.get("athlete_id") == user_id and row.get("status") == "active":
+            coach_id = ""
+            for team in team_rows:
+                if team.get("id") == row.get("team_id"):
+                    coach_id = str(team.get("coach_id") or "")
+                    break
+            membership = _membership_body(row, coach_id, _coach_label(client))
+            break
+    return _mine_body(
+        teams,
+        membership,
+        _hosted_proposals(client, user_id),
+        _hosted_changes(client, user_id),
+    )
+
+
+def _hosted_name(client, athlete_id: str) -> str:
+    if not athlete_id:
+        return ""
+    try:
+        result = _rpc(client, "coach_read_member", {"p_athlete_id": athlete_id})
+    except ApiError:
+        return ""
+    data = _rpc_value(result)
+    if isinstance(data, dict):
+        name = data.get("display_name")
+        return name if isinstance(name, str) else ""
+    return ""
+
+
+def create_team(principal: Principal, directory, payload: dict) -> dict:
+    """A coach who confirms they are 18 opens one team. The role is not written."""
+    _refuse(payload)
+    _require_adult(payload.get("adult"))
+    _require_coach(principal)
+    token = _require_hosted(principal)
+    user_id = _user_id(principal, directory, token)
+    if _hosted(directory):
+        return _create_hosted(directory, token, user_id)
+    return _create_memory(directory, user_id)
+
+
+def _create_memory(directory, user_id: str) -> dict:
+    bag = _bag(directory)
+    team_id = str(uuid.uuid4())
+    bag["teams"].append(
+        {
+            "id": team_id,
+            "coach_id": user_id,
+            "coach_adult_confirmed_at": _stamp(),
+            "created_at": _stamp(),
+        }
+    )
+    return {"team_id": team_id, "reason_code": REASON_CREATED}
+
+
+def _create_hosted(directory, token: str, user_id: str) -> dict:
+    client, _owner = _client(directory, token)
+    rows = _insert(
+        client,
+        "teams",
+        {"coach_id": user_id, "coach_adult_confirmed_at": _stamp()},
+    )
+    if not rows or not rows[0].get("id"):
+        raise ApiError(503, "Teams could not be saved. Run migration 023.")
+    return {"team_id": str(rows[0]["id"]), "reason_code": REASON_CREATED}
+
+
+def issue_invite(principal: Principal, directory, team_id: str) -> dict:
+    """One live code. The previous live code is consumed. Only the hash is stored."""
+    _require_coach(principal)
+    token = _require_hosted(principal)
+    user_id = _user_id(principal, directory, token)
+    ident = _team_id_ok(team_id)
+    if not ident:
+        raise ApiError(404, "That team is not here.", reason_code=REASON_MISSING)
+    if _hosted(directory):
+        return _invite_hosted(directory, token, ident)
+    return _invite_memory(directory, user_id, ident)
+
+
+def _invite_memory(directory, user_id: str, team_id: str) -> dict:
+    bag = _bag(directory)
+    owned = [team for team in _coach_teams(bag, user_id) if team.get("id") == team_id]
+    if not owned or not owned[0].get("coach_adult_confirmed_at"):
+        raise ApiError(404, "That team is not here.", reason_code=REASON_MISSING)
+    code = ""
+    digest = ""
+    for _ in range(5):
+        code = _new_code()
+        digest = _code_hash(code) or ""
+        if digest and all(row.get("code_hash") != digest for row in bag["invites"]):
+            break
+    else:
+        raise ApiError(503, "Teams could not be saved. Run migration 023.")
+    created = _now()
+    stamp = _stamp(created)
+    expires = _stamp(created + timedelta(days=_INVITE_DAYS))
+    for row in bag["invites"]:
+        if row.get("team_id") == team_id and row.get("consumed_at") is None:
+            row["consumed_at"] = stamp
+    bag["invites"].append(
+        {
+            "id": str(uuid.uuid4()),
             "team_id": team_id,
-            "coach_name": _coach_label(client),
+            "code_hash": digest,
+            "created_by": user_id,
+            "created_at": stamp,
+            "expires_at": expires,
+            "consumed_at": None,
+        }
+    )
+    _log(bag, team_id, user_id, user_id, REASON_INVITE, None)
+    return {"team_id": team_id, "code": code, "expires_at": expires, "reason_code": REASON_INVITE}
+
+
+def _invite_hosted(directory, token: str, team_id: str) -> dict:
+    client, _owner = _client(directory, token)
+    last_error: Exception | None = None
+    for _ in range(5):
+        code = _new_code()
+        try:
+            result = client.rpc("issue_team_invite", {"p_team_id": team_id, "p_code": code}).execute()
+        except CloudAuthError:
+            raise
+        except Exception as exc:
+            text = str(exc).lower()
+            if "not available" in text:
+                last_error = exc
+                continue
+            raise _store_error(exc, writing=True) from exc
+        expires = _rpc_value(result)
+        if not isinstance(expires, str) or not expires:
+            expires = _stamp(_now() + timedelta(days=_INVITE_DAYS))
+        return {"team_id": team_id, "code": code, "expires_at": expires, "reason_code": REASON_INVITE}
+    raise ApiError(503, "Teams could not be saved. Run migration 023.") from last_error
+
+
+def join_team(principal: Principal, directory, payload: dict) -> dict:
+    """Join with the current consent version. A failed adult check writes nothing."""
+    _refuse(payload)
+    token = _require_hosted(principal)
+    _require_adult(payload.get("adult"))
+    if payload.get("consent_version") != CONSENT_VERSION:
+        raise ApiError(422, "Send the current consent version.", reason_code=REASON_CONSENT)
+    share = _scope_patch(payload.get("share"))
+    if isinstance(share, dict) and share.get("plan") is False:
+        raise ApiError(422, "Plan stays on while you are on a team.", reason_code=REASON_PLAN)
+    user_id = _user_id(principal, directory, token)
+    if _active(directory, token, user_id):
+        raise ApiError(409, "You are already on a team.", reason_code=REASON_ALREADY)
+    now = _now()
+    if len(_attempt_rows(directory, token, user_id, now)) >= ATTEMPT_LIMIT:
+        raise ApiError(429, "Try again in an hour.", reason_code=REASON_LIMITED)
+    if _hosted(directory):
+        return _join_hosted(directory, token, user_id, payload.get("code"), share)
+    return _join_memory(directory, user_id, payload.get("code"), share, now)
+
+
+def _join_memory(directory, user_id: str, code: object, share: dict | None, now: datetime) -> dict:
+    bag = _bag(directory)
+    digest = _code_hash(code)
+    found = None
+    if digest:
+        for row in bag["invites"]:
+            if row.get("code_hash") == digest:
+                found = row
+                break
+    if digest is None or found is None or found.get("consumed_at"):
+        _attempt(bag, user_id, "rejected", REASON_REJECTED, None if found is None else found.get("team_id"))
+        raise ApiError(400, "That code does not match.", reason_code=REASON_REJECTED)
+    expires = _moment(found.get("expires_at"))
+    if expires is None or expires <= now:
+        _attempt(bag, user_id, "expired", REASON_EXPIRED, found.get("team_id"))
+        raise ApiError(410, "That code has expired.", reason_code=REASON_EXPIRED)
+    team = next((row for row in bag["teams"] if row.get("id") == found.get("team_id")), None)
+    if team is None or team.get("coach_id") == user_id:
+        _attempt(bag, user_id, "rejected", REASON_REJECTED, found.get("team_id"))
+        raise ApiError(400, "That code does not match.", reason_code=REASON_REJECTED)
+    team_id = str(found.get("team_id"))
+    current = _place_member(bag, team_id, user_id)
+    _attempt(bag, user_id, "accepted", "team_join_accepted", team_id)
+    stored = _apply_share_memory(bag, current, share, user_id)
+    return {"team_id": team_id, "status": "active", "share": stored, "reason_code": REASON_JOINED}
+
+
+def _place_member(bag: dict, team_id: str, user_id: str) -> dict:
+    stamp = _stamp()
+    row = _pair(bag, team_id, user_id)
+    if row is None:
+        row = {
+            "team_id": team_id,
+            "athlete_id": user_id,
+            "share": _share_copy(DEFAULT_SHARE),
+            "adult_confirmed_at": stamp,
             "status": "active",
-            "share": public_share(member.get("share")),
-            "reason_code": reason if reason != REASON_MEMBER_LEFT else REASON_MEMBER_ACTIVE,
-        },
-        "proposals": [],
-        "changes": _hosted_changes(client, [member]),
-        "reason_code": reason,
+            "joined_at": stamp,
+            "removed_at": None,
+            "updated_at": stamp,
+        }
+        bag["members"].append(row)
+        _log(bag, team_id, user_id, user_id, REASON_ADULT_CONFIRMED, row["share"])
+        _log(bag, team_id, user_id, user_id, REASON_JOINED, row["share"])
+        return row
+    was = row.get("status")
+    row["status"] = "active"
+    row["removed_at"] = None
+    row["updated_at"] = stamp
+    if was != "active":
+        _log(bag, team_id, user_id, user_id, REASON_ADULT_CONFIRMED, row.get("share"))
+        _log(bag, team_id, user_id, user_id, REASON_JOINED, row.get("share"))
+    return row
+
+
+def _apply_share_memory(bag: dict, row: dict, patch: dict | None, actor_id: str) -> dict:
+    current = _share_copy(row.get("share"))
+    if not patch:
+        return current
+    changed = _changed_keys(current, patch)
+    latest = dict(current)
+    for key in changed:
+        latest[key] = patch[key]
+        stored = _share_copy(latest)
+        row["share"] = stored
+        row["updated_at"] = _stamp()
+        _log(bag, str(row.get("team_id") or ""), str(row.get("athlete_id") or ""), actor_id, REASON_SHARE, stored)
+        latest = stored
+    return _share_copy(row.get("share"))
+
+
+def _changed_keys(current: dict, patch: dict) -> list[str]:
+    if patch.get("plan") is False:
+        raise ApiError(422, "Plan stays on while you are on a team.", reason_code=REASON_PLAN)
+    changed = []
+    for key in _SCOPES:
+        if key in patch and patch[key] is not current.get(key):
+            changed.append(key)
+    return changed
+
+
+def _join_hosted(directory, token: str, user_id: str, code: object, share: dict | None) -> dict:
+    client, _owner = _client(directory, token)
+    result = _rpc(client, "join_team", {"p_code": code if isinstance(code, str) else "", "p_adult": True})
+    team_id = _rpc_value(result)
+    if team_id in (None, "", "null"):
+        _raise_join_result(client, user_id)
+    ident = str(team_id)
+    stored = _share_copy(DEFAULT_SHARE)
+    if share:
+        stored = _apply_share_hosted(client, ident, user_id, stored, share)
+    return {"team_id": ident, "status": "active", "share": stored, "reason_code": REASON_JOINED}
+
+
+def _raise_join_result(client, user_id: str) -> None:
+    rows = _select(client, "team_join_attempts", "created_at,reason_code", [("user_id", user_id)])
+    rows.sort(key=lambda row: str(row.get("created_at") or ""))
+    reason = rows[-1].get("reason_code") if rows else ""
+    if reason == REASON_EXPIRED:
+        raise ApiError(410, "That code has expired.", reason_code=REASON_EXPIRED)
+    if reason == REASON_ADULT:
+        raise ApiError(422, "Confirm you are 18 or older.", reason_code=REASON_ADULT)
+    raise ApiError(400, "That code does not match.", reason_code=REASON_REJECTED)
+
+
+def _apply_share_hosted(client, team_id: str, user_id: str, current: dict, patch: dict) -> dict:
+    changed = _changed_keys(current, patch)
+    latest = dict(current)
+    for key in changed:
+        latest[key] = patch[key]
+        stored = _share_copy(latest)
+        updated = _update(
+            client,
+            "team_members",
+            {"share": stored},
+            [("team_id", team_id), ("athlete_id", user_id), ("status", "active")],
+        )
+        if not updated:
+            raise ApiError(404, "That team is not here.", reason_code=REASON_MISSING)
+        latest = stored
+    return latest
+
+
+def patch_share(principal: Principal, directory, payload: dict) -> dict:
+    """Each toggle that changes writes one consent row. Plan stays on."""
+    _refuse(payload)
+    token = _require_hosted(principal)
+    patch = _fields_patch(payload)
+    user_id = _user_id(principal, directory, token)
+    if _hosted(directory):
+        return _patch_hosted(directory, token, user_id, patch)
+    return _patch_memory(directory, user_id, patch)
+
+
+def _fields_patch(payload: dict) -> dict:
+    patch = {}
+    for key in _SCOPES:
+        if key not in payload:
+            continue
+        value = payload.get(key)
+        if not isinstance(value, bool):
+            raise ApiError(400, "Share is plan, results, and health.")
+        patch[key] = value
+    for key in payload:
+        if key in _SCOPES or key in _BANNED:
+            continue
+        raise ApiError(400, "Share is plan, results, and health.")
+    return patch
+
+
+def _patch_memory(directory, user_id: str, patch: dict) -> dict:
+    bag = _bag(directory) if isinstance(getattr(directory, "api_teams", None), dict) else None
+    active = [] if bag is None else _active_members(bag, user_id)
+    if bag is None or not active:
+        raise ApiError(404, "That team is not here.", reason_code=REASON_MISSING)
+    row = active[0]
+    before = _share_copy(row.get("share"))
+    changed = _changed_keys(before, patch)
+    if not changed:
+        return {
+            "team_id": row.get("team_id") or "",
+            "share": before,
+            "reason_code": REASON_SHARE_SAME,
+        }
+    stored = _apply_share_memory(bag, row, patch, user_id)
+    return {"team_id": row.get("team_id") or "", "share": stored, "reason_code": REASON_SHARE}
+
+
+def _patch_hosted(directory, token: str, user_id: str, patch: dict) -> dict:
+    client, _owner = _client(directory, token)
+    rows = _hosted_active(directory, token, user_id)
+    if not rows:
+        raise ApiError(404, "That team is not here.", reason_code=REASON_MISSING)
+    row = rows[0]
+    team_id = str(row.get("team_id") or "")
+    current = _share_copy(row.get("share"))
+    changed = _changed_keys(current, patch)
+    if not changed:
+        return {"team_id": team_id, "share": current, "reason_code": REASON_SHARE_SAME}
+    stored = _apply_share_hosted(client, team_id, user_id, current, patch)
+    return {"team_id": team_id, "share": stored, "reason_code": REASON_SHARE}
+
+
+def leave_team(principal: Principal, directory) -> dict:
+    """The athlete drops the link. The account and the plan stay."""
+    token = _require_hosted(principal)
+    user_id = _user_id(principal, directory, token)
+    if _hosted(directory):
+        return _leave_hosted(directory, token, user_id)
+    return _leave_memory(directory, user_id)
+
+
+def _leave_memory(directory, user_id: str) -> dict:
+    if not isinstance(getattr(directory, "api_teams", None), dict):
+        raise ApiError(404, "That team is not here.", reason_code=REASON_MISSING)
+    bag = _bag(directory)
+    active = _active_members(bag, user_id)
+    if not active:
+        raise ApiError(404, "That team is not here.", reason_code=REASON_MISSING)
+    row = active[0]
+    row["status"] = "left"
+    row["removed_at"] = _stamp()
+    row["updated_at"] = _stamp()
+    _log(bag, str(row.get("team_id") or ""), user_id, user_id, REASON_LEFT, None)
+    return {"team_id": row.get("team_id") or "", "status": "left", "reason_code": REASON_LEFT}
+
+
+def _leave_hosted(directory, token: str, user_id: str) -> dict:
+    client, _owner = _client(directory, token)
+    rows = _update(
+        client,
+        "team_members",
+        {"status": "left"},
+        [("athlete_id", user_id), ("status", "active")],
+    )
+    if not rows:
+        raise ApiError(404, "That team is not here.", reason_code=REASON_MISSING)
+    return {"team_id": str(rows[0].get("team_id") or ""), "status": "left", "reason_code": REASON_LEFT}
+
+
+def remove_athlete(principal: Principal, directory, team_id: str, athlete_id: str) -> dict:
+    """The coach drops the link. The account, the plan, and Strava rows stay."""
+    _require_coach(principal)
+    token = _require_hosted(principal)
+    user_id = _user_id(principal, directory, token)
+    ident = _team_id_ok(team_id)
+    athlete = _athlete_id_ok(athlete_id)
+    if not ident or not athlete:
+        raise ApiError(404, "That team is not here.", reason_code=REASON_MISSING)
+    if _hosted(directory):
+        return _remove_hosted(directory, token, user_id, ident, athlete)
+    return _remove_memory(directory, user_id, ident, athlete)
+
+
+def _remove_memory(directory, user_id: str, team_id: str, athlete_id: str) -> dict:
+    if not isinstance(getattr(directory, "api_teams", None), dict):
+        raise ApiError(404, "That team is not here.", reason_code=REASON_MISSING)
+    bag = _bag(directory)
+    owned = [team for team in _coach_teams(bag, user_id) if team.get("id") == team_id]
+    if not owned:
+        raise ApiError(404, "That team is not here.", reason_code=REASON_MISSING)
+    row = _pair(bag, team_id, athlete_id)
+    if row is None or row.get("status") != "active":
+        raise ApiError(404, "That team is not here.", reason_code=REASON_MISSING)
+    row["status"] = "removed"
+    row["removed_at"] = _stamp()
+    row["updated_at"] = _stamp()
+    _log(bag, team_id, athlete_id, user_id, REASON_REMOVED, None)
+    return {
+        "team_id": team_id,
+        "athlete_id": athlete_id,
+        "status": "removed",
+        "reason_code": REASON_REMOVED,
     }
 
 
-def _hosted_changes(client, rows: list) -> list:
-    """Coach removals already in the consent log. Proposals wait for a later table."""
+def _remove_hosted(directory, token: str, user_id: str, team_id: str, athlete_id: str) -> dict:
+    client, _owner = _client(directory, token)
+    owned = _select(client, "teams", "id,coach_id", [("id", team_id), ("coach_id", user_id)])
+    if not owned:
+        raise ApiError(404, "That team is not here.", reason_code=REASON_MISSING)
+    rows = _update(
+        client,
+        "team_members",
+        {"status": "removed"},
+        [("team_id", team_id), ("athlete_id", athlete_id), ("status", "active")],
+    )
     if not rows:
-        return []
-    team_id = str(rows[-1].get("team_id") or "")
-    if not team_id:
-        return []
-    try:
-        team = _rows(client.table("teams").select("coach_id").eq("id", team_id).limit(1).execute())
-        log = _rows(
-            client.table("team_consent_log")
-            .select("id,reason_code,actor_id,created_at")
-            .eq("team_id", team_id)
-            .order("created_at")
-            .execute()
-        )
-    except Exception:
-        return []
-    coach_id = str(team[0].get("coach_id") or "") if team else ""
-    changes = []
-    for row in log:
-        if row.get("actor_id") != coach_id or row.get("reason_code") != REASON_MEMBER_REMOVED:
-            continue
-        changes.append(
-            {
-                "id": str(row.get("id") or ""),
-                "at": str(row.get("created_at") or ""),
-                "reason_code": REASON_MEMBER_REMOVED,
-                "summary": "Removed you from the team.",
-            }
-        )
-    return changes
+        raise ApiError(404, "That team is not here.", reason_code=REASON_MISSING)
+    return {
+        "team_id": team_id,
+        "athlete_id": athlete_id,
+        "status": "removed",
+        "reason_code": REASON_REMOVED,
+    }
 
 
-def _home_hosted(principal: Principal, directory, reason: str) -> dict:
-    def run():
-        client, user_id = _user_client(directory, principal)
-        return _home_from_rows(client, _member_rows(client, user_id), reason)
-
-    return _call(run)
-
-
-def _join_hosted(principal: Principal, directory, payload: dict) -> dict:
-    def run():
-        client, user_id = _user_client(directory, principal)
-        rows = _member_rows(client, user_id)
-        if any(row.get("status") == "active" for row in rows):
-            fail(400, REASON_ALREADY_MEMBER)
-        adult = adult_confirmed(payload)
-        if not adult:
-            client.rpc("join_team", {"p_code": invite_code(payload), "p_adult": False}).execute()
-            fail(400, _latest_attempt(client, user_id))
-        share = join_share(payload)
-        result = client.rpc("join_team", {"p_code": invite_code(payload), "p_adult": True}).execute()
-        team_id = getattr(result, "data", None)
-        if not team_id:
-            fail(400, _latest_attempt(client, user_id))
-        wanted = stored_share(share)
-        if wanted != stored_share(default_share()):
-            client.table("team_members").update({"share": wanted}).eq("team_id", team_id).eq(
-                "athlete_id", user_id
-            ).execute()
-        return _home_from_rows(client, _member_rows(client, user_id), REASON_JOIN_ACCEPTED)
-
-    return _call(run)
-
-
-def _share_hosted(principal: Principal, directory, payload: dict) -> dict:
-    def run():
-        client, user_id = _user_client(directory, principal)
-        rows = [row for row in _member_rows(client, user_id) if row.get("status") == "active"]
-        if not rows:
-            fail(404, REASON_MEMBER_MISSING)
-        rows.sort(key=lambda row: str(row.get("joined_at") or ""))
-        member = rows[-1]
-        nxt = share_update(payload, public_share(member.get("share")))
-        wanted = stored_share(nxt)
-        reason = REASON_SHARE_UNCHANGED
-        if wanted != stored_share(public_share(member.get("share"))):
-            client.table("team_members").update({"share": wanted}).eq("team_id", member["team_id"]).eq(
-                "athlete_id", user_id
-            ).execute()
-            reason = REASON_SHARE_SET
-        return _home_from_rows(client, _member_rows(client, user_id), reason)
-
-    return _call(run)
-
-
-def _leave_hosted(principal: Principal, directory, payload: dict) -> dict:
-    if not confirmed(payload):
-        fail(400, REASON_CONFIRM_REQUIRED)
-
-    def run():
-        client, user_id = _user_client(directory, principal)
-        rows = [row for row in _member_rows(client, user_id) if row.get("status") == "active"]
-        if not rows:
-            fail(404, REASON_MEMBER_MISSING)
-        client.table("team_members").update({"status": "left"}).eq("athlete_id", user_id).eq(
-            "status", "active"
-        ).execute()
-        return _home_from_rows(client, _member_rows(client, user_id), REASON_MEMBER_LEFT)
-
-    return _call(run)
-
-
-def _issue_hosted(principal: Principal, directory, payload: dict) -> dict:
-    if principal.role != "coach":
-        fail(404, REASON_COACH_REQUIRED)
-    if not adult_confirmed(payload):
-        fail(400, REASON_ADULT_REQUIRED)
-    code = invite_code(payload)
-    if not code_ok(code):
-        fail(400, REASON_INVITE_INVALID)
-
-    def run():
-        client, user_id = _user_client(directory, principal)
-        existing = _rows(client.table("teams").select("id").eq("coach_id", user_id).limit(1).execute())
-        if existing:
-            team_id = existing[0]["id"]
-        else:
-            created = client.table("teams").insert(
-                {"coach_id": user_id, "coach_adult_confirmed_at": _iso(_now())}
-            ).execute()
-            made = _rows(created)
-            if not made:
-                raise ApiError(503, "The team could not be saved.")
-            team_id = made[0].get("id")
+def accept_main_race(principal: Principal, directory, event_id: str) -> dict:
+    """The athlete's yes on a pending main race. The season plan stays as stored."""
+    token = _require_hosted(principal)
+    user_id = _user_id(principal, directory, token)
+    ident = event_id.strip() if isinstance(event_id, str) else ""
+    if not ident or len(ident) > 80:
+        raise ApiError(404, "That proposal is not pending.", reason_code=REASON_PROPOSAL)
+    if _hosted(directory):
+        client, _owner = _client(directory, token)
         try:
-            result = client.rpc("issue_team_invite", {"p_team_id": team_id, "p_code": code}).execute()
+            _rpc(client, "coach_accept_main_race", {"p_event_id": ident})
         except Exception as exc:
-            text = str(exc).lower()
-            if "not available" in text or "23505" in text or "duplicate" in text:
-                fail(400, REASON_INVITE_TAKEN)
-            if "8 character" in text:
-                fail(400, REASON_INVITE_INVALID)
-            raise
-        expires = getattr(result, "data", None)
-        return {"expires_at": str(expires or ""), "reason_code": REASON_INVITE_ISSUED}
-
-    return _call(run)
-
-
-def _coach_hosted(principal: Principal, directory, athlete_id: str) -> dict:
-    if principal.role != "coach":
-        fail(404, REASON_COACH_REQUIRED)
-    if not isinstance(athlete_id, str) or not athlete_id or len(athlete_id) > 128:
-        fail(404, REASON_MEMBER_MISSING)
-
-    def run():
-        client, _user_id = _user_client(directory, principal)
-        result = client.rpc("coach_read_member", {"p_athlete_id": athlete_id}).execute()
-        data = getattr(result, "data", None)
-        if isinstance(data, dict) and data.get("athlete_id"):
-            rows = _rows(
-                client.table("team_members")
-                .select("share,status")
-                .eq("athlete_id", athlete_id)
-                .eq("status", "active")
-                .limit(1)
-                .execute()
-            )
-            share = public_share(rows[0].get("share") if rows else None)
-            return {
-                "display_name": str(data.get("display_name") or "Athlete"),
-                "team_id": str(data.get("team_id") or ""),
-                "athlete_id": str(data.get("athlete_id") or ""),
-                "status": "active",
-                "share": share,
-                "reason_code": REASON_MEMBER_ACTIVE,
-            }
-        rows = _rows(
-            client.table("team_members").select("status").eq("athlete_id", athlete_id).execute()
-        )
-        if rows:
-            fail(404, REASON_MEMBER_LEFT)
-        fail(404, REASON_MEMBER_MISSING)
-
-    return _call(run)
+            raise ApiError(404, "That proposal is not pending.", reason_code=REASON_PROPOSAL) from exc
+    else:
+        bag = _bag(directory) if isinstance(getattr(directory, "api_teams", None), dict) else None
+        found = None
+        if isinstance(bag, dict):
+            for row in bag.get("events") or []:
+                if (
+                    isinstance(row, dict)
+                    and row.get("id") == ident
+                    and row.get("athlete_id") == user_id
+                    and row.get("status") == "pending"
+                    and row.get("is_main") is True
+                ):
+                    found = row
+                    break
+        if found is None:
+            raise ApiError(404, "That proposal is not pending.", reason_code=REASON_PROPOSAL)
+        found["status"] = "accepted"
+        found["reason_code"] = REASON_ACCEPTED
+    body = mine(principal, directory)
+    body["reason_code"] = REASON_ACCEPTED
+    return body

@@ -2,8 +2,9 @@
 
 """PA1a. The v0.3 paper matches v0.1 except the version string.
 
-pace.yml is the PA1b pace table. It is not a copy of a v0.1 file.
-The live ledger still reads rio/v0.1. A fixture classification still stores v0.1.
+pace.yml is the PA1b pace table. support.yml is the PA8b support table.
+Neither is a copy of a v0.1 file. The live ledger still reads rio/v0.1
+for capacities and the goal. A fixture classification still stores v0.1.
 """
 
 from __future__ import annotations
@@ -40,10 +41,10 @@ def test_v03_diff_is_only_the_version_string() -> None:
     new_names = _files(NEW)
     extra = [name for name in new_names if name not in old_names]
     missing = [name for name in old_names if name not in new_names]
-    if missing or extra != ["pace.yml"]:
+    if missing or extra != ["pace.yml", "support.yml"]:
         raise AssertionError((missing, extra))
-    if not (NEW / "pace.yml").is_file():
-        raise AssertionError("pace.yml is missing")
+    if not (NEW / "pace.yml").is_file() or not (NEW / "support.yml").is_file():
+        raise AssertionError("pace.yml or support.yml is missing")
     if "constraints.yml" not in old_names:
         raise AssertionError("constraints.yml is missing")
     changed = []

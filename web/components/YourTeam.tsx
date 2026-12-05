@@ -2,13 +2,13 @@
 
 import { useEffect, useState } from "react";
 import { ApiError, api } from "@/lib/api";
-import { coachChangeHeading, withHealth, type TeamHome, type TeamShare } from "@/lib/team";
+import { coachChangeHeading, shareFromStored, type TeamMine } from "@/lib/team";
 import { ErrorText } from "./ErrorText";
 import { Expander } from "./Expander";
 import { JoinTeam } from "./JoinTeam";
 
 export function YourTeam({ framed = true, teams = false }: { framed?: boolean; teams?: boolean }) {
-  const [home, setHome] = useState<TeamHome | null>(null);
+  const [home, setHome] = useState<TeamMine | null>(null);
   const [problem, setProblem] = useState("");
   const [note, setNote] = useState("");
   const [loading, setLoading] = useState(true);
@@ -42,22 +42,24 @@ export function YourTeam({ framed = true, teams = false }: { framed?: boolean; t
 
   if (!teams) return null;
 
-  const member = home?.member ?? null;
+  const member = home?.membership ?? null;
+  const share = shareFromStored(member?.share);
   const coach = member?.coach_name || "your coach";
 
-  async function saveShare(next: TeamShare) {
-    if (!home?.member) return;
-    const previous = home;
-    setHome({ ...home, member: { ...home.member, share: next } });
+  async function reload() {
+    setHome(await api.teamHome());
+  }
+
+  async function saveShare(patch: { results?: boolean; health?: boolean }) {
+    if (!member) return;
     setBusy(true);
     setProblem("");
     setNote("");
     try {
-      const saved = await api.saveTeamShare(next);
-      setHome(saved);
+      const saved = await api.saveTeamShare(patch);
+      await reload();
       setNote(saved.reason_code === "team_share_unchanged" ? "Sharing is unchanged." : "Sharing updated.");
     } catch (caught) {
-      setHome(previous);
       setProblem(caught instanceof ApiError ? caught.message : "Sharing could not be saved.");
     } finally {
       setBusy(false);
@@ -73,8 +75,8 @@ export function YourTeam({ framed = true, teams = false }: { framed?: boolean; t
     setProblem("");
     setNote("");
     try {
-      const saved = await api.leaveTeam();
-      setHome(saved);
+      await api.leaveTeam();
+      await reload();
       setLeaveOk(false);
       setNote("You left the team. This takes effect the next time your coach opens it.");
     } catch (caught) {
@@ -84,14 +86,14 @@ export function YourTeam({ framed = true, teams = false }: { framed?: boolean; t
     }
   }
 
-  async function decide(id: string, accept: boolean) {
+  async function accept(id: string) {
     setBusy(true);
     setProblem("");
     setNote("");
     try {
-      const saved = accept ? await api.acceptProposal(id) : await api.declineProposal(id);
-      setHome(saved);
-      setNote(accept ? "You accepted the main-race change." : "You declined the main-race change.");
+      await api.acceptProposal(id);
+      await reload();
+      setNote("You accepted the main-race change.");
     } catch (caught) {
       setProblem(caught instanceof ApiError ? caught.message : "That proposal could not be saved.");
     } finally {
@@ -107,9 +109,8 @@ export function YourTeam({ framed = true, teams = false }: { framed?: boolean; t
       {!loading && closed ? <p className="rio-settings-note">Team join is not available.</p> : null}
       {!loading && !closed && member == null ? (
         <JoinTeam
-          onJoined={(next) => {
-            setHome(next);
-            setNote("You joined the team.");
+          onJoined={() => {
+            void reload().then(() => setNote("You joined the team."));
           }}
         />
       ) : null}
@@ -119,22 +120,16 @@ export function YourTeam({ framed = true, teams = false }: { framed?: boolean; t
           <fieldset className="rio-choice-set">
             <legend>What your coach can see</legend>
             <label className="rio-toggle" htmlFor="team-share-plan">
-              <input
-                id="team-share-plan"
-                type="checkbox"
-                checked={member.share.plan}
-                disabled={busy}
-                onChange={(event) => void saveShare({ ...member.share, plan: event.target.checked })}
-              />
+              <input id="team-share-plan" type="checkbox" checked disabled />
               Plan
             </label>
             <label className="rio-toggle" htmlFor="team-share-results">
               <input
                 id="team-share-results"
                 type="checkbox"
-                checked={member.share.results}
+                checked={share.results}
                 disabled={busy}
-                onChange={(event) => void saveShare({ ...member.share, results: event.target.checked })}
+                onChange={(event) => void saveShare({ results: event.target.checked })}
               />
               Results
             </label>
@@ -142,9 +137,9 @@ export function YourTeam({ framed = true, teams = false }: { framed?: boolean; t
               <input
                 id="team-share-heart"
                 type="checkbox"
-                checked={member.share.heart_rate}
+                checked={share.heart_rate}
                 disabled={busy}
-                onChange={(event) => void saveShare(withHealth(member.share, event.target.checked))}
+                onChange={(event) => void saveShare({ health: event.target.checked })}
               />
               Heart rate
             </label>
@@ -152,9 +147,9 @@ export function YourTeam({ framed = true, teams = false }: { framed?: boolean; t
               <input
                 id="team-share-injuries"
                 type="checkbox"
-                checked={member.share.injuries}
+                checked={share.injuries}
                 disabled={busy}
-                onChange={(event) => void saveShare(withHealth(member.share, event.target.checked))}
+                onChange={(event) => void saveShare({ health: event.target.checked })}
               />
               Injuries
             </label>
@@ -162,9 +157,9 @@ export function YourTeam({ framed = true, teams = false }: { framed?: boolean; t
               <input
                 id="team-share-recovery"
                 type="checkbox"
-                checked={member.share.recovery}
+                checked={share.recovery}
                 disabled={busy}
-                onChange={(event) => void saveShare(withHealth(member.share, event.target.checked))}
+                onChange={(event) => void saveShare({ health: event.target.checked })}
               />
               Recovery routines
             </label>
@@ -177,11 +172,8 @@ export function YourTeam({ framed = true, teams = false }: { framed?: boolean; t
               {home.proposals.map((item) => (
                 <li key={item.id}>
                   <p>{item.summary}</p>
-                  <button type="button" className="rio-primary" disabled={busy} onClick={() => void decide(item.id, true)}>
+                  <button type="button" className="rio-primary" disabled={busy} onClick={() => void accept(item.id)}>
                     Accept
-                  </button>
-                  <button type="button" className="rio-secondary" disabled={busy} onClick={() => void decide(item.id, false)}>
-                    Decline
                   </button>
                 </li>
               ))}

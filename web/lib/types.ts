@@ -645,3 +645,22 @@ export type UsernameState = {
   reason_code?: string;
   message?: string;
 };
+
+export type ReviewRow = {
+  id: string;
+  body: string;
+  pr: string;
+  pr_label: string;
+  pr_seconds: string;
+  created_at: string;
+  reason_code: string;
+  rule_version: number;
+};
+
+export type ReviewMine = {
+  review: ReviewRow | null;
+  form_token: string;
+  hidden_field: string;
+  reason_code?: string;
+  detail?: string;
+};

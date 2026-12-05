@@ -86,6 +86,16 @@ Delete or confirm cascade for this `user_id` / `profiles.id`:
 | `public.run_hr_streams` | HR samples for a run. |
 | `public.bike_sessions` | Easy-day bike swaps; may hold a Strava ride id. |
 | `public.support_sessions` | Support-session logs (day, part, exercise ids, sets, reps or seconds, load). Removed with the profile. Confirm zero rows. Do not copy `items` or `result` into the ticket. |
+| `public.teams` | The coach's team. Removed with the coach profile. |
+| `public.team_members` | Membership. Removed with the athlete or the team. |
+| `public.team_invites` | Hashed invite codes. Removed with the team. Confirm zero rows for this `created_by`. The code is not stored. |
+| `public.team_consent_log` | Consent reason codes. Removed with the profile. Do not copy `share` into the ticket. |
+| `public.team_join_attempts` | Join outcomes. Removed with the profile. |
+| `public.coach_exercises` | Prescribed exercises. Removed with the profile. Do not copy the row into the ticket. |
+| `public.coach_exercise_logs` | The athlete's log of a prescribed exercise. Removed with the profile. |
+| `public.team_events` | Races and events, including a pending main-race proposal. Removed with the profile. Do not copy the name into the ticket. |
+| `public.coach_session_locks` | Coach-picked workout locks. Removed with the profile. |
+| `public.coach_edit_log` | Before and after for a coach write. Removed with the athlete profile. Do not copy `before_row` or `after_row` into the ticket. |
 | `public.strava_activities` | Already cleared in section 3; re-check. |
 | `public.strava_tokens` | Already cleared in section 3; re-check. |
 | `public.strava_oauth` | Already cleared in section 3; re-check. |
@@ -100,13 +110,14 @@ Delete or confirm cascade for this `user_id` / `profiles.id`:
 
 Then delete the Supabase Auth user for that id (`auth.admin.delete_user` / Auth admin UI). That removes sign-in. Confirm Auth no longer lists the email.
 
-When later reserved migrations land (021 manual runs, 023–024 team / coach links, 028 usernames, and any other per-user table), add those tables to this checklist the same way: delete by `user_id`, confirm zero rows, never paste payloads into tickets.
+When later reserved migrations land (021 manual runs, 028 usernames, and any other per-user table), add those tables to this checklist the same way: delete by `user_id`, confirm zero rows, never paste payloads into tickets.
 
 ### Do not delete
 
 | Store | Why |
 | --- | --- |
 | `public.explain_spend` | One global spend counter. Not an athlete profile. |
+| `public.coach_allowed_templates` | Frozen menu ids. Not an athlete profile. |
 | Other users' rows | Scope every delete with this `user_id`. |
 | Menu YAML, fixtures, `tests/fixtures/**` | Not account data. |
 | `data/rio.sqlite` seed content | Local fixture DB from `db/load.py`, not hosted Auth accounts. |

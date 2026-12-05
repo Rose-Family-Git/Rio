@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { Footer } from "./Footer";
@@ -143,6 +144,9 @@ function AdminBody() {
         <header className="rio-hero">
           <h1>Admin</h1>
           <p className="rio-range">Accounts and the startup photos.</p>
+          <Link className="rio-secondary rio-queue-link" href="/admin/reviews">
+            Review queue
+          </Link>
         </header>
         <section className="rio-card">
           <p className="rio-mark-label">Accounts</p>

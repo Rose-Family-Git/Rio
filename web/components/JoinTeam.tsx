@@ -2,14 +2,14 @@
 
 import { useState } from "react";
 import { ApiError, api } from "@/lib/api";
-import { defaultShare, joinAllowed, withHealth, type JoinTeamBody, type TeamHome, type TeamShare } from "@/lib/team";
+import { CONSENT_VERSION, defaultShare, joinAllowed, storedShare, withHealth, type JoinTeamBody, type TeamShare } from "@/lib/team";
 import { ErrorText } from "./ErrorText";
 
 export function JoinTeam({
   onJoined,
   onSkip,
 }: {
-  onJoined?: (home: TeamHome) => void;
+  onJoined?: () => void;
   onSkip?: () => void;
 }) {
   const [code, setCode] = useState("");
@@ -31,10 +31,15 @@ export function JoinTeam({
     }
     setBusy(true);
     setProblem("");
-    const body: JoinTeamBody = { code: code.trim(), adult: true, ...share };
+    const body: JoinTeamBody = {
+      code: code.trim(),
+      adult: true,
+      consent_version: CONSENT_VERSION,
+      share: storedShare(share),
+    };
     try {
-      const home = await api.joinTeam(body);
-      onJoined?.(home);
+      await api.joinTeam(body);
+      onJoined?.();
     } catch (caught) {
       setProblem(caught instanceof ApiError ? caught.message : "That code did not match a team.");
     } finally {
@@ -73,12 +78,7 @@ export function JoinTeam({
       <fieldset className="rio-choice-set">
         <legend>What your coach can see</legend>
         <label className="rio-toggle" htmlFor="team-plan">
-          <input
-            id="team-plan"
-            type="checkbox"
-            checked={share.plan}
-            onChange={(event) => setShare((current) => ({ ...current, plan: event.target.checked }))}
-          />
+          <input id="team-plan" type="checkbox" checked disabled />
           Plan
         </label>
         <label className="rio-toggle" htmlFor="team-results">

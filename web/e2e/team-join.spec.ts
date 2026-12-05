@@ -33,12 +33,13 @@ const offShare = {
   recovery: false,
 };
 
-function home(member: unknown, extra: Record<string, unknown> = {}) {
+function mine(membership: unknown, extra: Record<string, unknown> = {}) {
   return {
-    member,
+    teams: [],
+    membership,
     proposals: [],
     changes: [],
-    reason_code: member ? "team_member_active" : "team_member_active",
+    reason_code: "teams_mine",
     ...extra,
   };
 }
@@ -51,6 +52,7 @@ async function install(page: Page) {
   const posts: { path: string; body: unknown }[] = [];
   const patches: { path: string; body: unknown }[] = [];
   let joined = false;
+  let healthOn = false;
   await page.route("**/*", async (route) => {
     const url = new URL(route.request().url());
     if (url.port !== "8010" && url.port !== "8000") {
@@ -70,86 +72,65 @@ async function install(page: Page) {
     if (path === "/strava/status") {
       return json(route, { configured: false, connected: false, athlete_name: "", last_sync_at: null });
     }
-    if (path === "/teams/me" && method === "GET") {
-      if (!joined) return json(route, home(null));
-      return json(route, home({ team_id: "team-1", coach_name: "Coach", status: "active", share: offShare, reason_code: "team_member_active" }, {
-        proposals: [
-          {
-            id: "prop-1",
-            kind: "main_race",
-            status: "pending",
-            summary: "Main race 1:55.0 on 2027-03-19.",
-            reason_code: "main_race_proposed",
-          },
-        ],
-        changes: [
-          { id: "chg-1", at: "2026-11-10T00:00:00Z", reason_code: "main_race_proposed", summary: "Proposed a main-race change." },
-        ],
-      }));
+    const membership = {
+      team_id: "team-1",
+      coach_id: "coach-1",
+      coach_name: "Coach",
+      status: "active",
+      share: { plan: true, results: true, health: healthOn },
+    };
+    const pending = {
+      proposals: [
+        {
+          id: "prop-1",
+          kind: "main_race",
+          status: "pending",
+          summary: "Main race 1:55.0 on 2027-03-19.",
+          reason_code: "coach_main_race_proposed",
+        },
+      ],
+      changes: [
+        {
+          id: "chg-1",
+          at: "2026-11-10T00:00:00Z",
+          reason_code: "coach_main_race_proposed",
+          summary: "Proposed a main-race change.",
+        },
+      ],
+    };
+    if (path === "/teams/mine" && method === "GET") {
+      if (!joined) return json(route, mine(null));
+      return json(route, mine(membership, pending));
     }
     if (path === "/teams/join" && method === "POST") {
       const body = route.request().postDataJSON() as Record<string, unknown>;
       posts.push({ path, body });
-      if (body.adult !== true) return json(route, { detail: "Confirm you are 18 or older to join a team.", reason_code: "team_adult_required" }, 400);
+      if (body.adult !== true) {
+        return json(route, { detail: "Confirm you are 18 or older.", reason_code: "team_adult_required" }, 422);
+      }
       joined = true;
-      return json(route, home({
+      const share = (body.share || {}) as Record<string, unknown>;
+      return json(route, {
         team_id: "team-1",
-        coach_name: "Coach",
         status: "active",
-        share: {
-          plan: body.plan,
-          results: body.results,
-          health: body.health,
-          heart_rate: body.heart_rate,
-          injuries: body.injuries,
-          recovery: body.recovery,
-        },
-        reason_code: "team_join_accepted",
-      }, {
-        proposals: [
-          {
-            id: "prop-1",
-            kind: "main_race",
-            status: "pending",
-            summary: "Main race 1:55.0 on 2027-03-19.",
-            reason_code: "main_race_proposed",
-          },
-        ],
-        changes: [
-          { id: "chg-1", at: "2026-11-10T00:00:00Z", reason_code: "main_race_proposed", summary: "Proposed a main-race change." },
-        ],
-      }));
+        share: { plan: true, results: share.results !== false, health: share.health === true },
+        reason_code: "team_member_joined",
+      });
     }
-    if (path === "/teams/me" && method === "PATCH") {
+    if (path === "/teams/mine/share" && method === "PATCH") {
       const body = route.request().postDataJSON() as Record<string, unknown>;
       patches.push({ path, body });
-      return json(route, home({
-        team_id: "team-1",
-        coach_name: "Coach",
-        status: "active",
-        share: body,
-        reason_code: "team_share_set",
-      }));
+      if (body.health === true) healthOn = true;
+      return json(route, { team_id: "team-1", share: membership.share, reason_code: "team_share_set" });
     }
-    if (path === "/teams/leave" && method === "POST") {
-      const body = route.request().postDataJSON() as Record<string, unknown>;
-      posts.push({ path, body });
+    if (path === "/teams/mine/leave" && method === "POST") {
+      posts.push({ path, body: null });
       joined = false;
-      return json(route, home(null, { reason_code: "team_member_left" }));
+      return json(route, { team_id: "team-1", status: "left", reason_code: "team_member_left" });
     }
     if (path === "/teams/proposals/prop-1/accept" && method === "POST") {
-      posts.push({ path, body: route.request().postDataJSON() });
-      return json(route, home({
-        team_id: "team-1",
-        coach_name: "Coach",
-        status: "active",
-        share: offShare,
-        reason_code: "main_race_accepted",
-      }, {
-        changes: [
-          { id: "chg-1", at: "2026-11-10T00:00:00Z", reason_code: "main_race_proposed", summary: "Proposed a main-race change." },
-        ],
-      }));
+      posts.push({ path, body: null });
+      return json(route, mine(membership, { changes: pending.changes, reason_code: "coach_main_race_accepted" }));
     }
     return json(route, { detail: "Not mocked." }, 404);
   });
@@ -198,12 +179,8 @@ test("joining requires the 18+ box, health starts off, and Your team can leave",
   expect(state.posts[0].body).toMatchObject({
     code: "JOIN2345",
     adult: true,
-    plan: true,
-    results: true,
-    health: false,
-    heart_rate: false,
-    injuries: false,
-    recovery: false,
+    consent_version: "teams/v1",
+    share: { plan: true, results: true, health: false },
   });
 
   await expect(page.getByText("Coach: Coach")).toBeVisible();
@@ -216,21 +193,19 @@ test("joining requires the 18+ box, health starts off, and Your team can leave",
   await expect(page.getByText("You accepted the main-race change.")).toBeVisible();
   await expect.poll(() => state.posts.some((item) => item.path.endsWith("/accept"))).toBe(true);
 
-  await page.getByLabel("Heart rate").check();
+  await page.locator("#team-share-heart").click();
   await expect.poll(() => state.patches.length).toBe(1);
-  expect(state.patches[0].body).toMatchObject({
-    heart_rate: true,
-    injuries: true,
-    recovery: true,
-    health: true,
-  });
+  expect(state.patches[0].body).toEqual({ health: true });
+  await expect(page.locator("#team-share-heart")).toBeChecked();
+  await expect(page.locator("#team-share-injuries")).toBeChecked();
+  await expect(page.locator("#team-share-recovery")).toBeChecked();
 
   await expect(page.getByRole("button", { name: "Leave team" })).toBeDisabled();
   await page.getByLabel("Leave this team").check();
   await page.getByRole("button", { name: "Leave team" }).click();
   await expect(page.getByText("You left the team. This takes effect the next time your coach opens it.")).toBeVisible();
-  const leave = state.posts.find((item) => item.path === "/teams/leave");
-  expect(leave?.body).toEqual({ confirm: true });
+  const leave = state.posts.find((item) => item.path === "/teams/mine/leave");
+  expect(leave?.path).toBe("/teams/mine/leave");
   await expect(page.getByRole("button", { name: "Join team" })).toBeVisible();
 });
 

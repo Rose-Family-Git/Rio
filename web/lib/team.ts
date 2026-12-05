@@ -1,9 +1,14 @@
 /** Athlete team join. Health names start off and move as one share. */
 
-export type TeamShare = {
+export const CONSENT_VERSION = "teams/v1";
+
+export type StoredShare = {
   plan: boolean;
   results: boolean;
   health: boolean;
+};
+
+export type TeamShare = StoredShare & {
   heart_rate: boolean;
   injuries: boolean;
   recovery: boolean;
@@ -24,16 +29,17 @@ export type TeamChange = {
   summary: string;
 };
 
-export type TeamMember = {
+export type TeamMembership = {
   team_id: string;
+  coach_id: string;
   coach_name: string;
   status: "active";
-  share: TeamShare;
-  reason_code: string;
+  share: StoredShare;
 };
 
-export type TeamHome = {
-  member: TeamMember | null;
+export type TeamMine = {
+  teams: { team_id: string; members: { display_name: string; status: string; share: StoredShare }[] }[];
+  membership: TeamMembership | null;
   proposals: TeamProposal[];
   changes: TeamChange[];
   reason_code: string;
@@ -41,8 +47,10 @@ export type TeamHome = {
 
 export type JoinTeamBody = {
   code: string;
-  adult: boolean;
-} & TeamShare;
+  adult: true;
+  consent_version: string;
+  share: StoredShare;
+};
 
 const CODE = /^[A-Za-z0-9]{8}$/;
 
@@ -56,6 +64,23 @@ export function defaultShare(): TeamShare {
     injuries: false,
     recovery: false,
   };
+}
+
+/** The three health names follow the one stored health flag. Plan stays on. */
+export function shareFromStored(share: Partial<StoredShare> | null | undefined): TeamShare {
+  const health = share?.health === true;
+  return {
+    plan: true,
+    results: share?.results !== false,
+    health,
+    heart_rate: health,
+    injuries: health,
+    recovery: health,
+  };
+}
+
+export function storedShare(share: TeamShare): StoredShare {
+  return { plan: true, results: share.results, health: share.health };
 }
 
 /** The three health names are one flag. */
