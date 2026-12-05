@@ -104,26 +104,17 @@ def test_total_distance_never_rises_more_than_10_percent() -> None:
     _assert_total_cap(plan)
     bare = sequence(*INPUTS)
     _assert_total_cap(bare)
-    previous = None
-    saw_cut = False
-    for number in range(1, bare["season_length_weeks"] + 1):
-        week = _weeks(bare).get(number, [])
-        if not week or not _full(week):
-            previous = None
-            continue
-        total = _total(week)
-        saturday = _saturday(week)
-        cut = any("weekly_distance_cap" in session["reason_codes"] for session in week)
-        if cut:
-            saw_cut = True
-            if not any("ten_percent_easier_template" in session["reason_codes"] for session in week):
-                raise AssertionError(f"week {number} cut without the easier label")
-        if previous is not None and saturday is not None and cut:
-            if total * 10 > previous * 11:
-                raise AssertionError(f"week {number} was cut and still rose")
-        previous = total
-    if not saw_cut:
-        raise AssertionError("no week was cut by the total-distance cap")
+    # The hard-distance cap keeps the bare season from the old quality jump,
+    # so the total cap may not have to cut it. A low current week still does.
+    low = sequence(*INPUTS, weekly_km=20)
+    _assert_total_cap(low)
+    opener = _weeks(low)[1]
+    if not any("weekly_distance_cap" in session["reason_codes"] for session in opener):
+        raise AssertionError("a low current week was not cut")
+    if not any("ten_percent_easier_template" in session["reason_codes"] for session in opener):
+        raise AssertionError("the cut dropped the easier label")
+    if _total(opener) * 10 > 20_000 * 11:
+        raise AssertionError("the cut week still rose more than 10%")
     try:
         sequence(*INPUTS, weekly_km=5)
     except ValueError as exc:

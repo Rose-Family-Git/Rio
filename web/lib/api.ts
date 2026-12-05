@@ -1,4 +1,5 @@
 import type { ConfirmLink } from "./confirm-link";
+import type { AdminReview, QueueReason } from "./review-queue";
 import type { LogRunBody, ManualList } from "./log-run";
 import type { SupportState, SupportWrite } from "./support-log";
 import { resetHeartRateSaved } from "./landing.ts";
@@ -11,6 +12,7 @@ import type {
   ProfileResponse,
   AuthResult,
   UsernameState,
+  ReviewMine,
   CurrentSeason,
   HomeResponse,
   LapTable,
@@ -35,10 +37,12 @@ import type {
 
 export class ApiError extends Error {
   status: number;
+  reason: string;
 
-  constructor(status: number, message: string) {
+  constructor(status: number, message: string, reason = "") {
     super(message);
     this.status = status;
+    this.reason = reason;
   }
 }
 
@@ -193,7 +197,11 @@ async function requestOnce<T>(path: string, init?: RequestInit): Promise<T> {
       data && typeof data === "object" && "detail" in data && typeof data.detail === "string"
         ? data.detail
         : "Something went wrong. Try again.";
-    throw new ApiError(response.status, detail);
+    const reason =
+      data && typeof data === "object" && "reason_code" in data && typeof data.reason_code === "string"
+        ? data.reason_code
+        : "";
+    throw new ApiError(response.status, detail, reason);
   }
   return data as T;
 }
@@ -285,6 +293,14 @@ export const api = {
     request<UsernameState>("/username", {
       method: "PUT",
       body: JSON.stringify({ username }),
+    }),
+
+  reviewMine: () => request<ReviewMine>("/reviews/me"),
+
+  saveReview: (body: Record<string, unknown>, editing: boolean) =>
+    request<ReviewMine>("/reviews", {
+      method: editing ? "PATCH" : "POST",
+      body: JSON.stringify(body),
     }),
 
   forgot: (email: string) =>
@@ -548,6 +564,20 @@ export const api = {
 
   adminAccounts: () =>
     request<{ available: boolean; accounts: { email: string; display_name: string; role: string }[] }>("/admin/accounts"),
+
+  adminReviews: () => request<{ reviews: AdminReview[]; total: number }>("/admin/reviews"),
+
+  publishReview: (id: string, confirm: boolean) =>
+    request<{ reason_code: string; detail: string }>(`/admin/reviews/${encodeURIComponent(id)}/publish`, {
+      method: "POST",
+      body: JSON.stringify({ confirm }),
+    }),
+
+  removeReview: (id: string, reasonCode: QueueReason, confirm: boolean) =>
+    request<{ reason_code: string; detail: string }>(`/admin/reviews/${encodeURIComponent(id)}/remove`, {
+      method: "POST",
+      body: JSON.stringify({ confirm, reason_code: reasonCode }),
+    }),
 
   testSeason: () =>
     request<{ loaded: boolean; name?: string; inputs?: string[]; runs?: number; plan?: Record<string, unknown> }>(

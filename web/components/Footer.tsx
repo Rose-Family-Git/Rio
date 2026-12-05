@@ -2,6 +2,7 @@ import Link from "next/link";
 import { MEDICAL_NOTE } from "@/lib/glossary";
 import type { PageMeaningId } from "@/lib/guide-copy";
 import { PageMeaning } from "./PageMeaning";
+import { SupportLine } from "./SupportLine";
 
 export function Footer({
   onPhoto = false,
@@ -17,6 +18,7 @@ export function Footer({
   return (
     <footer className={onPhoto ? "rio-contact on-photo" : "rio-contact"}>
       {showMedical ? <p className="rio-medical-note">{MEDICAL_NOTE}</p> : null}
+      <SupportLine />
       <div className="rio-legal-links">
         {page ? <PageMeaning page={page} /> : null}
         {page ? <span aria-hidden="true"> · </span> : null}

@@ -187,6 +187,7 @@ _ID_FACTS = re.compile(
 # Pace words already written on the card. First match wins. Display only.
 _PACE = (
     ("800 m race", "Race"),
+    ("race pace", "Race pace"),
     ("at or faster than goal 800", "Goal 800 or faster"),
     ("near goal 800", "Near goal 800"),
     ("at goal 800", "Goal 800"),
@@ -253,10 +254,15 @@ def session_facts(template_id: object, description: object = "") -> dict:
         if finish <= 0 or finish == start:
             return blank
         distance = f"{start}–{finish} m"
+    rest_text = _rest_text(rest)
+    # Broken 800s. The id holds the 45 s piece rest. The 3 min set rest is
+    # printed with it. The ids stay an_400_r45_x4 and an_400_r45_x6.
+    if text in ("an_400_r45_x4", "an_400_r45_x6") and rest == 45:
+        rest_text = "45 s and 3 min"
     return {
         "distance": distance,
         "pace": _pace_label(description),
-        "rest": _rest_text(rest),
+        "rest": rest_text,
         "reps": str(reps),
     }
 

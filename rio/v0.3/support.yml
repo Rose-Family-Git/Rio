@@ -1,0 +1,89 @@
+# Support classification and one-session constants. rio/v0.3.
+# engines/support_rules.py loads this file. A bad file fails at startup.
+# The numbers below are the only copy the engines read.
+#
+# ACSM rest is the 2009 position stand (Ratamess and others, Med Sci Sports
+# Exerc 2009;41:687-708): rest between the sets of one session.
+# Strength, heavy 1-6 RM: 3 to 5 min. Hypertrophy, 6-12 RM: 1 to 2 min.
+# Power, light and fast: 3 to 5 min. Local endurance, more than 15 reps:
+# under 90 s. Training status, weekly frequency, and phase length are not here.
+#
+# Behm stretch is the CSEP 2016 position stand: a static total of more than
+# 60 s per muscle is prolonged. Before power or speed the static total stays
+# at that bound. Dynamic work is at least 90 s per muscle (Behm warm-up line).
+# A stretch that is not before an effort is its own session.
+
+ontology_version: rio/v0.3
+item: PA8b
+domain: support
+
+session:
+  count: 1
+  programme: false
+  running_meters: 0
+  hard_sessions: 0
+
+families:
+  - strength
+  - hypertrophy
+  - power
+  - endurance
+  - stretch
+
+isometric:
+  tag: isometric
+
+acsm_rest:
+  strength:
+    reps_min: 1
+    reps_max: 6
+    rest_s_min: 180
+    rest_s_max: 300
+    reason: support_acsm_rest_strength
+  hypertrophy:
+    reps_min: 6
+    reps_max: 12
+    rest_s_min: 60
+    rest_s_max: 120
+    reason: support_acsm_rest_hypertrophy
+  power:
+    rest_s_min: 180
+    rest_s_max: 300
+    reason: support_acsm_rest_power
+  endurance:
+    reps_over: 15
+    rest_s_under: 90
+    reason: support_acsm_rest_endurance
+
+behm_stretch:
+  prolonged_over_s: 60
+  before_power_max_s: 60
+  dynamic_at_least_s: 90
+  reason_static_under: support_behm_static_under_60s
+  reason_static_over: support_behm_static_over_60s
+  reason_dynamic: support_behm_dynamic
+  reason_dynamic_short: support_behm_dynamic_short
+  reason_separate: support_behm_static_separate
+
+reason_codes:
+  - support_one_session
+  - support_programme_refused
+  - support_family_strength
+  - support_family_hypertrophy
+  - support_family_power
+  - support_family_endurance
+  - support_family_stretch
+  - support_isometric
+  - support_acsm_rest_strength
+  - support_acsm_rest_hypertrophy
+  - support_acsm_rest_power
+  - support_acsm_rest_endurance
+  - support_acsm_rest_outside
+  - support_behm_static_under_60s
+  - support_behm_static_over_60s
+  - support_behm_dynamic
+  - support_behm_dynamic_short
+  - support_behm_static_separate
+  - support_no_pattern
+  - support_conflicting_rules
+  - pace_support_domain

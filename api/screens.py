@@ -153,9 +153,12 @@ def _positive(values: object) -> list[float]:
     return found
 
 
-def _pace_logs(season) -> list[PaceLog]:
-    """Logged times already stored. The average of a rep workout is one log."""
-    logs: list[PaceLog] = []
+def _pace_logs(season, easy_pace: str = "", easy_unit: str = "mi") -> list[PaceLog]:
+    """Logged times already stored. The average of a rep workout is one log.
+
+    The stored target is the average the page showed that day. Grading uses
+    that same number. A later day does not change it.
+    """
     actuals = season.actuals if isinstance(season.actuals, dict) else {}
     activities = season.activities if isinstance(season.activities, list) else []
     from engines.activity_source import counts_toward_number
@@ -166,7 +169,8 @@ def _pace_logs(season) -> list[PaceLog]:
             by_day[row["date"]] = row
     sessions = season.plan.get("sessions") if isinstance(season.plan, dict) else []
     if not isinstance(sessions, list):
-        return logs
+        return []
+    pending: list[tuple[date, str, float]] = []
     for session in sessions:
         if not isinstance(session, dict):
             continue
@@ -188,8 +192,38 @@ def _pace_logs(season) -> list[PaceLog]:
                 numbers = _positive(match.get("reps"))
         if not numbers:
             continue
-        logs.append(PaceLog(day, sum(numbers) / len(numbers), template))
+        pending.append((day, template, sum(numbers) / len(numbers)))
+    pending.sort(key=lambda item: item[0])
+    logs: list[PaceLog] = []
+    for day, template, average in pending:
+        target = _shown_log_target(season, template, day, logs, easy_pace, easy_unit)
+        if target is None:
+            logs.append(PaceLog(day, average, template))
+        else:
+            logs.append(PaceLog(day, average, template, target))
     return logs
+
+
+def _shown_log_target(season, template: str, day: date, logs: list[PaceLog], easy_pace: str, easy_unit: str):
+    """The rep target workout_times showed, or None when the page showed none."""
+    from engines.pace import shown_rep_target
+
+    try:
+        inputs = season.inputs
+        found = workout_times(
+            template,
+            current_mark=inputs[0],
+            goal_mark=inputs[2],
+            start=date.fromisoformat(inputs[1]),
+            goal_date=date.fromisoformat(inputs[3]),
+            on=day,
+            logs=logs,
+            easy_pace=easy_pace or None,
+            easy_unit=easy_unit or "mi",
+        )
+    except (ValueError, TypeError, IndexError, AttributeError):
+        return None
+    return shown_rep_target(found)
 
 
 def _pace_status(season, today: date, easy_pace: str, easy_unit: str, logs: list[PaceLog]) -> str:
@@ -551,7 +585,7 @@ def home_view(
         if heart
         else None
     )
-    logs = training_logs(_pace_logs(season), heart)
+    logs = training_logs(_pace_logs(season, easy_pace, easy_unit), heart)
     ready_next = json_ready(shown)
     if isinstance(ready_next, dict):
         ready_next = _drop_speed_block(
@@ -686,7 +720,7 @@ def plan_view(
     easy_unit = str(prefs.get("easy_pace_unit") or "mi")
     from engines.heart_targets import training_logs
 
-    logs = training_logs(_pace_logs(season), heart)
+    logs = training_logs(_pace_logs(season, easy_pace, easy_unit), heart)
     presented = []
     for session in sessions:
         if not isinstance(session, dict):
@@ -1239,7 +1273,7 @@ def session_view(
     easy_unit = str(resolved.get("easy_pace_unit") or "mi")
     from engines.heart_targets import training_logs
 
-    logs = training_logs(_pace_logs(season), heart)
+    logs = training_logs(_pace_logs(season, easy_pace, easy_unit), heart)
     presented = _present_session(
         found,
         season,

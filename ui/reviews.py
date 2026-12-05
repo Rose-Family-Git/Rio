@@ -18,6 +18,7 @@ import os
 import re
 import time
 import unicodedata
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import NamedTuple
 
@@ -49,10 +50,15 @@ PUBLISHED = "published"
 REVIEW_MISSING = "review_missing"
 CONFIRM_REQUIRED = "confirm_required"
 REVIEW_DELETED = "review_deleted"
+REVIEW_PUBLISHED = "review_published"
 REPORT_NOTED = "report_noted"
 REPORT_DUPLICATE = "report_duplicate"
 REASON_REFUSED = "reason_refused"
 HOLD_REFUSED = "hold_refused"
+
+# A held review shows this many days left on the stored day. The count
+# does not publish or remove the row.
+QUEUE_WINDOW_DAYS = 14
 
 # One list for a hold, a report, and a removal. Written here only.
 LINK = "link"
@@ -92,6 +98,7 @@ _MESSAGES = {
     REVIEW_MISSING: "You do not have a review to change.",
     CONFIRM_REQUIRED: "Confirm that you want to delete this review.",
     REVIEW_DELETED: "Your review was deleted.",
+    REVIEW_PUBLISHED: "The review is on the public page.",
     REPORT_NOTED: "The report was saved. The review stays as it is.",
     REPORT_DUPLICATE: "You already reported this review.",
     REASON_REFUSED: "That reason is not one of the review reasons.",
@@ -160,6 +167,48 @@ def hold_medical(raw: object | None = None) -> bool:
     if not isinstance(raw, str):
         return False
     return raw.strip().casefold() in {"1", "true", "on"}
+
+
+def days_left(created_at: object, now: datetime | None = None) -> int:
+    """Days still inside the 14-day queue window.
+
+    The stored UTC day counts as day 0, so that day has 14 left. Each
+    later UTC day subtracts one. The count stays at 0 once the window
+    is over. An unreadable time is 0. A future time stays at 14.
+    This count does not publish, remove, or write a log line.
+    """
+    moment = now if isinstance(now, datetime) else datetime.now(timezone.utc)
+    if moment.tzinfo is None:
+        moment = moment.replace(tzinfo=timezone.utc)
+    else:
+        moment = moment.astimezone(timezone.utc)
+    start = _queue_day(created_at)
+    if start is None:
+        return 0
+    elapsed = (moment.date() - start).days
+    if elapsed < 0:
+        elapsed = 0
+    left = QUEUE_WINDOW_DAYS - elapsed
+    return left if left > 0 else 0
+
+
+def _queue_day(value: object):
+    """The UTC calendar day of a stored time, or None when it cannot be read."""
+    if isinstance(value, datetime):
+        moment = value if value.tzinfo else value.replace(tzinfo=timezone.utc)
+        return moment.astimezone(timezone.utc).date()
+    if not isinstance(value, str) or not value.strip():
+        return None
+    text = value.strip()
+    if text.endswith("Z"):
+        text = text[:-1] + "+00:00"
+    try:
+        moment = datetime.fromisoformat(text)
+    except ValueError:
+        return None
+    if moment.tzinfo is None:
+        moment = moment.replace(tzinfo=timezone.utc)
+    return moment.astimezone(timezone.utc).date()
 
 
 def reason_ok(code: object) -> bool:
@@ -366,10 +415,15 @@ def evaluate(
         return _refuse(blocked)
     if _abuse(cleaned):
         return _refuse(ABUSE_REFUSED)
-    try:
-        pr_text, pr_seconds = parse_pr(pr)
-    except TimeError as exc:
-        return _refuse(PR_REFUSED, str(exc))
+    pr_text, pr_seconds = "", ""
+    # A blank clock is optional. A written clock still goes through the LF4 parser.
+    if isinstance(pr, str) and pr.strip():
+        try:
+            pr_text, pr_seconds = parse_pr(pr)
+        except TimeError as exc:
+            return _refuse(PR_REFUSED, str(exc))
+    elif pr is not None and not isinstance(pr, str):
+        return _refuse(PR_REFUSED, "That is not a time.")
     if has_review and not editing:
         return _refuse(LIMIT_REFUSED)
     if hold_for_text(
@@ -387,7 +441,8 @@ def _refuse(code: str, message: str | None = None) -> ReviewDecision:
 
 
 def _keep(code: str, body: str, pr: str, seconds: str) -> ReviewDecision:
-    return ReviewDecision(code, message_for(code), body, pr, seconds, PR_LABEL)
+    label = PR_LABEL if pr else ""
+    return ReviewDecision(code, message_for(code), body, pr, seconds, label)
 
 
 def _sign(secret: str, user_id: str, expiry: int) -> str:
