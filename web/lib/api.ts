@@ -1,4 +1,5 @@
 import type { ConfirmLink } from "./confirm-link";
+import type { JoinTeamBody, TeamHome, TeamShare } from "./team";
 import type { LogRunBody, ManualList } from "./log-run";
 import { resetHeartRateSaved } from "./landing.ts";
 import { isPublicPath } from "./public-routes.ts";
@@ -668,6 +669,29 @@ export const api = {
 
   bikeSave: (body: { date: string; swap?: boolean; minutes?: number; distance_m?: number | null; avg_hr?: number | null }) =>
     request<BikeOffer>("/bike", { method: "POST", body: JSON.stringify(body) }),
+
+  teamHome: () => request<TeamHome>("/teams/me"),
+
+  joinTeam: (body: JoinTeamBody) =>
+    request<TeamHome>("/teams/join", { method: "POST", body: JSON.stringify(body) }),
+
+  saveTeamShare: (share: TeamShare) =>
+    request<TeamHome>("/teams/me", { method: "PATCH", body: JSON.stringify(share) }),
+
+  leaveTeam: () =>
+    request<TeamHome>("/teams/leave", { method: "POST", body: JSON.stringify({ confirm: true }) }),
+
+  acceptProposal: (id: string) =>
+    request<TeamHome>(`/teams/proposals/${encodeURIComponent(id)}/accept`, {
+      method: "POST",
+      body: JSON.stringify({ confirm: true }),
+    }),
+
+  declineProposal: (id: string) =>
+    request<TeamHome>(`/teams/proposals/${encodeURIComponent(id)}/decline`, {
+      method: "POST",
+      body: JSON.stringify({ confirm: true }),
+    }),
 
   stravaCallback: (code: string, state: string) =>
     request<{ connected?: boolean; athlete_name?: string }>(
