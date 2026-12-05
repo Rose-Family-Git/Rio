@@ -98,7 +98,7 @@ Run `supabase/migrations/010_strava_oauth.sql` before a hosted connect. The Stre
 
 ## Coach mode
 
-Membership and consent are registered. Plan reads, prescribed exercises, races, and coach-picked workouts stay for a later PR. The contract is in `docs/architecture.md` under "Coach mode impact note", and the Strava points are in `docs/strava-terms.md`. `docs/migration/api-contract.md` lists the routes.
+Membership, consent, and coach reads are registered. Prescribed exercises, races, and coach-picked workouts stay for a later PR. The contract is in `docs/architecture.md` under "Coach mode impact note", and the Strava points are in `docs/strava-terms.md`. `docs/migration/api-contract.md` lists the routes.
 
 These routes require the same `rio_hosted` cookie. They also require `RIO_FEATURE_TEAMS` on this process. `NEXT_PUBLIC_RIO_TEAMS_ENABLED` gates the Next screens. If `RIO_FEATURE_TEAMS_USERS` is set, the account has to be on that list. A closed gate is a missing path, not a coach payload with empty fields. Every `/teams` response sends `Cache-Control: no-store`. The store uses the user token. The service role is not used.
 
@@ -113,6 +113,8 @@ The caller is a coach only when `profiles.role` is `coach`. `api/identity.py` re
 | `PATCH` | `/teams/mine/share` | Toggles `plan`, `results`, and `health`. Each toggle that changes writes one consent-log row. |
 | `POST` | `/teams/mine/leave` | The athlete drops the link. |
 | `POST` | `/teams/{team_id}/athletes/{athlete_id}/remove` | The coach drops the link. The account and the plan stay. |
+| `GET` | `/teams/{team_id}/roster` | Active athletes. Flagged first, then Not hitting, then name. The one-line Strava note is `strava_note`. |
+| `GET` | `/teams/{team_id}/athletes/{athlete_id}` | Plan sessions, reps against the rules mark, hand-logged runs, and health only when that toggle is on. |
 
 Join codes: an expired code is `410`, a wrong code is `400`, and the 6th attempt in an hour is `429`. `adult: false` is `422` and writes nothing. A second active join is `409`. `plan: false` is `422` while the athlete is a member, and the share stays as it was. Health defaults off. A body with `score`, `probability`, or `readiness` is `400`.
 
@@ -122,13 +124,13 @@ A coach read for a linked athlete returns the display name, the plan sessions, a
 
 A coach write is one of four calls: place a prescribed exercise, place a race or event, place a workout whose template id is already on the menu, or remove the athlete from the team. Removing the athlete drops the link and leaves the account, the plan, and the Strava rows in place. None of the four calls `judge()`, `adapt()`, or a model, and none of them writes a mark.
 
-Migration `024_coach_writes.sql` stores those writes. Each function records the row before and after on `coach_edit_log`. This process still has no coach route and does not call the functions.
+Migration `024_coach_writes.sql` stores those writes. Each function records the row before and after on `coach_edit_log`. The read routes return exercises, events, and workouts already stored. They do not call the write functions. `033_coach_read_runs.sql` returns a linked athlete's rio-owned manual runs when results are shared. Until that function is applied, a hosted roster leaves those runs empty.
 
 Health toggles default off. Coach responses omit `heart_rate`, `injury_areas`, `injury_completions`, and `sore_spots`.
 
 Every coach response omits Strava. That includes `strava_tokens`, `strava_oauth`, `strava_activities`, `run_hr_streams`, a bike row's `strava_id`, and the measurements a Strava ride wrote onto that bike row. It also includes any completion, recap, chart, or total built from a Strava row. `GET /strava/connect`, `GET /strava/callback`, and `POST /strava/sync` stay the athlete's routes. A coach call does not run them and does not receive their bodies.
 
-Marks on a coach response are the rules marks already stored: `on_track`, `not_hitting`, or `smashing`. A body or response with `score`, `probability`, or `readiness` is rejected. `reject_score` stays that check.
+Marks on a coach response come from `judge`: `on_track`, `not_hitting`, or `smashing`. The 3.0 percent line stays on track. A body or response with `score`, `probability`, or `readiness` is rejected. `reject_score` stays that check.
 
 `adapt()` keeps rebuilding weeks after the judged week. Inside those weeks it will leave a locked day, a race day, and a day with a typed result as written, and it will store a reason code for the check that held. A Strava import is not a typed result. That skip is not in `engines/season.py` yet.
 
