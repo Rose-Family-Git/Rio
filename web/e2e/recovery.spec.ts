@@ -264,9 +264,9 @@ test("rebuild and plyo stay off a hard day, and the two weeks before a race drop
   await page.getByRole("button", { name: "Injury prevention", exact: true }).click();
   const early = page.getByRole("region", { name: "Injury prevention" });
   await expect(early.getByRole("heading", { name: /Achilles tendon/ })).toBeVisible();
-  await expect(early.getByText("Weighted bent-knee calf raises")).toBeVisible();
+  await expect(early.getByText("Weighted bent-knee calf raises").first()).toBeVisible();
   await expect(early.getByRole("heading", { name: "Plyometrics" })).toBeVisible();
-  await expect(early.getByText("Pogo hops")).toBeVisible();
+  await expect(early.getByText("Pogo hops").first()).toBeVisible();
 
   await page.goto(`/session?date=${hard}`);
   await page.getByRole("button", { name: "Injury prevention", exact: true }).click();
@@ -280,7 +280,7 @@ test("rebuild and plyo stay off a hard day, and the two weeks before a race drop
   const taper = page.getByRole("region", { name: "Injury prevention" });
   await expect(taper.getByRole("heading", { name: /Achilles tendon/ })).toBeVisible();
   await expect(taper.getByText("Easy dose before the race. Jumps stay off.")).toBeVisible();
-  await expect(taper.getByText("Isometric calf-raise holds")).toBeVisible();
+  await expect(taper.getByText("Isometric calf-raise holds").first()).toBeVisible();
   await expect(taper.getByText("Pogo hops")).toHaveCount(0);
   await expect(taper.getByRole("heading", { name: "Plyometrics" })).toHaveCount(0);
 });
@@ -368,12 +368,12 @@ test("a due area stays easy until the runner checks in", async ({ page }) => {
   await page.goto(`/session?date=${today}`);
   await page.getByRole("button", { name: "Injury prevention", exact: true }).click();
   const block = page.getByRole("region", { name: "Injury prevention" });
-  await expect(block.getByText("Isometric calf-raise holds")).toBeVisible();
+  await expect(block.getByText("Isometric calf-raise holds").first()).toBeVisible();
   await expect(block.getByText("Double-leg straight-leg calf raises")).toHaveCount(0);
   await expect(block.getByText("Weighted bent-knee calf raises")).toHaveCount(0);
   await expect(block.getByText("Pogo hops")).toHaveCount(0);
   await block.getByRole("button", { name: "Check in and move up a level" }).click();
-  await expect(block.getByText("Double-leg straight-leg calf raises")).toBeVisible();
+  await expect(block.getByText("Double-leg straight-leg calf raises").first()).toBeVisible();
   await expect(block.getByText("Isometric calf-raise holds")).toHaveCount(0);
   await expect(block.getByText("Weighted bent-knee calf raises")).toHaveCount(0);
   await expect(block.getByRole("button", { name: "Check in and move up a level" })).toHaveCount(0);

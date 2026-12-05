@@ -4,9 +4,14 @@ import test from "node:test";
 import {
   EMPTY_REVIEWS,
   FOUNDER_CHIP,
+  LANDING_REVIEW_MIN,
   REPLY_LABEL,
   REVIEW_PAGE_SIZE,
+  REVALIDATE_HEADER,
   REVIEW_SORTS,
+  REVIEWS_LANDING_TAG,
+  authorizeRevalidate,
+  landingReviews,
   parsePublicList,
   reviewCount,
   reviewDate,
@@ -17,6 +22,7 @@ import {
   reviewsReadUrl,
   shownReviews,
   visibleReview,
+  type PublicList,
 } from "./reviews-public.ts";
 
 const BANNED = ["score", "probability", "readiness"];
@@ -143,6 +149,69 @@ test("a reply keeps the exact label and a link stays off the card", () => {
   });
   assert.equal(renamed?.reply, null);
   assert.equal(visibleReview({ username: "lane4", body: "The season was clear.", founder: "yes" })?.founder, false);
+});
+
+function published(count: number): PublicList {
+  return {
+    closed: false,
+    unavailable: false,
+    reviews: Array.from({ length: count }, (_, index) => ({
+      username: `lane${index + 1}`,
+      body: `Review ${index + 1} about the season.`,
+      createdAt: `2026-01-${String(index + 1).padStart(2, "0")}T00:00:00+00:00`,
+      pr: "2:05",
+      founder: false,
+      reply: null,
+    })),
+    total: count,
+    page: 1,
+    sort: "newest",
+  };
+}
+
+test("the landing section stays hidden below 5 reviews and appears at 5", () => {
+  assert.equal(LANDING_REVIEW_MIN, 5);
+  assert.equal(landingReviews(published(0)), null);
+  assert.equal(landingReviews(published(4)), null);
+  const five = landingReviews(published(5));
+  assert.ok(five);
+  assert.equal(five.length, 5);
+  assert.equal(five[0]?.username, "lane1");
+  const more = landingReviews(published(6));
+  assert.ok(more);
+  assert.equal(more.length, 5);
+  assert.equal(landingReviews({ closed: true }), null);
+  assert.equal(landingReviews({ ...published(5), unavailable: true }), null);
+  assert.equal(landingReviews({ ...published(8), reviews: [], total: 8 }), null);
+  const page = readFileSync(new URL("../app/page.tsx", import.meta.url), "utf8");
+  const landing = readFileSync(new URL("../components/ReviewsLanding.tsx", import.meta.url), "utf8");
+  const route = readFileSync(new URL("../app/revalidate-reviews/route.ts", import.meta.url), "utf8");
+  assert.ok(page.indexOf("<Splash") < page.indexOf("<ReviewsLanding"));
+  assert.match(page, /Suspense fallback=\{null\}/);
+  assert.equal(landing.includes("use client"), false);
+  assert.match(landing, /"use cache"/);
+  assert.match(landing, /landingReviews/);
+  assert.match(landing, /cacheTag\(REVIEWS_LANDING_TAG\)/);
+  assert.match(route, /authorizeRevalidate/);
+  assert.match(route, /revalidateTag\(REVIEWS_LANDING_TAG, \{ expire: 0 \}\)/);
+  assert.match(route, /revalidatePath\("\/"\)/);
+  assert.match(route, /x-revalidate-secret|REVALIDATE_HEADER/);
+  assert.equal(route.includes("Bearer"), false);
+  for (const source of [page, landing, route]) {
+    for (const word of BANNED) assert.equal(source.includes(word), false, word);
+  }
+  assert.equal(REVIEWS_LANDING_TAG, "reviews-landing");
+  assert.equal(REVALIDATE_HEADER, "x-revalidate-secret");
+});
+
+test("the revalidate route accepts only the server secret", () => {
+  assert.equal(authorizeRevalidate("test-revalidate-secret", ""), "missing");
+  assert.equal(authorizeRevalidate("test-revalidate-secret", "   "), "missing");
+  assert.equal(authorizeRevalidate(null, "test-revalidate-secret"), "refused");
+  assert.equal(authorizeRevalidate("nope", "test-revalidate-secret"), "refused");
+  assert.equal(authorizeRevalidate("test-revalidate-secret ", "test-revalidate-secret"), "ok");
+  assert.equal(authorizeRevalidate("test-revalidate-secre", "test-revalidate-secret"), "refused");
+  assert.equal(authorizeRevalidate("test-revalidate-secret-extra", "test-revalidate-secret"), "refused");
 });
 
 test("the read url stays on the reviews path", () => {

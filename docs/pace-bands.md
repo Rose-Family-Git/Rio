@@ -42,6 +42,24 @@ A 2:00.0 goal is 27.5 / 58.0 / 1:29.0 / 2:00.0. The call is "Go out in 58.0, clo
 
 A goal is that 800 time. A smaller race, under 800 m, with no goal uses today's 800. The shares multiply that time. The season goal is not used in its place. The row stores `ontology_version` `rio/v0.3`. It does not store a score, a probability, or a readiness value.
 
+## Race gaps
+
+`ui/race_gap.py` is the pure comparison. It takes four typed cumulative splits and the goal those `race_splits` clocks came from. A gap is the 200 m between two of those splits. The first gap starts at 0. Within 3% of the model gap is on track. The 3% line itself stays on track. Slower than that is behind. Faster is ahead. The family is the band that typed 200 m ran, against the same 800. The model gap keeps its own family.
+
+Typing the 2:00.0 line, 27.5 / 58.0 / 1:29.0 / 2:00.0, is on track on every gap. Those gaps are 27.5, 30.5, 31.0, and 31.0. The families are max velocity, race readiness, speed endurance, and speed endurance. 28.3 and 26.7 on the opening stay on track. 28.4 is behind. 26.6 is ahead. Exactly 3%, 28.325 and 26.675, stays on track.
+
+A lap dict, a Strava row, and a list of laps are not splits. The times on them are not read. The row stores `ontology_version` `rio/v0.3`. It does not store a score, a probability, or a readiness value.
+
+| Code | When it fires |
+| --- | --- |
+| `race_gap_typed` | The four splits were typed clocks |
+| `race_gap_on_track` | That gap is within 3% of the model gap |
+| `race_gap_behind` | That gap is slower than the model by more than 3% |
+| `race_gap_ahead` | That gap is faster than the model by more than 3% |
+| `race_gap_family_<family>` | The typed gap ran in that pace family |
+| `race_gap_not_typed` | The input was not four increasing typed splits |
+| `race_gap_strava_refused` | The input was a Strava row or a list of laps |
+
 ## Bands
 
 One list, fast to slow. Constant families keep one multiplier. Aerobic power and threshold are the lines, one fraction for each `s`. Short reps use the goal 800. This contract does not add a second fraction for the same family.
@@ -64,7 +82,7 @@ The bands meet. Fast to slow, every pace ratio sits in one band. Everything fast
 
 ## Support domain (PA8)
 
-Support sessions are the support domain. They are outside the 800 bands. A support session does not supply an anchor time, does not spend the 0.5 percent ceiling, and does not start or end the 21-day hold. The ledger stores that domain in memory, with `pace_support_domain`, and the entry is not a capacity deposit. The table is `support_sessions` (migration 027). A row is the day, the part, the exercise ids, and a result that logs sets, reps or seconds, and load for each exercise. `GET /support` and `POST /support` are that log. A missing table reads as empty. The log does not supply an anchor time, spend the ceiling, or start the hold.
+Support sessions are the support domain. They are outside the 800 bands. A support session does not supply an anchor time, does not spend the 0.5 percent ceiling, and does not start or end the 21-day hold. The ledger stores that domain in memory, with `pace_support_domain`, and the entry is not a capacity deposit. The table is `support_sessions` (migration 027). A row is the day, the part, the exercise ids, and a result that logs sets, reps or seconds, and load for each exercise. `GET /support` and `POST /support` are that log. A missing table reads as empty. The log does not supply an anchor time, spend the ceiling, or start the hold. The runner enters it in `web/components/SupportLog.tsx`, one line per exercise, on the stretch routine, the core circuit, and the injury block. A dynamic sore-spot move is logged with the warm-up, and a hold is logged after the run.
 
 Classification of one support session, and the constants for that session, live in `rio/v0.3/support.yml`. `engines/support_rules.py` is the only reader. The families are strength, hypertrophy, power, endurance, and stretch. A hold is the isometric tag. ACSM rest is the rest between the sets of that one session. Behm stretch is the per-muscle seconds. The file does not set a weekly frequency, a phase length, or a second session. A support family on the ledger is still not a capacity deposit. It adds no running meters and no hard session.
 

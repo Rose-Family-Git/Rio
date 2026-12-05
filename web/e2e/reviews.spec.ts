@@ -23,6 +23,31 @@ test("a signed-out visitor can read reviews without a script", async ({ request 
   expect(sorted).toContain('href="/reviews?sort=oldest"');
 });
 
+test("the landing stays clear below five reviews, and revalidate is not a public read", async ({ page, request }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  const home = await request.get("/");
+  expect(home.status()).toBe(200);
+  const html = await home.text();
+  expect(html).toContain("rio-splash");
+  expect(html).not.toContain("rio-reviews-landing");
+  expect(html).not.toContain('"readiness"');
+  expect(html).not.toContain('"probability"');
+  const opened = await request.get("/revalidate-reviews");
+  expect(opened.status()).toBe(404);
+  const posted = await request.post("/revalidate-reviews", {
+    headers: { "x-revalidate-secret": "not-a-real-secret" },
+  });
+  expect(posted.status()).toBe(404);
+
+  await page.goto("/");
+  await expect(page.locator(".rio-splash")).toBeVisible();
+  await expect(page.locator(".rio-reviews-landing")).toHaveCount(0);
+  const overflow = await page.evaluate(
+    () => document.documentElement.scrollHeight - document.documentElement.clientHeight,
+  );
+  expect(overflow).toBeLessThanOrEqual(1);
+});
+
 test("sort links change the page without a client handler", async ({ page }) => {
   await page.goto("/reviews");
   await expect(page.getByRole("heading", { name: "Reviews", level: 1 })).toBeVisible();

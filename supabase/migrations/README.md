@@ -64,9 +64,11 @@ The service role bypasses those policies. The app uses it only on the server, an
 
 `032_plans_weekly_km.sql` adds nullable `plans.weekly_km`. That is the current weekly distance from Start, in kilometers, one decimal from 1 to 200. Blank stays null. The four season inputs stay the key. The plan jsonb stores the same number, so a replay works before this file has been run. Row level security stays on. `anon` has no grant. Run it after 031. It is safe to run again. `004` stays unused. `025` and `026` stay reserved.
 
-`035_review_burst.sql` allows `held_burst` on `reviews.reason_code`. That is the digest job's hold for a burst of new accounts. `published` stays the public row. Running the file writes no rows. Row level security stays on. `anon` and `authenticated` stay revoked. Run it after 033. It is safe to run again. Until it has been run, the digest job cannot store `held_burst`. `004` stays unused. `025` and `026` stay reserved.
+`035_review_burst.sql` allows `held_burst` on `reviews.reason_code`. That is the digest job's hold for a burst of new accounts. `published` stays the public row. Running the file writes no rows. Row level security stays on. `anon` and `authenticated` stay revoked. Run it after 034. It is safe to run again. Until it has been run, the digest job cannot store `held_burst`. `004` stays unused. `025` and `026` stay reserved.
 
-`036_review_replies.sql` keeps one reply per review. The reply table comes from 029. This file adds a unique index on `review_id`. The row stays the review id, the author id, and the text. The label is not a column. Running the file writes no rows. Row level security stays on. `anon` and `authenticated` stay revoked. The service role keeps the table. Run it after 035. It is safe to run again. Until it has been run, a second reply can still be rejected by the API. `004` stays unused. `025` and `026` stay reserved.
+`036_athlete_coach_name.sql` returns the display name of the coach on the caller's active team. It adds no table. Email stays off. Row level security on the profile stays as it is. `anon` cannot execute the function. Run it after 035. It is safe to run again. Until it has been run, a hosted athlete sees "your coach" in Your team.
+
+`037_review_replies.sql` keeps one reply per review. The reply table comes from 029. This file adds a unique index on `review_id`. The row stays the review id, the author id, and the text. The label is not a column. Running the file writes no rows. Row level security stays on. `anon` and `authenticated` stay revoked. The service role keeps the table. Run it after 036. It is safe to run again. Until it has been run, a second reply can still be rejected by the API. `004` stays unused. `025` and `026` stay reserved.
 
 After the SQL:
 
