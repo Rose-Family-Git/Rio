@@ -35,6 +35,7 @@ from api.settings import load_settings
 from api.strava_routes import router as strava_router
 from api.stretch_routes import router as stretch_router
 from api.support_routes import router as support_router
+from api.team_routes import router as team_router
 from ui.accounts import accounts_path
 from ui.activities import load_local_env
 from ui.cloud_config import cloud_settings
@@ -96,6 +97,15 @@ def create_app(
             )
         return await call_next(request)
 
+    @app.middleware("http")
+    async def _teams_no_store(request: Request, call_next):
+        """Coach routes are not cached. A closed flag is still a teams path."""
+        response = await call_next(request)
+        path = request.url.path
+        if path == "/teams" or path.startswith("/teams/"):
+            response.headers["Cache-Control"] = "no-store"
+        return response
+
     app.add_middleware(
         CORSMiddleware,
         allow_origins=[settings.frontend_origin],
@@ -117,6 +127,7 @@ def create_app(
     app.include_router(screen_router)
     app.include_router(stretch_router)
     app.include_router(support_router)
+    app.include_router(team_router)
     app.include_router(heart_rate_router)
     app.include_router(injury_router)
     app.include_router(core_router)

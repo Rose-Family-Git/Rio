@@ -11,6 +11,7 @@ import type {
   ProfileResponse,
   AuthResult,
   UsernameState,
+  ReviewMine,
   CurrentSeason,
   HomeResponse,
   LapTable,
@@ -35,10 +36,12 @@ import type {
 
 export class ApiError extends Error {
   status: number;
+  reason: string;
 
-  constructor(status: number, message: string) {
+  constructor(status: number, message: string, reason = "") {
     super(message);
     this.status = status;
+    this.reason = reason;
   }
 }
 
@@ -193,7 +196,11 @@ async function requestOnce<T>(path: string, init?: RequestInit): Promise<T> {
       data && typeof data === "object" && "detail" in data && typeof data.detail === "string"
         ? data.detail
         : "Something went wrong. Try again.";
-    throw new ApiError(response.status, detail);
+    const reason =
+      data && typeof data === "object" && "reason_code" in data && typeof data.reason_code === "string"
+        ? data.reason_code
+        : "";
+    throw new ApiError(response.status, detail, reason);
   }
   return data as T;
 }
@@ -285,6 +292,14 @@ export const api = {
     request<UsernameState>("/username", {
       method: "PUT",
       body: JSON.stringify({ username }),
+    }),
+
+  reviewMine: () => request<ReviewMine>("/reviews/me"),
+
+  saveReview: (body: Record<string, unknown>, editing: boolean) =>
+    request<ReviewMine>("/reviews", {
+      method: editing ? "PATCH" : "POST",
+      body: JSON.stringify(body),
     }),
 
   forgot: (email: string) =>

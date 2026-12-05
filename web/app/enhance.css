@@ -401,7 +401,45 @@ html[data-rio-vt] .rio-stagger > * { animation: none; }
 @keyframes rio-spin { to { transform: rotate(360deg); } }
 .rio-saved-inline { margin-left: 8px; }
 
-.rio-roll { display: inline-flex; }
+/* Result numbers are instant. A rare win springs and bursts. No count-up. */
+.rio-result-num { position: relative; display: inline; }
+.rio-result-figure { display: inline; }
+.rio-result-num.is-rare .rio-result-figure {
+  display: inline-block;
+  animation: rio-win-spring var(--rio-dur-m) var(--rio-ease-spring) both;
+}
+@keyframes rio-win-spring {
+  from { opacity: 1; transform: scale(var(--rio-scale-pop)); }
+  to { opacity: 1; transform: scale(var(--rio-scale-to)); }
+}
+.rio-win-burst {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+}
+.rio-win-burst i {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 6px;
+  height: 6px;
+  margin: -3px 0 0 -3px;
+  border-radius: var(--radius-pill);
+  background: var(--accent);
+  animation: rio-burst var(--rio-dur-m) var(--rio-ease-out) both;
+}
+.rio-win-burst i:nth-child(1) { --bx: -18px; --by: -10px; animation-delay: 0ms; }
+.rio-win-burst i:nth-child(2) { --bx: 16px; --by: -14px; animation-delay: 40ms; }
+.rio-win-burst i:nth-child(3) { --bx: 20px; --by: 8px; animation-delay: 80ms; }
+.rio-win-burst i:nth-child(4) { --bx: -8px; --by: 16px; animation-delay: 40ms; }
+.rio-win-burst i:nth-child(5) { --bx: 4px; --by: -18px; animation-delay: 80ms; }
+@keyframes rio-burst {
+  from { opacity: 0.95; transform: translate3d(0, 0, 0) scale(0.3); }
+  to { opacity: 0; transform: translate3d(var(--bx), var(--by), 0) scale(1); }
+}
 .rio-sr {
   position: absolute;
   width: 1px;
@@ -426,6 +464,7 @@ html[data-rio-vt] .rio-stagger > * { animation: none; }
 .rio-v3.page-home .rio-display { font-size: clamp(56px, 6vw, 88px); line-height: 1; max-width: none; }
 .rio-v3.page-home .rio-display-num,
 .rio-v3.page-home .rio-display-rest { color: #fff; }
+.rio-v3.page-home .rio-display-num { font-size: var(--fs-num); }
 .rio-v3.page-home .rio-home-grid { position: relative; z-index: 1; }
 .rio-v3.page-home .rio-stat-row {
   position: relative;
@@ -724,26 +763,58 @@ html[data-rio-vt] .rio-stagger > * { animation: none; }
   display: block; width: 100%; padding: 16px; background: var(--surface); border: var(--hairline);
   border-radius: var(--radius-card); color: inherit; font: inherit; text-align: left; cursor: pointer;
 }
-.rio-lib-focus { position: fixed; inset: 0; z-index: 40; display: grid; place-items: end center; }
-.rio-lib-focus-backdrop { position: absolute; inset: 0; border: 0; margin: 0; padding: 0; background: rgba(20, 18, 16, 0.45); cursor: pointer; }
-.rio-lib-focus-panel {
-  position: relative; z-index: 1; width: min(36rem, 100%); max-height: min(88dvh, 100%); overflow: auto;
-  margin: 0; padding: 17.6px 18.4px 22.4px; background: var(--surface); border: var(--hairline);
-  border-radius: var(--radius-card) var(--radius-card) 0 0; box-shadow: none;
+/* Phone: a sheet on the bottom edge. Wide screen: a centred card.
+   Open is opacity and transform only, and it uses the 250 ms page ceiling. */
+.rio-lib-focus { position: fixed; inset: 0; z-index: 46; display: grid; place-items: end center; }
+.rio-lib-focus-backdrop {
+  position: absolute; inset: 0; border: 0; margin: 0; padding: 0;
+  background: rgba(20, 18, 16, 0.45); cursor: pointer;
+  animation: rio-focus-fade var(--rio-dur-page) var(--rio-ease-out) backwards;
 }
-.rio-lib-focus-toolbar { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.55rem; margin-bottom: 13.6px; }
-.rio-lib-focus-nav { display: flex; gap: 0.45rem; }
+.rio-lib-focus-panel {
+  position: relative; z-index: 1; width: 100%; max-height: min(88dvh, 100%); overflow: auto;
+  margin: 0; padding: var(--space-3) var(--space-4) calc(var(--space-5) + env(safe-area-inset-bottom, 0px));
+  background: var(--surface); border: var(--hairline);
+  border-radius: var(--radius-card) var(--radius-card) 0 0; box-shadow: none;
+  animation: rio-focus-sheet var(--rio-dur-page) var(--rio-ease-out) backwards;
+}
+.rio-lib-focus-handle {
+  display: block; width: 36px; height: 4px; margin: 0 auto var(--space-3);
+  border-radius: var(--radius-pill); background: var(--line);
+}
+.rio-lib-focus-toolbar { display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--space-2); margin-bottom: var(--space-3); }
+.rio-lib-focus-nav { display: flex; gap: var(--space-2); }
 .rio-lib-focus-nav [aria-disabled="true"] { opacity: 0.45; cursor: default; }
 .rio-lib-focus-panel h2 { margin: 0; font-family: var(--display); font-weight: 800; font-size: clamp(1.35rem, 3vw, 1.9rem); letter-spacing: -0.03em; line-height: 1.1; }
-.rio-lib-focus-description { margin: 8.8px 0 0; line-height: 1.45; }
-.rio-lib-focus-sets, .rio-lib-focus-purpose, .rio-lib-focus-pace { margin: 15.2px 0 0; line-height: 1.4; }
-.rio-lib-focus-sets .rio-eyebrow, .rio-lib-focus-purpose .rio-eyebrow, .rio-lib-focus-pace .rio-eyebrow { display: block; margin-bottom: 3.2px; }
-.rio-lib-focus-steps { margin: 15.2px 0 0; }
-.rio-lib-focus-steps h3 { margin: 0 0 5.6px; font-size: var(--fs-floor); font-weight: 700; letter-spacing: 0.14em; color: var(--muted); }
-.rio-lib-focus-steps ol { margin: 0; padding-left: 18.4px; line-height: 1.45; }
+.rio-lib-focus-description { margin: var(--space-2) 0 0; line-height: 1.45; }
+.rio-lib-focus-sets, .rio-lib-focus-purpose, .rio-lib-focus-pace { margin: var(--space-4) 0 0; line-height: 1.4; }
+.rio-lib-focus-sets .rio-eyebrow, .rio-lib-focus-purpose .rio-eyebrow, .rio-lib-focus-pace .rio-eyebrow { display: block; margin-bottom: var(--space-1); }
+.rio-lib-focus-steps { margin: var(--space-4) 0 0; }
+.rio-lib-focus-steps h3 { margin: 0 0 var(--space-1); font-size: var(--fs-floor); font-weight: 700; letter-spacing: 0.14em; color: var(--muted); }
+.rio-lib-focus-steps ol { margin: 0; padding-left: var(--space-4); line-height: 1.45; }
+.rio-poster-play {
+  display: grid; margin-top: var(--space-4); border-radius: var(--radius-card); overflow: hidden;
+  background: var(--nav); aspect-ratio: 16 / 9;
+}
+.rio-poster-play video { grid-area: 1 / 1; width: 100%; height: 100%; object-fit: cover; background: var(--nav); }
+.rio-poster-play-btn {
+  grid-area: 1 / 1; place-self: center; min-width: 44px; min-height: 44px; padding: 0 var(--space-4);
+  border: 0; border-radius: var(--radius-pill); background: var(--button); color: #fff;
+  font: inherit; font-size: var(--fs-body); font-weight: 700; cursor: pointer;
+}
+@keyframes rio-focus-fade { from { opacity: 0; } }
+@keyframes rio-focus-sheet { from { opacity: 0; transform: translateY(var(--rio-slide)); } }
+@keyframes rio-focus-card { from { opacity: 0; transform: translateY(var(--rio-rise)); } }
 @media (min-width: 720px) {
   .rio-lib-focus { place-items: center; }
-  .rio-lib-focus-panel { border-radius: var(--radius-card); max-height: min(80dvh, 40rem); }
+  .rio-lib-focus-panel {
+    width: min(32rem, calc(100% - var(--space-8)));
+    max-height: min(80dvh, 40rem);
+    padding: var(--space-5);
+    border-radius: var(--radius-card);
+    animation-name: rio-focus-card;
+  }
+  .rio-lib-focus-handle { display: none; }
 }
 .rio-v3 .rio-lib-cap { display: inline-flex; margin-top: 8px; padding: 2px 8px; border-radius: var(--radius-pill); background: var(--tag); color: var(--ink); font-size: var(--fs-floor); font-weight: 600; line-height: 16px; }
 .rio-v3 .rio-lib-id { font-family: ui-monospace, monospace; font-size: var(--fs-floor); }
@@ -1027,6 +1098,7 @@ html[data-rio-visit="returning"] .rio-splash {
   max-width: calc(46ch + (2 * var(--gutter)));
   min-height: 0;
   padding: 16px var(--gutter) 72px;
+  animation: none;
 }
 .rio-splash .rio-brand-mark { margin: 0; font-size: clamp(36px, 4vw, 56px); line-height: 1; letter-spacing: -0.03em; }
 .rio-splash .rio-brand-owned {
@@ -1149,19 +1221,63 @@ html[data-rio-visit="returning"] .rio-splash {
   text-underline-offset: 3px;
   text-decoration-thickness: 2px;
 }
-.rio-splash.is-entering .rio-brand-mark { animation: rio-mask 600ms var(--rio-ease-out) 300ms both; }
-.rio-splash.is-entering .rio-brand-owned { animation: rio-tag 500ms var(--rio-ease-out) 300ms both; }
-.rio-splash.is-entering h1 { animation: rio-mask 560ms var(--rio-ease-out) 650ms both; }
-.rio-splash.is-entering .rio-reason-line { animation: rio-up 400ms var(--rio-ease-out) 740ms both; }
-.rio-splash.is-entering .rio-splash-copy > p { animation: rio-up 400ms var(--rio-ease-out) 820ms both; }
-.rio-splash.is-entering .rio-splash-go { animation: rio-pop 240ms var(--rio-ease-out) 1300ms both; }
-.rio-splash.is-entering .rio-splash-strip { animation: rio-fade 320ms var(--rio-ease-out) 1300ms both; }
+/* The hero (mark, eyebrow, headline, photo) is painted immediately. Supporting lines fade after it. */
+.rio-splash.is-entering .rio-brand-mark,
+.rio-splash.is-entering .rio-brand-owned,
+.rio-splash.is-entering h1 { animation: none; }
+.rio-splash.is-entering .rio-reason-line,
+.rio-splash.is-entering .rio-splash-copy > p,
+.rio-splash.is-entering .rio-splash-go,
+.rio-splash.is-entering .rio-splash-strip { animation: rio-fade 200ms var(--rio-ease-out) both; }
+.rio-splash.is-quiet,
 .rio-splash.is-quiet .rio-splash-copy,
-.rio-splash.is-quiet .rio-splash-strip { animation: rio-fade 200ms linear both; }
-@keyframes rio-mask { from { opacity: 0; clip-path: inset(100% 0 0 0); } to { opacity: 1; clip-path: inset(0); } }
+.rio-splash.is-quiet .rio-brand-mark,
+.rio-splash.is-quiet .rio-brand-owned,
+.rio-splash.is-quiet h1,
+.rio-splash.is-quiet .rio-reason-line,
+.rio-splash.is-quiet .rio-splash-copy > p,
+.rio-splash.is-quiet .rio-splash-go,
+.rio-splash.is-quiet .rio-splash-strip {
+  animation: none;
+  opacity: 1;
+  transform: none;
+}
+@keyframes rio-mask {
+  from { opacity: 0; transform: translate3d(0, var(--rio-rise), 0); }
+  to { opacity: 1; transform: none; }
+}
 @keyframes rio-tag { from { opacity: 0; } to { opacity: 1; } }
 @keyframes rio-up { from { opacity: 0; translate: 0 var(--rio-rise-lg); } }
 @keyframes rio-fade { from { opacity: 0; } }
+.rio-support-line { max-width: 46ch; }
+.rio-splash-copy .rio-support-line { margin: 8px 0 0; }
+.rio-contact .rio-support-line { margin: 0 0 8px; }
+.rio-splash-strip .rio-support-line { display: none; }
+.rio-auth-picture {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+.rio-auth-photo {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+}
+.rio-auth-shade {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background-image: var(--auth-shade);
+}
+.auth-screen > :not(.rio-auth-picture):not(.rio-auth-shade) { position: relative; z-index: 1; }
+@media (max-width: 700px) {
+  /* The lamps sit mid-frame. A tall cover crop hides them behind the card. */
+  .rio-auth-photo { height: 175%; object-position: center 88%; }
+}
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
@@ -1190,6 +1306,17 @@ html[data-rio-visit="returning"] .rio-splash {
   html { scroll-behavior: auto !important; }
   .rio-activity-preview span,
   .rio-skel { animation: none !important; }
+  .rio-result-figure,
+  .rio-win-burst,
+  .rio-splash.is-entering .rio-brand-mark,
+  .rio-splash.is-entering h1,
+  .rio-splash.is-entering .rio-reason-line,
+  .rio-splash.is-entering .rio-splash-go,
+  .rio-splash.is-entering .rio-splash-strip {
+    animation: none !important;
+    transform: none !important;
+  }
+  .rio-win-burst { display: none !important; }
   .rio-v3.page-plan .rio-daycard {
     animation: none !important;
     opacity: 1 !important;

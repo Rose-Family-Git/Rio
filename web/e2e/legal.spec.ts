@@ -14,7 +14,7 @@ test("privacy and terms are public pages with footer links", async ({ page }) =>
   await expect(page.getByRole("heading", { name: "Privacy policy" })).toBeVisible();
   await expect(page.getByText("Updated December 4, 2026.")).toBeVisible();
   await expect(page.getByText("Chase Rose, an individual")).toBeVisible();
-  await expect(page.getByText("riorunning.app@gmail.com")).toBeVisible();
+  await expect(page.getByText("riorunning.app@gmail.com").first()).toBeVisible();
   await expect(page.getByText("The governing law chosen here is the law of the State of California.")).toBeVisible();
   await expect(page.getByText("RIO is not directed to children under 13.")).toBeVisible();
   await expect(

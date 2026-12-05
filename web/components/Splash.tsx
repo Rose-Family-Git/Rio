@@ -3,6 +3,7 @@ import { LCP_IMAGE } from "@/lib/lcp-image";
 import { SPLASH_LINE } from "@/lib/product-message";
 import { Footer, PhotoCredit } from "./Footer";
 import { SplashContinue } from "./SplashContinue";
+import { SupportLine } from "./SupportLine";
 
 const GIANT = "https://www.pexels.com/@giantasparagus/";
 
@@ -35,6 +36,7 @@ export function Splash() {
         </h1>
         <p className="rio-reason-line">Every rep has a reason</p>
         <p>{SPLASH_LINE}</p>
+        <SupportLine />
         <div className="rio-splash-actions">
           <SplashContinue />
           <Link className="rio-splash-login" href="/sign-in?skip=1">

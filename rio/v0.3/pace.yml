@@ -89,3 +89,4 @@ reason_codes:
   - pace_band_steady
   - pace_support_domain
   - pace_short_rep_goal
+  - pace_broken_800_race

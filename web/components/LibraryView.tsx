@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
 import { Footer } from "./Footer";
 import { LibraryFocusCard } from "./LibraryFocusCard";
 import { Nav } from "./Nav";
@@ -9,6 +9,7 @@ import { RequireUser } from "./RequireUser";
 import { ApiError, api, isSignedOut } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { capacityClass, countLabel, libraryGroups } from "@/lib/library";
+import { STAGGER_HOLD_MS, staggerPlays } from "@/lib/motion";
 import type { LibraryFocus, LibraryResponse } from "@/lib/types";
 import { LoadError } from "./ErrorText";
 
@@ -67,7 +68,7 @@ function LibraryBody() {
     // The rows rise once, after the menu is on screen. A filter does not replay it.
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setRise(true);
-    const timer = window.setTimeout(() => setRise(false), 280);
+    const timer = window.setTimeout(() => setRise(false), STAGGER_HOLD_MS);
     return () => window.clearTimeout(timer);
   }, [arm, mode]);
 
@@ -261,6 +262,7 @@ function LibraryBody() {
         <div className="rio-lib-focus" role="presentation">
           <button type="button" className="rio-lib-focus-backdrop" aria-label="Dismiss overlay" onClick={closeFocus} />
           <div className="rio-lib-focus-panel" role="dialog" aria-modal="true" aria-label="Workout">
+            <span className="rio-lib-focus-handle" aria-hidden="true" />
             <p className="rio-error">{focusProblem}</p>
             <button type="button" className="rio-secondary" onClick={closeFocus}>Close</button>
           </div>
@@ -315,7 +317,13 @@ function LibraryGroups({
             <summary className="rio-lib-group">{group.name}</summary>
             <div className="rio-lib-fold-rows">
               {group.rows.map(({ row, index }) => (
-                <button key={row.id} type="button" className="rio-lib-row" onClick={() => onOpen(index)}>
+                <button
+                  key={row.id}
+                  type="button"
+                  className={staggerPlays(index) ? "rio-lib-row is-in-stagger" : "rio-lib-row"}
+                  style={staggerPlays(index) ? ({ "--stagger-i": String(index) } as CSSProperties) : undefined}
+                  onClick={() => onOpen(index)}
+                >
                   <div className="rio-lib-main">
                     <div className="rio-lib-name">{row.description || "—"}</div>
                     {showIds ? <div className="rio-lib-id">{row.id}</div> : null}

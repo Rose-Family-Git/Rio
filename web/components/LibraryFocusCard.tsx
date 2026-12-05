@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useId, useRef } from "react";
+import { PosterPlay } from "./PosterPlay";
 import { focusPurposeWord } from "@/lib/library";
 import type { LibraryFocus } from "@/lib/types";
 
@@ -42,6 +43,7 @@ export function LibraryFocusCard({ card, index, total, onClose, onPrev, onNext }
     <div className="rio-lib-focus" role="presentation">
       <button type="button" className="rio-lib-focus-backdrop" aria-label="Dismiss overlay" onClick={onClose} />
       <div className="rio-lib-focus-panel" role="dialog" aria-modal="true" aria-labelledby={titleId} data-testid="library-focus">
+        <span className="rio-lib-focus-handle" aria-hidden="true" />
         <div className="rio-lib-focus-toolbar">
           <button type="button" className="rio-secondary" onClick={onClose} ref={closeRef}>Close</button>
           <div className="rio-lib-focus-nav" role="group" aria-label="Nearby workouts">
@@ -50,6 +52,7 @@ export function LibraryFocusCard({ card, index, total, onClose, onPrev, onNext }
           </div>
         </div>
         <h2 id={titleId}>{card.name}</h2>
+        <PosterPlay label={`Clip, ${card.name}`} />
         <p className="rio-lib-focus-description">{card.description}</p>
         <p className="rio-lib-focus-sets"><span className="rio-eyebrow">Sets and reps</span>{card.sets_and_reps}</p>
         {card.steps && card.steps.length > 0 ? (

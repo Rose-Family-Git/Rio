@@ -13,7 +13,9 @@ if str(ROOT) not in sys.path:
 from engines.prescribe import load_menu, plan_taper_volume
 from engines.season import (
     _best,
+    _choose_quality,
     _ease,
+    _hard_distance_fits,
     _menu,
     _place_taper,
     adapt,
@@ -164,6 +166,7 @@ def test_plan_rules() -> None:
 
     previous_volume = None
     previous_hard = None
+    previous_hard_m = None
     long_ids: set[str] = set()
     for number, week in enumerate(weeks, start=1):
         ids = [session["template_id"] for session in week]
@@ -252,6 +255,11 @@ def test_plan_rules() -> None:
             raise AssertionError(f"week {number} pairs the sharpen with 6 × 400")
         volume = _volume(week)
         hard = _hard(week, families)
+        hard_m = sum(
+            work_meters(session["template_id"])
+            for session in week
+            if families[session["template_id"]] != "aerobic"
+        )
         if previous_volume is not None:
             if volume * 10 > previous_volume * 11:
                 raise AssertionError(
@@ -261,8 +269,13 @@ def test_plan_rules() -> None:
                 raise AssertionError(
                     f"week {number} hard load {hard} is more than 10% over {previous_hard}"
                 )
+            if not _hard_distance_fits(hard_m, previous_hard_m):
+                raise AssertionError(
+                    f"week {number} hard distance {hard_m} is more than about 20% over {previous_hard_m}"
+                )
         previous_volume = volume
         previous_hard = hard
+        previous_hard_m = hard_m
 
     expected_long = {f"aer_{meters}_r0_x1" for meters in range(9500, 20001, 500)}
     if long_ids != expected_long:
@@ -482,16 +495,23 @@ def test_quality_weights() -> None:
         raise AssertionError("the long run recorded a quality-day weight")
 
     # aerobic power 0.16 over threshold 0.07. Same-weight threshold rotation stays.
-    if day(by_phase[3][0], "Tuesday")["template_id"] != "ap_600_r75_x6":
-        raise AssertionError("phase 3 Tuesday did not prefer aerobic power")
-    if "capacity_weight" not in day(by_phase[3][0], "Tuesday")["reason_codes"]:
-        raise AssertionError("phase 3 Tuesday did not record the weight")
-    if day(by_phase[3][0], "Thursday")["template_id"] != "thr_1000_r60_x5":
-        raise AssertionError("phase 3 did not keep the threshold rotation")
-    if day(by_phase[3][1], "Thursday")["template_id"] != "thr_1200_r60_x4":
-        raise AssertionError("phase 3 did not alternate threshold templates")
-    if "capacity_weight" in day(by_phase[3][0], "Thursday")["reason_codes"]:
+    # The built phase 3 week is shorter: hard distance may not jump to that pair.
+    menu = _menu()
+    slot = {"phase": 3, "index": 0, "count": 1, "last": False}
+    chosen, weighted = _choose_quality(slot, menu)
+    if chosen != ["ap_600_r75_x6", "thr_1000_r60_x5"] or "aerobic_power" not in weighted:
+        raise AssertionError((chosen, weighted))
+    if "threshold" in weighted:
         raise AssertionError("phase 3 Thursday recorded a weight it did not use")
+    rotated, _rotated_weight = _choose_quality({**slot, "index": 1}, menu)
+    if rotated[1] != "thr_1200_r60_x4":
+        raise AssertionError(rotated)
+    opening = by_phase[3][0]
+    if "hard_session_cap" not in day(opening, "Tuesday")["reason_codes"]:
+        raise AssertionError("phase 3 did not name the hard-distance cap")
+    opening_ids = {session["template_id"] for session in opening}
+    if "ap_600_r75_x6" in opening_ids and "thr_1000_r60_x5" in opening_ids:
+        raise AssertionError("phase 3 jumped to the full aerobic-power and threshold pair")
 
     # speed endurance 0.28 then aerobic power 0.16. Rotation inside the weight stays.
     fifth = [(_id_list(week)[2], _id_list(week)[4]) for week in by_phase[5]]

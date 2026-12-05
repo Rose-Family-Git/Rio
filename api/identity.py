@@ -24,7 +24,10 @@ from ui.accounts import (
     read_local,
 )
 from ui.cloud_session import cookie_max_age, hosted_hash, hosted_sid, new_hosted_sid
-from ui.cloud_store import CloudAuthError, log_hosted_session, log_session_step
+from ui.cloud_store import CloudAuthError, MemoryDirectory, log_hosted_session, log_session_step
+
+# Signup leaves this value. Chase sets coach with the service role, by hand.
+_PROFILE_ROLES = ("athlete", "coach", "admin")
 
 _SESSION_SECONDS = 24 * 60 * 60
 
@@ -103,6 +106,50 @@ def _local_sessions(app) -> dict:
         bag = {}
         app.state.local_sessions = bag
     return bag
+
+
+def _rows(result) -> list:
+    data = getattr(result, "data", None)
+    if isinstance(data, list):
+        return [row for row in data if isinstance(row, dict)]
+    if isinstance(data, dict):
+        return [data]
+    return []
+
+
+def _known_role(value: object) -> str:
+    if isinstance(value, str) and value in _PROFILE_ROLES:
+        return value
+    return "athlete"
+
+
+def _role_from_profiles(directory, token: str, user_id: str) -> str:
+    """The role column on this account's profile.
+
+    The read uses the user token. The service role is not used. A miss
+    stays athlete, which is what signup writes. A local account has no
+    profile row, so the caller leaves that role athlete.
+    """
+    try:
+        if isinstance(directory, MemoryDirectory):
+            user = directory.users.get(user_id)
+            if isinstance(user, dict):
+                return _known_role(user.get("role"))
+            return "athlete"
+        client_for = getattr(directory, "_user_client", None)
+        if not callable(client_for):
+            return "athlete"
+        client = client_for(token)
+        query = client.table("profiles").select("role").eq("id", user_id)
+        limit = getattr(query, "limit", None)
+        if callable(limit):
+            query = limit(1)
+        found = _rows(query.execute())
+    except Exception:
+        return "athlete"
+    if not found:
+        return "athlete"
+    return _known_role(found[0].get("role"))
 
 
 def _expired(issued_at: object, *, now: int | None = None) -> bool:
@@ -276,12 +323,13 @@ def principal_from_cookie(app, directory, accounts_path: Path | None, raw: objec
                 return None
             row = refreshed
             token = str(row.get("access_token") or "")
+        user_id = str(row.get("user_id") or "")
         return Principal(
             kind="hosted",
             email=str(row.get("email") or ""),
             display_name=str(row.get("display_name") or ""),
-            user_id=str(row.get("user_id") or ""),
-            role="athlete",
+            user_id=user_id,
+            role=_role_from_profiles(directory, token, user_id),
             token=token,
             refresh=str(row.get("refresh_token") or ""),
             seal=None,

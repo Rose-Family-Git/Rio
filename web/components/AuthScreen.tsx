@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { AuthBackdrop } from "./AuthBackdrop";
 import { Footer, PhotoCredit } from "./Footer";
 import { ApiError, afterSignIn, api, confirmOnce } from "@/lib/api";
 import { signInNotice } from "@/lib/sign-in-notes";
@@ -247,6 +248,7 @@ function AuthFrame({
 }) {
   return (
     <main className="auth-screen">
+      <AuthBackdrop />
       <div className={cardClass ? `rio-auth-card ${cardClass}` : "rio-auth-card"} ref={cardRef}>
         <header className="rio-hero rio-auth-hero">
           <p className="rio-synthetic">RIO</p>

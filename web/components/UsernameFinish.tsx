@@ -6,7 +6,9 @@ import { ApiError, api } from "@/lib/api";
 import { destinationAfterSignIn } from "@/lib/enter";
 import { USERNAME_HINT, usernameProblem } from "@/lib/username";
 import { useAuth } from "@/lib/auth";
+import { AuthBackdrop } from "./AuthBackdrop";
 import { ErrorText } from "./ErrorText";
+import { Footer, PhotoCredit } from "./Footer";
 import { RequireUser } from "./RequireUser";
 
 /**
@@ -50,6 +52,7 @@ function UsernameForm() {
 
   return (
     <main className="auth-screen">
+      <AuthBackdrop />
       <div className="rio-auth-card">
         <header className="rio-hero rio-auth-hero">
           <p className="rio-synthetic">RIO</p>
@@ -72,6 +75,8 @@ function UsernameForm() {
           </button>
         </form>
       </div>
+      <PhotoCredit>Photo by Steve Pancrate on Pexels</PhotoCredit>
+      <Footer onPhoto />
     </main>
   );
 }

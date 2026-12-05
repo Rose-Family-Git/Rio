@@ -5,12 +5,22 @@ import { describe, it } from "node:test";
 import { fileURLToPath } from "node:url";
 import {
   PAGE_MOTION_CEILING_MS,
+  RARE_WIN_MARK,
+  STAGGER_HOLD_MS,
+  STAGGER_LIMIT,
+  claimRareWin,
+  instantResult,
+  markOnResult,
   navShouldArm,
   pageMovesWithViewTransitions,
   pageNeedsFallback,
   keyframeProperties,
   pageShouldRise,
+  shouldCelebrate,
   shouldPlayPageEnter,
+  splashMotion,
+  staggerDelayMs,
+  staggerPlays,
   viewTransitionOverages,
 } from "./motion.ts";
 
@@ -80,9 +90,108 @@ describe("page transitions", () => {
     assert.equal(enhance.includes("260ms"), false);
     assert.deepEqual(keyframeProperties(enhance, "rio-daycard-in").sort(), ["opacity", "transform"]);
     assert.deepEqual(keyframeProperties(enhance, "rio-rep-ring").sort(), ["opacity", "transform"]);
+    assert.match(enhance, /animation: rio-focus-sheet var\(--rio-dur-page\)/);
+    assert.match(enhance, /animation-name: rio-focus-card/);
+    assert.deepEqual(keyframeProperties(enhance, "rio-focus-sheet").sort(), ["opacity", "transform"]);
+    assert.deepEqual(keyframeProperties(enhance, "rio-focus-card").sort(), ["opacity", "transform"]);
+    assert.deepEqual(keyframeProperties(enhance, "rio-focus-fade"), ["opacity"]);
     assert.deepEqual(keyframeProperties("/* missing */", "rio-daycard-in"), []);
     const sample = "@keyframes rio-rep-ring { from { opacity: 1; transform: scale(1); } to { opacity: 0; transform: scale(1.04); } }";
     const parsed = keyframeProperties(sample, "rio-rep-ring");
     assert.deepEqual(parsed.sort(), ["opacity", "transform"]);
+  });
+});
+
+describe("first six stagger once", () => {
+  it("rises the first six blocks and leaves the rest still", () => {
+    for (let index = 0; index < STAGGER_LIMIT; index += 1) {
+      assert.equal(staggerPlays(index), true);
+      assert.equal(staggerDelayMs(index), index * 50);
+    }
+    assert.equal(staggerPlays(6), false);
+    assert.equal(staggerDelayMs(6), null);
+    assert.equal(staggerPlays(-1), false);
+    assert.equal(STAGGER_HOLD_MS >= 50 * 5 + 320, true);
+  });
+
+  it("staggers only the first six, and the seventh does not rise", () => {
+    const globals = fs.readFileSync(path.join(appDir, "globals.css"), "utf8");
+    assert.match(globals, /\.rio-stagger > \*:nth-child\(2\) \{ animation-delay: var\(--rio-stagger\); \}/);
+    assert.match(globals, /\.rio-stagger > \*:nth-child\(6\) \{ animation-delay: calc\(var\(--rio-stagger\) \* 5\); \}/);
+    assert.match(globals, /\.rio-stagger > \*:nth-child\(n \+ 7\) \{[^}]*animation: none;/);
+    assert.equal(globals.includes("nth-child(n + 6)"), false);
+    assert.match(globals, /\.rio-lib-row\.is-in-stagger/);
+    assert.match(globals, /\.rio-past-row\.is-in-stagger/);
+  });
+});
+
+describe("rare win and instant numbers", () => {
+  it("springs only a smashing result, and the number is already final", () => {
+    assert.equal(shouldCelebrate(RARE_WIN_MARK, false), true);
+    assert.equal(shouldCelebrate("on_track", false), false);
+    assert.equal(shouldCelebrate("not_hitting", false), false);
+    assert.equal(shouldCelebrate("smashing", true), false);
+    assert.equal(shouldCelebrate(null, false), false);
+    assert.equal(instantResult("70.4, 71.0"), "70.4, 71.0");
+    assert.equal(markOnResult("70.4, 71.0 · smashing"), "smashing");
+    assert.equal(markOnResult("74.0 · on_track"), "on_track");
+    assert.equal(markOnResult("Completed · Ahead · 70"), null);
+    assert.equal(markOnResult("70.4"), null);
+  });
+
+  it("plays the celebration once per result", () => {
+    const first = claimRareWin(null, "2026-11-10:70.4 · smashing");
+    assert.equal(first.play, true);
+    const again = claimRareWin(first.next, "2026-11-10:70.4 · smashing");
+    assert.equal(again.play, false);
+    const other = claimRareWin(again.next, "2026-11-11:69.0 · smashing");
+    assert.equal(other.play, true);
+    assert.equal(claimRareWin(null, "").play, false);
+  });
+
+  it("keeps the spring and the burst on opacity and transform, with no count-up", () => {
+    const enhance = fs.readFileSync(path.join(appDir, "enhance.css"), "utf8");
+    const globals = fs.readFileSync(path.join(appDir, "globals.css"), "utf8");
+    assert.match(enhance, /animation: rio-digit var\(--rio-doherty\)/);
+    assert.match(enhance, /\.rio-result-num\.is-rare \.rio-result-figure \{[^}]*animation: rio-win-spring/);
+    assert.equal(/\.rio-result[^{]*\{[^}]*rio-digit/.test(enhance), false);
+    assert.equal(enhance.includes("clip-path"), false);
+    assert.match(enhance, /@keyframes rio-win-spring \{[^}]*opacity:[^}]*transform:/);
+    assert.match(enhance, /@keyframes rio-burst \{[^}]*opacity:[^}]*transform:/);
+    assert.match(enhance, /@keyframes rio-mask \{[^}]*opacity:[^}]*transform:/);
+    assert.match(globals, /@media \(prefers-reduced-motion: reduce\)[\s\S]*?\.rio-win-burst \{ display: none !important; \}/);
+    assert.match(enhance, /@media \(prefers-reduced-motion: reduce\)[\s\S]*?\.rio-win-burst \{ display: none !important; \}/);
+    for (const name of ["rio-win-spring", "rio-burst", "rio-mask", "rio-up", "rio-pop", "rio-tag"]) {
+      const body = keyframeBody(enhance, name);
+      const props = body.match(/[a-z-]+\s*(?=:)/g) || [];
+      assert.ok(props.length > 0, name);
+      for (const prop of props) {
+        assert.ok(["opacity", "transform", "translate", "scale"].includes(prop), `${name} ${prop}`);
+      }
+    }
+  });
+});
+
+function keyframeBody(css: string, name: string): string {
+  const start = css.indexOf(`@keyframes ${name}`);
+  assert.ok(start >= 0, name);
+  const open = css.indexOf("{", start);
+  let depth = 0;
+  for (let index = open; index < css.length; index += 1) {
+    if (css[index] === "{") depth += 1;
+    if (css[index] === "}") {
+      depth -= 1;
+      if (depth === 0) return css.slice(open + 1, index);
+    }
+  }
+  return "";
+}
+
+describe("splash S1-S5", () => {
+  it("enters once per tab, stays quiet when motion is reduced, and a new tab enters", () => {
+    assert.equal(splashMotion(false, false), "enter");
+    assert.equal(splashMotion(true, false), "still");
+    assert.equal(splashMotion(false, true), "quiet");
+    assert.equal(splashMotion(true, true), "quiet");
   });
 });

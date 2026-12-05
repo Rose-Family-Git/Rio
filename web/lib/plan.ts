@@ -148,6 +148,7 @@ const REASON_PLAIN: Record<string, string> = {
   ten_percent_hold: "Held so the week does not rise more than 10%",
   ten_percent_easier_template: "An easier session, so the week stays within 10%",
   weekly_distance_cap: "Total weekly distance held so the week does not rise more than 10%",
+  hard_session_cap: "Hard distance held so it rises by at most about 20%, or by 400 m from a low week",
   week_1_current_volume: "Week 1 starts from your current weekly distance",
   extra_easy_day: "An extra easy day",
   extra_easy_week: "An easy week",
