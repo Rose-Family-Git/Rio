@@ -3,9 +3,10 @@
 """Plain if-thens. No language model. If a session matches none of the rules, say unsure.
 
 Pace is compared with the runner's reference 800, the number
-reference_800() returns. The race band, the anaerobic band, the
-aerobic-power line, the threshold line, and the easy cutoff come
-from rio/v0.3/pace.yml. The goal file is not read.
+reference_800() returns. The bands in rio/v0.3/pace.yml cover every
+pace ratio. A continuous run takes the one band its pace falls in
+when no earlier rule matched, so the run is not unsure because of
+its pace. The goal file is not read.
 """
 
 from __future__ import annotations
@@ -13,7 +14,7 @@ from __future__ import annotations
 import importlib
 import re
 from datetime import date, datetime
-from decimal import Decimal
+from decimal import Decimal, InvalidOperation
 from pathlib import Path
 
 from engines.pace import family_fraction, reference_800
@@ -32,11 +33,33 @@ RULE_FAMILIES = frozenset(
         "anaerobic_capacity",
         "aerobic_power",
         "threshold",
+        "steady",
         "aerobic",
         "race_readiness",
         "unsure",
     }
 )
+
+# A continuous run that no rep rule claimed takes the band of its pace.
+_BAND_FAMILY = {
+    "max_velocity": "max_velocity",
+    "speed": "speed",
+    "race": "race_readiness",
+    "speed_endurance": "speed_endurance",
+    "anaerobic": "anaerobic_capacity",
+    "aerobic_power": "aerobic_power",
+    "threshold": "threshold",
+    "steady": "steady",
+    "easy": "aerobic",
+}
+_BAND_PACE_REASON = {
+    "anaerobic": "pace_band_anaerobic",
+    "aerobic_power": "pace_line_aerobic_power",
+    "threshold": "pace_line_threshold",
+    "steady": "pace_band_steady",
+    "easy": "pace_easy_cutoff_1_55",
+}
+_CONTINUOUS_PACE = "continuous_pace"
 
 # Longer than 2 minutes. Exactly 120 seconds does not match.
 TWO_MINUTES_S = 120
@@ -82,8 +105,8 @@ def classify(payload: dict | list, athlete: object = None, on: object = None) ->
 
     Confidence is "high" when one rule matches, and "unsure" when the family is unsure.
     Pace rules use reference_800(athlete, on) and the bands in the pace file.
-    Threshold and anaerobic capacity are two of those rules. A session
-    matches one family or none.
+    A continuous run that no rep rule claimed takes the band of its pace.
+    A session matches one family or none.
     """
     get_pace_config()
     laps = normalize(payload)["laps"]
@@ -172,6 +195,10 @@ def classify(payload: dict | list, athlete: object = None, on: object = None) ->
     # Two rules fired. Do not guess.
     if len(matched) > 1:
         return _result("unsure", ["conflicting_rules"])
+    # One continuous run. The bands meet, so the pace names one family.
+    covered = _continuous_from_band(laps, reference_s)
+    if covered is not None:
+        return covered
     return _result("unsure", ["no_pattern"])
 
 
@@ -398,6 +425,54 @@ def _easy_reason_codes(laps: list[dict], ratios: list[float] | None) -> list[str
     if all(ratio + 1e-9 >= TALKABLE_PACE_RATIO for ratio in ratios):
         return ["continuous_easy", "talkable"]
     return ["continuous_easy", _EASY_REASON]
+
+
+def _continuous_from_band(laps: list[dict], reference_s: Decimal) -> dict | None:
+    """The band of one continuous run that no rep rule claimed.
+
+    One lap and rest 0. The pace file's bands meet, so the ratio sits in
+    one band. Steady is the open span between the threshold line and the
+    easy cutoff, and that band emits `pace_band_steady`.
+    """
+    if len(laps) != 1 or laps[0].get("rest_s") != 0:
+        return None
+    pace = get_pace_config()
+    if not isinstance(reference_s, Decimal) or not pace.plausible(reference_s):
+        return None
+    ratio = _decimal_ratio(laps[0], reference_s)
+    if ratio is None:
+        return None
+    band = pace.band_for_ratio(ratio, reference_s)
+    family = _BAND_FAMILY.get(band)
+    if family is None:
+        return None
+    codes = [_CONTINUOUS_PACE]
+    pace_code = _BAND_PACE_REASON.get(band)
+    if pace_code is not None:
+        if pace_code not in pace.reason_codes:
+            raise ValueError(f"pace file is missing {pace_code}")
+        codes.append(pace_code)
+    return _result(family, codes)
+
+
+def _decimal_ratio(lap: dict, reference_s: Decimal) -> Decimal | None:
+    """Rep pace divided by the reference 800 pace, as a decimal."""
+    distance = lap.get("distance_m")
+    seconds = lap.get("seconds")
+    if isinstance(distance, bool) or isinstance(seconds, bool):
+        return None
+    if not isinstance(distance, (int, float, Decimal)) or not isinstance(seconds, (int, float, Decimal)):
+        return None
+    try:
+        meters = distance if isinstance(distance, Decimal) else Decimal(str(distance))
+        elapsed = seconds if isinstance(seconds, Decimal) else Decimal(str(seconds))
+    except (InvalidOperation, ValueError):
+        return None
+    if not meters.is_finite() or not elapsed.is_finite():
+        return None
+    if meters <= 0 or elapsed <= 0 or reference_s <= 0:
+        return None
+    return elapsed * Decimal(800) / (meters * reference_s)
 
 
 def _most_in_range(laps: list[dict], low: float, high: float) -> bool:

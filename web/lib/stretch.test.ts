@@ -4,12 +4,25 @@ import { existsSync, readFileSync } from "node:fs";
 import { backMuscles, backOutline, frontMuscles, frontOutline } from "../components/body-map/paths.ts";
 import { BACK_EXTRAS, FRONT_EXTRAS, REGION_OF } from "./body-regions.ts";
 import { expandDrawn, midlineOf, mirrorPath, samePath } from "./body-symmetry.ts";
-import { EXERCISES, REGIONS, ROUTINES, SHARP_MESSAGE, type DayKind } from "./stretch-content.ts";
+import {
+  DYNAMIC_WHERE,
+  EXERCISES,
+  HOLD_WHERE,
+  REGIONS,
+  ROUTINES,
+  SHARP_MESSAGE,
+  SORE_DYNAMIC_WARMUP,
+  SORE_HOLD_AFTER,
+  SORE_SPOT_NOTE,
+  type DayKind,
+} from "./stretch-content.ts";
 import {
   classifyDay,
   extraExercises,
+  extraReasonCodes,
   filterExercises,
   occurrenceBefore,
+  placeExtras,
   prescribe,
   routinesFor,
   spotState,
@@ -283,7 +296,21 @@ test("mild and moderate spots add extras for 7 days, then ask, and sharp adds no
     session: { date: "2026-11-10", day_of_week: "Tuesday", template_id: "se_400_r90_x6" },
     spots: [calves, spot({ region: "hamstrings", severity: "mild" })],
   });
-  assert.deepEqual(prescribed.extras.map((exercise) => exercise.id), [5, 6, 8, 14, 15, 13]);
+  assert.deepEqual(
+    prescribed.extras.map((item) => [item.exercise.id, item.slot, item.where, item.reason]),
+    [
+      [8, "warm-up", DYNAMIC_WHERE, SORE_DYNAMIC_WARMUP],
+      [13, "warm-up", DYNAMIC_WHERE, SORE_DYNAMIC_WARMUP],
+      [5, "after", HOLD_WHERE, SORE_HOLD_AFTER],
+      [6, "after", HOLD_WHERE, SORE_HOLD_AFTER],
+      [14, "after", HOLD_WHERE, SORE_HOLD_AFTER],
+      [15, "after", HOLD_WHERE, SORE_HOLD_AFTER],
+    ],
+  );
+  assert.deepEqual(prescribed.reasonCodes, [SORE_DYNAMIC_WARMUP, SORE_HOLD_AFTER]);
+  assert.equal(Object.hasOwn(prescribed, "score"), false);
+  assert.equal(Object.hasOwn(prescribed, "probability"), false);
+  assert.equal(Object.hasOwn(prescribed, "readiness"), false);
   assert.equal(prescribed.routines.length, 2);
   assert.ok(prescribed.routines.every((item) => item.routine.kind === "quality"));
   assert.equal(prescribed.sharp.length, 0);
@@ -307,8 +334,47 @@ test("mild and moderate spots add extras for 7 days, then ask, and sharp adds no
 
   const neck = extraExercises([spot({ region: "neck", severity: "mild" })], "2026-11-10");
   assert.deepEqual(neck.map((exercise) => exercise.id), [42]);
+  const neckPlaced = placeExtras(neck);
+  assert.deepEqual(neckPlaced.map((item) => item.slot), ["after"]);
+  assert.equal(neckPlaced[0]?.where, HOLD_WHERE);
+  assert.equal(neckPlaced[0]?.reason, SORE_HOLD_AFTER);
+  assert.deepEqual(extraReasonCodes(neckPlaced), [SORE_HOLD_AFTER]);
   const abs = REGIONS.find((region) => region.id === "abs");
   assert.deepEqual(abs?.extraIds, [33, 35, 36]);
+});
+
+test("a sore-spot hold goes after the run and a dynamic move goes in the warm-up", () => {
+  assert.match(SORE_SPOT_NOTE, /A dynamic move goes in the warm-up/);
+  assert.match(SORE_SPOT_NOTE, /A hold goes after the run/);
+  assert.equal(SORE_SPOT_NOTE.includes("at the top of each day"), false);
+  for (const routine of ROUTINES.filter((item) => item.slot === "warm-up")) {
+    for (const id of routine.exerciseIds) {
+      const exercise = EXERCISES.find((item) => item.id === id);
+      assert.equal(exercise?.type, "D", `${routine.id} includes a hold`);
+    }
+  }
+  for (const region of REGIONS) {
+    const exercises = region.extraIds.flatMap((id) => {
+      const exercise = EXERCISES.find((item) => item.id === id);
+      return exercise ? [exercise] : [];
+    });
+    const placed = placeExtras(exercises);
+    const warmup = placed.filter((item) => item.slot === "warm-up");
+    const after = placed.filter((item) => item.slot === "after");
+    assert.ok(warmup.every((item) => item.exercise.type === "D" && item.where === DYNAMIC_WHERE), region.id);
+    assert.ok(after.every((item) => item.exercise.type === "S" && item.where === HOLD_WHERE), region.id);
+    assert.deepEqual(
+      warmup.map((item) => item.exercise.id),
+      exercises.filter((exercise) => exercise.type === "D").map((exercise) => exercise.id),
+    );
+    assert.deepEqual(
+      after.map((item) => item.exercise.id),
+      exercises.filter((exercise) => exercise.type === "S").map((exercise) => exercise.id),
+    );
+  }
+  const none = prescribe({ today: "2026-11-10", session: null });
+  assert.deepEqual(none.extras, []);
+  assert.deepEqual(none.reasonCodes, []);
 });
 
 test("done marks count for this week and the streak stops at a gap", () => {
