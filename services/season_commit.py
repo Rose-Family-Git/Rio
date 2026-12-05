@@ -19,7 +19,7 @@ from engines.season import adapt
 from ui.auto_adapt import auto_adapt
 from ui.no_watch import timed_mark
 from ui.plan_store import MARKS
-from ui.result import judge
+from ui.result import day_targets, judge
 
 PLAN_KEYS = (
     "week_number",
@@ -186,11 +186,35 @@ def commit_result(
     marks: object,
     bases: dict,
     goal_seconds: float | None,
+    targets: object = None,
+    *,
+    current: object = None,
+    goal_mark: object = None,
+    logs: object = None,
+    easy_pace: object = None,
+    easy_unit: object = None,
 ) -> CommitOutcome:
-    """Store the numbers and call adapt once. Empty or invalid text does nothing."""
+    """Store the numbers and call adapt once. Empty or invalid text does nothing.
+
+    `targets` is the day's shown per-rep seconds. When the caller does not
+    pass them, they are that day's family target from the plan dates.
+    """
     if not text:
         return CommitOutcome()
-    judged = judge(session.get("template_id"), text, goal_seconds)
+    if targets is None:
+        targets = day_targets(
+            session.get("template_id"),
+            goal_seconds,
+            goal_mark=goal_mark,
+            on=session.get("date"),
+            current=current,
+            start=plan.get("start_date") if isinstance(plan, dict) else None,
+            goal_date=plan.get("goal_date") if isinstance(plan, dict) else None,
+            logs=logs,
+            easy_pace=easy_pace,
+            easy_unit=easy_unit,
+        )
+    judged = judge(session.get("template_id"), text, goal_seconds, targets)
     if judged is None:
         return CommitOutcome()
     day = str(session["date"])
@@ -202,6 +226,9 @@ def commit_result(
         "mark": judged["mark"],
         "template_id": session.get("template_id"),
     }
+    reasons = judged.get("reason_codes")
+    if isinstance(reasons, list) and reasons:
+        row["reason_codes"] = list(reasons)
     if isinstance(slots, list):
         row["slots"] = [stored_slot(item) for item in slots]
     ref = intervals_ref(intervals)
@@ -286,10 +313,17 @@ def apply_activity_marks(
     goal_seconds: float | None,
     bases: dict,
     marks: object,
+    *,
+    current: object = None,
+    goal_mark: object = None,
+    logs: object = None,
+    easy_pace: object = None,
+    easy_unit: object = None,
 ) -> ActivityMarkOutcome:
     """Store a matched quality day's mark, then adapt later weeks.
 
     A day that already has a mark is left as stored. Nothing is sent to a model.
+    The day's targets are the shown family times for that session.
     """
     try:
         updated, new_actuals, week_marks = auto_adapt(
@@ -298,6 +332,11 @@ def apply_activity_marks(
             actuals,
             goal_seconds,
             bases,
+            current=current,
+            goal_mark=goal_mark,
+            logs=logs,
+            easy_pace=easy_pace,
+            easy_unit=easy_unit,
         )
     except ValueError as exc:
         return ActivityMarkOutcome(notice=str(exc))

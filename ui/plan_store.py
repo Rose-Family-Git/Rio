@@ -18,6 +18,8 @@ import math
 import re
 from datetime import date
 
+from ui.result import ACTUAL_REASONS
+
 # The three marks adapt() already stores. Anything else is not a mark.
 MARKS = ("on_track", "not_hitting", "smashing")
 INPUTS = ("current_time", "start_date", "goal_time", "goal_date")
@@ -267,7 +269,21 @@ def _clean_actual(value: object) -> dict | None:
     intervals = _intervals_ref(value.get("intervals"))
     if intervals is not None:
         row["intervals"] = intervals
+    reasons = _actual_reasons(value.get("reason_codes"))
+    if reasons:
+        row["reason_codes"] = reasons
     return row
+
+
+def _actual_reasons(value: object) -> list[str] | None:
+    """Grade and target codes only. Anything else stays off the record."""
+    if not isinstance(value, list) or len(value) > 8:
+        return None
+    found: list[str] = []
+    for item in value:
+        if isinstance(item, str) and item in ACTUAL_REASONS and item not in found:
+            found.append(item)
+    return found or None
 
 
 def _clean_logged(value: dict, template_id: str) -> dict | None:

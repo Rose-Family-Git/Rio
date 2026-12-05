@@ -63,8 +63,6 @@ def test_blueprint_has_names_and_no_secret_values() -> None:
         "RIO_FEATURE_TEAMS_USERS",
         "REVIEWS_REVALIDATE_SECRET",
     ]
-    if keys != required:
-        raise AssertionError(keys)
     for left_out in (
         "RIO_HERO_PATH",
         "RIO_EXPLAIN_SPEND_PATH",
@@ -78,8 +76,26 @@ def test_blueprint_has_names_and_no_secret_values() -> None:
         if left_out in text:
             raise AssertionError(left_out)
     values = re.findall(r"(?m)^ +value: +(.+)$", text)
-    if values != ['"3.12.11"']:
+    if values != ['"3.12.11"', '"3.12.11"']:
         raise AssertionError(values)
+    cron_keys = [
+        "PYTHON_VERSION",
+        "RIO_SUPABASE_URL",
+        "RIO_SUPABASE_SERVICE_ROLE_KEY",
+        "RIO_ADMIN_EMAIL",
+        "RIO_FRONTEND_ORIGIN",
+        "REVIEWS_ENABLED",
+        "BURST_N",
+        "BURST_WINDOW_MIN",
+        "NEW_ACCOUNT_DAYS",
+        "RIO_REVIEWS_DIGEST_KEY",
+    ]
+    if keys != required + cron_keys:
+        raise AssertionError(keys)
+    if 'schedule: "0 * * * *"' not in text or "python scripts/reviews_digest.py" not in text:
+        raise AssertionError("the review digest cron is missing")
+    if "type: web" not in text or "type: cron" not in text:
+        raise AssertionError("the blueprint is missing the web service or the digest cron")
     lowered = text.lower()
     for banned in ("eyj", "supabase.co", "sk-", "begin ", "password"):
         if banned in lowered:

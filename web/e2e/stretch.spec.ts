@@ -171,7 +171,8 @@ test("tapping a region adds its stretches, sharp pain does not, and Done sticks"
   await page.keyboard.press("Enter");
   await page.getByRole("button", { name: "Sharp pain / getting worse" }).click();
   await expect(prescription.getByText("Stop stretching that area")).toBeVisible();
-  await expect(prescription.getByRole("heading", { name: "Extra for sore spots" })).toHaveCount(0);
+  await expect(prescription.getByRole("heading", { name: "Dynamic moves in the warm-up" })).toHaveCount(0);
+  await expect(prescription.getByRole("heading", { name: "Holds after the run" })).toHaveCount(0);
 
   await clickMuscle(page, "Hip flexors, front view");
   await expect(page.getByRole("heading", { name: "Hip flexors", exact: true })).toBeVisible();
@@ -182,11 +183,30 @@ test("tapping a region adds its stretches, sharp pain does not, and Done sticks"
 
   await clickMuscle(page, "Calves / Achilles, front view");
   await page.getByRole("button", { name: "Moderate", exact: true }).click();
-  const extras = page.getByTestId("stretch-extras");
-  await expect(extras.getByRole("heading", { name: "Wall calf stretch, straight knee" })).toBeVisible();
-  await expect(extras.getByRole("heading", { name: "Wall calf stretch, bent knee/soleus" })).toBeVisible();
-  await expect(extras.getByRole("heading", { name: "Downward dog calf pedal" })).toBeVisible();
-  await expect(prescription.getByRole("heading", { name: "Extra for sore spots" })).toBeVisible();
+  await expect(page.getByText("A dynamic move goes in the warm-up. A hold goes after the run.")).toBeVisible();
+  const dynamic = page.getByTestId("stretch-extras-warmup");
+  const holds = page.getByTestId("stretch-extras-after");
+  await expect(dynamic.getByRole("heading", { name: "Dynamic moves in the warm-up" })).toBeVisible();
+  await expect(dynamic.getByRole("heading", { name: "Downward dog calf pedal" })).toBeVisible();
+  await expect(dynamic.getByText("Dynamic move, in the warm-up")).toBeVisible();
+  await expect(dynamic.getByRole("heading", { name: "Wall calf stretch, straight knee" })).toHaveCount(0);
+  await expect(dynamic.getByRole("heading", { name: "Wall calf stretch, bent knee/soleus" })).toHaveCount(0);
+  await expect(holds.getByRole("heading", { name: "Holds after the run" })).toBeVisible();
+  await expect(holds.getByRole("heading", { name: "Wall calf stretch, straight knee" })).toBeVisible();
+  await expect(holds.getByRole("heading", { name: "Wall calf stretch, bent knee/soleus" })).toBeVisible();
+  await expect(holds.getByText("Hold, after the run").first()).toBeVisible();
+  await expect(holds.getByRole("heading", { name: "Downward dog calf pedal" })).toHaveCount(0);
+  const order = await page.evaluate(() => {
+    const warmup = document.querySelector("[data-testid=stretch-extras-warmup]");
+    const after = document.querySelector("[data-testid=stretch-extras-after]");
+    const routine = document.querySelector(".rio-stretch-routine");
+    if (!warmup || !after || !routine) return null;
+    return {
+      dynamicBeforeWarmup: Boolean(warmup.compareDocumentPosition(routine) & Node.DOCUMENT_POSITION_FOLLOWING),
+      holdsAfterWarmup: Boolean(routine.compareDocumentPosition(after) & Node.DOCUMENT_POSITION_FOLLOWING),
+    };
+  });
+  expect(order).toEqual({ dynamicBeforeWarmup: true, holdsAfterWarmup: true });
 
   await page.getByTestId("stretch-library").getByRole("button", { name: "Hamstrings", exact: true }).click();
   await page.getByRole("button", { name: "Static", exact: true }).click();
