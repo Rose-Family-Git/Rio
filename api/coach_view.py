@@ -3,10 +3,11 @@
 """The coach sees the plan, typed results, rules marks, hand-logged runs,
 and health only when that toggle is on. Strava rows stay off the payload.
 
-Reps are judged with the same 3 percent band as `judge`. The 3 percent
-line stays on track. Flags are `missed_hard` and `no_runs_7d`. The roster
-sorts flagged athletes first, then Not hitting, then name. The one-line
-Strava note is the only Strava text on the roster.
+Reps are judged with the same 3 percent band as `judge`. The target is
+goal 800 pace over the rep, the pace the rep shows. The 3 percent line
+of that pace stays on track. Flags are `missed_hard` and `no_runs_7d`.
+The roster sorts flagged athletes first, then Not hitting, then name.
+The one-line Strava note is the only Strava text on the roster.
 
 The user token is the only key. This module does not call a model.
 """
@@ -157,14 +158,26 @@ ALLOWED_KEYS = frozenset(
 )
 
 
+def _goal_pace_targets(template_id: object, goal: float | None) -> list[float] | None:
+    """Goal 800 pace over the rep, the target this view shows and grades.
+
+    Passing this list keeps the mark on that pace. The mark uses judge's
+    3 percent band. The 3.0 percent line stays on track.
+    """
+    meters = rep_meters(template_id)
+    if meters is None or goal is None or goal <= 0:
+        return None
+    return [goal / 800 * float(meters)]
+
+
 def verdict(template_id: object, text: object, goal: float | None) -> str | None:
     """Rules mark for one result. None when the result is empty or unreadable.
 
-    Within 3 percent of the target, including the 3.0 percent line, is
-    on track. 3.1 percent slow or short is not hitting. 3.1 percent fast
-    or long is smashing.
+    Within 3 percent of goal 800 pace over the rep, including the 3.0
+    percent line, is on track. 3.1 percent slow or short is not hitting.
+    3.1 percent fast or long is smashing.
     """
-    judged = judge(template_id, text, goal)
+    judged = judge(template_id, text, goal, _goal_pace_targets(template_id, goal))
     if not isinstance(judged, dict):
         return None
     mark = judged.get("mark")
@@ -548,7 +561,7 @@ def _result_text(row: dict) -> str:
 
 
 def _comparison(template_id: str, text: str, goal: float | None) -> dict | None:
-    judged = judge(template_id, text, goal)
+    judged = judge(template_id, text, goal, _goal_pace_targets(template_id, goal))
     if not isinstance(judged, dict) or judged.get("mark") not in _MARKS:
         return None
     parsed = parse_result(text)

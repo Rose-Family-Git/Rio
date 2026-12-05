@@ -360,8 +360,8 @@ def test_a_failed_send_does_not_report_the_key() -> None:
         raise AssertionError("a failed send was treated as success")
 
 
-def test_migration_034_allows_held_burst_and_writes_no_rows() -> None:
-    sql = (ROOT / "supabase" / "migrations" / "034_review_burst.sql").read_text(encoding="utf-8").lower()
+def test_migration_035_allows_held_burst_and_writes_no_rows() -> None:
+    sql = (ROOT / "supabase" / "migrations" / "035_review_burst.sql").read_text(encoding="utf-8").lower()
     for needle in (
         "drop constraint if exists reviews_reason",
         "'held_burst'",
@@ -377,7 +377,7 @@ def test_migration_034_allows_held_burst_and_writes_no_rows() -> None:
     if "insert into" in sql:
         raise AssertionError("033 writes a row")
     readme = (ROOT / "supabase" / "migrations" / "README.md").read_text(encoding="utf-8")
-    if "034_review_burst.sql" not in readme or "safe to run again" not in readme.lower():
+    if "035_review_burst.sql" not in readme or "safe to run again" not in readme.lower():
         raise AssertionError("the migration note is missing")
     source = (ROOT / "scripts" / "reviews_digest.py").read_text(encoding="utf-8")
     for name in ("BURST_N", "BURST_WINDOW_MIN", "NEW_ACCOUNT_DAYS", "RIO_REVIEWS_DIGEST_KEY"):
