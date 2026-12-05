@@ -9,6 +9,7 @@
  * A check-in does.
  */
 
+import { toSupportExercise, type SupportExercise } from "./support-log.ts";
 import { classifyDay, weekStart, type DayKind, type StretchSession } from "./stretch-content.ts";
 
 export type LevelName = "easy" | "medium" | "hard";
@@ -423,6 +424,11 @@ export function blockReasons(date: string, sessions: readonly StretchSession[] =
 export function generalExerciseIds(date: string): string[] {
   if (!generalOffsets(date).includes(weekdayOffset(date))) return [];
   return [...GENERAL_IDS];
+}
+
+/** One log line per dosed exercise. The id is the library id. */
+export function injurySupportExercises(items: readonly DosedExercise[]): SupportExercise[] {
+  return items.map((item) => toSupportExercise({ id: item.exercise.id, name: item.exercise.name, dose: item.dose }));
 }
 
 export function exercisesFor(areaId: string, level: LevelName): DosedExercise[] {
