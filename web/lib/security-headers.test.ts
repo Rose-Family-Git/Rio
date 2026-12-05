@@ -27,6 +27,10 @@ test("html security headers enforce CSP, allow Google sign-in, and report violat
   assert.match(policy, /https:\/\/analytics\.google\.com/);
   assert.match(policy, /https:\/\/\*\.analytics\.google\.com/);
   assert.match(policy, /https:\/\/www\.google\.com/);
+  const media = policy.split(";").map((part) => part.trim()).find((part) => part.startsWith("media-src "));
+  assert.equal(media, "media-src 'self'");
+  assert.equal(policy.includes("youtube.com"), false);
+  assert.equal(policy.includes("vimeo.com"), false);
   assert.equal(policy.includes("doubleclick"), false);
   assert.equal(policy.includes("googlesyndication"), false);
   assert.equal(policy.includes("googleadservices"), false);

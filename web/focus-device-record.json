@@ -1,0 +1,35 @@
+{
+  "item": "TB-52",
+  "recordedOn": "2026-12-05",
+  "method": "Playwright device descriptors in Chromium (viewport, touch, and user agent). No handset was attached.",
+  "openMs": 250,
+  "video": {
+    "pattern": "poster-plus-Play",
+    "src": "/focus/clip.mp4",
+    "poster": "/focus/poster.png",
+    "mediaSrc": "'self'"
+  },
+  "checks": [
+    {
+      "device": "iPhone 13",
+      "viewport": [390, 664],
+      "presentation": "sheet",
+      "openMs": 250,
+      "play": "poster-then-playing"
+    },
+    {
+      "device": "Pixel 7",
+      "viewport": [412, 839],
+      "presentation": "sheet",
+      "openMs": 250,
+      "play": "poster-then-playing"
+    },
+    {
+      "device": "Desktop Chrome",
+      "viewport": [1280, 720],
+      "presentation": "card",
+      "openMs": 250,
+      "play": "poster-then-playing"
+    }
+  ]
+}

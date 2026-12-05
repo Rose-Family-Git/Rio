@@ -90,6 +90,11 @@ describe("page transitions", () => {
     assert.equal(enhance.includes("260ms"), false);
     assert.deepEqual(keyframeProperties(enhance, "rio-daycard-in").sort(), ["opacity", "transform"]);
     assert.deepEqual(keyframeProperties(enhance, "rio-rep-ring").sort(), ["opacity", "transform"]);
+    assert.match(enhance, /animation: rio-focus-sheet var\(--rio-dur-page\)/);
+    assert.match(enhance, /animation-name: rio-focus-card/);
+    assert.deepEqual(keyframeProperties(enhance, "rio-focus-sheet").sort(), ["opacity", "transform"]);
+    assert.deepEqual(keyframeProperties(enhance, "rio-focus-card").sort(), ["opacity", "transform"]);
+    assert.deepEqual(keyframeProperties(enhance, "rio-focus-fade"), ["opacity"]);
     assert.deepEqual(keyframeProperties("/* missing */", "rio-daycard-in"), []);
     const sample = "@keyframes rio-rep-ring { from { opacity: 1; transform: scale(1); } to { opacity: 0; transform: scale(1.04); } }";
     const parsed = keyframeProperties(sample, "rio-rep-ring");
