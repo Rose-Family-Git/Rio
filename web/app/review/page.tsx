@@ -7,6 +7,13 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 };
 
-export default function Page() {
-  return <ReviewForm />;
+// The source is request data. Block so the standing link is in the first HTML.
+export const instant = false;
+
+type ReviewQuery = { source?: string | string[] };
+
+export default async function Page({ searchParams }: { searchParams: Promise<ReviewQuery> }) {
+  const query = await searchParams;
+  const raw = Array.isArray(query.source) ? query.source[0] : query.source;
+  return <ReviewForm source={typeof raw === "string" ? raw : ""} />;
 }

@@ -89,6 +89,9 @@ function QueueBody() {
           <Link className="rio-secondary rio-queue-link" href="/admin">
             Admin
           </Link>
+          <Link className="rio-secondary rio-queue-link" href="/admin/reviews/skew">
+            Review sources
+          </Link>
         </header>
         {error ? <ErrorText>{error}</ErrorText> : null}
         {note ? <p className="rio-note">{note}</p> : null}

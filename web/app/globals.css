@@ -970,7 +970,9 @@ summary:focus-visible,
 .rio-hr-prompt h2 { margin: 0 0 5.6px; font-size: 1.28rem; font-weight: 500; }
 .rio-hr-prompt p { margin: 0; }
 .rio-hr-prompt .rio-primary,
-.rio-hr-prompt .rio-secondary {
+.rio-hr-prompt .rio-secondary,
+.rio-review-prompt .rio-primary,
+.rio-review-prompt .rio-secondary {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -981,6 +983,13 @@ summary:focus-visible,
   margin-right: var(--space-2);
   padding: 0 17.6px;
   text-decoration: none;
+}
+
+.rio-review-prompt { margin: var(--space-4) 0; padding: var(--space-4) 18.4px; }
+.rio-review-prompt h2 { margin: 0 0 5.6px; font-size: 1.28rem; font-weight: 500; }
+.rio-review-prompt p { margin: 0; }
+@media (max-width: 720px) {
+  .rio-home-stack > .rio-review-prompt { order: 2; }
 }
 
 .auth-screen {
@@ -3344,7 +3353,24 @@ button.rio-text-link:disabled {
   color: var(--ink);
   font: inherit;
 }
-.page-admin .rio-queue-link { margin-top: 8.8px; }
+.page-admin .rio-queue-link { margin-top: 8.8px; margin-right: var(--space-2); }
+.page-admin .rio-skew-source { margin-top: 19.2px; }
+.page-admin .rio-skew-table { margin-top: var(--space-3); }
+.page-admin .rio-skew-track {
+  display: inline-block;
+  width: 8rem;
+  height: 8px;
+  margin-right: var(--space-2);
+  vertical-align: middle;
+  background: var(--line);
+  border-radius: var(--radius-sm);
+}
+.page-admin .rio-skew-bar {
+  display: block;
+  height: 8px;
+  background: var(--accent);
+  border-radius: var(--radius-sm);
+}
 .page-admin .rio-queue-card {
   margin-top: var(--space-4);
   padding-top: 14.4px;
