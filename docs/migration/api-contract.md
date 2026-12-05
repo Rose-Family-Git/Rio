@@ -59,6 +59,7 @@ Model keys (`RIO_EXPLAIN_API_KEY`, `RIO_EXPLAIN_MODEL`, `RIO_EXPLAIN_BASE_URL`) 
 | `quality_base_source` | `stored`, `recomputed`, or `empty` |
 | `quality_base_stored` | bool |
 | `activities` | Stored rows. A Strava row has `source: "strava"`. Tokens are not included. |
+| `race`, `race_today` | Present only when `today` is a race day (`rr_800_r0_x1`). `race` splits the season goal into 200 / 400 / 600 / finish. `race_today` splits today's 800 the same way. Any other day omits both keys. Neither object has `score`, `probability`, or `readiness`. |
 
 An insight note has `headline`, `body`, `carry_forward`, and `used_result_band` (`on_track`, `fell_short`, or `went_better`).
 
@@ -460,6 +461,7 @@ These are the reads and writes Home, Plan, Activity, Library, Profile, Settings,
 | `activities` | The same activity rows as `season.activities` |
 | `logging` | `done` or `times` |
 | `next_session` | The next planned date, or the latest date when the season is over. The same value is on the top-level body. `next.actual` is the stored result for that day when the template still matches, so the Home Done controls can show a miss or a completion. |
+| `race`, `race_today` | On the season body only when today is a race day. The same two fields are on a race-day card in `next`, `upcoming`, and `next_days`. Other days omit both keys. `race` is the goal splits. `race_today` is today's 800 on the date this page was read. |
 
 `just_generated=true` is how the client asks whether to show the Strava card after Generate. `POST /seasons` already returns `strava_offer` for that moment.
 
@@ -477,7 +479,7 @@ These are the reads and writes Home, Plan, Activity, Library, Profile, Settings,
 | `weeks` | One row per season week: `week`, `phase`, `status`, `days_remaining`, `meters`, `volume` |
 | `sessions` | One presented day per stored session. Same fields as the stored day, plus `label`, `shown_date`, `target`, `facts`, and `prescription` (`line`, `tolerance`, `block`). The line is the time per rep, or `Run at …` for an easy or long run. An unset easy pace is `Set your easy pace before this run.` Speed days leave `block` blank. Scores are omitted. |
 
-`sessions` is the same presentation Home already builds for one card, applied to every day so Plan can show the pace line without a second route and without a client-side pace formula. The stored list is still `plan.sessions` on `GET /seasons/current`. `meters` counts matched WORK distance already on the season. A day with no match is 0. Template meters are not used. `400` when `month` is present and is not `YYYY-MM`. An omitted month is the month that contains today. `404` when there is no current season.
+`sessions` is the same presentation Home already builds for one card, applied to every day so Plan can show the pace line without a second route and without a client-side pace formula. A race-day row includes `race` and `race_today`. Every other row omits both. The stored list is still `plan.sessions` on `GET /seasons/current`. `meters` counts matched WORK distance already on the season. A day with no match is 0. Template meters are not used. `400` when `month` is present and is not `YYYY-MM`. An omitted month is the month that contains today. `404` when there is no current season.
 
 ### `GET /activities`
 
@@ -543,6 +545,8 @@ Cookie. Body: `{"goal_time": "1:54.0"}`.
 ```
 
 `session` is the planned day. `actual` is the stored result, or `null`. `quality` is true for a Tuesday or Thursday that is not an easy or long run. `note` is the insight, or `null`. `404` when the date is not in the season, or there is no season. Saving a result is `POST /seasons/current/results`. Got it is `POST /seasons/current/notes` with `viewed: true`.
+
+`race` and `race_today` are present only when this date is the race (`rr_800_r0_x1`). `race` splits the season goal. `race_today` splits today's 800, the athlete's today, not the session date. A rest day and every other workout omit both keys. The shapes match the season body.
 
 The same body also carries the words the session page shows. `label`, `structure`, `target`, and `reasons` are the plain sentences. `prescription` is `line`, `tolerance`, `block`, and `average`. `line` is the time per rep and the rest, or `Run at …` from the saved easy pace, or `Set your easy pace before this run.` `average` is the mean of those prescribed rep times. An easy or long run leaves it blank, and the line is never the 1.55 aerobic fraction. Quality families keep their fractions. `boxes` is the number of result boxes (0 on an easy day, and 0 when logging is Done). `seed` fills those boxes from a saved result or a matched run. `summary` is the saved `{times} · {mark}`. `match` is Reps, Work, and Avg HR from the matched activity. `logging` is `times` or `done`. `confirm_adapt` is the setting. The confirm dialog stays in the browser. `show_id` is the template-id setting.
 
