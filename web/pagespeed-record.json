@@ -1,0 +1,57 @@
+{
+  "recordedOn": "2026-12-04",
+  "tool": "lighthouse",
+  "formFactor": "desktop",
+  "throttling": "provided",
+  "lcpImage": "/photos/startup-track-1200.webp",
+  "pages": [
+    {
+      "path": "/",
+      "performance": 99
+    },
+    {
+      "path": "/about",
+      "performance": 100
+    },
+    {
+      "path": "/confirm",
+      "performance": 100
+    },
+    {
+      "path": "/create-account",
+      "performance": 100
+    },
+    {
+      "path": "/create-account/thanks",
+      "performance": 100
+    },
+    {
+      "path": "/forgot-password",
+      "performance": 100
+    },
+    {
+      "path": "/privacy",
+      "performance": 100
+    },
+    {
+      "path": "/reset-password",
+      "performance": 100
+    },
+    {
+      "path": "/sign-in",
+      "performance": 100
+    },
+    {
+      "path": "/terms",
+      "performance": 100
+    },
+    {
+      "path": "/unsubscribe",
+      "performance": 100
+    },
+    {
+      "path": "/update-password",
+      "performance": 100
+    }
+  ]
+}

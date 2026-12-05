@@ -37,6 +37,10 @@ export const PUBLIC_PAGE = {
     title: "Create account · RIO",
     description: "Create a RIO account. The plan is built from the times you enter and the runs you log.",
   },
+  "/create-account/thanks": {
+    title: "Thank you · RIO",
+    description: "Thank you for creating a RIO account. Confirm the email we sent, then log in.",
+  },
   "/forgot-password": {
     title: "Forgot password · RIO",
     description: "Ask RIO to email you a link to reset your password.",

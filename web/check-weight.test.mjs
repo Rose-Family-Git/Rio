@@ -7,6 +7,8 @@ import test from "node:test";
 import { fileURLToPath } from "node:url";
 
 import {
+  assertPagespeedRecord,
+  buildPagespeedRecord,
   enforcementMode,
   formatKb,
   jsViolations,
@@ -193,5 +195,34 @@ test("lighthouserc collects every public page in the budget", () => {
   assert.deepEqual(
     lhci.ci.collect.url.map((url) => new URL(url).pathname.replace(/\/$/, "") || "/"),
     paths,
+  );
+});
+
+test("a PageSpeed record stores performance points and the LCP image", () => {
+  const record = buildPagespeedRecord({
+    recordedOn: "2026-12-04",
+    lcpImage: "/photos/startup-track-1200.webp",
+    scores: { "/sign-in": 0.91, "/": 88, "/missing": null },
+  });
+  assertPagespeedRecord(record);
+  assert.deepEqual(record.pages, [
+    { path: "/", performance: 88 },
+    { path: "/sign-in", performance: 91 },
+  ]);
+  assert.equal(JSON.stringify(record).includes('"score"'), false);
+  assert.throws(() => assertPagespeedRecord({ ...record, pages: [{ path: "/", score: 88 }] }));
+});
+
+test("the committed PageSpeed record covers every public page", () => {
+  const source = fs.readFileSync(path.join(here, "lib", "public-routes.ts"), "utf8");
+  const block = source.slice(source.indexOf("PUBLIC_PATHS"), source.indexOf("] as const"));
+  const paths = [...block.matchAll(/"(\/[^"]*)"/g)].map((match) => match[1]);
+  const record = JSON.parse(fs.readFileSync(path.join(here, "pagespeed-record.json"), "utf8"));
+  assertPagespeedRecord(record);
+  assert.equal(record.lcpImage, "/photos/startup-track-1200.webp");
+  assert.equal(record.recordedOn, "2026-12-04");
+  assert.deepEqual(
+    record.pages.map((page) => page.path),
+    [...paths].sort(),
   );
 });

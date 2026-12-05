@@ -1333,9 +1333,8 @@ button.rio-text-link:disabled {
   flex-direction: column;
   color: var(--on-nav);
   background-color: var(--nav);
-  background-image: var(--shade), image-set(url("/photos/startup-track-1200.webp") type("image/webp"), url("/photos/startup-track.jpg") type("image/jpeg"));
-  background-size: cover;
-  background-position: center;
+  background-image: none;
+  background-position: 92% 62%;
 }
 .rio-splash-copy {
   flex: 1 0 auto;
@@ -1690,9 +1689,6 @@ button.rio-text-link:disabled {
 .rio-link-note p { margin: 0; line-height: 1.45; }
 .rio-link-note .rio-secondary { width: auto; min-width: 10rem; margin-top: var(--space-3); }
 @media (max-width: 1200px) {
-  .rio-splash {
-    background-image: var(--shade), image-set(url("/photos/startup-track-800.webp") type("image/webp"), url("/photos/startup-track-800.jpg") type("image/jpeg"));
-  }
   .page-start {
     background-image: var(--shade), image-set(url("/photos/start-800.webp") type("image/webp"), url("/photos/start-800.jpg") type("image/jpeg"));
     background-attachment: scroll, scroll;

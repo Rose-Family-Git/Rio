@@ -6,6 +6,7 @@ export const PUBLIC_PATHS = [
   "/reviews",
   "/sign-in",
   "/create-account",
+  "/create-account/thanks",
   "/forgot-password",
   "/reset-password",
   "/update-password",

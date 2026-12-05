@@ -33,6 +33,7 @@ import { USERNAME_HINT, usernameProblem } from "@/lib/username";
 
 const SIGNUP_FAILED = "The account could not be created.";
 const RESET_INVALID = "That reset link is no longer valid.";
+const SIGNUP_THANKS_KEY = "rio-signup-thanks";
 
 function PasswordField({
   id,
@@ -499,7 +500,6 @@ export function CreateAccountScreen() {
   const [username, setUsername] = useState("");
   const [error, setError] = useState("");
   const [phase, setPhase] = useState<AuthPhase>("form");
-  const [sentTo, setSentTo] = useState("");
   const [localFile, setLocalFile] = useState(false);
   const epoch = useRef(0);
   const giveUp = useCallback(() => {
@@ -532,8 +532,8 @@ export function CreateAccountScreen() {
       const created = await api.signUp(name, email, password, username);
       if (epoch.current !== id) return;
       if (created.confirm) {
-        setPhase("form");
-        setSentTo(email.trim());
+        window.sessionStorage.setItem(SIGNUP_THANKS_KEY, email.trim());
+        router.replace("/create-account/thanks");
         return;
       }
       warmDestinationReads();
@@ -557,20 +557,6 @@ export function CreateAccountScreen() {
       setPhase("form");
       setError(caught instanceof ApiError ? caught.message : SIGNUP_FAILED);
     }
-  }
-
-  if (sentTo) {
-    return (
-      <AuthFrame title="Check your email" subtitle="Confirm your email, then log in.">
-        <p className="rio-settings-note">
-          We sent a confirmation link to {sentTo}. Open it, then log in.
-        </p>
-        <ResendConfirmation email={sentTo} />
-        <Link className="rio-secondary" href="/sign-in">
-          Back to log in
-        </Link>
-      </AuthFrame>
-    );
   }
 
   return (
@@ -639,6 +625,30 @@ export function CreateAccountScreen() {
           </Link>
         </>
       )}
+    </AuthFrame>
+  );
+}
+
+export function ThanksScreen() {
+  const [email, setEmail] = useState("");
+
+  useEffect(() => {
+    // The address is written by the signup form in this tab. It is not on the URL.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setEmail(window.sessionStorage.getItem(SIGNUP_THANKS_KEY) || "");
+  }, []);
+
+  return (
+    <AuthFrame title="Thank you" subtitle="Confirm your email, then log in.">
+      <p className="rio-settings-note">
+        {email
+          ? `We sent a confirmation link to ${email}. Open it, then log in.`
+          : "We sent a confirmation link. Open it, then log in."}
+      </p>
+      {email ? <ResendConfirmation email={email} /> : null}
+      <Link className="rio-secondary" href="/sign-in">
+        Back to log in
+      </Link>
     </AuthFrame>
   );
 }
