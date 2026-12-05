@@ -60,7 +60,8 @@ _TEN_PERCENT = (
     "If the week as written would climb faster, the plan holds or uses an "
     "easier session. The taper may drop. The same cap still applies after a "
     "mark changes later weeks. Hard sessions are the ones that are not easy runs, "
-    "and that count is a separate cap.",
+    "and that count is a separate cap. Their distance rises by at most about 20%, "
+    "or by 400 m from a low week, and that rise stays inside the 10% total.",
 )
 _CLASSIFICATION = (
     "Classification is rules, not AI. The rules read each rep's distance, "
@@ -124,7 +125,9 @@ _SHOWN = {
         "From one week to the next, total weekly distance can rise by at most 10%. "
         "That is every planned run in the week. Week 1 starts from the weekly distance "
         "you enter on Start. Hard sessions are the ones that are not easy runs, and "
-        "that count is a separate cap. If a week would climb faster, the plan holds "
+        "that count is a separate cap. Hard distance rises by at most about 20%, or "
+        "by 400 m from a low week, and that rise stays inside the 10% total. If a "
+        "week would climb faster, the plan holds "
         "or picks an easier session. The taper may drop.",
     ),
     "Classification": (
