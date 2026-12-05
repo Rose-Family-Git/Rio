@@ -63,7 +63,7 @@ For every deletion request:
 
 ## 5. Every table and store
 
-After Strava (and Intervals, when present) tokens are handled, remove the account data. Prefer deleting the Auth user with the service role after the per-user rows below are gone, or delete `public.profiles` for that id and then the Auth user. Most training tables reference `public.profiles (id) on delete cascade`. `public.app_sessions` does not; it must be deleted by `user_id` explicitly. Reviews are not a training table. `029_reviews.sql` removes a review with the profile when `kept` is false, and sets `reviews.user_id` null when `kept` is true. `033_review_keep_scrub.sql` also clears `pr_text` and `pr_label` on that kept row. The Settings checkbox Keep my review starts unchecked and is what sets `kept`.
+After Strava (and Intervals, when present) tokens are handled, remove the account data. Prefer deleting the Auth user with the service role after the per-user rows below are gone, or delete `public.profiles` for that id and then the Auth user. Most training tables reference `public.profiles (id) on delete cascade`. `public.app_sessions` does not; it must be deleted by `user_id` explicitly. Reviews are not a training table. `029_reviews.sql` removes a review with the profile when `kept` is false, and sets `reviews.user_id` null when `kept` is true. `034_review_keep_scrub.sql` also clears `pr_text` and `pr_label` on that kept row. The Settings checkbox Keep my review starts unchecked and is what sets `kept`.
 
 ### Hosted Postgres (per user)
 
