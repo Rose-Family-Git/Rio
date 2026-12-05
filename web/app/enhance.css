@@ -351,7 +351,7 @@ html[data-rio-vt] .rio-stagger > * { animation: none; }
   background-color: var(--skel-a);
   background-image: linear-gradient(90deg, var(--skel-a) 0%, var(--skel-b) 50%, var(--skel-a) 100%);
   background-size: 200% 100%;
-  animation: rio-shimmer 1400ms linear infinite;
+  animation: rio-shimmer var(--rio-doherty) linear infinite;
 }
 @keyframes rio-shimmer { from { background-position: 100% 0; } to { background-position: -100% 0; } }
 .rio-skel-hero { height: 420px; }
@@ -416,7 +416,7 @@ html[data-rio-vt] .rio-stagger > * { animation: none; }
 .rio-stagger .rio-roll [aria-hidden="true"] { display: inline-flex; }
 .rio-stagger .rio-roll [aria-hidden="true"] > span {
   display: inline-block;
-  animation: rio-digit 600ms var(--rio-ease-out) both;
+  animation: rio-digit var(--rio-doherty) var(--rio-ease-out) both;
 }
 @keyframes rio-digit { from { translate: 0 var(--rio-digit-rise); opacity: 0; } }
 
@@ -825,7 +825,7 @@ html[data-rio-vt] .rio-stagger > * { animation: none; }
 }
 .rio-v3 .rio-activity-preview { display: none; }
 @media (min-width: 768px) { .rio-v3 .rio-activity-preview { display: grid; gap: 8px; } }
-.rio-v3 .rio-activity-preview span { display: block; height: 48px; border-radius: var(--radius-sm); background: var(--tag); animation: rio-shimmer 1400ms linear infinite; background-image: linear-gradient(90deg, var(--tag) 0%, var(--skel-b) 50%, var(--tag) 100%); background-size: 200% 100%; }
+.rio-v3 .rio-activity-preview span { display: block; height: 48px; border-radius: var(--radius-sm); background: var(--tag); animation: rio-shimmer var(--rio-doherty) linear infinite; background-image: linear-gradient(90deg, var(--tag) 0%, var(--skel-b) 50%, var(--tag) 100%); background-size: 200% 100%; }
 .rio-v3 .rio-run { min-height: 56px; font-variant-numeric: tabular-nums; }
 
 /* Session */

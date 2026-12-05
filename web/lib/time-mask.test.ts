@@ -26,6 +26,17 @@ test("a tenth pads to hundredths, and letters stay for the format check", () => 
   assert.equal(raceTimeError("nope"), "Enter a time like 2:02.00.");
 });
 
+test("a unit phrase becomes the same 800 clock, and nope stays nope", () => {
+  assert.equal(maskRaceTime("2m02"), "2:02");
+  assert.equal(commitRaceTime("2m02"), "2:02.00");
+  assert.equal(commitRaceTime("2m02.5"), "2:02.50");
+  assert.equal(maskRaceTime("122s"), "2:02");
+  assert.equal(commitRaceTime("122 seconds"), "2:02.00");
+  assert.equal(maskRaceTime("202"), "2:02");
+  assert.equal(maskRaceTime("nope"), "nope");
+  assert.equal(raceTimeError(commitRaceTime("2m02")), "");
+});
+
 test("a 400 m rep uses seconds.hundredths", () => {
   assert.equal(maskRepTime("50"), "50");
   assert.equal(maskRepTime("5090"), "50.90");
