@@ -86,7 +86,7 @@ export const PAGE_MEANINGS = {
   stretching: {
     section: "stretching",
     sentences: [
-      "Stretching follows today's plan.",
+      "Stretching follows today's plan, with a dynamic move in the warm-up and a hold after the run.",
       "Hard days get a warm-up and cool-down, long runs get a longer recovery, and easy days stay short.",
     ],
   },
@@ -334,7 +334,7 @@ export const GUIDE_SECTIONS: readonly GuideSection[] = [
     id: "stretching",
     title: "Stretching",
     paragraphs: [
-      "Stretching follows today's plan. Hard days get a warm-up and cool-down. Long runs get a longer recovery. Easy and rest days stay short, and race day gets a short primer. Sharp pain adds no stretches.",
+      "Stretching follows today's plan. Hard days get a warm-up and cool-down. Long runs get a longer recovery. Easy and rest days stay short, and race day gets a short primer. A dynamic move for a sore spot goes in the warm-up, and a hold goes after the run. Sharp pain adds no stretches.",
     ],
   },
 ];

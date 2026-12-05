@@ -3637,6 +3637,7 @@ button.rio-text-link:disabled {
 .rio-stretch-today, .rio-stretch-map, .rio-stretch-library { margin: 0 0 var(--space-6); }
 .rio-stretch-week { color: var(--muted); font-weight: 600; margin: 3.2px 0 var(--space-4); }
 .rio-stretch-meta { margin: 2.4px 0 5.6px; color: var(--muted); font-size: 0.86rem; }
+.rio-stretch-where { margin: 2.4px 0 0; color: var(--ink); font-weight: 700; }
 .rio-stretch-card {
   margin: 11.2px 0;
   padding: 13.6px var(--space-4) 15.2px;

@@ -703,6 +703,16 @@ Body is any of `plan`, `results`, and `health` as booleans. `200` returns `team_
 
 Coach of that team. `200` `{"team_id": "", "athlete_id": "", "status": "removed", "reason_code": "team_member_removed"}`. The plan is not deleted.
 
+### `GET /teams/{team_id}/roster`
+
+Coach of that team. `200` `team_id`, `strava_note`, `reason_code` `coach_roster`, `reason_codes`, and `athletes`. `strava_note` is "Strava runs stay on the athlete's account." Each athlete is `athlete_id`, `display_name`, `mark`, `flags` (`missed_hard`, `no_runs_7d`), and `share`. Sort is flagged first, then `not_hitting`, then display name. An athlete is `403`. A closed flag is `404`.
+
+### `GET /teams/{team_id}/athletes/{athlete_id}`
+
+Coach of that team, and the athlete is an active member. `200` adds `reps` (target, actual, rules `mark`, grade `reason_code`), `week_marks`, `runs` (hand-logged, `activity_manual_run`), `sessions` when plan is shared, and `health` only when health is shared. Health is `heart_rate`, `injury_areas`, `injury_completions`, and `sore_spots`. A removed athlete is `404`.
+
+Reps use the same 3 percent band as `judge`. The 3.0 percent line is `on_track`. 3.1 percent slow or short is `not_hitting`. 3.1 percent fast or long is `smashing`. A Strava activity id, name, distance, pace, heart rate, lap, or polyline is left out. When one was left out, `reason_codes` includes `activity_strava_excluded`. A body or response with `score`, `probability`, or `readiness` is rejected. `reject_score` stays that check.
+
 ## Support sessions
 
 Migration 027. The signed-in athlete only. A missing table reads as an empty list. A save while the table is missing is `503`.
