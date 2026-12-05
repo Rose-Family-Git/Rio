@@ -1,6 +1,6 @@
 # Email setup
 
-RIO does not send mail itself. Supabase Auth sends it, and Resend is the SMTP server Supabase uses. The checklist for `riorunning.com`, including the Vercel flag that shows **Forgot password?**, is `docs/resend-email-setup.md`. This page is the longer reference. Do not put the Resend API key, or any Supabase key, in the repo or in a pull request.
+Account mail is sent by Supabase Auth, and Resend is the SMTP server Supabase uses. The review digest is the one message RIO sends: `scripts/reviews_digest.py` mails the admin address at most once an hour. Its key is `RIO_REVIEWS_DIGEST_KEY` on the Render cron. The checklist for `riorunning.com`, including the Vercel flag that shows **Forgot password?**, is `docs/resend-email-setup.md`. This page is the longer reference. Do not put the Resend API key, or any Supabase key, in the repo or in a pull request.
 
 The live site is `https://www.riorunning.com`. `riorunning.com` redirects there. On Render, `RIO_FRONTEND_ORIGIN` and `RIO_CALLBACK_BASE_URL` should both be `https://www.riorunning.com`, with `https://`, no path, and no trailing slash. This setup does not change Render, Vercel, or Supabase for you. You change Supabase in the dashboard after Resend is ready.
 

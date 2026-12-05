@@ -1,25 +1,36 @@
-# team_store.py — team membership and consent. The user token is the only key.
+# team_store.py — membership, consent, and coach exercise and event writes.
 
 """Create a team, issue one invite, join, read mine, change share, leave,
-or remove an athlete.
+or remove an athlete. Place, change, and remove exercises and events.
 
 Hosted calls use the signed-in Supabase key, so row level security applies.
-The service role is not used. Admin sets profiles.role to coach with the
-service role, outside this module. Signup leaves the role athlete.
+The service role is not used. Admin sets profiles.role to coach by hand
+with the service role, outside this module. Signup leaves the role athlete.
 
-Migration 023 stores the rows. An invite keeps the sha256 of an 8-character
-code, not the code. Join requires adult confirmation and consent version
-teams/v1. Plan stays on while the athlete is a member. Each share change
-writes one team_consent_log row per toggle, the same write the membership
-trigger performs. The in-memory directory keeps those rows on api_teams.
+Migration 023 stores membership. Migration 024 stores the write tables.
+Migration 034 adds patch, delete, decline, team-wide place, and notices.
+An invite keeps the sha256 of an 8-character code, not the code. Join
+requires adult confirmation and consent version teams/v1. Plan stays on
+while the athlete is a member. Each share change writes one
+team_consent_log row per toggle, the same write the membership trigger
+performs. Each exercise or event write stores a coach_edit_log row. The
+in-memory directory keeps those rows on api_teams.
+
+A pending main race does not move the stored goal or the taper dates.
+The athlete's accept is the write that moves them. Decline leaves the
+goal where it is. These functions do not rebuild the season and do not
+write a mark.
 """
 
 from __future__ import annotations
 
+import copy
 import hashlib
+import re
 import secrets
 import uuid
-from datetime import datetime, timedelta, timezone
+from datetime import date, datetime, timedelta, timezone
+from pathlib import Path
 
 from api.errors import ApiError
 from api.identity import Principal
@@ -53,6 +64,30 @@ REASON_REMOVED = "team_member_removed"
 REASON_ROLE = "team_role_required"
 REASON_MISSING = "team_not_found"
 REASON_MINE = "teams_mine"
+REASON_EXERCISE = "coach_exercise_placed"
+REASON_EXERCISE_UPDATED = "coach_exercise_updated"
+REASON_EXERCISE_REMOVED = "coach_exercise_removed"
+REASON_EXERCISE_LOGGED = "coach_exercise_logged"
+REASON_EXERCISE_EXISTS = "coach_exercise_exists"
+REASON_CANNOT_COMPLETE = "coach_cannot_complete"
+REASON_TEMPLATE = "coach_template_refused"
+REASON_PLAN_REQUIRED = "coach_plan_required"
+REASON_DATE = "coach_date_required"
+REASON_EVENT = "coach_event_placed"
+REASON_EVENT_UPDATED = "coach_event_updated"
+REASON_EVENT_CANCELLED = "coach_event_cancelled"
+REASON_MAIN_PROPOSED = "coach_main_race_proposed"
+REASON_MAIN_ACCEPTED = "coach_main_race_accepted"
+REASON_MAIN_DECLINED = "coach_main_race_declined"
+REASON_MAIN_PENDING = "coach_main_race_pending"
+REASON_MAIN_CLOSED = "coach_main_race_closed"
+REASON_NOTIFIED = "coach_athlete_notified"
+REASON_KIND = "coach_event_kind"
+REASON_NAME = "coach_event_name"
+REASON_CLEARED = "coach_future_cleared"
+_MENU = Path(__file__).resolve().parent.parent / "rio" / "templates" / "800m"
+_EXERCISE_ID = re.compile(r"^[a-z0-9_]+$")
+_RACE_TEMPLATE = "rr_800_r0_x1"
 
 
 def _stamp(moment: datetime | None = None) -> str:
@@ -183,7 +218,19 @@ def _user_id(principal: Principal, directory, token: str) -> str:
 
 
 def _blank_bag() -> dict:
-    return {"teams": [], "members": [], "invites": [], "consent": [], "attempts": []}
+    return {
+        "teams": [],
+        "members": [],
+        "invites": [],
+        "consent": [],
+        "attempts": [],
+        "exercises": [],
+        "logs": [],
+        "events": [],
+        "notices": [],
+        "edits": [],
+        "locks": [],
+    }
 
 
 def _bag(directory) -> dict:
@@ -848,6 +895,7 @@ def _leave_memory(directory, user_id: str) -> dict:
     row["removed_at"] = _stamp()
     row["updated_at"] = _stamp()
     _log(bag, str(row.get("team_id") or ""), user_id, user_id, REASON_LEFT, None)
+    _clear_future(bag, str(row.get("team_id") or ""), user_id, user_id)
     return {"team_id": row.get("team_id") or "", "status": "left", "reason_code": REASON_LEFT}
 
 
@@ -892,6 +940,7 @@ def _remove_memory(directory, user_id: str, team_id: str, athlete_id: str) -> di
     row["removed_at"] = _stamp()
     row["updated_at"] = _stamp()
     _log(bag, team_id, athlete_id, user_id, REASON_REMOVED, None)
+    _clear_future(bag, team_id, athlete_id, user_id)
     return {
         "team_id": team_id,
         "athlete_id": athlete_id,
@@ -919,3 +968,1070 @@ def _remove_hosted(directory, token: str, user_id: str, team_id: str, athlete_id
         "status": "removed",
         "reason_code": REASON_REMOVED,
     }
+
+
+def _today() -> str:
+    return datetime.now(timezone.utc).date().isoformat()
+
+
+def _text_day(value: object) -> str:
+    if isinstance(value, datetime):
+        return value.date().isoformat()
+    if isinstance(value, date):
+        return value.isoformat()
+    if isinstance(value, str):
+        return value
+    return ""
+
+
+def _menu() -> frozenset[str]:
+    if not _MENU.is_dir():
+        return frozenset()
+    return frozenset(path.stem for path in _MENU.glob("*.yml"))
+
+
+def _day(value: object) -> str:
+    if not isinstance(value, str) or len(value) != 10:
+        raise ApiError(422, "Use a calendar date.", reason_code=REASON_DATE)
+    try:
+        parsed = date.fromisoformat(value)
+    except ValueError:
+        raise ApiError(422, "Use a calendar date.", reason_code=REASON_DATE) from None
+    if parsed.isoformat() != value:
+        raise ApiError(422, "Use a calendar date.", reason_code=REASON_DATE)
+    return value
+
+
+def _exercise_ok(value: object) -> str:
+    if not isinstance(value, str) or _EXERCISE_ID.fullmatch(value) is None or value not in _menu():
+        raise ApiError(422, "That exercise is not on the menu.", reason_code=REASON_TEMPLATE)
+    return value
+
+
+def _event_name(value: object) -> str:
+    if not isinstance(value, str):
+        raise ApiError(422, "Name the race or event.", reason_code=REASON_NAME)
+    text = value.strip()
+    if not text or len(text) > 80 or any(ord(char) < 32 or ord(char) == 127 for char in text):
+        raise ApiError(422, "Name the race or event.", reason_code=REASON_NAME)
+    return text
+
+
+def _kind_and_main(payload: dict) -> tuple[str, bool]:
+    kind = payload.get("kind")
+    if kind not in ("race", "event"):
+        raise ApiError(422, "Send a race or an event.", reason_code=REASON_KIND)
+    main = payload.get("main")
+    if main is None and "is_main" in payload:
+        main = payload.get("is_main")
+    if main is None:
+        main = False
+    if not isinstance(main, bool) or (main and kind != "race"):
+        raise ApiError(422, "Send a race or an event.", reason_code=REASON_KIND)
+    return kind, main
+
+
+def _write_error(exc: BaseException) -> ApiError:
+    text = " ".join(
+        [
+            str(exc),
+            str(getattr(exc, "message", "") or ""),
+            str(getattr(exc, "details", "") or ""),
+        ]
+    ).lower()
+    if "template is not on the menu" in text:
+        return ApiError(422, "That exercise is not on the menu.", reason_code=REASON_TEMPLATE)
+    if "no plan" in text:
+        return ApiError(422, "That athlete has no plan.", reason_code=REASON_PLAN_REQUIRED)
+    if "main race is already pending" in text:
+        return ApiError(409, "A main race is already pending.", reason_code=REASON_MAIN_PENDING)
+    if "exercise is already placed" in text:
+        return ApiError(409, "That exercise is already on that day.", reason_code=REASON_EXERCISE_EXISTS)
+    if "main race is accepted" in text:
+        return ApiError(409, "That main race is already accepted.", reason_code=REASON_MAIN_CLOSED)
+    if "not allowed" in text:
+        return ApiError(404, "That team is not here.", reason_code=REASON_MISSING)
+    for name in (
+        "coach_place_exercises",
+        "coach_update_exercise",
+        "coach_delete_exercise",
+        "coach_update_event",
+        "coach_cancel_event",
+        "coach_decline_main_race",
+        "team_notices",
+    ):
+        if name in text and ("does not exist" in text or "could not find" in text or "schema cache" in text):
+            return ApiError(503, "Coach writes could not be saved. Run migration 034.")
+    return _store_error(exc, writing=True)
+
+
+def _rpc_write(client, name: str, args: dict):
+    try:
+        return client.rpc(name, args).execute()
+    except CloudAuthError:
+        raise
+    except Exception as exc:
+        raise _write_error(exc) from exc
+
+
+def _id_list(value: object) -> list[str]:
+    if isinstance(value, list):
+        found = []
+        for item in value:
+            ident = _team_id_ok(item if isinstance(item, str) else "")
+            if ident:
+                found.append(ident)
+        return found
+    if isinstance(value, str):
+        ident = _team_id_ok(value)
+        return [ident] if ident else []
+    return []
+
+
+def _edit(bag, team_id, athlete_id, actor_id, table, row_id, action, before, after, reason) -> None:
+    bag["edits"].append(
+        {
+            "id": str(uuid.uuid4()),
+            "team_id": team_id,
+            "athlete_id": athlete_id,
+            "actor_id": actor_id,
+            "table_name": table,
+            "row_id": row_id,
+            "action": action,
+            "before_row": None if before is None else copy.deepcopy(before),
+            "after_row": None if after is None else copy.deepcopy(after),
+            "reason_code": reason,
+            "created_at": _stamp(),
+        }
+    )
+
+
+def _notice(bag, team_id, athlete_id, event_id) -> None:
+    bag["notices"].append(
+        {
+            "id": str(uuid.uuid4()),
+            "team_id": team_id,
+            "athlete_id": athlete_id,
+            "event_id": event_id,
+            "reason_code": REASON_NOTIFIED,
+            "created_at": _stamp(),
+        }
+    )
+
+
+def _clear_future(bag, team_id, athlete_id, actor_id) -> None:
+    """Drop later assignments when the link ends. Today and earlier stay."""
+    today = _today()
+    future = {
+        row.get("id")
+        for row in bag.get("exercises") or []
+        if row.get("team_id") == team_id
+        and row.get("athlete_id") == athlete_id
+        and str(row.get("placed_on") or "") > today
+    }
+    kept_logs = []
+    for row in bag.get("logs") or []:
+        if row.get("assignment_id") in future:
+            _edit(
+                bag,
+                str(row.get("team_id") or team_id),
+                athlete_id,
+                actor_id,
+                "coach_exercise_logs",
+                row.get("id"),
+                "delete",
+                row,
+                None,
+                REASON_CLEARED,
+            )
+            continue
+        kept_logs.append(row)
+    bag["logs"] = kept_logs
+    kept_exercises = []
+    for row in bag.get("exercises") or []:
+        if row.get("id") in future:
+            _edit(
+                bag,
+                team_id,
+                athlete_id,
+                actor_id,
+                "coach_exercises",
+                row.get("id"),
+                "delete",
+                row,
+                None,
+                REASON_CLEARED,
+            )
+            continue
+        kept_exercises.append(row)
+    bag["exercises"] = kept_exercises
+    kept_events = []
+    for row in bag.get("events") or []:
+        if (
+            row.get("team_id") == team_id
+            and row.get("athlete_id") == athlete_id
+            and str(row.get("event_on") or "") > today
+        ):
+            _edit(
+                bag,
+                team_id,
+                athlete_id,
+                actor_id,
+                "team_events",
+                row.get("id"),
+                "delete",
+                row,
+                None,
+                REASON_CLEARED,
+            )
+            continue
+        kept_events.append(row)
+    bag["events"] = kept_events
+    kept_locks = []
+    for row in bag.get("locks") or []:
+        if (
+            row.get("team_id") == team_id
+            and row.get("athlete_id") == athlete_id
+            and str(row.get("locked_on") or "") > today
+        ):
+            _edit(
+                bag,
+                team_id,
+                athlete_id,
+                actor_id,
+                "coach_session_locks",
+                row.get("id"),
+                "delete",
+                row,
+                None,
+                REASON_CLEARED,
+            )
+            continue
+        kept_locks.append(row)
+    bag["locks"] = kept_locks
+
+
+def _owned_team(bag, coach_id, team_id) -> dict | None:
+    for team in bag["teams"]:
+        if team.get("id") == team_id and team.get("coach_id") == coach_id and team.get("coach_adult_confirmed_at"):
+            return team
+    return None
+
+
+def _linked(bag, coach_id, team_id, athlete_id) -> dict | None:
+    if not athlete_id or athlete_id == coach_id or _owned_team(bag, coach_id, team_id) is None:
+        return None
+    row = _pair(bag, team_id, athlete_id)
+    if row is None or row.get("status") != "active" or not row.get("adult_confirmed_at"):
+        return None
+    return row
+
+
+def _roster(bag, coach_id, team_id) -> list:
+    if _owned_team(bag, coach_id, team_id) is None:
+        return []
+    found = []
+    for row in bag["members"]:
+        if row.get("team_id") != team_id or row.get("status") != "active" or not row.get("adult_confirmed_at"):
+            continue
+        athlete_id = row.get("athlete_id")
+        if not athlete_id or athlete_id == coach_id:
+            continue
+        found.append(row)
+    return found
+
+
+def _memory_plan(directory, athlete_id: str) -> dict | None:
+    plans = getattr(directory, "plans", None)
+    if not isinstance(plans, dict):
+        return None
+    rows = plans.get(athlete_id)
+    if not isinstance(rows, list) or not rows or not isinstance(rows[-1], dict):
+        return None
+    return rows[-1]
+
+
+def _ontology_of(row: dict | None) -> str | None:
+    if not isinstance(row, dict):
+        return None
+    plan = row.get("plan")
+    if not isinstance(plan, dict):
+        return None
+    version = plan.get("ontology_version")
+    if not isinstance(version, str) or version != version.strip() or not 1 <= len(version) <= 40:
+        return None
+    return version
+
+
+def _require_version(directory, athlete_id: str) -> str:
+    version = _ontology_of(_memory_plan(directory, athlete_id))
+    if version is None:
+        raise ApiError(422, "That athlete has no plan.", reason_code=REASON_PLAN_REQUIRED)
+    return version
+
+
+def _goal_date(directory, athlete_id: str) -> str:
+    row = _memory_plan(directory, athlete_id)
+    if row is None:
+        return ""
+    goal = row.get("goal_date")
+    return goal if isinstance(goal, str) else ""
+
+
+def _taper_session(session: object) -> bool:
+    if not isinstance(session, dict):
+        return False
+    if session.get("template_id") == _RACE_TEMPLATE:
+        return True
+    codes = session.get("reason_codes")
+    return isinstance(codes, list) and "taper_volume" in codes
+
+
+def shift_goal(plan_row: dict, new_goal: str) -> dict:
+    """Move the stored goal, the taper dates, and the race by the same gap.
+
+    Other sessions, the goal time, marks, and actuals stay. This does not
+    rebuild the season.
+    """
+    updated = copy.deepcopy(plan_row)
+    old = updated.get("goal_date")
+    updated["goal_date"] = new_goal
+    plan = updated.get("plan")
+    if isinstance(plan, dict) and isinstance(plan.get("goal_date"), str):
+        plan["goal_date"] = new_goal
+    if not isinstance(old, str):
+        return updated
+    try:
+        delta = date.fromisoformat(new_goal) - date.fromisoformat(old)
+    except ValueError:
+        return updated
+    if delta.days == 0 or not isinstance(plan, dict) or not isinstance(plan.get("sessions"), list):
+        return updated
+    for session in plan["sessions"]:
+        if not _taper_session(session):
+            continue
+        raw = session.get("date")
+        if not isinstance(raw, str):
+            continue
+        try:
+            session["date"] = (date.fromisoformat(raw) + delta).isoformat()
+        except ValueError:
+            continue
+    return updated
+
+
+def _commit_goal(directory, athlete_id: str, new_goal: str) -> str:
+    plans = getattr(directory, "plans", None)
+    if not isinstance(plans, dict):
+        return ""
+    rows = plans.get(athlete_id)
+    if not isinstance(rows, list) or not rows or not isinstance(rows[-1], dict):
+        return ""
+    updated = shift_goal(rows[-1], new_goal)
+    rows[-1] = updated
+    goals = getattr(directory, "goals", None)
+    if isinstance(goals, dict) and isinstance(goals.get(athlete_id), dict):
+        goals[athlete_id]["goal_date"] = str(updated.get("goal_date") or new_goal)
+    return str(updated.get("goal_date") or "")
+
+
+def _exercise_public(row: dict) -> dict:
+    return {
+        "id": str(row.get("id") or ""),
+        "team_id": str(row.get("team_id") or ""),
+        "athlete_id": str(row.get("athlete_id") or ""),
+        "placed_on": _text_day(row.get("placed_on")),
+        "exercise_id": str(row.get("exercise_id") or ""),
+        "reason_code": str(row.get("reason_code") or ""),
+        "ontology_version": str(row.get("ontology_version") or ""),
+    }
+
+
+def _event_public(row: dict, *, notified: bool) -> dict:
+    return {
+        "id": str(row.get("id") or ""),
+        "team_id": str(row.get("team_id") or ""),
+        "athlete_id": str(row.get("athlete_id") or ""),
+        "event_on": _text_day(row.get("event_on")),
+        "kind": str(row.get("kind") or ""),
+        "name": str(row.get("name") or ""),
+        "is_main": row.get("is_main") is True,
+        "status": str(row.get("status") or ""),
+        "reason_code": str(row.get("reason_code") or ""),
+        "ontology_version": str(row.get("ontology_version") or ""),
+        "notified": notified,
+    }
+
+
+def _find(rows: list, row_id: str) -> dict | None:
+    for row in rows:
+        if row.get("id") == row_id:
+            return row
+    return None
+
+
+def _exercise_taken(bag, athlete_id, day, exercise_id, skip_id) -> bool:
+    for row in bag["exercises"]:
+        if row.get("id") == skip_id:
+            continue
+        if (
+            row.get("athlete_id") == athlete_id
+            and row.get("placed_on") == day
+            and row.get("exercise_id") == exercise_id
+        ):
+            return True
+    return False
+
+
+def _pending_main(bag, team_id, athlete_id) -> dict | None:
+    for row in bag["events"]:
+        if (
+            row.get("team_id") == team_id
+            and row.get("athlete_id") == athlete_id
+            and row.get("is_main") is True
+            and row.get("status") == "pending"
+        ):
+            return row
+    return None
+
+
+def _place_exercise_row(bag, team_id, coach_id, athlete_id, day, exercise_id, version) -> dict:
+    for row in bag["exercises"]:
+        if (
+            row.get("athlete_id") == athlete_id
+            and row.get("placed_on") == day
+            and row.get("exercise_id") == exercise_id
+        ):
+            return row
+    row = {
+        "id": str(uuid.uuid4()),
+        "team_id": team_id,
+        "athlete_id": athlete_id,
+        "coach_id": coach_id,
+        "placed_on": day,
+        "exercise_id": exercise_id,
+        "reason_code": REASON_EXERCISE,
+        "ontology_version": version,
+        "created_at": _stamp(),
+        "updated_at": _stamp(),
+    }
+    bag["exercises"].append(row)
+    _edit(bag, team_id, athlete_id, coach_id, "coach_exercises", row["id"], "insert", None, row, REASON_EXERCISE)
+    return row
+
+
+def _targets(bag, coach_id, team_id, athlete: str | None) -> list:
+    if athlete is None:
+        rows = _roster(bag, coach_id, team_id)
+    else:
+        row = _linked(bag, coach_id, team_id, athlete)
+        rows = [] if row is None else [row]
+    if not rows:
+        raise ApiError(404, "That team is not here.", reason_code=REASON_MISSING)
+    return rows
+
+
+def _require_athlete_caller(principal: Principal) -> None:
+    if principal.role == "coach":
+        raise ApiError(403, "Only the athlete can do that.", reason_code=REASON_ROLE)
+
+
+def place_exercises(principal: Principal, directory, team_id: str, payload: dict) -> dict:
+    """Place one exercise. A null athlete_id places it for every active member."""
+    _refuse(payload)
+    _require_coach(principal)
+    if payload.get("complete") is True:
+        raise ApiError(403, "The athlete logs that exercise.", reason_code=REASON_CANNOT_COMPLETE)
+    token = _require_hosted(principal)
+    user_id = _user_id(principal, directory, token)
+    ident = _team_id_ok(team_id)
+    if not ident:
+        raise ApiError(404, "That team is not here.", reason_code=REASON_MISSING)
+    day = _day(payload.get("placed_on"))
+    exercise_id = _exercise_ok(payload.get("exercise_id"))
+    raw = payload.get("athlete_id") if "athlete_id" in payload else None
+    athlete = None
+    if raw is not None:
+        athlete = _athlete_id_ok(raw)
+        if not athlete:
+            raise ApiError(404, "That team is not here.", reason_code=REASON_MISSING)
+    if _hosted(directory):
+        return _place_exercises_hosted(directory, token, ident, athlete, day, exercise_id)
+    return _place_exercises_memory(directory, user_id, ident, athlete, day, exercise_id)
+
+
+def _place_exercises_memory(directory, coach_id, team_id, athlete, day, exercise_id) -> dict:
+    bag = _bag(directory)
+    targets = _targets(bag, coach_id, team_id, athlete)
+    versions = {row["athlete_id"]: _require_version(directory, row["athlete_id"]) for row in targets}
+    placed = [
+        _place_exercise_row(bag, team_id, coach_id, row["athlete_id"], day, exercise_id, versions[row["athlete_id"]])
+        for row in targets
+    ]
+    return {"exercises": [_exercise_public(row) for row in placed], "reason_code": REASON_EXERCISE}
+
+
+def _place_exercises_hosted(directory, token, team_id, athlete, day, exercise_id) -> dict:
+    client, _owner = _client(directory, token)
+    result = _rpc_write(
+        client,
+        "coach_place_exercises",
+        {
+            "p_team_id": team_id,
+            "p_athlete_id": athlete,
+            "p_on": day,
+            "p_exercise_id": exercise_id,
+        },
+    )
+    exercises = []
+    for ident in _id_list(_rpc_value(result)):
+        rows = _select(
+            client,
+            "coach_exercises",
+            "id,team_id,athlete_id,placed_on,exercise_id,reason_code,ontology_version",
+            [("id", ident)],
+        )
+        if rows:
+            exercises.append(_exercise_public(rows[0]))
+    if not exercises:
+        raise ApiError(404, "That team is not here.", reason_code=REASON_MISSING)
+    return {"exercises": exercises, "reason_code": REASON_EXERCISE}
+
+
+def update_exercise(principal: Principal, directory, team_id: str, assignment_id: str, payload: dict) -> dict:
+    _refuse(payload)
+    _require_coach(principal)
+    if payload.get("complete") is True:
+        raise ApiError(403, "The athlete logs that exercise.", reason_code=REASON_CANNOT_COMPLETE)
+    token = _require_hosted(principal)
+    user_id = _user_id(principal, directory, token)
+    ident = _team_id_ok(team_id)
+    assignment = _team_id_ok(assignment_id)
+    if not ident or not assignment:
+        raise ApiError(404, "That exercise is not here.", reason_code=REASON_MISSING)
+    if "placed_on" not in payload and "exercise_id" not in payload:
+        raise ApiError(422, "Use a calendar date.", reason_code=REASON_DATE)
+    if _hosted(directory):
+        return _update_exercise_hosted(directory, token, ident, assignment, payload)
+    return _update_exercise_memory(directory, user_id, ident, assignment, payload)
+
+
+def _update_exercise_memory(directory, coach_id, team_id, assignment, payload) -> dict:
+    bag = _bag(directory)
+    row = _find(bag["exercises"], assignment)
+    if row is None or row.get("team_id") != team_id or _linked(bag, coach_id, team_id, str(row.get("athlete_id") or "")) is None:
+        raise ApiError(404, "That exercise is not here.", reason_code=REASON_MISSING)
+    day = _day(payload.get("placed_on")) if "placed_on" in payload else str(row.get("placed_on") or "")
+    exercise_id = _exercise_ok(payload.get("exercise_id")) if "exercise_id" in payload else str(row.get("exercise_id") or "")
+    if day == row.get("placed_on") and exercise_id == row.get("exercise_id"):
+        return {"exercise": _exercise_public(row), "reason_code": REASON_EXERCISE_UPDATED}
+    if _exercise_taken(bag, row.get("athlete_id"), day, exercise_id, assignment):
+        raise ApiError(409, "That exercise is already on that day.", reason_code=REASON_EXERCISE_EXISTS)
+    before = copy.deepcopy(row)
+    row["placed_on"] = day
+    row["exercise_id"] = exercise_id
+    row["coach_id"] = coach_id
+    row["updated_at"] = _stamp()
+    _edit(
+        bag,
+        team_id,
+        str(row.get("athlete_id") or ""),
+        coach_id,
+        "coach_exercises",
+        assignment,
+        "update",
+        before,
+        row,
+        REASON_EXERCISE_UPDATED,
+    )
+    return {"exercise": _exercise_public(row), "reason_code": REASON_EXERCISE_UPDATED}
+
+
+def _update_exercise_hosted(directory, token, team_id, assignment, payload) -> dict:
+    client, _owner = _client(directory, token)
+    current = _select(
+        client,
+        "coach_exercises",
+        "id,team_id,athlete_id,placed_on,exercise_id,reason_code,ontology_version",
+        [("id", assignment)],
+    )
+    if not current or str(current[0].get("team_id") or "") != team_id:
+        raise ApiError(404, "That exercise is not here.", reason_code=REASON_MISSING)
+    row = current[0]
+    day = _day(payload.get("placed_on")) if "placed_on" in payload else _text_day(row.get("placed_on"))
+    exercise_id = _exercise_ok(payload.get("exercise_id")) if "exercise_id" in payload else str(row.get("exercise_id") or "")
+    _rpc_write(
+        client,
+        "coach_update_exercise",
+        {"p_id": assignment, "p_on": day, "p_exercise_id": exercise_id},
+    )
+    fresh = _select(
+        client,
+        "coach_exercises",
+        "id,team_id,athlete_id,placed_on,exercise_id,reason_code,ontology_version",
+        [("id", assignment)],
+    )
+    stored = fresh[0] if fresh else row
+    return {"exercise": _exercise_public(stored), "reason_code": REASON_EXERCISE_UPDATED}
+
+
+def delete_exercise(principal: Principal, directory, team_id: str, assignment_id: str) -> dict:
+    _require_coach(principal)
+    token = _require_hosted(principal)
+    user_id = _user_id(principal, directory, token)
+    ident = _team_id_ok(team_id)
+    assignment = _team_id_ok(assignment_id)
+    if not ident or not assignment:
+        raise ApiError(404, "That exercise is not here.", reason_code=REASON_MISSING)
+    if _hosted(directory):
+        client, _owner = _client(directory, token)
+        rows = _select(client, "coach_exercises", "id,team_id", [("id", assignment)])
+        if not rows or str(rows[0].get("team_id") or "") != ident:
+            raise ApiError(404, "That exercise is not here.", reason_code=REASON_MISSING)
+        _rpc_write(client, "coach_delete_exercise", {"p_id": assignment})
+        return {"id": assignment, "reason_code": REASON_EXERCISE_REMOVED}
+    return _delete_exercise_memory(directory, user_id, ident, assignment)
+
+
+def _delete_exercise_memory(directory, coach_id, team_id, assignment) -> dict:
+    bag = _bag(directory)
+    row = _find(bag["exercises"], assignment)
+    if row is None or row.get("team_id") != team_id or _linked(bag, coach_id, team_id, str(row.get("athlete_id") or "")) is None:
+        raise ApiError(404, "That exercise is not here.", reason_code=REASON_MISSING)
+    athlete_id = str(row.get("athlete_id") or "")
+    kept_logs = []
+    for log in bag["logs"]:
+        if log.get("assignment_id") != assignment:
+            kept_logs.append(log)
+            continue
+        _edit(
+            bag,
+            team_id,
+            athlete_id,
+            coach_id,
+            "coach_exercise_logs",
+            log.get("id"),
+            "delete",
+            log,
+            None,
+            REASON_EXERCISE_REMOVED,
+        )
+    bag["logs"] = kept_logs
+    bag["exercises"] = [item for item in bag["exercises"] if item.get("id") != assignment]
+    _edit(bag, team_id, athlete_id, coach_id, "coach_exercises", assignment, "delete", row, None, REASON_EXERCISE_REMOVED)
+    return {"id": assignment, "reason_code": REASON_EXERCISE_REMOVED}
+
+
+def complete_exercise(principal: Principal, directory, assignment_id: str, payload: dict) -> dict:
+    """The athlete logs the exercise. A coach call writes nothing."""
+    _refuse(payload)
+    if principal.role == "coach":
+        raise ApiError(403, "The athlete logs that exercise.", reason_code=REASON_CANNOT_COMPLETE)
+    token = _require_hosted(principal)
+    user_id = _user_id(principal, directory, token)
+    assignment = _team_id_ok(assignment_id)
+    if not assignment:
+        raise ApiError(404, "That exercise is not here.", reason_code=REASON_MISSING)
+    if _hosted(directory):
+        client, _owner = _client(directory, token)
+        result = _rpc_write(client, "coach_log_exercise", {"p_assignment_id": assignment})
+        return {
+            "id": str(_rpc_value(result) or ""),
+            "assignment_id": assignment,
+            "reason_code": REASON_EXERCISE_LOGGED,
+        }
+    return _complete_memory(directory, user_id, assignment)
+
+
+def _complete_memory(directory, athlete_id, assignment) -> dict:
+    bag = _bag(directory)
+    row = _find(bag["exercises"], assignment)
+    if row is None or row.get("athlete_id") != athlete_id:
+        raise ApiError(404, "That exercise is not here.", reason_code=REASON_MISSING)
+    for log in bag["logs"]:
+        if log.get("assignment_id") == assignment:
+            return {
+                "id": str(log.get("id") or ""),
+                "assignment_id": assignment,
+                "reason_code": REASON_EXERCISE_LOGGED,
+            }
+    log = {
+        "id": str(uuid.uuid4()),
+        "assignment_id": assignment,
+        "team_id": row.get("team_id") or "",
+        "athlete_id": athlete_id,
+        "logged_on": row.get("placed_on") or "",
+        "reason_code": REASON_EXERCISE_LOGGED,
+        "created_at": _stamp(),
+    }
+    bag["logs"].append(log)
+    _edit(
+        bag,
+        str(row.get("team_id") or ""),
+        athlete_id,
+        athlete_id,
+        "coach_exercise_logs",
+        log["id"],
+        "insert",
+        None,
+        log,
+        REASON_EXERCISE_LOGGED,
+    )
+    return {"id": log["id"], "assignment_id": assignment, "reason_code": REASON_EXERCISE_LOGGED}
+
+
+def place_event(principal: Principal, directory, team_id: str, payload: dict) -> dict:
+    """Place a race or an event. A main race stays pending and does not move the taper."""
+    _refuse(payload)
+    _require_coach(principal)
+    token = _require_hosted(principal)
+    user_id = _user_id(principal, directory, token)
+    ident = _team_id_ok(team_id)
+    athlete = _athlete_id_ok(payload.get("athlete_id"))
+    if not ident or not athlete:
+        raise ApiError(404, "That team is not here.", reason_code=REASON_MISSING)
+    day = _day(payload.get("event_on"))
+    kind, main = _kind_and_main(payload)
+    name = _event_name(payload.get("name"))
+    if _hosted(directory):
+        return _place_event_hosted(directory, token, athlete, day, kind, name, main)
+    return _place_event_memory(directory, user_id, ident, athlete, day, kind, name, main)
+
+
+def _place_event_memory(directory, coach_id, team_id, athlete, day, kind, name, main) -> dict:
+    bag = _bag(directory)
+    if _linked(bag, coach_id, team_id, athlete) is None:
+        raise ApiError(404, "That team is not here.", reason_code=REASON_MISSING)
+    version = _require_version(directory, athlete)
+    if main and _pending_main(bag, team_id, athlete) is not None:
+        raise ApiError(409, "A main race is already pending.", reason_code=REASON_MAIN_PENDING)
+    reason = REASON_MAIN_PROPOSED if main else REASON_EVENT
+    row = {
+        "id": str(uuid.uuid4()),
+        "team_id": team_id,
+        "athlete_id": athlete,
+        "coach_id": coach_id,
+        "event_on": day,
+        "kind": kind,
+        "name": name,
+        "is_main": main,
+        "status": "pending" if main else "placed",
+        "reason_code": reason,
+        "ontology_version": version,
+        "created_at": _stamp(),
+        "updated_at": _stamp(),
+    }
+    bag["events"].append(row)
+    _edit(bag, team_id, athlete, coach_id, "team_events", row["id"], "insert", None, row, reason)
+    if not main:
+        _notice(bag, team_id, athlete, row["id"])
+    return {"event": _event_public(row, notified=not main), "reason_code": reason}
+
+
+def _place_event_hosted(directory, token, athlete, day, kind, name, main) -> dict:
+    client, _owner = _client(directory, token)
+    result = _rpc_write(
+        client,
+        "coach_place_event",
+        {
+            "p_athlete_id": athlete,
+            "p_on": day,
+            "p_kind": kind,
+            "p_name": name,
+            "p_main": main,
+        },
+    )
+    ident = _team_id_ok(str(_rpc_value(result) or ""))
+    rows = _select(
+        client,
+        "team_events",
+        "id,team_id,athlete_id,event_on,kind,name,is_main,status,reason_code,ontology_version",
+        [("id", ident)],
+    ) if ident else []
+    reason = REASON_MAIN_PROPOSED if main else REASON_EVENT
+    if not rows:
+        raise ApiError(404, "That team is not here.", reason_code=REASON_MISSING)
+    return {"event": _event_public(rows[0], notified=not main), "reason_code": reason}
+
+
+def update_event(principal: Principal, directory, team_id: str, event_id: str, payload: dict) -> dict:
+    _refuse(payload)
+    _require_coach(principal)
+    token = _require_hosted(principal)
+    user_id = _user_id(principal, directory, token)
+    ident = _team_id_ok(team_id)
+    event = _team_id_ok(event_id)
+    if not ident or not event:
+        raise ApiError(404, "That event is not here.", reason_code=REASON_MISSING)
+    if "event_on" not in payload and "name" not in payload:
+        raise ApiError(422, "Use a calendar date.", reason_code=REASON_DATE)
+    if _hosted(directory):
+        return _update_event_hosted(directory, token, ident, event, payload)
+    return _update_event_memory(directory, user_id, ident, event, payload)
+
+
+def _update_event_memory(directory, coach_id, team_id, event_id, payload) -> dict:
+    bag = _bag(directory)
+    row = _find(bag["events"], event_id)
+    if row is None or row.get("team_id") != team_id or _linked(bag, coach_id, team_id, str(row.get("athlete_id") or "")) is None:
+        raise ApiError(404, "That event is not here.", reason_code=REASON_MISSING)
+    if row.get("is_main") is True and row.get("status") == "accepted":
+        raise ApiError(409, "That main race is already accepted.", reason_code=REASON_MAIN_CLOSED)
+    day = _day(payload.get("event_on")) if "event_on" in payload else str(row.get("event_on") or "")
+    name = _event_name(payload.get("name")) if "name" in payload else str(row.get("name") or "")
+    if day == row.get("event_on") and name == row.get("name"):
+        return {"event": _event_public(row, notified=False), "reason_code": REASON_EVENT_UPDATED}
+    before = copy.deepcopy(row)
+    row["event_on"] = day
+    row["name"] = name
+    row["coach_id"] = coach_id
+    row["updated_at"] = _stamp()
+    _edit(
+        bag,
+        team_id,
+        str(row.get("athlete_id") or ""),
+        coach_id,
+        "team_events",
+        event_id,
+        "update",
+        before,
+        row,
+        REASON_EVENT_UPDATED,
+    )
+    notified = row.get("is_main") is not True
+    if notified:
+        _notice(bag, team_id, str(row.get("athlete_id") or ""), event_id)
+    return {"event": _event_public(row, notified=notified), "reason_code": REASON_EVENT_UPDATED}
+
+
+def _update_event_hosted(directory, token, team_id, event_id, payload) -> dict:
+    client, _owner = _client(directory, token)
+    current = _select(
+        client,
+        "team_events",
+        "id,team_id,athlete_id,event_on,kind,name,is_main,status,reason_code,ontology_version",
+        [("id", event_id)],
+    )
+    if not current or str(current[0].get("team_id") or "") != team_id:
+        raise ApiError(404, "That event is not here.", reason_code=REASON_MISSING)
+    row = current[0]
+    day = _day(payload.get("event_on")) if "event_on" in payload else _text_day(row.get("event_on"))
+    name = _event_name(payload.get("name")) if "name" in payload else str(row.get("name") or "")
+    changed = day != _text_day(row.get("event_on")) or name != str(row.get("name") or "")
+    _rpc_write(client, "coach_update_event", {"p_id": event_id, "p_on": day, "p_name": name})
+    fresh = _select(
+        client,
+        "team_events",
+        "id,team_id,athlete_id,event_on,kind,name,is_main,status,reason_code,ontology_version",
+        [("id", event_id)],
+    )
+    stored = fresh[0] if fresh else row
+    return {
+        "event": _event_public(stored, notified=changed and stored.get("is_main") is not True),
+        "reason_code": REASON_EVENT_UPDATED,
+    }
+
+
+def cancel_event(principal: Principal, directory, team_id: str, event_id: str) -> dict:
+    _require_coach(principal)
+    token = _require_hosted(principal)
+    user_id = _user_id(principal, directory, token)
+    ident = _team_id_ok(team_id)
+    event = _team_id_ok(event_id)
+    if not ident or not event:
+        raise ApiError(404, "That event is not here.", reason_code=REASON_MISSING)
+    if _hosted(directory):
+        client, _owner = _client(directory, token)
+        rows = _select(client, "team_events", "id,team_id", [("id", event)])
+        if not rows or str(rows[0].get("team_id") or "") != ident:
+            raise ApiError(404, "That event is not here.", reason_code=REASON_MISSING)
+        _rpc_write(client, "coach_cancel_event", {"p_id": event})
+        return {"id": event, "status": "cancelled", "reason_code": REASON_EVENT_CANCELLED}
+    return _cancel_event_memory(directory, user_id, ident, event)
+
+
+def _cancel_event_memory(directory, coach_id, team_id, event_id) -> dict:
+    bag = _bag(directory)
+    row = _find(bag["events"], event_id)
+    if row is None or row.get("team_id") != team_id or _linked(bag, coach_id, team_id, str(row.get("athlete_id") or "")) is None:
+        raise ApiError(404, "That event is not here.", reason_code=REASON_MISSING)
+    if row.get("is_main") is True and row.get("status") == "accepted":
+        raise ApiError(409, "That main race is already accepted.", reason_code=REASON_MAIN_CLOSED)
+    athlete_id = str(row.get("athlete_id") or "")
+    if row.get("is_main") is not True:
+        _notice(bag, team_id, athlete_id, event_id)
+    bag["events"] = [item for item in bag["events"] if item.get("id") != event_id]
+    _edit(bag, team_id, athlete_id, coach_id, "team_events", event_id, "delete", row, None, REASON_EVENT_CANCELLED)
+    return {"id": event_id, "status": "cancelled", "reason_code": REASON_EVENT_CANCELLED}
+
+
+def _member_active(bag, team_id, athlete_id) -> bool:
+    row = _pair(bag, team_id, athlete_id)
+    return row is not None and row.get("status") == "active"
+
+
+def _newest_plan(rows: list) -> dict | None:
+    dated = [row for row in rows if isinstance(row, dict)]
+    if not dated:
+        return None
+
+    def _key(row: dict) -> tuple:
+        stamp = row.get("updated_at")
+        return (
+            0 if isinstance(stamp, str) and stamp else 1,
+            "" if not isinstance(stamp, str) else stamp,
+            str(row.get("id") or ""),
+        )
+
+    return sorted(dated, key=_key)[-1]
+
+
+def _hosted_goal(directory, token, athlete_id: str) -> str:
+    client, _owner = _client(directory, token)
+    rows = _select(client, "plans", "id,goal_date,updated_at", [("user_id", athlete_id)])
+    row = _newest_plan(rows)
+    if row is None:
+        return ""
+    goal = row.get("goal_date")
+    return goal if isinstance(goal, str) else ""
+
+
+def _commit_goal_hosted(directory, token, athlete_id: str, new_goal: str) -> str:
+    if not new_goal:
+        return _hosted_goal(directory, token, athlete_id)
+    client, _owner = _client(directory, token)
+    rows = _select(client, "plans", "id,goal_date,plan,updated_at", [("user_id", athlete_id)])
+    row = _newest_plan(rows)
+    if row is None or not row.get("id"):
+        return ""
+    updated = shift_goal(row, new_goal)
+    _update(
+        client,
+        "plans",
+        {"goal_date": updated.get("goal_date") or new_goal, "plan": updated.get("plan") or {}},
+        [("id", str(row.get("id")))],
+    )
+    try:
+        _update(client, "goals", {"goal_date": updated.get("goal_date") or new_goal}, [("user_id", athlete_id)])
+    except ApiError:
+        pass
+    return str(updated.get("goal_date") or new_goal)
+
+
+def accept_main_race(principal: Principal, directory, event_id: str, payload: dict) -> dict:
+    """The athlete accepts. The stored goal and taper dates move on this call."""
+    _refuse(payload)
+    _require_athlete_caller(principal)
+    token = _require_hosted(principal)
+    user_id = _user_id(principal, directory, token)
+    ident = _team_id_ok(event_id)
+    if not ident:
+        raise ApiError(404, "That event is not here.", reason_code=REASON_MISSING)
+    if _hosted(directory):
+        return _accept_hosted(directory, token, user_id, ident)
+    return _accept_memory(directory, user_id, ident)
+
+
+def _accept_memory(directory, athlete_id, event_id) -> dict:
+    bag = _bag(directory)
+    row = _find(bag["events"], event_id)
+    if row is None or row.get("athlete_id") != athlete_id or row.get("is_main") is not True:
+        raise ApiError(404, "That event is not here.", reason_code=REASON_MISSING)
+    if not _member_active(bag, str(row.get("team_id") or ""), athlete_id):
+        raise ApiError(404, "That event is not here.", reason_code=REASON_MISSING)
+    if row.get("status") == "accepted":
+        return {
+            "id": event_id,
+            "status": "accepted",
+            "reason_code": REASON_MAIN_ACCEPTED,
+            "goal_date": _goal_date(directory, athlete_id),
+        }
+    if row.get("status") != "pending":
+        raise ApiError(404, "That event is not here.", reason_code=REASON_MISSING)
+    before = copy.deepcopy(row)
+    row["status"] = "accepted"
+    row["reason_code"] = REASON_MAIN_ACCEPTED
+    row["updated_at"] = _stamp()
+    _edit(
+        bag,
+        str(row.get("team_id") or ""),
+        athlete_id,
+        athlete_id,
+        "team_events",
+        event_id,
+        "update",
+        before,
+        row,
+        REASON_MAIN_ACCEPTED,
+    )
+    goal = _commit_goal(directory, athlete_id, str(row.get("event_on") or ""))
+    return {"id": event_id, "status": "accepted", "reason_code": REASON_MAIN_ACCEPTED, "goal_date": goal}
+
+
+def _accept_hosted(directory, token, athlete_id, event_id) -> dict:
+    client, _owner = _client(directory, token)
+    rows = _select(
+        client,
+        "team_events",
+        "id,athlete_id,event_on,is_main,status",
+        [("id", event_id)],
+    )
+    if not rows or str(rows[0].get("athlete_id") or "") != athlete_id or rows[0].get("is_main") is not True:
+        raise ApiError(404, "That event is not here.", reason_code=REASON_MISSING)
+    row = rows[0]
+    if str(row.get("status") or "") == "accepted":
+        return {
+            "id": event_id,
+            "status": "accepted",
+            "reason_code": REASON_MAIN_ACCEPTED,
+            "goal_date": _hosted_goal(directory, token, athlete_id),
+        }
+    if str(row.get("status") or "") != "pending":
+        raise ApiError(404, "That event is not here.", reason_code=REASON_MISSING)
+    _rpc_write(client, "coach_accept_main_race", {"p_event_id": event_id})
+    goal = _commit_goal_hosted(directory, token, athlete_id, _text_day(row.get("event_on")))
+    return {"id": event_id, "status": "accepted", "reason_code": REASON_MAIN_ACCEPTED, "goal_date": goal}
+
+
+def decline_main_race(principal: Principal, directory, event_id: str, payload: dict) -> dict:
+    """The athlete declines. The stored goal stays."""
+    _refuse(payload)
+    _require_athlete_caller(principal)
+    token = _require_hosted(principal)
+    user_id = _user_id(principal, directory, token)
+    ident = _team_id_ok(event_id)
+    if not ident:
+        raise ApiError(404, "That event is not here.", reason_code=REASON_MISSING)
+    if _hosted(directory):
+        goal = _hosted_goal(directory, token, user_id)
+        _rpc_write(_client(directory, token)[0], "coach_decline_main_race", {"p_event_id": ident})
+        return {"id": ident, "status": "declined", "reason_code": REASON_MAIN_DECLINED, "goal_date": goal}
+    return _decline_memory(directory, user_id, ident)
+
+
+def _decline_memory(directory, athlete_id, event_id) -> dict:
+    bag = _bag(directory)
+    row = _find(bag["events"], event_id)
+    if row is None or row.get("athlete_id") != athlete_id or row.get("is_main") is not True:
+        raise ApiError(404, "That event is not here.", reason_code=REASON_MISSING)
+    if not _member_active(bag, str(row.get("team_id") or ""), athlete_id):
+        raise ApiError(404, "That event is not here.", reason_code=REASON_MISSING)
+    if row.get("status") == "accepted":
+        raise ApiError(409, "That main race is already accepted.", reason_code=REASON_MAIN_CLOSED)
+    if row.get("status") != "pending":
+        raise ApiError(404, "That event is not here.", reason_code=REASON_MISSING)
+    goal = _goal_date(directory, athlete_id)
+    bag["events"] = [item for item in bag["events"] if item.get("id") != event_id]
+    _edit(
+        bag,
+        str(row.get("team_id") or ""),
+        athlete_id,
+        athlete_id,
+        "team_events",
+        event_id,
+        "delete",
+        row,
+        None,
+        REASON_MAIN_DECLINED,
+    )
+    return {"id": event_id, "status": "declined", "reason_code": REASON_MAIN_DECLINED, "goal_date": goal}

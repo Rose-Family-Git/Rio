@@ -1,9 +1,10 @@
-# Render blueprint for the FastAPI process.
+# Render blueprint for the FastAPI process and the review digest cron.
 # The live site is https://www.riorunning.com.
 # RIO_FRONTEND_ORIGIN and RIO_CALLBACK_BASE_URL are that origin.
 # Names only. Values are entered in the Render dashboard (sync: false).
 # No persistent disk: explain spend belongs in Supabase (migration 011),
 # and the hero JSON ships in the repo. See docs/migration/deploy-test.md.
+# The digest cron runs at minute 0. The script also sends at most once an hour.
 
 services:
   - type: web
@@ -47,4 +48,33 @@ services:
       - key: RIO_FEATURE_TEAMS
         sync: false
       - key: RIO_FEATURE_TEAMS_USERS
+        sync: false
+
+  - type: cron
+    name: rio-reviews-digest
+    runtime: python
+    plan: starter
+    schedule: "0 * * * *"
+    buildCommand: pip install -r requirements.txt
+    startCommand: python scripts/reviews_digest.py
+    envVars:
+      - key: PYTHON_VERSION
+        value: "3.12.11"
+      - key: RIO_SUPABASE_URL
+        sync: false
+      - key: RIO_SUPABASE_SERVICE_ROLE_KEY
+        sync: false
+      - key: RIO_ADMIN_EMAIL
+        sync: false
+      - key: RIO_FRONTEND_ORIGIN
+        sync: false
+      - key: REVIEWS_ENABLED
+        sync: false
+      - key: BURST_N
+        sync: false
+      - key: BURST_WINDOW_MIN
+        sync: false
+      - key: NEW_ACCOUNT_DAYS
+        sync: false
+      - key: RIO_REVIEWS_DIGEST_KEY
         sync: false
