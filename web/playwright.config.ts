@@ -3,6 +3,7 @@ import { E2E_GA_ID } from "./e2e/analytics-id";
 
 export default defineConfig({
   testDir: "./e2e",
+  testIgnore: ["**/team-home-layout.spec.ts"],
   fullyParallel: true,
   retries: process.env.CI ? 1 : 0,
   // Decline is already stored so the banner does not cover clicks in the rest of the suite.

@@ -457,11 +457,11 @@ def _apply_and_check(prefix: list[str]) -> None:
         raise AssertionError("a reply stayed after the review was removed")
 
 
-def test_migration_034_clears_the_800_on_a_kept_review() -> None:
-    """034 replaces the profile trigger. It writes no review row."""
-    path = ROOT / "supabase" / "migrations" / "034_review_keep_scrub.sql"
+def test_migration_036_clears_the_800_on_a_kept_review() -> None:
+    """036 replaces the profile trigger. It writes no review row."""
+    path = ROOT / "supabase" / "migrations" / "036_review_keep_scrub.sql"
     if not path.is_file():
-        raise AssertionError("034_review_keep_scrub.sql is missing")
+        raise AssertionError("036_review_keep_scrub.sql is missing")
     sql = path.read_text(encoding="utf-8")
     if inserts_into_reviews(sql):
         raise AssertionError("033 writes the reviews table")
@@ -488,5 +488,5 @@ def test_migration_034_clears_the_800_on_a_kept_review() -> None:
         if banned in folded:
             raise AssertionError(banned)
     readme = (ROOT / "supabase" / "migrations" / "README.md").read_text(encoding="utf-8")
-    if "034_review_keep_scrub.sql" not in readme or "Run it after 033" not in readme:
+    if "036_review_keep_scrub.sql" not in readme or "Run it after 035" not in readme:
         raise AssertionError("the migration note is missing")

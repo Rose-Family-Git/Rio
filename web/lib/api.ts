@@ -1,4 +1,5 @@
 import type { ConfirmLink } from "./confirm-link";
+import type { CoachAthlete, CoachRoster, TeamInvite, TeamMine } from "./team-home";
 import type { AdminReview, QueueReason } from "./review-queue";
 import type { LogRunBody, ManualList } from "./log-run";
 import { resetHeartRateSaved } from "./landing.ts";
@@ -698,6 +699,22 @@ export const api = {
 
   bikeSave: (body: { date: string; swap?: boolean; minutes?: number; distance_m?: number | null; avg_hr?: number | null }) =>
     request<BikeOffer>("/bike", { method: "POST", body: JSON.stringify(body) }),
+
+  teamMine: () => request<TeamMine>("/teams/mine"),
+
+  teamRoster: (teamId: string) => request<CoachRoster>(`/teams/${encodeURIComponent(teamId)}/roster`),
+
+  teamAthlete: (teamId: string, athleteId: string) =>
+    request<CoachAthlete>(`/teams/${encodeURIComponent(teamId)}/athletes/${encodeURIComponent(athleteId)}`),
+
+  createTeam: () =>
+    request<{ team_id: string; reason_code: string }>("/teams", {
+      method: "POST",
+      body: JSON.stringify({ adult: true }),
+    }),
+
+  issueInvite: (teamId: string) =>
+    request<TeamInvite>(`/teams/${encodeURIComponent(teamId)}/invites`, { method: "POST" }),
 
   stravaCallback: (code: string, state: string) =>
     request<{ connected?: boolean; athlete_name?: string }>(
