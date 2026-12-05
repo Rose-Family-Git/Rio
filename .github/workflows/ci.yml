@@ -3,11 +3,19 @@ name: tests
 on:
   pull_request:
     branches: [main]
+    # No paths-ignore: pytest and web/lib/token-guard.test.ts read docs/** and
+    # **/*.md (e.g. docs/architecture.md, docs/design/tokens.md, README.md).
   push:
     branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
 
 jobs:
   test:
+    if: github.event_name != 'push'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -27,6 +35,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v7
+        if: github.event_name != 'push'
         with:
           python-version: "3.12"
       - uses: actions/setup-node@v7
@@ -35,12 +44,19 @@ jobs:
           cache: npm
           cache-dependency-path: web/package-lock.json
       - run: pip install -r requirements.txt -r api/requirements.txt
+        if: github.event_name != 'push'
         working-directory: ${{ github.workspace }}
       - run: npm ci
       - run: npx playwright install --with-deps chromium
+        if: github.event_name != 'push'
       - run: npm run lint
+        if: github.event_name != 'push'
       - run: npm run typecheck
+        if: github.event_name != 'push'
       - run: npm run test:unit
+        if: github.event_name != 'push'
       - run: npm run test:tokens
+        if: github.event_name != 'push'
       - run: npx playwright test
+        if: github.event_name != 'push'
       - run: npm run build

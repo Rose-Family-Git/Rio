@@ -3,8 +3,17 @@ name: page-speed
 on:
   pull_request:
     branches: [main]
-  push:
-    branches: [main]
+    paths-ignore:
+      - 'docs/**'
+      - '**/*.md'
+  schedule:
+    # ~2:17 AM PT (UTC-7 / UTC-8 depending on DST)
+    - cron: "17 10 * * *"
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
 
 permissions:
   contents: read
@@ -22,9 +31,11 @@ jobs:
         id: burnin
         env:
           GH_TOKEN: ${{ github.token }}
+          # schedule / workflow_dispatch on main must behave like the old push-to-main run
+          EFFECTIVE_EVENT_NAME: ${{ (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && 'push' || github.event_name }}
         run: |
           set -euo pipefail
-          if [ "${{ github.event_name }}" != "push" ] || [ "${{ github.ref }}" != "refs/heads/main" ]; then
+          if [ "${EFFECTIVE_EVENT_NAME}" != "push" ] || [ "${{ github.ref }}" != "refs/heads/main" ]; then
             echo "count=0" >> "$GITHUB_OUTPUT"
             exit 0
           fi
@@ -74,7 +85,7 @@ jobs:
       - name: JavaScript weight
         working-directory: web
         env:
-          GITHUB_EVENT_NAME: ${{ github.event_name }}
+          GITHUB_EVENT_NAME: ${{ (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && 'push' || github.event_name }}
           GITHUB_REF: ${{ github.ref }}
           PAGE_SPEED_MAIN_RUNS: ${{ steps.burnin.outputs.count }}
         run: node check-weight.mjs --baseline "$RUNNER_TEMP/perf-baseline.json" --build .next --check js
@@ -108,7 +119,7 @@ jobs:
         working-directory: web
         env:
           GH_TOKEN: ${{ github.token }}
-          GITHUB_EVENT_NAME: ${{ github.event_name }}
+          GITHUB_EVENT_NAME: ${{ (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && 'push' || github.event_name }}
           GITHUB_REF: ${{ github.ref }}
           PAGE_SPEED_MAIN_RUNS: ${{ steps.burnin.outputs.count }}
           RIO_SUPABASE_URL: ""
@@ -118,6 +129,7 @@ jobs:
           RIO_ACCOUNTS_PATH: ${{ runner.temp }}/rio-page-speed-accounts.json
           RIO_ADMIN_EMAIL: "admin@example.com"
           RIO_HERO_PATH: ${{ runner.temp }}/rio-page-speed-hero.json
+          EFFECTIVE_EVENT_NAME: ${{ (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && 'push' || github.event_name }}
         run: |
           set -euo pipefail
           export CHROME_PATH="$(node -p "require('playwright').chromium.executablePath()")"
@@ -145,13 +157,13 @@ jobs:
             history_args+=(--history "${{ steps.history.outputs.file }}")
           fi
           record_args=()
-          if [ "${{ github.event_name }}" = "push" ] && [ "${{ github.ref }}" = "refs/heads/main" ]; then
+          if [ "${EFFECTIVE_EVENT_NAME}" = "push" ] && [ "${{ github.ref }}" = "refs/heads/main" ]; then
             record_args+=(--record-history "$RUNNER_TEMP/samples.json")
           fi
           node check-weight.mjs --check lighthouse "${history_args[@]}" "${record_args[@]}" --lighthouse .lighthouseci
 
       - name: Save lighthouse sample
-        if: success() && github.event_name == 'push' && github.ref == 'refs/heads/main'
+        if: success() && (github.event_name == 'push' || github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/main'
         uses: actions/upload-artifact@v4
         with:
           name: page-speed-lighthouse
