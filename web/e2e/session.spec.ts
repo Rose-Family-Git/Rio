@@ -42,6 +42,7 @@ function sessionBody(kind: "quality" | "easy" | "done", confirmAdapt = true) {
     targets: quality ? ["71.2", "71.2", "71.2", "71.2", "71.2", "71.2"] : [],
     rest: false,
     seed: quality ? [null, null, null, null, null, null] : [],
+    seed_from_strava: false,
     summary: "",
     match: quality ? { reps: "70, 71", work: "2,400 m", heart_rate: "150 bpm" } : null,
     heart_rate: "",
@@ -63,6 +64,7 @@ async function install(
     delay?: number;
     hold?: { go: boolean };
     summary?: string;
+    stravaSeed?: boolean;
   },
 ) {
   let signed = false;
@@ -127,6 +129,11 @@ async function install(
       const body = sessionBody(options.session || "quality", options.confirmAdapt !== false);
       if (viewed) body.viewed = true;
       if (options.summary) body.summary = options.summary;
+      if (options.stravaSeed) {
+        body.seed = [70, 71, 72, 73, 74, 75];
+        body.seed_from_strava = true;
+        body.confirm_adapt = false;
+      }
       return json(route, body);
     }
     if (path === "/activities") {
@@ -268,6 +275,19 @@ test("a quality day states the rep time, the average, and asks before it saves",
   await expect.poll(() => posted.count).toBe(1);
 });
 
+test("strava-filled reps do not save until the runner confirms them", async ({ page }) => {
+  const posted = { count: 0, texts: [] as string[] };
+  await install(page, { session: "quality", posted, stravaSeed: true });
+  await signIn(page);
+  await page.goto("/session?date=2026-11-10");
+  await expect(page.getByLabel("Rep 1")).toHaveValue("70");
+  await expect(page.getByText("Filled from Strava. Confirm these reps before they set a mark.")).toBeVisible();
+  await expect.poll(() => posted.count).toBe(0);
+  await page.getByRole("button", { name: "Confirm reps" }).click();
+  await expect.poll(() => posted.count).toBe(1);
+  expect(posted.texts?.[0]).toContain("70");
+});
+
 test("an easy run uses the saved pace and does not ask for a rep time", async ({ page }) => {
   await install(page, { session: "easy" });
   await signIn(page);
@@ -310,10 +330,10 @@ test("no-watch shows Done and the confirm dialog only when a time is entered", a
   await expect(page.getByRole("region", { name: "Workout" }).getByRole("button", { name: "Done" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Couldn't finish" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Add a time" })).toBeVisible();
-  await expect(page.getByRole("button", { name: "Behind" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Behind" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "On track" })).toHaveCount(0);
   await page.getByRole("button", { name: "Done" }).click();
-  await expect(page.getByText("Choose behind, on target, or ahead.")).toBeVisible();
-  await page.getByRole("button", { name: "On track" }).click();
+  await expect(page.getByText("Choose behind, on target, or ahead.")).toHaveCount(0);
   await page.getByRole("button", { name: "Add a time" }).click();
   await page.getByLabel("Time", { exact: true }).fill("1:12.4");
   await page.getByRole("button", { name: "Done" }).click();

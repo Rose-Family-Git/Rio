@@ -36,7 +36,6 @@ import {
   acceptTimeKey,
   confirmCopy,
   filledTimes,
-  needsOutcome,
   prepFor,
   sessionDateHeading,
   slotsFrom,
@@ -440,6 +439,8 @@ function ResultForm({ session, onSaved }: { session: SessionResponse; onSaved: (
   const [busy, setBusy] = useState(false);
   const [acknowledged, setAcknowledged] = useState(false);
   const [ring, setRing] = useState(false);
+  const [stravaOk, setStravaOk] = useState(false);
+  const fromStrava = session.seed_from_strava === true && !session.summary;
   const handled = useRef(filledTimes(seeded.slice(0, count)));
   const timer = useRef<number | null>(null);
   const digestRef = useRef(session.digest);
@@ -449,6 +450,7 @@ function ResultForm({ session, onSaved }: { session: SessionResponse; onSaved: (
     if (timer.current) window.clearTimeout(timer.current);
     timer.current = window.setTimeout(() => {
       const text = filledTimes(nextValues);
+      if (fromStrava && !stravaOk && text === filledTimes(seeded.slice(0, count))) return;
       if (text === handled.current) return;
       handled.current = text;
       if (!text) {
@@ -523,6 +525,29 @@ function ResultForm({ session, onSaved }: { session: SessionResponse; onSaved: (
   return (
     <section className="rio-result">
       <p className="rio-settings-note">Times save as you type.</p>
+      {fromStrava && !stravaOk ? (
+        <div className="rio-confirm">
+          <p className="rio-settings-note">Filled from Strava. Confirm these reps before they set a mark.</p>
+          <button
+            type="button"
+            className="rio-primary"
+            disabled={busy || !filledTimes(values)}
+            onClick={() => {
+              setStravaOk(true);
+              const text = filledTimes(values);
+              const slots = slotsFrom(values);
+              if (!text) return;
+              if (session.confirm_adapt) {
+                setPending({ text, slots });
+                return;
+              }
+              requestSave(text, slots, "once");
+            }}
+          >
+            Confirm reps
+          </button>
+        </div>
+      ) : null}
       <p className="rio-mark-label">Result</p>
       {count > 1 ? <p className="rio-rep-note">Enter the time for each rep.</p> : null}
       <p className="rio-settings-note">{timeFormatLine(session.targets)}</p>
@@ -620,7 +645,6 @@ function ResultForm({ session, onSaved }: { session: SessionResponse; onSaved: (
 function Watchless({ session, onSaved }: { session: SessionResponse; onSaved: () => void }) {
   const saved = session.actual;
   const same = saved && saved.template_id === session.session.template_id ? saved : null;
-  const [choice, setChoice] = useState("");
   const [time, setTime] = useState("");
   const [open, setOpen] = useState(false);
   const [error, setError] = useState("");
@@ -638,16 +662,11 @@ function Watchless({ session, onSaved }: { session: SessionResponse; onSaved: ()
 
   function send(missed: boolean) {
     if (previewing()) return;
-    const outcomeError = missed ? "" : needsOutcome(session.quality, choice);
-    if (outcomeError) {
-      setError(outcomeError);
-      return;
-    }
     const flight = queue.current.push(missed, "once", async (flag) => {
       setError("");
       try {
         const spoken = postelOutbound(time);
-        await api.watchless({ date: session.date, outcome: choice, time: spoken === null ? time : spoken, missed: flag });
+        await api.watchless({ date: session.date, outcome: "", time: spoken === null ? time : spoken, missed: flag });
         setPending(false);
         onSaved();
       } catch (caught) {
@@ -660,11 +679,6 @@ function Watchless({ session, onSaved }: { session: SessionResponse; onSaved: ()
   }
 
   function done() {
-    const outcomeError = needsOutcome(session.quality, choice);
-    if (outcomeError) {
-      setError(outcomeError);
-      return;
-    }
     if (session.quality && session.confirm_adapt && time.trim()) {
       setPending(true);
       setError("");
@@ -677,16 +691,7 @@ function Watchless({ session, onSaved }: { session: SessionResponse; onSaved: ()
     <section className="rio-watchless">
       {same?.missed ? <p className="rio-settings-note">Saved as couldn&apos;t finish. Finished after all? Tap Done.</p> : null}
       {session.quality ? (
-        <div className="rio-done-choices" role="group" aria-label="How it felt">
-          {["Behind", "On track", "Ahead"].map((label) => (
-            <button key={label} type="button" className={choice === label ? "rio-primary" : "rio-secondary"} aria-pressed={choice === label} onClick={() => setChoice(label)}>
-              {label}
-            </button>
-          ))}
-        </div>
-      ) : null}
-      {session.quality ? (
-        <p className="rio-settings-note">Behind: slower than the target. On track: within 3%. Ahead: faster.</p>
+        <p className="rio-settings-note">A clock time is graded by the rules. Done with no time does not set a mark.</p>
       ) : null}
       {open ? (
         <>
