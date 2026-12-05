@@ -39,6 +39,7 @@ import {
   needsOutcome,
   prepFor,
   sessionDateHeading,
+  sessionKind,
   slotsFrom,
   timeFormatLine,
   watchlessSummary,
@@ -48,6 +49,7 @@ import type { BikeOffer, LoggedActivity, SessionResponse } from "@/lib/types";
 import { PurposeTag } from "./PurposeTag";
 import { ErrorText, LoadError } from "./ErrorText";
 import { LogRun } from "./LogRun";
+import { RaceCard } from "./RaceCard";
 import { ChunkList } from "./present/ChunkList";
 import { SaveFlash } from "./present/SaveLabel";
 import { ResultNumber } from "./ResultNumber";
@@ -286,8 +288,10 @@ function Workout({
   const active = offer != null && (offer.offer || offer.swapped);
   const hideRun = offer?.swapped === true;
   const card = active && offer ? <BikeCard offer={offer} units={units} onOffer={setOffer} /> : null;
+  const race = sessionKind(session.session) === "race";
 
   useEffect(() => {
+    if (race) return;
     let live = true;
     api
       .bike(session.date)
@@ -301,16 +305,26 @@ function Workout({
     return () => {
       live = false;
     };
-  }, [session.date]);
+  }, [session.date, race]);
 
   const log =
-    !hideRun && session.logging === "done" ? (
-      <Watchless session={session} onSaved={onSaved} />
-    ) : !hideRun && session.boxes > 0 ? (
-      <ResultForm key={`${session.digest}:${session.summary}`} session={session} onSaved={onSaved} />
-    ) : null;
+    race || hideRun
+      ? null
+      : session.logging === "done"
+        ? (
+          <Watchless session={session} onSaved={onSaved} />
+        )
+        : session.boxes > 0
+          ? (
+            <ResultForm key={`${session.digest}:${session.summary}`} session={session} onSaved={onSaved} />
+          )
+          : null;
 
   const blocks = prepFor(session.session);
+  if (race) {
+    // N44 adds the race time form. Until then this page does not ask for a time.
+    return <RaceSession session={session} blocks={blocks} onSaved={onSaved} />;
+  }
   const before = blocks.filter((block) => block.title !== "Cool-down" && block.title !== "Core");
   const cooldown = blocks.find((block) => block.title === "Cool-down");
   const corePrep = blocks.find((block) => block.title === "Core");
@@ -394,6 +408,73 @@ function Workout({
         </Disclosure>
       </section>
       {note?.headline && note.body ? <Insight session={session} note={note} onSaved={onSaved} /> : null}
+    </div>
+  );
+}
+
+function RaceSession({
+  session,
+  blocks,
+  onSaved,
+}: {
+  session: SessionResponse;
+  blocks: PrepBlock[];
+  onSaved: () => void;
+}) {
+  const before = blocks.filter((block) => block.title !== "Cool-down");
+  const cooldown = blocks.find((block) => block.title === "Cool-down");
+  const note = session.note && session.viewed !== true ? session.note : null;
+  return (
+    <div className="rio-session-stack rio-race-day">
+      <section className="rio-session-group" aria-label="Before the race">
+        <p className="rio-eyebrow">Before the race</p>
+        {before.map((block) => (
+          <Disclosure className="rio-session-box" title={block.title} key={block.title}>
+            <PrepBody block={block} />
+          </Disclosure>
+        ))}
+      </section>
+      <section className="rio-session-group" aria-label="Race splits and cues">
+        <p className="rio-eyebrow">Race splits and cues</p>
+        <section className="rio-card rio-session-box rio-race-card" aria-label="Race card">
+          <RaceCard goal={session.race} today={session.race_today} />
+          <Disclosure title="Details">
+            <Field label="Structure" value={session.structure || "—"} />
+            <Field label="Target outcome" value={session.target || "—"} />
+          </Disclosure>
+          <section className="rio-session-section">
+            <p className="rio-mark-label">Reasons</p>
+            {session.reasons.length ? (
+              session.reasons.map((line) => (
+                <p className="rio-reason" key={line}>
+                  {line}
+                </p>
+              ))
+            ) : (
+              <p className="rio-empty">—</p>
+            )}
+          </section>
+        </section>
+      </section>
+      <section className="rio-session-group" aria-label="Notes">
+        <p className="rio-eyebrow">Notes</p>
+        {note?.headline && note.body ? (
+          <Insight session={session} note={note} onSaved={onSaved} />
+        ) : (
+          <section className="rio-card rio-session-box">
+            <p className="rio-note">—</p>
+          </section>
+        )}
+      </section>
+      <section className="rio-session-group" aria-label="After the race">
+        <p className="rio-eyebrow">After the race</p>
+        {cooldown ? (
+          <Disclosure className="rio-session-box" title={cooldown.title}>
+            <PrepBody block={cooldown} />
+          </Disclosure>
+        ) : null}
+        <LogRun date={session.date} lockDate />
+      </section>
     </div>
   );
 }

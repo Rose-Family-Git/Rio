@@ -54,6 +54,9 @@
   --muted: #6e6a64;
   --line: #dcd6cc;
   --accent: #e25a32;
+  /* Race day. --on-race on --race is 8.20:1, in both themes. */
+  --race: #d9a21b;
+  --on-race: #121110;
   --button: #c2461f;
   --button-hover: #a63c1a;
   --button-active: #8c3216;

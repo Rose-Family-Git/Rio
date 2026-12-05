@@ -2226,8 +2226,54 @@ body,
   border-radius: 999px;
   background: var(--line);
 }
-.rio-v3 .rio-week-chip.is-hard::after,
-.rio-v3 .rio-week-chip.is-race::after { background: var(--accent); }
+.rio-v3 .rio-week-chip.is-hard::after { background: var(--accent); }
+.rio-v3 .rio-week-chip.is-race::after { background: var(--race); }
+
+/* N41c. Gold on race day. --on-race on --race is 8.20:1, including in the dark theme. */
+.rio-v3.page-home .rio-home-today > a.rio-primary {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  margin-top: var(--space-4);
+  text-decoration: none;
+}
+.rio-v3 a.rio-primary.rio-race-button {
+  background: var(--race);
+  border-color: var(--race);
+  color: var(--on-race);
+}
+.rio-v3 a.rio-primary.rio-race-button:hover {
+  background: color-mix(in srgb, var(--race) 88%, var(--on-race));
+  border-color: color-mix(in srgb, var(--race) 88%, var(--on-race));
+  color: var(--on-race);
+}
+.rio-v3 a.rio-primary.rio-race-button:focus-visible {
+  outline: 2px solid var(--on-race);
+  outline-offset: 3px;
+}
+.rio-v3.page-home .rio-home-today.is-race { border-color: var(--race); }
+.rio-v3.page-home .rio-race-card {
+  margin-top: var(--space-4);
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--race);
+}
+.rio-v3.page-session .rio-race-card { border-left: 4px solid var(--race); }
+.rio-v3 .rio-race-card-body { display: flex; flex-direction: column; gap: 12px; }
+.rio-v3 .rio-race-splits { display: flex; flex-direction: column; gap: 4px; margin: 8px 0 0; }
+.rio-v3 .rio-race-splits div { display: grid; grid-template-columns: 5.5rem minmax(0, 1fr); gap: 12px; }
+.rio-v3 .rio-race-splits dt {
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--fs-floor);
+  font-weight: 700;
+}
+.rio-v3 .rio-race-splits dd {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+}
+.rio-v3 .rio-race-call { margin: 8px 0 0; font-weight: 600; }
 .rio-v3 .rio-week-chip.is-easy::after { background: var(--type-easy); }
 .rio-v3 .rio-week-chip.is-long::after { background: var(--type-long); }
 

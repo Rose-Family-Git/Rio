@@ -27,7 +27,9 @@ import { useLoadDeadline } from "@/lib/skeleton";
 import type { HomeResponse, WorkoutCard } from "@/lib/types";
 import { ErrorText, LoadError } from "./ErrorText";
 import { PurposeTag } from "./PurposeTag";
+import { RaceCard } from "./RaceCard";
 import { RaceWeekCard } from "./RaceWeekCard";
+import { raceDayButton } from "@/lib/race-day";
 
 const MARKS: Record<string, string> = {
   on_track: "On track",
@@ -330,8 +332,9 @@ function HomeMain({
   }
 
   const todayWorkout = season.next?.date === home.today;
+  const button = season.next ? raceDayButton(todayWorkout, season.next.template_id, season.next.race) : null;
   const showedPhase = Boolean(season.phase?.collapsed);
-  const workoutIndex = `${showedPhase ? "02" : "01"}  /  ${todayWorkout ? "Today's workout" : "Next workout"}`;
+  const workoutIndex = `${showedPhase ? "02" : "01"}  /  ${button?.label ?? "Next workout"}`;
   const upcomingIndex = `${showedPhase ? "03" : "02"}  /  Next 3 days`;
   const panel = season.phase?.panel;
 
@@ -409,16 +412,26 @@ function HomeMain({
           </Expander>
         </section>
       ) : null}
-      <section className="rio-home-today">
+      <section className={button?.tone === "race" ? "rio-home-today is-race" : "rio-home-today"}>
         <p className="rio-index">{workoutIndex}</p>
-        {season.next ? (
+        {season.next && button ? (
           <>
-            <Link className="rio-hit" href={`/session?date=${season.next.date || ""}`} onPointerDown={shareHero}>
-              <WorkoutFacts
-                card={season.next}
-                title={todayWorkout ? "Today's workout" : "Next workout"}
-                showId={home.athlete.prefs.show_ids === true}
-              />
+            <WorkoutFacts
+              card={season.next}
+              title={button.label}
+              showId={home.athlete.prefs.show_ids === true}
+            />
+            {button.tone === "race" ? (
+              <section className="rio-race-card" aria-label="Race card">
+                <RaceCard goal={season.next.race ?? season.race} today={season.next.race_today ?? season.race_today} />
+              </section>
+            ) : null}
+            <Link
+              className={button.tone === "race" ? "rio-primary rio-race-button" : "rio-primary"}
+              href={`/session?date=${season.next.date || ""}`}
+              onPointerDown={shareHero}
+            >
+              {button.label}
             </Link>
             {season.logging === "done" ? (
               <Watchless
