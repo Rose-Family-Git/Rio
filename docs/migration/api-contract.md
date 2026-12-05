@@ -59,6 +59,7 @@ Model keys (`RIO_EXPLAIN_API_KEY`, `RIO_EXPLAIN_MODEL`, `RIO_EXPLAIN_BASE_URL`) 
 | `quality_base_source` | `stored`, `recomputed`, or `empty` |
 | `quality_base_stored` | bool |
 | `activities` | Stored rows. A Strava row has `source: "strava"`. Tokens are not included. |
+| `race`, `race_today` | Present only when `today` is a race day (`rr_800_r0_x1`). `race` splits the season goal into 200 / 400 / 600 / finish. `race_today` splits today's 800 the same way. Any other day omits both keys. Neither object has `score`, `probability`, or `readiness`. |
 
 An insight note has `headline`, `body`, `carry_forward`, and `used_result_band` (`on_track`, `fell_short`, or `went_better`).
 
@@ -184,7 +185,7 @@ Cookie. Body: `{"username": ""}`. `200` `{"username": "", "can_change": false, "
 
 `REVIEWS_ENABLED` defaults on. Unset means on. `0`, `false`, or `off` is a missing path (`404`, `reason_code` `reviews_disabled`) on these routes. Username routes stay open. `GET /reviews` is public and does not use the cookie.
 
-`REVIEWS_FORM_SECRET` signs `form_token`. The value is read from the server environment. `GET /reviews/me` returns the token. A write while the secret is unset stores nothing and returns `form_refused`. The token is bound to the signed-in account and expires. The signature covers the time it was issued. A write less than 4 seconds later is `fill_refused`. A write at 4 seconds is accepted. The hidden field is `website`. A filled value is `hidden_refused`. `REVIEWS_REVALIDATE_SECRET` authorizes a cache drop after a stored change. The browser does not receive either secret. The server does not read the client address. The form loads no captcha and no third-party script.
+`REVIEWS_FORM_SECRET` signs `form_token`. The value is read from the server environment. `GET /reviews/me` returns the token. A write while the secret is unset stores nothing and returns `form_refused`. The token is bound to the signed-in account and expires. The signature covers the time it was issued. A write less than 4 seconds later is `fill_refused`. A write at 4 seconds is accepted. The hidden field is `website`. A filled value is `hidden_refused`. `REVIEWS_REVALIDATE_SECRET` authorizes a cache drop after a stored change. The API posts that secret in the `x-revalidate-secret` header to `{RIO_FRONTEND_ORIGIN}/revalidate-reviews` when the origin is set. The secret is not in the URL and is not logged. The browser does not receive either secret. The server does not read the client address. The form loads no captcha and no third-party script.
 
 One new review per account. The count is `review_counters.posts`, increased by `bump_counter`. A second new review is `limit_refused` and writes nothing. The count is in Supabase, so a restart and a second instance still refuse. Deleting the review clears that count.
 
@@ -472,6 +473,7 @@ These are the reads and writes Home, Plan, Activity, Library, Profile, Settings,
 | `activities` | The same activity rows as `season.activities` |
 | `logging` | `done` or `times` |
 | `next_session` | The next planned date, or the latest date when the season is over. The same value is on the top-level body. `next.actual` is the stored result for that day when the template still matches, so the Home Done controls can show a miss or a completion. |
+| `race`, `race_today` | On the season body only when today is a race day. The same two fields are on a race-day card in `next`, `upcoming`, and `next_days`. Other days omit both keys. `race` is the goal splits. `race_today` is today's 800 on the date this page was read. |
 
 `just_generated=true` is how the client asks whether to show the Strava card after Generate. `POST /seasons` already returns `strava_offer` for that moment.
 
@@ -489,7 +491,7 @@ These are the reads and writes Home, Plan, Activity, Library, Profile, Settings,
 | `weeks` | One row per season week: `week`, `phase`, `status`, `days_remaining`, `meters`, `volume` |
 | `sessions` | One presented day per stored session. Same fields as the stored day, plus `label`, `shown_date`, `target`, `facts`, and `prescription` (`line`, `tolerance`, `block`). The line is the time per rep, or `Run at …` for an easy or long run. An unset easy pace is `Set your easy pace before this run.` Speed days leave `block` blank. Scores are omitted. |
 
-`sessions` is the same presentation Home already builds for one card, applied to every day so Plan can show the pace line without a second route and without a client-side pace formula. The stored list is still `plan.sessions` on `GET /seasons/current`. `meters` counts matched WORK distance already on the season. A day with no match is 0. Template meters are not used. `400` when `month` is present and is not `YYYY-MM`. An omitted month is the month that contains today. `404` when there is no current season.
+`sessions` is the same presentation Home already builds for one card, applied to every day so Plan can show the pace line without a second route and without a client-side pace formula. A race-day row includes `race` and `race_today`. Every other row omits both. The stored list is still `plan.sessions` on `GET /seasons/current`. `meters` counts matched WORK distance already on the season. A day with no match is 0. Template meters are not used. `400` when `month` is present and is not `YYYY-MM`. An omitted month is the month that contains today. `404` when there is no current season.
 
 ### `GET /activities`
 
@@ -556,6 +558,8 @@ Cookie. Body: `{"goal_time": "1:54.0"}`.
 
 `session` is the planned day. `actual` is the stored result, or `null`. `quality` is true for a Tuesday or Thursday that is not an easy or long run. `note` is the insight, or `null`. `404` when the date is not in the season, or there is no season. Saving a result is `POST /seasons/current/results`. Got it is `POST /seasons/current/notes` with `viewed: true`.
 
+`race` and `race_today` are present only when this date is the race (`rr_800_r0_x1`). `race` splits the season goal. `race_today` splits today's 800, the athlete's today, not the session date. A rest day and every other workout omit both keys. The shapes match the season body.
+
 The same body also carries the words the session page shows. `label`, `structure`, `target`, and `reasons` are the plain sentences. `prescription` is `line`, `tolerance`, `block`, and `average`. `line` is the time per rep and the rest, or `Run at …` from the saved easy pace, or `Set your easy pace before this run.` `average` is the mean of those prescribed rep times. An easy or long run leaves it blank, and the line is never the 1.55 aerobic fraction. Quality families keep their fractions. `boxes` is the number of result boxes (0 on an easy day, and 0 when logging is Done). `seed` fills those boxes from a saved result or a matched run. `summary` is the saved `{times} · {mark}`. `match` is Reps, Work, and Avg HR from the matched activity. `logging` is `times` or `done`. `confirm_adapt` is the setting. The confirm dialog stays in the browser. `show_id` is the template-id setting.
 
 ### `PATCH /settings`
@@ -610,6 +614,14 @@ Body: `{"confirm": true}`. `200` `{"deleted": true, "message": "TEST Athlete was
 
 Body: `{"photos": [{"id": "", "enabled": true, "credit": ""}]}`. The id list must be the startup set, each once. `200` is the hero object plus `saved: true`. `400` when a credit or an id is unusable. `RIO_HERO_PATH`, when set, is the JSON file. Unset, the file stays `ui/assets/hero_rotation.json`. The splash does not read this file.
 
+### `POST /admin/role`
+
+Admin cookie. Body: `{"email": "", "role": "coach"}` or `"role": "athlete"`. `200` `{"email": "", "role": "coach", "reason_code": "coach_role_set"}`. Removing coach is `coach_role_removed` and stores `athlete`. The same role again is `coach_role_unchanged` and writes nothing. `admin`, a missing account, and a local account file are `400` `coach_role_refused` and write nothing. A profile whose role is already `admin` is left as it is. A body with `score`, `probability`, or `readiness` is `400`. The response sends `Cache-Control: no-store`. Signup still leaves `athlete`. This route uses the service role. `RIO_ADMIN_EMAIL` stays a separate gate.
+
+### `GET /admin/membership`
+
+Admin cookie. `200` `{"available": true, "memberships": [], "reason_code": "admin_membership_read"}`. A row is `team_id`, `coach_name`, `coach_email`, `athlete_name`, `athlete_email`, `status` (`active`, `left`, or `removed`), and `share` (`plan`, `results`, `health` as booleans). No invite code, no Strava field, and no health measurement. `available` is false when the server key is missing or the account file is local. There is no POST, PATCH, or DELETE for this path. The response sends `Cache-Control: no-store`. The teams flag does not have to be on.
+
 `GET /home`, `GET /plan`, `GET /activities`, and `GET /sessions/{day}` accept `preview=test` for the admin. That read uses the TEST athlete and does not replace the caller's season. A missing test season is 404 "Load the test season first." A write that sends `X-RIO-Preview: test` is 400 "This login is not changed.", except `POST /auth/sign-out`. `GET /home` adds `broken: true` when a stored plan has no usable length. The page shows "—" and no tiles.
 
 ## Fixtures
@@ -660,7 +672,7 @@ Admin. `200` `{"rows": [{"name": "", "template_id": "", "parameters": {}, "param
 
 ## Teams
 
-Migration 023. The cookie is required. `RIO_FEATURE_TEAMS` has to be on. When `RIO_FEATURE_TEAMS_USERS` is set, the account has to be on that list. A closed gate is `404` `{"detail": "Not Found"}`. Every response sends `Cache-Control: no-store`. Calls use the user token. `profiles.role` is read in `api/identity.py`. Chase sets `coach` by hand. Signup leaves `athlete`.
+Migration 023. The cookie is required. `RIO_FEATURE_TEAMS` has to be on. When `RIO_FEATURE_TEAMS_USERS` is set, the account has to be on that list. A closed gate is `404` `{"detail": "Not Found"}`. Every response sends `Cache-Control: no-store`. Calls use the user token. `profiles.role` is read in `api/identity.py`. `POST /admin/role` sets `coach`. Signup leaves `athlete`. Admin membership is `GET /admin/membership` and is not a write.
 
 `consent_version` on join is `teams/v1`. Share scopes are `plan`, `results`, and `health`. Plan and results start on. Health starts off. Plan stays on while the athlete is an active member.
 
@@ -759,7 +771,7 @@ The athlete. `200` `{"id": "", "status": "declined", "reason_code": "coach_main_
 
 ## Support sessions
 
-Migration 027. The signed-in athlete only. A missing table reads as an empty list. A save while the table is missing is `503`.
+Migration 027. The signed-in athlete only. A missing table reads as an empty list. A save while the table is missing is `503`. The web form is `web/components/SupportLog.tsx`. It posts one part at a time, with one result line per exercise.
 
 `result` on the response is the per-exercise log. The stored jsonb also carries `reason_code` `pace_support_domain` and `ontology_version` `rio/v0.3`. Those two fields are on the response as well. A body that carries `score`, `probability`, `readiness`, or `readiness_score` is `400`. The log does not move the pace anchor and does not call a model.
 

@@ -35,6 +35,7 @@ This file does not write the exam file.
 
 from __future__ import annotations
 
+import copy
 import math
 import re
 import sys
@@ -676,6 +677,7 @@ def adapt(plan: dict, week_number: int, outcome) -> dict:
         updated["goal_date"] = _as_date(goal_text, "goal_date").isoformat()
     if isinstance(repaired_on, str) and repaired_on.strip():
         updated["race_repaired_on"] = repaired_on.strip()
+    keep_race_checklist(plan, updated)
     _check(updated, menu)
     return updated
 
@@ -2589,6 +2591,37 @@ def _slots(phases: list[int]) -> list[dict]:
     return slots
 
 
+_CHECKLIST_SCORE = ("score", "probability", "readiness", "readiness_score")
+
+
+def _checklist_scored(value: object) -> bool:
+    """True when a checklist carries a score. Strings are not scanned."""
+    if isinstance(value, dict):
+        if any(key in value for key in _CHECKLIST_SCORE):
+            return True
+        return any(_checklist_scored(item) for item in value.values())
+    if isinstance(value, list):
+        return any(_checklist_scored(item) for item in value)
+    return False
+
+
+def keep_race_checklist(source: dict, updated: dict) -> None:
+    """Copy `race_checklist` onto a rebuilt plan. The caller's plan is not edited.
+
+    A missing key is left off the rebuild. A score, probability, or readiness
+    key is left off too. Ticks stay with the athlete when later weeks change.
+    """
+    if not isinstance(updated, dict) or not isinstance(source, dict):
+        return
+    raw = source.get("race_checklist")
+    if not isinstance(raw, dict):
+        return
+    if _checklist_scored(raw):
+        updated.pop("race_checklist", None)
+        return
+    updated["race_checklist"] = copy.deepcopy(raw)
+
+
 def _copy_plan(plan: dict) -> dict:
     if not isinstance(plan, dict):
         raise ValueError("plan is not a season")
@@ -2619,6 +2652,7 @@ def _copy_plan(plan: dict) -> dict:
     repaired = plan.get("race_repaired_on")
     if isinstance(repaired, str) and repaired.strip():
         copied["race_repaired_on"] = repaired.strip()
+    keep_race_checklist(plan, copied)
     return copied
 
 

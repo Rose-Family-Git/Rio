@@ -486,7 +486,8 @@ html[data-rio-vt] .rio-stagger > * { animation: none; }
 .rio-v3.page-home .rio-hero { order: 1; }
 .rio-v3.page-home .rio-hr-prompt,
 .rio-v3.page-home .rio-strava-offer,
-.rio-v3.page-home .rio-race-notice { order: 2; }
+.rio-v3.page-home .rio-race-notice,
+.rio-v3.page-home .rio-race-week { order: 2; }
 .rio-v3.page-home .rio-home-pair,
 .rio-v3.page-home .rio-home-tail,
 .rio-v3.page-home .rio-insight { order: 3; }
@@ -504,6 +505,51 @@ html[data-rio-vt] .rio-stagger > * { animation: none; }
 }
 .rio-v3.page-home .rio-race-notice p { margin: 0; max-width: 68ch; }
 .rio-v3.page-home .rio-race-notice .rio-secondary { margin: 0; }
+.rio-v3.page-home .rio-race-week {
+  margin: 24px 0 0;
+  padding: 16px 18px 18px;
+  background: var(--surface);
+  color: var(--ink);
+  border: var(--hairline);
+  border-left: 4px solid var(--accent);
+  border-radius: var(--radius-card);
+}
+.rio-v3.page-home .rio-race-week h2 { margin: 0; font-size: 1.28rem; font-weight: 500; }
+.rio-v3.page-home .rio-race-week h3 { margin: 16px 0 0; font-size: 0.95rem; font-weight: 600; }
+.rio-v3.page-home .rio-race-week p { margin: 4px 0 0; }
+.rio-v3.page-home .rio-race-week ul { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 8px; }
+.rio-v3.page-home .rio-race-week .rio-check {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  margin: 0;
+  font-weight: 500;
+}
+.rio-v3.page-home .rio-race-week .rio-check input { accent-color: var(--accent); width: 1.05rem; height: 1.05rem; }
+.rio-v3.page-home .rio-race-week .rio-when {
+  margin-left: auto;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.rio-v3.page-home .rio-race-week .rio-start {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  margin-top: 12px;
+}
+.rio-v3.page-home .rio-race-week .rio-start label { display: flex; align-items: center; gap: 8px; }
+.rio-v3.page-home .rio-race-week input[type="time"] {
+  font: inherit;
+  color: var(--ink);
+  background: var(--paper);
+  border: var(--hairline);
+  border-radius: var(--radius);
+  padding: 6px 8px;
+}
+.rio-v3.page-home .rio-race-week .rio-secondary { margin: 0; width: auto; }
+.rio-v3.page-home .rio-race-week .rio-note { margin: 8px 0 0; }
 .rio-v3.page-home .rio-hr-prompt {
   display: flex;
   align-items: center;

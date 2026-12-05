@@ -2,7 +2,9 @@ import type { ConfirmLink } from "./confirm-link";
 import type { PromptReply, SkewReport } from "./review-prompt";
 import type { CoachAthlete, CoachRoster, TeamInvite, TeamMine } from "./team-home";
 import type { AdminReview, QueueReason } from "./review-queue";
+import type { JoinTeamBody, StoredShare, TeamMine as AthleteTeam } from "./team";
 import type { LogRunBody, ManualList } from "./log-run";
+import type { SupportState, SupportWrite } from "./support-log";
 import { resetHeartRateSaved } from "./landing.ts";
 import { isPublicPath } from "./public-routes.ts";
 import type {
@@ -22,6 +24,7 @@ import type {
   FixturePrescription,
   PlannedRow,
   PlanResponse,
+  RaceWeek,
   ResultWrite,
   StretchState,
   CoreState,
@@ -456,6 +459,13 @@ export const api = {
       headers: digest ? { "If-Match": digest } : {},
     }),
 
+  saveRaceChecklist: (body: { id: string; ticked: boolean } | { start_time: string }, digest: string) =>
+    request<RaceWeek>("/seasons/current/race-checklist", {
+      method: "POST",
+      body: JSON.stringify(body),
+      headers: digest ? { "If-Match": digest } : {},
+    }),
+
   home: (justGenerated = false) => {
     const params = new URLSearchParams();
     params.set("just_generated", justGenerated ? "true" : "false");
@@ -582,6 +592,27 @@ export const api = {
 
   adminAccounts: () =>
     request<{ available: boolean; accounts: { email: string; display_name: string; role: string }[] }>("/admin/accounts"),
+
+  adminMembership: () =>
+    request<{
+      available: boolean;
+      reason_code: string;
+      memberships: {
+        team_id: string;
+        coach_name: string;
+        coach_email: string;
+        athlete_name: string;
+        athlete_email: string;
+        status: string;
+        share: { plan: boolean; results: boolean; health: boolean };
+      }[];
+    }>("/admin/membership"),
+
+  setCoachRole: (email: string, role: "coach" | "athlete") =>
+    request<{ email: string; role: string; reason_code: string }>("/admin/role", {
+      method: "POST",
+      body: JSON.stringify({ email, role }),
+    }),
 
   adminReviews: () => request<{ reviews: AdminReview[]; total: number }>("/admin/reviews"),
 
@@ -710,6 +741,12 @@ export const api = {
   foamSummary: (start: string, end: string) =>
     request<WorkSummary>(`/foam/summary?start=${encodeURIComponent(start)}&end=${encodeURIComponent(end)}`),
 
+  support: (day?: string) =>
+    request<SupportState>(day ? `/support?day=${encodeURIComponent(day)}` : "/support"),
+
+  supportLog: (body: SupportWrite) =>
+    request<SupportState>("/support", { method: "POST", body: JSON.stringify(body) }),
+
   bike: (day: string) => request<BikeOffer>(`/bike?day=${encodeURIComponent(day)}`),
 
   bikeWeek: (start: string, end: string) =>
@@ -719,6 +756,8 @@ export const api = {
     request<BikeOffer>("/bike", { method: "POST", body: JSON.stringify(body) }),
 
   teamMine: () => request<TeamMine>("/teams/mine"),
+
+  teamHome: () => request<AthleteTeam>("/teams/mine"),
 
   teamRoster: (teamId: string) => request<CoachRoster>(`/teams/${encodeURIComponent(teamId)}/roster`),
 
@@ -733,6 +772,33 @@ export const api = {
 
   issueInvite: (teamId: string) =>
     request<TeamInvite>(`/teams/${encodeURIComponent(teamId)}/invites`, { method: "POST" }),
+
+  joinTeam: (body: JoinTeamBody) =>
+    request<{ team_id: string; status: string; share: StoredShare; reason_code: string }>("/teams/join", {
+      method: "POST",
+      body: JSON.stringify(body),
+    }),
+
+  saveTeamShare: (share: Partial<StoredShare>) =>
+    request<{ team_id: string; share: StoredShare; reason_code: string }>("/teams/mine/share", {
+      method: "PATCH",
+      body: JSON.stringify(share),
+    }),
+
+  leaveTeam: () =>
+    request<{ team_id: string; status: string; reason_code: string }>("/teams/mine/leave", { method: "POST" }),
+
+  acceptProposal: (id: string) =>
+    request<{ id: string; status: string; reason_code: string }>(
+      `/teams/mine/events/${encodeURIComponent(id)}/accept`,
+      { method: "POST", body: JSON.stringify({}) },
+    ),
+
+  declineProposal: (id: string) =>
+    request<{ id: string; status: string; reason_code: string }>(
+      `/teams/mine/events/${encodeURIComponent(id)}/decline`,
+      { method: "POST", body: JSON.stringify({}) },
+    ),
 
   stravaCallback: (code: string, state: string) =>
     request<{ connected?: boolean; athlete_name?: string }>(

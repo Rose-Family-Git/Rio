@@ -10,6 +10,8 @@ import { signInNotice } from "@/lib/sign-in-notes";
 import { UNCONFIRMED } from "@/lib/auth-copy";
 import { confirmFromLocation, confirmRead } from "@/lib/confirm-link";
 import { destinationAfterSignIn, warmDestinationReads } from "@/lib/enter";
+import type { Athlete } from "@/lib/types";
+import { JoinTeam } from "./JoinTeam";
 import { GoogleIdentityButton } from "./GoogleIdentityButton";
 import {
   GOOGLE_PRIVACY_SENTENCE,
@@ -277,7 +279,7 @@ function OpeningLine() {
   );
 }
 
-type AuthPhase = "form" | "submitting" | "opening" | "stuck";
+type AuthPhase = "form" | "submitting" | "opening" | "team" | "stuck";
 
 export function SignInScreen() {
   const router = useRouter();
@@ -493,7 +495,7 @@ export function SignInScreen() {
   );
 }
 
-export function CreateAccountScreen() {
+export function CreateAccountScreen({ teams = false }: { teams?: boolean }) {
   const router = useRouter();
   const { refresh } = useAuth();
   const [name, setName] = useState("");
@@ -504,6 +506,7 @@ export function CreateAccountScreen() {
   const [phase, setPhase] = useState<AuthPhase>("form");
   const [localFile, setLocalFile] = useState(false);
   const epoch = useRef(0);
+  const signedUp = useRef<Athlete | null>(null);
   const giveUp = useCallback(() => {
     epoch.current += 1;
     setPhase("stuck");
@@ -550,6 +553,11 @@ export function CreateAccountScreen() {
         router.replace("/username");
         return;
       }
+      if (teams) {
+        signedUp.current = signedIn;
+        setPhase("team");
+        return;
+      }
       setPhase("opening");
       const path = await destinationAfterSignIn(signedIn);
       if (epoch.current !== id) return;
@@ -561,9 +569,26 @@ export function CreateAccountScreen() {
     }
   }
 
+  async function continueAfterTeam() {
+    const who = signedUp.current;
+    if (!who) {
+      router.replace("/home");
+      return;
+    }
+    setPhase("opening");
+    const path = await destinationAfterSignIn(who);
+    router.replace(path);
+  }
+
   return (
-    <AuthFrame title={phase === "form" ? "Create account" : SIGNING_IN_LABEL} error={phase === "form" ? error : ""}>
-      {phase === "stuck" ? (
+    <AuthFrame
+      title={phase === "form" ? "Create account" : phase === "team" ? "Join a team" : SIGNING_IN_LABEL}
+      subtitle={phase === "team" ? "You can also do this later in Settings." : undefined}
+      error={phase === "form" ? error : ""}
+    >
+      {phase === "team" ? (
+        <JoinTeam onJoined={() => void continueAfterTeam()} onSkip={() => void continueAfterTeam()} />
+      ) : phase === "stuck" ? (
         <LoadError
           message={LOAD_TOO_LONG}
           onRetry={() => {
@@ -631,7 +656,7 @@ export function CreateAccountScreen() {
   );
 }
 
-export function ThanksScreen() {
+export function ThanksScreen({ teams = false }: { teams?: boolean }) {
   const [email, setEmail] = useState("");
 
   useEffect(() => {
@@ -648,6 +673,9 @@ export function ThanksScreen() {
           : "We sent a confirmation link. Open it, then log in."}
       </p>
       {email ? <ResendConfirmation email={email} /> : null}
+      {teams ? (
+        <p className="rio-settings-note">After you log in, you can join a team from Settings.</p>
+      ) : null}
       <Link className="rio-secondary" href="/sign-in">
         Back to log in
       </Link>

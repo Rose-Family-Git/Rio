@@ -29,6 +29,7 @@ import { useLoadDeadline } from "@/lib/skeleton";
 import type { HomeResponse, WorkoutCard } from "@/lib/types";
 import { ErrorText, LoadError } from "./ErrorText";
 import { PurposeTag } from "./PurposeTag";
+import { RaceWeekCard } from "./RaceWeekCard";
 
 const MARKS: Record<string, string> = {
   on_track: "On track",
@@ -381,6 +382,13 @@ function HomeMain({
         </div>
         <HomeCredit />
       </header>
+      <RaceWeekCard
+        key={`${home.race_week?.visible ? "1" : "0"}:${home.race_week?.goal_date ?? ""}:${home.race_week?.start_time ?? ""}:${(home.race_week?.items ?? []).map((item) => (item.ticked ? "1" : "0")).join("")}`}
+        card={home.race_week}
+        digest={season.digest || ""}
+        readOnly={readOnly}
+        onSaved={reload}
+      />
       {season.notes.map((item) => (
         <Insight key={item.date} date={item.date} note={item.note} onDone={reload} />
       ))}

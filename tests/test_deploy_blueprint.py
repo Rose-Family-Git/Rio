@@ -61,6 +61,7 @@ def test_blueprint_has_names_and_no_secret_values() -> None:
         "RIO_WEEKLY_EMAIL_SECRET",
         "RIO_FEATURE_TEAMS",
         "RIO_FEATURE_TEAMS_USERS",
+        "REVIEWS_REVALIDATE_SECRET",
     ]
     for left_out in (
         "RIO_HERO_PATH",
