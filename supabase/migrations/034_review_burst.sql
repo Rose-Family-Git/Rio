@@ -1,5 +1,5 @@
 -- Burst hold on a review (REV-10). Safe to run more than once.
--- Run this in the SQL editor after 032_plans_weekly_km.sql. The app does not apply it.
+-- Run this in the SQL editor after 033_coach_read_runs.sql. The app does not apply it.
 -- Running this file writes no rows.
 --
 -- reviews.reason_code may be held_burst, beside the codes from 031.
