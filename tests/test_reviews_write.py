@@ -277,7 +277,9 @@ def test_an_eligible_runner_posts_edits_and_deletes_one_review() -> None:
         user_id = _sign(directory, client, "ada@example.com", "lane4")
         _use(directory, user_id)
         listed = client.get("/reviews")
-        if listed.status_code != 405:
+        if listed.status_code != 200 or listed.json().get("reviews") != []:
+            raise AssertionError(listed.text)
+        if "ada@example.com" in listed.text or "form_token" in listed.json():
             raise AssertionError(listed.text)
         opened = client.get("/reviews/me")
         if opened.status_code != 200 or opened.json()["review"] is not None:
@@ -293,6 +295,14 @@ def test_an_eligible_runner_posts_edits_and_deletes_one_review() -> None:
             raise AssertionError(review)
         if review.get("user_id") or "ada@example.com" in json.dumps(review):
             raise AssertionError(review)
+        public = client.get("/reviews")
+        if public.status_code != 200 or public.json().get("total") != 1:
+            raise AssertionError(public.text)
+        shown = public.json()["reviews"][0]
+        if shown.get("username") != "lane4" or shown.get("body") != BODY or shown.get("pr_label") != PR_LABEL:
+            raise AssertionError(public.text)
+        if shown.get("user_id") or "ada@example.com" in public.text:
+            raise AssertionError(public.text)
         stored = _stored(directory, user_id)
         if stored is None or stored.get("pr_label") != PR_LABEL:
             raise AssertionError(stored)
@@ -332,6 +342,8 @@ def test_an_eligible_runner_posts_edits_and_deletes_one_review() -> None:
             raise AssertionError("the review stayed")
         if client.get("/reviews/me").json()["review"] is not None:
             raise AssertionError("the form still shows a review")
+        if client.get("/reviews").json().get("reviews") != []:
+            raise AssertionError("a removed review stayed on the public list")
         restored = _post(client, _token(client))
         if restored.status_code != 200 or restored.json()["review"]["pr_label"] != PR_LABEL:
             raise AssertionError(restored.text)

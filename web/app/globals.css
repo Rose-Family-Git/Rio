@@ -153,6 +153,7 @@
   --rio-dur-l: 420ms;
   --rio-dur-xl: 600ms;
   --rio-dur-page: 250ms;
+  --rio-doherty: 400ms;
   --rio-stagger: 50ms;
 
   /* token table: motion p7
@@ -290,14 +291,20 @@ summary:focus-visible,
   from { opacity: 0; }
   to { opacity: 1; }
 }
+/* First six blocks rise once. Later blocks are already there. */
 .rio-stagger { animation: rio-page 200ms var(--ease) both; }
 .rio-stagger > *:not(.rio-hero) { animation: rio-rise 200ms var(--ease) both; }
 .rio-stagger > .rio-hero { animation: none; }
-.rio-stagger > *:nth-child(2) { animation-delay: 40ms; }
-.rio-stagger > *:nth-child(3) { animation-delay: 80ms; }
-.rio-stagger > *:nth-child(4) { animation-delay: 120ms; }
-.rio-stagger > *:nth-child(5) { animation-delay: 160ms; }
-.rio-stagger > *:nth-child(n + 6) { animation-delay: 200ms; }
+.rio-stagger > *:nth-child(2) { animation-delay: var(--rio-stagger); }
+.rio-stagger > *:nth-child(3) { animation-delay: calc(var(--rio-stagger) * 2); }
+.rio-stagger > *:nth-child(4) { animation-delay: calc(var(--rio-stagger) * 3); }
+.rio-stagger > *:nth-child(5) { animation-delay: calc(var(--rio-stagger) * 4); }
+.rio-stagger > *:nth-child(6) { animation-delay: calc(var(--rio-stagger) * 5); }
+.rio-stagger > *:nth-child(n + 7) {
+  animation: none;
+  opacity: 1;
+  transform: none;
+}
 
 .rio-nav {
   position: sticky;
@@ -342,6 +349,11 @@ summary:focus-visible,
 }
 @media (min-width: 721px) {
   .rio-links a, .rio-logout, .rio-subnav a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    padding-top: 0;
+    padding-bottom: 0;
     font-size: var(--fs-floor);
     letter-spacing: 0.02em;
   }
@@ -413,6 +425,7 @@ summary:focus-visible,
   background: var(--button) !important;
   color: #fff !important;
   border-radius: var(--radius-pill);
+  min-height: 44px;
   padding: 7.2px 15.2px !important;
   letter-spacing: 0.02em !important;
 }
@@ -471,6 +484,8 @@ summary:focus-visible,
   font-weight: 600;
   text-align: left;
 }
+/* Start session is the daily control. It is the taller target in the account menu. */
+.rio-overflow-panel .rio-start-session { min-height: 52px; }
 .rio-desktop-cta,
 .rio-desktop-logout { display: inline-flex; }
 
@@ -582,6 +597,7 @@ summary:focus-visible,
     letter-spacing: 0.02em;
     text-transform: none;
   }
+  .rio-overflow-panel .rio-start-session { min-height: 52px; }
   .rio-overflow-panel .rio-account-link { color: var(--on-nav); font-weight: 600; }
   .rio-subnav {
     position: fixed;
@@ -708,7 +724,7 @@ summary:focus-visible,
   background-color: var(--skel-a);
   background-image: linear-gradient(90deg, var(--skel-a) 0%, var(--skel-b) 50%, var(--skel-a) 100%);
   background-size: 200% 100%;
-  animation: rio-shimmer 1400ms linear infinite;
+  animation: rio-shimmer var(--rio-doherty) linear infinite;
 }
 .rio-skel-display { height: 4.4rem; max-width: 18rem; margin: 35.2px 0 12.8px; }
 .rio-skel-line { height: 1rem; width: 42%; margin: 12.8px 0 var(--space-4); }
@@ -909,6 +925,7 @@ summary:focus-visible,
   text-transform: none;
   font-size: var(--fs-sm);
 }
+.rio-quick a.rio-frequent { min-height: 52px; padding-inline: 18.4px; }
 .rio-quick .rio-secondary {
   white-space: nowrap;
 }
@@ -1322,9 +1339,8 @@ button.rio-text-link:disabled {
   flex-direction: column;
   color: var(--on-nav);
   background-color: var(--nav);
-  background-image: var(--shade), image-set(url("/photos/startup-track-1200.webp") type("image/webp"), url("/photos/startup-track.jpg") type("image/jpeg"));
-  background-size: cover;
-  background-position: center;
+  background-image: none;
+  background-position: 92% 62%;
 }
 .rio-splash-copy {
   flex: 1 0 auto;
@@ -1478,7 +1494,7 @@ button.rio-text-link:disabled {
 .rio-zone-edit input {
   display: block;
   width: 5.5rem;
-  min-height: 2.4rem;
+  min-height: 44px;
   margin-top: var(--space-1);
   border: var(--hairline);
   border-radius: var(--radius);
@@ -1521,11 +1537,11 @@ button.rio-text-link:disabled {
   box-sizing: border-box;
 }
 .rio-watchless .rio-done-row .rio-primary {
-  min-height: 2.85rem;
+  min-height: 52px;
   font-weight: 700;
 }
 .rio-watchless .rio-done-row .rio-secondary {
-  min-height: 2.7rem;
+  min-height: 44px;
   background: var(--surface);
   border: var(--hairline);
   color: var(--ink);
@@ -1603,7 +1619,7 @@ button.rio-text-link:disabled {
 .rio-disclosure .rio-chevron.is-open { transform: rotate(45deg); }
 .rio-disclosure p { margin: 5.6px 0; line-height: 1.45; }
 .rio-train-copy { max-width: 42rem; }
-.rio-watchless input { display: block; margin-top: 6.4px; min-height: 2.6rem; border: var(--hairline); border-radius: var(--radius); padding: 6.4px 11.2px; }
+.rio-watchless input { display: block; margin-top: 6.4px; min-height: 44px; border: var(--hairline); border-radius: var(--radius); padding: 6.4px 11.2px; }
 .rio-extras { margin-top: 6.4px; }
 .rio-extras .rio-mark-label { color: var(--on-nav); }
 .rio-daycard {
@@ -1679,9 +1695,6 @@ button.rio-text-link:disabled {
 .rio-link-note p { margin: 0; line-height: 1.45; }
 .rio-link-note .rio-secondary { width: auto; min-width: 10rem; margin-top: var(--space-3); }
 @media (max-width: 1200px) {
-  .rio-splash {
-    background-image: var(--shade), image-set(url("/photos/startup-track-800.webp") type("image/webp"), url("/photos/startup-track-800.jpg") type("image/jpeg"));
-  }
   .page-start {
     background-image: var(--shade), image-set(url("/photos/start-800.webp") type("image/webp"), url("/photos/start-800.jpg") type("image/jpeg"));
     background-attachment: scroll, scroll;
@@ -2106,7 +2119,7 @@ button.rio-text-link:disabled {
 .rio-result-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0.7rem 1rem; }
 .rio-result label, .rio-file { display: flex; flex-direction: column; gap: 0.25rem; color: var(--muted); font-size: var(--fs-floor); font-weight: 600; }
 .rio-result input, .rio-file select {
-  min-height: 2.6rem;
+  min-height: 44px;
   border: var(--hairline);
   border-radius: var(--radius);
   padding: 6.4px 11.2px;
@@ -2163,11 +2176,13 @@ button.rio-text-link:disabled {
   }
   .rio-splash-copy, .rio-stagger > *,
   .rio-primary, .rio-secondary, .rio-phase, a.rio-cal-day, a.rio-card,
-  .rio-mini, .rio-daycard, .rio-lib-row, .rio-stretch-card, .rio-past-item, .rio-past-row {
+  .rio-mini, .rio-daycard, .rio-lib-row, .rio-stretch-card, .rio-past-item, .rio-past-row,
+  .rio-result-figure, .rio-win-spring {
     animation: none !important;
     opacity: 1 !important;
     transform: none !important;
   }
+  .rio-win-burst { display: none !important; }
 }
 
 .page-activity, .page-last, .page-settings {
@@ -2456,7 +2471,7 @@ button.rio-text-link:disabled {
 .page-settings .rio-settings-button,
 .page-settings .rio-danger-button {
   width: auto;
-  min-height: 2.4rem;
+  min-height: 44px;
   margin-top: 8.8px;
   padding: 6.4px 15.2px;
   border-radius: var(--radius-pill);
@@ -2589,7 +2604,10 @@ button.rio-text-link:disabled {
 }
 .page-library .rio-lib-row > :first-child { flex: 0 1 auto; }
 .page-library.is-compact .rio-lib-row { padding: 8.8px 0; }
-.page-library .rio-stagger .rio-lib-row { animation: rio-rise 200ms var(--ease) both; }
+.page-library .rio-stagger .rio-lib-row.is-in-stagger {
+  animation: rio-rise 200ms var(--ease) both;
+  animation-delay: calc(var(--rio-stagger) * var(--stagger-i, 0));
+}
 .page-library .rio-lib-name {
   color: var(--ink);
   font-family: var(--display);
@@ -2896,7 +2914,10 @@ button.rio-text-link:disabled {
   letter-spacing: -0.01em;
 }
 .page-past .rio-past-open:hover { border-color: #e25a32; }
-.page-past .rio-stagger .rio-past-row { animation: rio-rise 200ms var(--ease) both; }
+.page-past .rio-stagger .rio-past-row.is-in-stagger {
+  animation: rio-rise 200ms var(--ease) both;
+  animation-delay: calc(var(--rio-stagger) * var(--stagger-i, 0));
+}
 .page-past .rio-past-k {
   display: block;
   color: var(--ink-2);

@@ -5,8 +5,10 @@
       "url": [
         "http://127.0.0.1:3000/",
         "http://127.0.0.1:3000/about",
+        "http://127.0.0.1:3000/reviews",
         "http://127.0.0.1:3000/sign-in",
         "http://127.0.0.1:3000/create-account",
+        "http://127.0.0.1:3000/create-account/thanks",
         "http://127.0.0.1:3000/forgot-password",
         "http://127.0.0.1:3000/reset-password",
         "http://127.0.0.1:3000/update-password",

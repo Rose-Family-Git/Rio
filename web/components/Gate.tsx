@@ -6,6 +6,7 @@ import { LoadingScreen } from "./LoadingScreen";
 import { SplashContinueContext } from "./SplashContinue";
 import { useAuth } from "@/lib/auth";
 import { destinationAfterSignIn } from "@/lib/enter";
+import { splashMotion } from "@/lib/motion";
 import { OPENING_LABEL, LOAD_TOO_LONG, gateCover, type GateVisit } from "@/lib/sign-in-loading";
 import { useLoadDeadline } from "@/lib/skeleton";
 import { ErrorText, LoadError } from "./ErrorText";
@@ -81,19 +82,11 @@ export function Gate({ children }: { children: ReactNode }) {
     const node = root.current;
     if (!node) return;
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const fine = window.matchMedia("(pointer: fine)").matches;
     const seen = window.sessionStorage.getItem("rio-splash-motion") === "1";
-    if (reduce) node.classList.add("is-quiet");
-    else if (!seen) node.classList.add("is-entering");
+    const motion = splashMotion(seen, reduce);
+    if (motion === "quiet") node.classList.add("is-quiet");
+    if (motion === "enter") node.classList.add("is-entering");
     window.sessionStorage.setItem("rio-splash-motion", "1");
-    if (reduce || !fine) return;
-    const move = (event: PointerEvent) => {
-      const x = (event.clientX / window.innerWidth - 0.5) * 16;
-      const y = (event.clientY / window.innerHeight - 0.5) * 16;
-      node.style.backgroundPosition = `calc(70% + ${x}px) calc(50% + ${y}px)`;
-    };
-    window.addEventListener("pointermove", move);
-    return () => window.removeEventListener("pointermove", move);
   }, [held]);
 
   const onContinue = () => {

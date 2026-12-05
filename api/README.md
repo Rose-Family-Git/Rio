@@ -120,7 +120,7 @@ Marks on a coach response are the rules marks already stored: `on_track`, `not_h
 
 ## Reviews and usernames
 
-`POST`, `PATCH`, and `DELETE /reviews`, and `GET /reviews/me`, are registered. `GET /reviews` (the public list) is not. `GET /username` and `PUT /username` are registered. The contract is in `docs/architecture.md` under "Reviews and usernames (impact note)".
+`GET /reviews` is the public list. `POST`, `PATCH`, and `DELETE /reviews`, and `GET /reviews/me`, are registered. `GET /username` and `PUT /username` are registered. The contract is in `docs/architecture.md` under "Reviews and usernames (impact note)".
 
 `REVIEWS_ENABLED` defaults on. Unset means on. `0`, `false`, or `off` closes the review routes. Username routes stay open. `REVIEWS_HOLD_MEDICAL` defaults off. `REVIEWS_FORM_SECRET` and `REVIEWS_REVALIDATE_SECRET` are server environment variables. The values are not committed. A review write while the form secret is unset stores nothing.
 
@@ -128,7 +128,7 @@ Reviews use no captcha (D-RV5). The form loads no captcha script, and these rout
 
 | Method | Path | What it does |
 | --- | --- | --- |
-| `GET` | `/reviews` | Not registered. The public list is a later PR. Each row will be the current username, the body, and `created_at`, and only where the stored code is `published` and the account has a username. |
+| `GET` | `/reviews` | Public. No cookie. Each row is the current username, the body, `created_at`, `pr`, and `pr_label` (`self-reported`), and only where the stored code is `published` and the account has a username. `sort` is `newest`, `oldest`, `fastest`, or `slowest`. `page` is 1-based and holds 20 rows. The flag off is a missing path. |
 | `GET` | `/reviews/me` | Cookie required. This account's review, or `review: null`, plus a `form_token` and `hidden_field` (`website`). The flag off is a missing path. |
 | `POST` | `/reviews` | Cookie required. The body is `body`, `pr`, the form token, and an empty `website`. The response is one `reason_code` from the list in the architecture note. `published` and `held_medical` are the codes that store a row. A blank `pr` stores no clock. A written 800 is labeled `self-reported`. A filled `website` or a post under 4 seconds stores nothing. |
 | `PATCH` | `/reviews` | Cookie required. Same body as POST. Replaces this account's one review. |
@@ -141,7 +141,7 @@ Reviews use no captcha (D-RV5). The form loads no captcha script, and these rout
 
 `POST /auth/delete` with `confirm: true` removes the username with the profile (`on delete cascade`). A review that is not kept is removed with the profile. A kept review stays and `user_id` is set null. Deleting one season, and `POST /seasons/reset`, leave the username and the review in place.
 
-One review row per account. The unique `user_id` and the 1 to 500 character check are in `supabase/migrations/029_reviews.sql`. `030_review_pr.sql` adds the self-reported 800. `031_review_reasons.sql` allows the hold reasons on `reviews.reason_code`. A report does not change that code. The username primary key and the unique handle are in `supabase/migrations/028_usernames.sql`. `GET /reviews` is not registered yet. `POST /auth/sign-up` takes an optional `username`. Email sign-up stores it when the session exists, and keeps it on the auth user when the project only sends confirmation mail. A new Google account returns `needs_username: true` until a handle is stored. An older account does not.
+One review row per account. The unique `user_id` and the 1 to 500 character check are in `supabase/migrations/029_reviews.sql`. `030_review_pr.sql` adds the self-reported 800. `031_review_reasons.sql` allows the hold reasons on `reviews.reason_code`. A report does not change that code. The username primary key and the unique handle are in `supabase/migrations/028_usernames.sql`. `GET /reviews` is the public list. `POST /auth/sign-up` takes an optional `username`. Email sign-up stores it when the session exists, and keeps it on the auth user when the project only sends confirmation mail. A new Google account returns `needs_username: true` until a handle is stored. An older account does not.
 
 A body or response with `score`, `probability`, or `readiness` is rejected. `reject_score` is unchanged. The write calls no model.
 

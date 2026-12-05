@@ -1,5 +1,7 @@
 /** Manual-run form. The sentences match api/manual_store.py. Heart rate is optional. */
 
+import { postelWholeSeconds } from "./postel-time.ts";
+
 export const LOG_RUN_TITLE = "Log a run";
 export const DATE_LABEL = "Date";
 export const DISTANCE_LABEL = "Distance in meters";
@@ -70,6 +72,11 @@ function whole(text: string): number | null {
   return Number.isSafeInteger(value) ? value : null;
 }
 
+/** Elapsed time and rep times. A clock is whole seconds. A fraction is refused. */
+function elapsedWhole(text: string): number | null {
+  return postelWholeSeconds(text);
+}
+
 /** A body the manual-run route accepts, or the same sentence the route returns. */
 export function logRunBody(fields: LogRunFields): { ok: true; body: LogRunBody } | { ok: false; error: string } {
   if (!realDay(fields.date)) return { ok: false, error: DATE_ERROR };
@@ -78,7 +85,7 @@ export function logRunBody(fields: LogRunFields): { ok: true; body: LogRunBody }
   if (!distanceText || !Number.isFinite(distance) || distance <= 0 || distance > MAX_DISTANCE_M) {
     return { ok: false, error: DISTANCE_ERROR };
   }
-  const elapsed = whole(fields.elapsed);
+  const elapsed = elapsedWhole(fields.elapsed);
   if (elapsed == null || elapsed <= 0 || elapsed > MAX_ELAPSED_S) {
     return { ok: false, error: ELAPSED_ERROR };
   }
@@ -97,7 +104,7 @@ export function logRunBody(fields: LogRunFields): { ok: true; body: LogRunBody }
     if (parts.length > MAX_REPS) return { ok: false, error: REPS_LIST_ERROR };
     const times: number[] = [];
     for (const part of parts) {
-      const seconds = whole(part);
+      const seconds = elapsedWhole(part);
       if (seconds == null || seconds <= 0 || seconds > MAX_ELAPSED_S) return { ok: false, error: REP_ERROR };
       times.push(seconds);
     }

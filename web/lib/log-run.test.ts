@@ -66,6 +66,12 @@ test("date, distance, elapsed, and rep times use the route sentences", () => {
   assert.deepEqual(logRunBody({ ...day, distance: "0" }), { ok: false, error: DISTANCE_ERROR });
   assert.deepEqual(logRunBody({ ...day, elapsed: "" }), { ok: false, error: ELAPSED_ERROR });
   assert.deepEqual(logRunBody({ ...day, elapsed: "1.5" }), { ok: false, error: ELAPSED_ERROR });
+  const clock = logRunBody({ ...day, elapsed: "25:00", reps: "1:30 91s" });
+  assert.equal(clock.ok, true);
+  if (clock.ok) {
+    assert.equal(clock.body.elapsed_seconds, 1500);
+    assert.deepEqual(clock.body.rep_times, [90, 91]);
+  }
   const reps = logRunBody({ ...day, reps: "90, 91" });
   assert.equal(reps.ok, true);
   if (reps.ok) assert.deepEqual(reps.body.rep_times, [90, 91]);

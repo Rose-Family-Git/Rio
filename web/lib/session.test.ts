@@ -33,7 +33,9 @@ test("start session uses the next planned day", () => {
 test("rep boxes ignore a keystroke that is not a time", () => {
   assert.equal(acceptTimeKey("71", "71a"), "71");
   assert.equal(acceptTimeKey("", "71.2"), "71.2");
+  assert.equal(acceptTimeKey("", "1:12.4"), "1:12.4");
   assert.equal(filledTimes(["71.2", "", "70"]), "71.2, 70");
+  assert.equal(filledTimes(["1:12.4", "1m10"]), "72.4, 70");
 });
 
 test("a purpose tag is the word the server sent", () => {
