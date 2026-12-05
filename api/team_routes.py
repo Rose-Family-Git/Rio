@@ -16,13 +16,22 @@ from api.flags import feature_teams_enabled, teams_access
 from api.insight_flow import reject_score
 from api.routes import _principal
 from api.team_store import (
+    accept_main_race,
+    cancel_event,
+    complete_exercise,
     create_team,
+    decline_main_race,
+    delete_exercise,
     issue_invite,
     join_team,
     leave_team,
     mine,
     patch_share,
+    place_event,
+    place_exercises,
     remove_athlete,
+    update_event,
+    update_exercise,
 )
 
 router = APIRouter(prefix="/teams", tags=["teams"])
@@ -49,6 +58,42 @@ class ShareBody(BaseModel):
     plan: bool | None = None
     results: bool | None = None
     health: bool | None = None
+
+
+class ExerciseBody(BaseModel):
+    model_config = ConfigDict(extra="allow")
+
+    athlete_id: str | None = None
+    placed_on: str = ""
+    exercise_id: str = ""
+
+
+class ExercisePatch(BaseModel):
+    model_config = ConfigDict(extra="allow")
+
+    placed_on: str | None = None
+    exercise_id: str | None = None
+
+
+class EventBody(BaseModel):
+    model_config = ConfigDict(extra="allow")
+
+    athlete_id: str = ""
+    event_on: str = ""
+    kind: str = ""
+    name: str = ""
+    main: bool | None = None
+
+
+class EventPatch(BaseModel):
+    model_config = ConfigDict(extra="allow")
+
+    event_on: str | None = None
+    name: str | None = None
+
+
+class WriteBody(BaseModel):
+    model_config = ConfigDict(extra="allow")
 
 
 def _incoming(body: BaseModel) -> dict:
@@ -100,6 +145,24 @@ def post_leave(request: Request) -> dict:
     return leave_team(who, request.app.state.directory)
 
 
+@router.post("/mine/exercises/{assignment_id}/complete")
+def post_complete(assignment_id: str, body: WriteBody, request: Request) -> dict:
+    who = _open(request)
+    return complete_exercise(who, request.app.state.directory, assignment_id, _incoming(body))
+
+
+@router.post("/mine/events/{event_id}/accept")
+def post_accept(event_id: str, body: WriteBody, request: Request) -> dict:
+    who = _open(request)
+    return accept_main_race(who, request.app.state.directory, event_id, _incoming(body))
+
+
+@router.post("/mine/events/{event_id}/decline")
+def post_decline(event_id: str, body: WriteBody, request: Request) -> dict:
+    who = _open(request)
+    return decline_main_race(who, request.app.state.directory, event_id, _incoming(body))
+
+
 @router.post("/{team_id}/invites")
 def post_invite(team_id: str, request: Request) -> dict:
     who = _open(request)
@@ -110,3 +173,45 @@ def post_invite(team_id: str, request: Request) -> dict:
 def post_remove(team_id: str, athlete_id: str, request: Request) -> dict:
     who = _open(request)
     return remove_athlete(who, request.app.state.directory, team_id, athlete_id)
+
+
+@router.delete("/{team_id}/athletes/{athlete_id}")
+def delete_athlete(team_id: str, athlete_id: str, request: Request) -> dict:
+    who = _open(request)
+    return remove_athlete(who, request.app.state.directory, team_id, athlete_id)
+
+
+@router.post("/{team_id}/exercises")
+def post_exercises(team_id: str, body: ExerciseBody, request: Request) -> dict:
+    who = _open(request)
+    return place_exercises(who, request.app.state.directory, team_id, _incoming(body))
+
+
+@router.patch("/{team_id}/exercises/{assignment_id}")
+def patch_exercise(team_id: str, assignment_id: str, body: ExercisePatch, request: Request) -> dict:
+    who = _open(request)
+    return update_exercise(who, request.app.state.directory, team_id, assignment_id, _incoming(body))
+
+
+@router.delete("/{team_id}/exercises/{assignment_id}")
+def delete_one_exercise(team_id: str, assignment_id: str, request: Request) -> dict:
+    who = _open(request)
+    return delete_exercise(who, request.app.state.directory, team_id, assignment_id)
+
+
+@router.post("/{team_id}/events")
+def post_event(team_id: str, body: EventBody, request: Request) -> dict:
+    who = _open(request)
+    return place_event(who, request.app.state.directory, team_id, _incoming(body))
+
+
+@router.patch("/{team_id}/events/{event_id}")
+def patch_event(team_id: str, event_id: str, body: EventPatch, request: Request) -> dict:
+    who = _open(request)
+    return update_event(who, request.app.state.directory, team_id, event_id, _incoming(body))
+
+
+@router.delete("/{team_id}/events/{event_id}")
+def delete_event(team_id: str, event_id: str, request: Request) -> dict:
+    who = _open(request)
+    return cancel_event(who, request.app.state.directory, team_id, event_id)
