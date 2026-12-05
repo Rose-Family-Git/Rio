@@ -149,7 +149,7 @@ from ui.progress import (
     progress_weeks,
     volume_chart,
 )
-from ui.result import filled_times, goal_seconds, judge, result_box_count
+from ui.result import day_targets, filled_times, goal_seconds, judge, result_box_count
 from services.activity_pull import run_activity_pull
 from services.season_commit import (
     apply_activity_marks,
@@ -2736,6 +2736,34 @@ def _confirm_adapt(label: str, confirm_key: str, cancel_key: str) -> str | None:
     return None
 
 
+def _shown_targets(session: dict) -> list[float]:
+    """The per-rep seconds this day shows. The same clock as the pace line."""
+    from ui.easy_pace import pace_kwargs
+
+    marks = _pace_marks()
+    template_id = session.get("template_id")
+    if marks is None:
+        return day_targets(template_id, _goal_mark_seconds())
+    current, start, goal_mark, goal_day = marks
+    plan = st.session_state.get("season_plan")
+    sessions = plan.get("sessions") if isinstance(plan, dict) else []
+    if not isinstance(sessions, list):
+        sessions = []
+    pace = pace_kwargs()
+    return day_targets(
+        template_id,
+        _goal_mark_seconds(),
+        goal_mark=goal_mark,
+        on=session.get("date"),
+        current=current,
+        start=start,
+        goal_date=goal_day,
+        logs=_pace_logs(sessions),
+        easy_pace=pace.get("easy_pace"),
+        easy_unit=pace.get("easy_unit"),
+    )
+
+
 def _commit_result(
     plan: dict,
     session: dict,
@@ -2754,6 +2782,7 @@ def _commit_result(
         st.session_state.get("season_marks"),
         _quality_bases(),
         _goal_mark_seconds(),
+        _shown_targets(session),
     )
     _finish_commit(outcome, session)
 
@@ -2768,7 +2797,7 @@ def _apply_result(
     """Call adapt, or hold the result when confirm is on. Invalid text does nothing."""
     if not text:
         return
-    if judge(session.get("template_id"), text, _goal_mark_seconds()) is None:
+    if judge(session.get("template_id"), text, _goal_mark_seconds(), _shown_targets(session)) is None:
         return
     if _prefs()["confirm_adapt"]:
         _hold_adapt(
@@ -3134,8 +3163,23 @@ def _apply_activity_marks(plan: dict) -> None:
     """Store a matched quality day's mark, then adapt later weeks.
 
     A day that already has a mark is left as stored. The key is not read
-    here. Nothing is sent to a model.
+    here. Nothing is sent to a model. The mark uses the day's shown target.
     """
+    from ui.easy_pace import pace_kwargs
+
+    marks = _pace_marks()
+    extra: dict = {}
+    if marks is not None:
+        current, _start, goal_mark, _goal_day = marks
+        sessions = plan.get("sessions") if isinstance(plan, dict) else []
+        pace = pace_kwargs()
+        extra = {
+            "current": current,
+            "goal_mark": goal_mark,
+            "logs": _pace_logs(sessions if isinstance(sessions, list) else []),
+            "easy_pace": pace.get("easy_pace"),
+            "easy_unit": pace.get("easy_unit"),
+        }
     outcome = apply_activity_marks(
         plan,
         _stored_activities(),
@@ -3143,6 +3187,7 @@ def _apply_activity_marks(plan: dict) -> None:
         _goal_mark_seconds(),
         _quality_bases(),
         st.session_state.get("season_marks"),
+        **extra,
     )
     if outcome.notice:
         st.session_state["activities_notice"] = outcome.notice

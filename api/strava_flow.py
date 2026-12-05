@@ -455,6 +455,8 @@ def attach_activities(app, principal, season) -> None:
 
 
 def _apply(season, activities: list):
+    from api.screens import _pace_logs
+
     return apply_activity_marks(
         season.plan,
         activities,
@@ -462,6 +464,9 @@ def _apply(season, activities: list):
         goal_seconds(season.inputs[2]),
         season.bases,
         season.marks,
+        current=season.inputs[0],
+        goal_mark=season.inputs[2],
+        logs=_pace_logs(season),
     )
 
 
