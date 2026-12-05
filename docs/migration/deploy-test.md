@@ -140,6 +140,22 @@ Type values only in the Vercel and Render dashboards. The repo keeps the names.
 | `RIO_FEATURE_TEAMS` | Coach-mode pilot. Leave unset (off) until the pilot. Not a secret. |
 | `RIO_FEATURE_TEAMS_USERS` | Optional allowlist of emails or user ids, comma-separated. Leave unset until the pilot names the first coach and athletes. |
 
+### Review digest cron
+
+`render.yaml` also defines `rio-reviews-digest`. The schedule is minute 0 of each hour. `scripts/reviews_digest.py` sends at most one message in that hour, and only when a held review is news. Fill these on that cron service. Leave the boxes empty to use the defaults. Do not paste a key into git.
+
+| Name | Where the value comes from |
+| --- | --- |
+| `REVIEWS_ENABLED` | Unset means the job runs. `0`, `false`, or `off` skips it. Not a secret. The same name on the web service closes the review routes. |
+| `BURST_N` | How many new accounts in the window count as a burst. Not a secret. Unset uses 5. |
+| `BURST_WINDOW_MIN` | The burst window in minutes. Not a secret. Unset uses 60. |
+| `NEW_ACCOUNT_DAYS` | An account younger than this many days is new. Not a secret. Unset uses 7. An older account's published review stays published. |
+| `RIO_REVIEWS_DIGEST_KEY` | Sending key for the one digest message. Server only. Leave unset until the message should go out. Holds still run while it is empty. |
+| `RIO_ADMIN_EMAIL` | The address that receives the digest. Same value as the web service. |
+| `RIO_SUPABASE_URL` | Same project URL as the web service. |
+| `RIO_SUPABASE_SERVICE_ROLE_KEY` | Same service role key as the web service. Server only. |
+| `RIO_FRONTEND_ORIGIN` | `https://www.riorunning.com`, so the message can link to `/admin/reviews`. |
+
 ### Leave unset on Render
 
 These have a file or a test default. Setting them on the Render service either pins a file that disappears on restart or points the test site at the wrong host.
