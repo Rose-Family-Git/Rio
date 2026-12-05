@@ -101,6 +101,13 @@ Reference 800
     the Profile mark. A Strava-derived time, a typed rep, and a race
     are not proof. The goal time is not a mark. A support session
     does not supply the anchor.
+
+Race splits
+    RACE_SPLIT_SHARE is 0.229, 0.483, and 0.742. Those are the
+    cumulative shares of the race time at 200 m, 400 m, and 600 m.
+    The finish is the whole time. race_splits rounds each share to a
+    tenth, half up. A goal is that 800. A smaller race with no goal
+    uses today's 800. The call is the 400 and the second 400.
 """
 
 from __future__ import annotations
@@ -143,6 +150,19 @@ _PACE_REASONS = (
     "pace_race_rep_floor_0_90",
     "pace_broken_800_race",
 )
+# Race-day splits. A code outside this list is a bug.
+RACE_SPLIT_GOAL = "pace_race_split_goal"
+RACE_SPLIT_TODAY = "pace_race_split_today_800"
+_RACE_SPLIT_REASONS = (RACE_SPLIT_GOAL, RACE_SPLIT_TODAY)
+_RACE_SPLIT_MARKS = (200, 400, 600, 800)
+# Cumulative shares of the race time at 200 m, 400 m, and 600 m.
+# The finish is the whole time. 0.229 / 0.483 / 0.742.
+RACE_SPLIT_SHARE = (
+    Decimal("0.229"),
+    Decimal("0.483"),
+    Decimal("0.742"),
+)
+_RACE_BANNED = frozenset({"score", "probability", "readiness", "readiness_score"})
 # Broken 800s. The id keeps the piece and the short rest. The set rest
 # is three minutes and is not part of the id.
 BROKEN_800_IDS = frozenset({"an_400_r45_x4", "an_400_r45_x6"})
@@ -713,6 +733,141 @@ def project_800(
         "factor": factor,
         "status": status_for(factor),
     }
+
+
+def race_splits(
+    goal_mark: object = None,
+    *,
+    meters: int = 800,
+    today_seconds: object = None,
+    current_mark: object = None,
+    season_goal: object = None,
+    start: object = None,
+    goal_date: object = None,
+    on: object = None,
+) -> dict:
+    """Cumulative 200 / 400 / 600 / finish, and the go-out call.
+
+    A goal is the 800 the shares multiply. A smaller race, under 800 m,
+    with no goal uses today's 800. The same inputs always return the
+    same clocks. This does not store a score.
+    """
+    distance = _race_meters(meters)
+    if _goal_given(goal_mark):
+        base = parse_mark(goal_mark)
+        reason = RACE_SPLIT_GOAL
+    elif distance < 800:
+        base = _today_basis(
+            today_seconds,
+            current_mark=current_mark,
+            season_goal=season_goal,
+            start=start,
+            goal_date=goal_date,
+            on=on,
+        )
+        reason = RACE_SPLIT_TODAY
+    else:
+        raise ValueError("race goal is missing")
+    if reason not in _RACE_SPLIT_REASONS:
+        raise ValueError("race split reason is not in the list")
+    seconds = _race_split_seconds(base)
+    clocks = [_race_clock(item) for item in seconds]
+    go_out = seconds[1]
+    close = seconds[-1] - go_out
+    result = {
+        "split_meters": list(_RACE_SPLIT_MARKS),
+        "seconds": list(seconds),
+        "clocks": clocks,
+        "line": " / ".join(clocks),
+        "go_out_seconds": go_out,
+        "close_seconds": close,
+        "call": f"Go out in {_seconds_text(go_out)}, close in {_seconds_text(close)}.",
+        "basis_seconds": base,
+        "race_meters": distance,
+        "reason_codes": [reason],
+        "ontology_version": PACE_ONTOLOGY_VERSION,
+    }
+    _reject_race(result)
+    return result
+
+
+def _goal_given(goal_mark: object) -> bool:
+    if goal_mark is None:
+        return False
+    if isinstance(goal_mark, str) and not goal_mark.strip():
+        return False
+    return True
+
+
+def _race_meters(meters: object) -> int:
+    if isinstance(meters, bool) or not isinstance(meters, int):
+        raise ValueError("race distance is not a length")
+    if meters <= 0 or meters > 800:
+        raise ValueError("race distance is not a length")
+    return meters
+
+
+def _today_basis(
+    today_seconds: object,
+    *,
+    current_mark: object,
+    season_goal: object,
+    start: object,
+    goal_date: object,
+    on: object,
+) -> Decimal:
+    """Today's 800. A passed time has to match the season when both are set."""
+    supplied = (current_mark, season_goal, start, goal_date, on)
+    computed = None
+    if any(item is not None for item in supplied):
+        if any(item is None for item in supplied):
+            raise ValueError("today's 800 needs the season")
+        computed = today_800(current_mark, season_goal, start, goal_date, on)
+    direct = None if today_seconds is None else _as_800_seconds(today_seconds)
+    if computed is not None and direct is not None and computed != direct:
+        raise ValueError("today's 800 does not match")
+    if computed is not None:
+        return computed
+    if direct is not None:
+        return direct
+    raise ValueError("today's 800 is missing")
+
+
+def _as_800_seconds(value: object) -> Decimal:
+    if isinstance(value, str):
+        return parse_mark(value)
+    if isinstance(value, bool) or not isinstance(value, (int, float, Decimal)):
+        raise ValueError("today's 800 is not a mark")
+    number = Decimal(str(value))
+    if not number.is_finite() or not get_pace_config().plausible(number):
+        raise ValueError("today's 800 is not a mark")
+    return number
+
+
+def _race_split_seconds(base: Decimal) -> tuple[Decimal, ...]:
+    if len(RACE_SPLIT_SHARE) != 3:
+        raise ValueError("race split shares are not the three marks")
+    seconds = [_tenths(base * share) for share in RACE_SPLIT_SHARE]
+    seconds.append(_tenths(base))
+    previous = Decimal(0)
+    for item in seconds:
+        if item <= previous:
+            raise ValueError("race splits are not in order")
+        previous = item
+    return tuple(seconds)
+
+
+def _race_clock(seconds: Decimal) -> str:
+    """A tenth under a minute. A clock from a minute up, still to a tenth."""
+    if seconds < 60:
+        return _seconds_text(seconds)
+    return _clock(seconds)
+
+
+def _reject_race(result: dict) -> None:
+    for key in result:
+        if key in _RACE_BANNED:
+            raise ValueError(f"{key} is not a race split field")
 
 
 def pace_unit(value: object) -> str:

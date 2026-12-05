@@ -92,7 +92,7 @@ def test_reply_uses_the_exact_label_and_a_link_is_refused() -> None:
     reply_markup = page.split("rio-review-reply", 1)[-1]
     if "<a" in reply_markup or "href=" in reply_markup:
         raise AssertionError("the reply can hold a link")
-    migration = (ROOT / "supabase" / "migrations" / "034_review_replies.sql").read_text(encoding="utf-8")
+    migration = (ROOT / "supabase" / "migrations" / "036_review_replies.sql").read_text(encoding="utf-8")
     for piece in (
         "create unique index if not exists review_replies_one",
         "enable row level security",

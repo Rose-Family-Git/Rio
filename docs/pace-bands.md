@@ -34,6 +34,14 @@ A race-pace rep reaches the goal before phase 7. The share of the path is the re
 
 A broken 800 (`an_400_r45_x4`, `an_400_r45_x6`) keeps those ids. It prints sets of (400 + 400), keeps the 45 s piece rest and the 3 min set rest, and times each piece on that same race-pace path. The block includes the set rests. The reason code is `pace_broken_800_race`. The race-rep floor still applies to those pieces.
 
+## Race splits
+
+`RACE_SPLIT_SHARE` in `engines/pace.py` is 0.229, 0.483, and 0.742. Those are the cumulative shares of the race time at 200 m, 400 m, and 600 m. The finish is the whole time. `race_splits` rounds each share to a tenth of a second, half up, the same tenth a rep time uses. Under a minute the clock is that tenth. A minute or more is `m:ss.t`.
+
+A 2:00.0 goal is 27.5 / 58.0 / 1:29.0 / 2:00.0. The call is "Go out in 58.0, close in 62.0." Go out is the 400. Close is the finish minus that 400. Both stay in tenths.
+
+A goal is that 800 time. A smaller race, under 800 m, with no goal uses today's 800. The shares multiply that time. The season goal is not used in its place. The row stores `ontology_version` `rio/v0.3`. It does not store a score, a probability, or a readiness value.
+
 ## Bands
 
 One list, fast to slow. Constant families keep one multiplier. Aerobic power and threshold are the lines, one fraction for each `s`. Short reps use the goal 800. This contract does not add a second fraction for the same family.
@@ -105,6 +113,8 @@ Each rule emits a reason code when it decides the pace. A row can carry more tha
 | `pace_race_goal_early` | A race-pace rep was on the goal before today's 800 |
 | `pace_progress_today_800` | The rep used today's 800 |
 | `pace_broken_800_race` | A broken 800 kept its set rest and timed each piece at race pace |
+| `pace_race_split_goal` | Race splits used the race goal |
+| `pace_race_split_today_800` | A smaller race had no goal, so the splits used today's 800 |
 
 `engines/progress.py` also emits these when the progression rule is the one that decided the day. They sit in one closed list with the codes above.
 

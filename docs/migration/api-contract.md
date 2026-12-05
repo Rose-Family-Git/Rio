@@ -695,6 +695,10 @@ Body is any of `plan`, `results`, and `health` as booleans. `200` returns `team_
 
 Coach of that team. `200` `{"team_id": "", "athlete_id": "", "status": "removed", "reason_code": "team_member_removed"}`. The plan is not deleted.
 
+### `DELETE /teams/{team_id}/athletes/{athlete_id}`
+
+The same removal as the POST above.
+
 ### `GET /teams/{team_id}/roster`
 
 Coach of that team. `200` `team_id`, `strava_note`, `reason_code` `coach_roster`, `reason_codes`, and `athletes`. `strava_note` is "Strava runs stay on the athlete's account." Each athlete is `athlete_id`, `display_name`, `mark`, `flags` (`missed_hard`, `no_runs_7d`), and `share`. Sort is flagged first, then `not_hitting`, then display name. An athlete is `403`. A closed flag is `404`.
@@ -704,6 +708,46 @@ Coach of that team. `200` `team_id`, `strava_note`, `reason_code` `coach_roster`
 Coach of that team, and the athlete is an active member. `200` adds `reps` (target, actual, rules `mark`, grade `reason_code`), `week_marks`, `runs` (hand-logged, `activity_manual_run`), `sessions` when plan is shared, and `health` only when health is shared. Health is `heart_rate`, `injury_areas`, `injury_completions`, and `sore_spots`. A removed athlete is `404`.
 
 Reps use the same 3 percent band as `judge`. The 3.0 percent line is `on_track`. 3.1 percent slow or short is `not_hitting`. 3.1 percent fast or long is `smashing`. A Strava activity id, name, distance, pace, heart rate, lap, or polyline is left out. When one was left out, `reason_codes` includes `activity_strava_excluded`. A body or response with `score`, `probability`, or `readiness` is rejected. `reject_score` stays that check.
+
+Exercises and events use migrations 024 and 034. The exercise id has to be on the frozen menu. The athlete needs a stored plan, and the row keeps that plan's `ontology_version`. A body with `score`, `probability`, or `readiness` is `400` and writes nothing. Each write adds one `coach_edit_log` row with `before_row` and `after_row`. A coach cannot complete an exercise.
+
+A main race is `pending` until the athlete accepts. While it is pending, the stored goal date and the taper session dates stay. Decline leaves that goal. Accept moves the goal date, the taper dates, and the race date by the same number of days. It does not rebuild the season and it does not write a mark. A smaller race (`kind` `race`, `main` false) or a calendar event (`kind` `event`) is `placed` immediately and writes one `coach_athlete_notified` notice.
+
+### `POST /teams/{team_id}/exercises`
+
+Coach. Body: `placed_on`, `exercise_id`, and optional `athlete_id`. Omit `athlete_id`, or send null, to place it for every active member. `200` `{"exercises": [], "reason_code": "coach_exercise_placed"}`. An exercise that is not on the menu is `422` `coach_template_refused`. No plan is `422` `coach_plan_required`.
+
+### `PATCH /teams/{team_id}/exercises/{assignment_id}`
+
+Coach. Body is `placed_on`, `exercise_id`, or both. `200` `{"exercise": {}, "reason_code": "coach_exercise_updated"}`.
+
+### `DELETE /teams/{team_id}/exercises/{assignment_id}`
+
+Coach. `200` `{"id": "", "reason_code": "coach_exercise_removed"}`.
+
+### `POST /teams/mine/exercises/{assignment_id}/complete`
+
+The athlete who owns the exercise. `200` `{"id": "", "assignment_id": "", "reason_code": "coach_exercise_logged"}`. A coach is `403` `coach_cannot_complete` and writes nothing. There is no coach complete route.
+
+### `POST /teams/{team_id}/events`
+
+Coach. Body: `athlete_id`, `event_on`, `kind` (`race` or `event`), `name`, and optional `main`. `200` `{"event": {}, "reason_code": ""}`. A main race uses `coach_main_race_proposed` and `status` `pending`. Anything else uses `coach_event_placed`, `status` `placed`, and `notified` true. A second pending main race is `409` `coach_main_race_pending`.
+
+### `PATCH /teams/{team_id}/events/{event_id}`
+
+Coach. Body is `event_on`, `name`, or both. `200` `{"event": {}, "reason_code": "coach_event_updated"}`. Patching a pending main race does not move the taper.
+
+### `DELETE /teams/{team_id}/events/{event_id}`
+
+Coach. `200` `{"id": "", "status": "cancelled", "reason_code": "coach_event_cancelled"}`. Cancelling a pending main race leaves the goal. An accepted main race is `409` `coach_main_race_closed`.
+
+### `POST /teams/mine/events/{event_id}/accept`
+
+The athlete. `200` `{"id": "", "status": "accepted", "reason_code": "coach_main_race_accepted", "goal_date": ""}`. `goal_date` is the stored goal after the move.
+
+### `POST /teams/mine/events/{event_id}/decline`
+
+The athlete. `200` `{"id": "", "status": "declined", "reason_code": "coach_main_race_declined", "goal_date": ""}`. `goal_date` is the goal that was already stored.
 
 ## Support sessions
 

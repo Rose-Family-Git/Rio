@@ -98,7 +98,7 @@ Run `supabase/migrations/010_strava_oauth.sql` before a hosted connect. The Stre
 
 ## Coach mode
 
-Membership, consent, and coach reads are registered. Prescribed exercises, races, and coach-picked workouts stay for a later PR. The contract is in `docs/architecture.md` under "Coach mode impact note", and the Strava points are in `docs/strava-terms.md`. `docs/migration/api-contract.md` lists the routes.
+Membership, consent, coach reads, prescribed exercises, and races and events are registered. Coach-picked workouts stay for a later PR. The contract is in `docs/architecture.md` under "Coach mode impact note", and the Strava points are in `docs/strava-terms.md`. `docs/migration/api-contract.md` lists the routes.
 
 These routes require the same `rio_hosted` cookie. They also require `RIO_FEATURE_TEAMS` on this process. `NEXT_PUBLIC_RIO_TEAMS_ENABLED` gates the Next screens. If `RIO_FEATURE_TEAMS_USERS` is set, the account has to be on that list. A closed gate is a missing path, not a coach payload with empty fields. Every `/teams` response sends `Cache-Control: no-store`. The store uses the user token. The service role is not used.
 
@@ -113,8 +113,18 @@ The caller is a coach only when `profiles.role` is `coach`. `api/identity.py` re
 | `PATCH` | `/teams/mine/share` | Toggles `plan`, `results`, and `health`. Each toggle that changes writes one consent-log row. |
 | `POST` | `/teams/mine/leave` | The athlete drops the link. |
 | `POST` | `/teams/{team_id}/athletes/{athlete_id}/remove` | The coach drops the link. The account and the plan stay. |
+| `DELETE` | `/teams/{team_id}/athletes/{athlete_id}` | The same removal. |
 | `GET` | `/teams/{team_id}/roster` | Active athletes. Flagged first, then Not hitting, then name. The one-line Strava note is `strava_note`. |
 | `GET` | `/teams/{team_id}/athletes/{athlete_id}` | Plan sessions, reps against the rules mark, hand-logged runs, and health only when that toggle is on. |
+| `POST` | `/teams/{team_id}/exercises` | Place an exercise from the frozen menu. `athlete_id` null, or omitted, places it for every active member. |
+| `PATCH` | `/teams/{team_id}/exercises/{assignment_id}` | Change the day or the exercise id. |
+| `DELETE` | `/teams/{team_id}/exercises/{assignment_id}` | Remove that exercise. |
+| `POST` | `/teams/mine/exercises/{assignment_id}/complete` | The athlete logs it. A coach call is `403` and writes nothing. |
+| `POST` | `/teams/{team_id}/events` | Place a race or an event for one athlete. A main race stays `pending`. |
+| `PATCH` | `/teams/{team_id}/events/{event_id}` | Change the day or the name. A pending main race still does not move the taper. |
+| `DELETE` | `/teams/{team_id}/events/{event_id}` | Cancel it. |
+| `POST` | `/teams/mine/events/{event_id}/accept` | The athlete accepts a pending main race. The stored goal and taper dates move. |
+| `POST` | `/teams/mine/events/{event_id}/decline` | The athlete declines. The stored goal stays. |
 
 Join codes: an expired code is `410`, a wrong code is `400`, and the 6th attempt in an hour is `429`. `adult: false` is `422` and writes nothing. A second active join is `409`. `plan: false` is `422` while the athlete is a member, and the share stays as it was. Health defaults off. A body with `score`, `probability`, or `readiness` is `400`.
 
@@ -122,9 +132,9 @@ A team link requires both accounts to be 18 or older, with that confirmation sto
 
 A coach read for a linked athlete returns the display name, the plan sessions, a result the athlete typed, the rules mark on that day, week marks from those results or from the week buttons, and the exercises, races, events, and workouts this coach wrote. A main-race change is a proposal until the athlete accepts it.
 
-A coach write is one of four calls: place a prescribed exercise, place a race or event, place a workout whose template id is already on the menu, or remove the athlete from the team. Removing the athlete drops the link and leaves the account, the plan, and the Strava rows in place. None of the four calls `judge()`, `adapt()`, or a model, and none of them writes a mark.
+A coach write places a prescribed exercise, places a race or event, or removes the athlete from the team. A coach-picked workout stays for a later PR. Removing the athlete drops the link and leaves the account, the plan, and the Strava rows in place. None of these calls `judge()`, `adapt()`, or a model, and none of them writes a mark.
 
-Migration `024_coach_writes.sql` stores those writes. Each function records the row before and after on `coach_edit_log`. The read routes return exercises, events, and workouts already stored. They do not call the write functions. `033_coach_read_runs.sql` returns a linked athlete's rio-owned manual runs when results are shared. Until that function is applied, a hosted roster leaves those runs empty.
+Migration `024_coach_writes.sql` stores the write rows. Each function records the row before and after on `coach_edit_log`. The read routes return exercises, events, and workouts already stored. They do not call the write functions. `033_coach_read_runs.sql` returns a linked athlete's rio-owned manual runs when results are shared. Until that function is applied, a hosted roster leaves those runs empty. Migration `034_coach_write_routes.sql` adds the patch, delete, decline, team-wide place, and notice functions. A main race stays pending until the athlete accepts. Accept moves the stored goal date and the dates of taper sessions and the race. It does not rebuild the season. Decline leaves that goal where it is. A smaller race or a calendar event is stored immediately and a `coach_athlete_notified` row is written for the athlete.
 
 Health toggles default off. Coach responses omit `heart_rate`, `injury_areas`, `injury_completions`, and `sore_spots`.
 

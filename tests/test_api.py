@@ -296,8 +296,21 @@ def test_a_result_matches_the_judge_contract_and_does_not_wait_on_the_model(monk
         raise AssertionError("the model ran before the plan was saved")
     if body["insight"]["status"] not in ("pending", "skipped"):
         raise AssertionError(body["insight"])
+    from ui.result import day_targets, goal_seconds, judge
+
+    goal = goal_seconds(INPUTS["goal_time"])
+    shown = day_targets(
+        matches[0]["template_id"],
+        goal,
+        goal_mark=INPUTS["goal_time"],
+        current=INPUTS["current_time"],
+        start=INPUTS["start_date"],
+        goal_date=INPUTS["goal_date"],
+        on=day,
+    )
+    expected = judge(matches[0]["template_id"], judged["text"], goal, shown)
     saved = body["actuals"][day]
-    if saved["mark"] != judged["result"]["mark"] or saved["numbers"] != judged["result"]["numbers"]:
+    if expected is None or saved["mark"] != expected["mark"] or saved["numbers"] != expected["numbers"]:
         raise AssertionError(saved)
     if body["note_saved"] is not False:
         raise AssertionError("a bad note was stored")
