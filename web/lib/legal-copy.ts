@@ -179,6 +179,40 @@ export const PRIVACY: LegalPage = {
       ],
     },
     {
+      id: "teams",
+      title: "Teams",
+      blocks: [
+        {
+          kind: "p",
+          text: "Teams is optional. A team link is stored only when you and the coach both confirm that you are 18 or older. The signup form still does not ask for a birth date. An account that is not on a team follows the age line above.",
+        },
+        {
+          kind: "p",
+          text: "Signup leaves the role athlete. The operator sets the coach role by hand from the admin account. You cannot grant that role to yourself. The admin account is a separate gate from the coach role.",
+        },
+        {
+          kind: "p",
+          text: "A coach you are linked with can see your display name, the team link, the plan sessions (the date, the weekday, the workout, the reason codes, and the target), a result you typed and the rules mark on that day, a week mark that came from those typed results, and the exercises, races, events, and workouts that coach placed. A change to the main race stays a proposal until you accept it. Any other race or event is stored when the coach places it.",
+        },
+        {
+          kind: "p",
+          text: "Heart rate, injury areas, injury completions, and sore spots stay off that view unless you turn that share on. Those toggles start off. The plan and the results you typed start on. The plan stays on while you are a member. You can leave the team. The coach can remove you from the team. That drops the link. The account and the plan stay.",
+        },
+        {
+          kind: "p",
+          text: "Strava runs, tokens, and anything built from a Strava run are not shown to a coach. That includes a completion, a recap, a chart, or a total that came from a Strava run, and a bike row a Strava ride filled. Your own screens are unchanged.",
+        },
+        {
+          kind: "p",
+          text: "A coach can place a prescribed exercise, a race or an event, or a workout that is already on the menu. None of those changes a mark. Marks stay the rules marks already stored. The coach view does not show a goal probability or a readiness score.",
+        },
+        {
+          kind: "p",
+          text: "Joining stores the team link, the share toggles, and the time you confirmed you are 18. The join code is not stored. A hash of that code is kept until the code expires or is replaced. A join, a share change, a leave, and a removal are stored as the reason for that change. Deleting the account removes a team link that points at that account.",
+        },
+      ],
+    },
+    {
       id: "storage",
       title: "Where it is stored",
       blocks: [
@@ -306,12 +340,38 @@ export const TERMS: LegalPage = {
       ],
     },
     {
+      id: "teams",
+      title: "Teams",
+      blocks: [
+        {
+          kind: "p",
+          text: "Teams is optional. A team link exists only when you and the coach both confirm that you are 18 or older. The signup form still does not ask for a birth date and does not block signup by age. An account that is not on a team follows the 13-and-up line on this page.",
+        },
+        {
+          kind: "p",
+          text: "The operator sets the coach role by hand. Signup leaves the role athlete. You cannot set that role yourself.",
+        },
+        {
+          kind: "p",
+          text: "What a linked coach can see, and what stays off that view, is in the privacy policy. Strava data is not part of that view. Heart rate, injury areas, injury completions, and sore spots stay off unless you turn that share on. That share starts off. The plan and the results you typed start on.",
+        },
+        {
+          kind: "p",
+          text: "A coach may place a prescribed exercise, a race or an event, or a workout already on the menu, and may remove you from the team. A change to the main race waits until you accept it. Removing you drops the link and leaves the account and the plan. A coach exercise does not change a mark. The app does not show a goal probability or a readiness score on that view.",
+        },
+        {
+          kind: "p",
+          text: "Using Teams does not make these terms a contract.",
+        },
+      ],
+    },
+    {
       id: "data",
       title: "Your training data",
       blocks: [
         {
           kind: "p",
-          text: "What is stored, including the Strava read and the Intervals.icu ACTIVITY:READ permission, is described in the privacy policy. Other athletes are not given your rows. You can export a season as JSON from Settings.",
+          text: "What is stored, including the Strava read and the Intervals.icu ACTIVITY:READ permission, is described in the privacy policy. Other athletes are not given your rows. A coach you have linked with can see only the team fields the privacy policy lists. You can export a season as JSON from Settings.",
         },
         {
           kind: "p",

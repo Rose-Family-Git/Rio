@@ -1,6 +1,6 @@
 -- Keep my review scrubs the username link and the self-reported 800 (REV-15, RV9).
 -- Safe to run more than once.
--- Run this in the SQL editor after 035_review_burst.sql. The app does not apply it.
+-- Run this in the SQL editor after 036_athlete_coach_name.sql. The app does not apply it.
 -- Running this file writes no rows.
 --
 -- 029 already removes a review that is not kept and sets user_id null on a

@@ -139,6 +139,42 @@ test("the terms draft states the age minimum and leaves the open product terms",
   assert.equal(text.includes("street address"), false);
 });
 
+test("teams paragraphs name the 18+ link, the coach role, and the read limit", () => {
+  const privacy = legalPlainText(PRIVACY);
+  const terms = legalPlainText(TERMS);
+  for (const phrase of [
+    "both confirm that you are 18 or older",
+    "Signup leaves the role athlete",
+    "sets the coach role by hand",
+    "You cannot grant that role to yourself",
+    "separate gate from the coach role",
+    "Heart rate, injury areas, injury completions, and sore spots stay off",
+    "Those toggles start off",
+    "not shown to a coach",
+    "None of those changes a mark",
+    "until you accept it",
+    "The join code is not stored",
+    "The coach view does not show a goal probability or a readiness score",
+  ]) {
+    assert.match(privacy, new RegExp(phrase.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")));
+  }
+  for (const phrase of [
+    "A team link exists only when you and the coach both confirm that you are 18 or older",
+    "The operator sets the coach role by hand",
+    "You cannot set that role yourself",
+    "Strava data is not part of that view",
+    "A coach exercise does not change a mark",
+    "Using Teams does not make these terms a contract",
+  ]) {
+    assert.match(terms, new RegExp(phrase.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")));
+  }
+  const view = readFileSync(new URL("../components/AdminView.tsx", import.meta.url), "utf8");
+  assert.match(view, /Membership cannot be edited here/);
+  assert.equal(view.includes("Remove from team"), false);
+  assert.equal(view.includes("adminMembership"), true);
+  assert.equal(/\b(score|probability|readiness)\b/.test(view), false);
+});
+
 test("the terms draft does not invent a contract", () => {
   const text = legalPlainText(TERMS);
   assert.match(text, /does not make it a contract/);

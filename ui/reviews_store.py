@@ -33,6 +33,7 @@ from ui.reviews import (
     REASON_REFUSED,
     REPORT_DUPLICATE,
     REPORT_NOTED,
+    REVALIDATE_HEADER,
     REVIEW_DELETED,
     REVIEW_KEPT_USER_CLEARED,
     REVIEW_MISSING,
@@ -46,6 +47,7 @@ from ui.reviews import (
     parse_pr,
     reason_ok,
     review_visible,
+    revalidate_request,
     revalidate_secret,
     visibility_code,
 )
@@ -388,12 +390,13 @@ def remove_review_for_reason(principal: Principal, directory, review_id: object,
 
 
 def note_revalidate(directory) -> None:
-    """Count a cache drop when the revalidate secret is set.
+    """Drop the cached landing section when the revalidate secret is set.
 
-    The secret stays on the server. The public page that reads the drop
-    is a later PR. A missing secret skips the count and still keeps the row.
+    The secret stays on the server. A missing secret skips the drop and
+    still keeps the row. The browser does not receive the secret.
     """
-    if not revalidate_secret() or directory is None:
+    secret = revalidate_secret()
+    if not secret or directory is None:
         return
     current = getattr(directory, "reviews_revalidate_n", 0)
     try:
@@ -401,6 +404,31 @@ def note_revalidate(directory) -> None:
     except (TypeError, ValueError):
         count = 0
     setattr(directory, "reviews_revalidate_n", count + 1)
+    send_revalidate(secret)
+
+
+def send_revalidate(secret: str) -> None:
+    """Ask the Next app to drop the landing cache. A failure stays quiet.
+
+    The row is already stored. The secret is the header value. A redirect
+    is not followed, so the header is not sent to another host.
+    """
+    built = revalidate_request(secret)
+    if built is None:
+        return
+    url, header = built
+    try:
+        import httpx
+
+        httpx.post(
+            url,
+            content=b"",
+            headers={REVALIDATE_HEADER: header},
+            timeout=3.0,
+            follow_redirects=False,
+        )
+    except Exception:
+        return
 
 
 def load_row(principal: Principal, directory) -> dict | None:

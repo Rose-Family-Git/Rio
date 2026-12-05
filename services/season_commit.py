@@ -15,7 +15,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-from engines.season import adapt
+from engines.season import adapt, keep_race_checklist
 from ui.auto_adapt import auto_adapt
 from ui.no_watch import timed_mark
 from ui.plan_store import MARKS
@@ -161,6 +161,9 @@ def adapt_from_result(plan: dict, week: int, outcome: str, bases: dict, actuals:
         if later > week:
             del bases[later]
     updated = adapt(bases[week], week, outcome)
+    # The base is the plan from before this week's results. Ticks made after
+    # that snapshot stay on the plan the athlete has open.
+    keep_race_checklist(plan, updated)
     attach_actuals(updated, actuals)
     return updated
 

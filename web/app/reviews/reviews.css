@@ -177,3 +177,45 @@
   margin-top: 8px;
   font-weight: 700;
 }
+
+/* Below the first screen. Hidden until 5 published reviews, so this rule paints nothing then. */
+.rio-reviews-landing {
+  border-top: 1px solid var(--line);
+  background-color: var(--paper);
+  background-image: var(--pattern);
+  background-size: var(--pattern-size);
+  background-position: 0 0, 3px 5px;
+  color: var(--ink);
+}
+
+.rio-reviews-landing-inner {
+  max-width: 52rem;
+  padding: 48px var(--gutter) 64px;
+}
+
+.rio-reviews-landing h2 {
+  margin: 0;
+  font-family: var(--display);
+  font-weight: 800;
+  letter-spacing: -0.04em;
+  line-height: 0.95;
+  font-size: clamp(2rem, 4vw, 3rem);
+}
+
+.rio-reviews-landing-more {
+  margin: 22.4px 0 0;
+}
+
+.rio-reviews-landing-more a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 13.6px;
+  border: var(--hairline);
+  border-radius: var(--radius-pill);
+  background: var(--surface);
+  color: var(--ink);
+  font-weight: 600;
+  font-size: 0.92rem;
+  text-decoration: none;
+}

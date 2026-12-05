@@ -66,7 +66,9 @@ The service role bypasses those policies. The app uses it only on the server, an
 
 `035_review_burst.sql` allows `held_burst` on `reviews.reason_code`. That is the digest job's hold for a burst of new accounts. `published` stays the public row. Running the file writes no rows. Row level security stays on. `anon` and `authenticated` stay revoked. Run it after 034. It is safe to run again. Until it has been run, the digest job cannot store `held_burst`. `004` stays unused. `025` and `026` stay reserved.
 
-`036_review_keep_scrub.sql` replaces `reviews_on_profile_delete`. A review that is not kept is still removed with the profile. A kept review still stays, and `user_id` is set null. This file also sets `pr_text` and `pr_label` null on that kept row, so the self-reported 800 is removed with the username. Running the file writes no rows. Row level security stays on. `anon` and `authenticated` stay revoked. Run it after 035. It is safe to run again. Until it has been run, a hosted keep still clears the 800 in the app before the profile goes, and the trigger from 029 still clears the account id. `004` stays unused. `025` and `026` stay reserved.
+`036_athlete_coach_name.sql` returns the display name of the coach on the caller's active team. It adds no table. Email stays off. Row level security on the profile stays as it is. `anon` cannot execute the function. Run it after 035. It is safe to run again. Until it has been run, a hosted athlete sees "your coach" in Your team.
+
+`037_review_keep_scrub.sql` replaces `reviews_on_profile_delete`. A review that is not kept is still removed with the profile. A kept review still stays, and `user_id` is set null. This file also sets `pr_text` and `pr_label` null on that kept row, so the self-reported 800 is removed with the username. Running the file writes no rows. Row level security stays on. `anon` and `authenticated` stay revoked. Run it after 036. It is safe to run again. Until it has been run, a hosted keep still clears the 800 in the app before the profile goes, and the trigger from 029 still clears the account id. `004` stays unused. `025` and `026` stay reserved.
 
 After the SQL:
 

@@ -2,6 +2,9 @@ import { execFileSync } from "node:child_process";
 import path from "node:path";
 import { expect, test } from "@playwright/test";
 
+// Both tests rewrite the shared local account file outside the API.
+test.describe.configure({ mode: "serial" });
+
 const ACCOUNTS = "/tmp/rio-playwright-accounts.json";
 const INPUTS = {
   current_time: "2:02.9",

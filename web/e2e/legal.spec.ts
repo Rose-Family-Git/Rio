@@ -27,6 +27,10 @@ test("privacy and terms are public pages with footer links", async ({ page }) =>
   await expect(page.getByText("mailing address")).toHaveCount(0);
   await expect(page.getByText("activity:read_all").first()).toBeVisible();
   await expect(page.getByRole("heading", { name: "Intervals.icu" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Teams" })).toBeVisible();
+  await expect(page.getByText("both confirm that you are 18 or older")).toBeVisible();
+  await expect(page.getByText("You cannot grant that role to yourself.")).toBeVisible();
+  await expect(page.getByText("not shown to a coach")).toBeVisible();
   await expect(page.getByText("ACTIVITY:READ").first()).toBeVisible();
   await expect(page.getByText("Those activities and that token stay until you disconnect Intervals.icu or delete the account.")).toBeVisible();
   await expect(page.getByText("A run from a Garmin device is shown as Garmin, and as Garmin plus the device model when the model is known.")).toBeVisible();
@@ -46,6 +50,10 @@ test("privacy and terms are public pages with footer links", async ({ page }) =>
   await expect(page.getByText("Chase Rose, an individual")).toBeVisible();
   await expect(page.getByText("The governing law chosen here is the law of the State of California.")).toBeVisible();
   await expect(page.getByText("No warranty, liability cap, or refund rule is stated, because none is decided.")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Teams" })).toBeVisible();
+  await expect(page.getByText("You cannot set that role yourself.")).toBeVisible();
+  await expect(page.getByText("A coach exercise does not change a mark.")).toBeVisible();
+  await expect(page.getByText("Using Teams does not make these terms a contract.")).toBeVisible();
   await expect(page.getByText("A signed-in account can post one public review.")).toBeVisible();
   await expect(page.getByRole("heading", { name: "Intervals.icu" })).toBeVisible();
   await expect(page.getByText("ACTIVITY:READ").first()).toBeVisible();

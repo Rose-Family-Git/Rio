@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Expander } from "./Expander";
 import { SecretField } from "./SecretField";
 import { Footer } from "./Footer";
@@ -29,6 +29,7 @@ import type { Athlete } from "@/lib/types";
 import { KEEP_REVIEW_LABEL, KEEP_REVIEW_NOTE } from "@/lib/review-privacy";
 import { USERNAME_HINT, usernameProblem } from "@/lib/username";
 import { ErrorText } from "./ErrorText";
+import { YourTeam } from "./YourTeam";
 
 type Pace = "mi" | "km";
 type StartOn = "today" | "sunday";
@@ -48,10 +49,20 @@ const SETTINGS_SECTIONS = [
   ["toc-danger-zone", "Danger zone"],
 ] as const;
 
-function SettingsIndex() {
-  const [current, setCurrent] = useState<string>(SETTINGS_SECTIONS[0][0]);
+function settingsSections(teams: boolean): readonly (readonly [string, string])[] {
+  if (!teams) return SETTINGS_SECTIONS;
+  const next: (readonly [string, string])[] = [];
+  for (const item of SETTINGS_SECTIONS) {
+    next.push(item);
+    if (item[0] === "toc-account") next.push(["toc-team", "Your team"]);
+  }
+  return next;
+}
+
+function SettingsIndex({ sections }: { sections: readonly (readonly [string, string])[] }) {
+  const [current, setCurrent] = useState<string>(sections[0][0]);
   useEffect(() => {
-    const nodes = SETTINGS_SECTIONS.map(([id]) => document.getElementById(id)).filter(
+    const nodes = sections.map(([id]) => document.getElementById(id)).filter(
       (node): node is HTMLElement => node instanceof HTMLElement,
     );
     if (nodes.length === 0) return;
@@ -66,10 +77,10 @@ function SettingsIndex() {
     );
     nodes.forEach((node) => observer.observe(node));
     return () => observer.disconnect();
-  }, []);
+  }, [sections]);
   return (
     <nav className="rio-settings-index" aria-label="Settings sections">
-      {SETTINGS_SECTIONS.map(([id, title]) => (
+      {sections.map(([id, title]) => (
         <a
           key={id}
           href={`#${id}`}
@@ -90,15 +101,15 @@ function SettingsIndex() {
   );
 }
 
-export function SettingsView() {
+export function SettingsView({ teams = false }: { teams?: boolean }) {
   return (
     <RequireUser title="Settings" pageClass="page-settings">
-      <SettingsBody />
+      <SettingsBody teams={teams} />
     </RequireUser>
   );
 }
 
-function SettingsBody() {
+function SettingsBody({ teams }: { teams: boolean }) {
   const router = useRouter();
   const params = useSearchParams();
   const flag = params.get("strava") || "";
@@ -144,6 +155,7 @@ function SettingsBody() {
   const [busy, setBusy] = useState(false);
   const [choiceSaved, setChoiceSaved] = useState(false);
   const choiceTimer = useRef(0);
+  const sections = useMemo(() => settingsSections(teams), [teams]);
 
   function flashChoice() {
     setChoiceSaved(true);
@@ -583,7 +595,7 @@ function SettingsBody() {
           <h1>Settings</h1>
         </header>
         <div className="rio-settings-layout">
-        <SettingsIndex />
+        <SettingsIndex sections={sections} />
         <div>
         {problem ? <ErrorText>{problem}</ErrorText> : null}
         {note ? <p className="rio-settings-note rio-settings-flash">{note}</p> : null}
@@ -663,6 +675,8 @@ function SettingsBody() {
             </button>
           </form>
         </Expander>
+
+        <YourTeam teams={teams} />
 
         <Expander id="toc-logging" title="Logging">
           <label className="rio-toggle">

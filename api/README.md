@@ -102,7 +102,11 @@ Membership, consent, coach reads, prescribed exercises, and races and events are
 
 These routes require the same `rio_hosted` cookie. They also require `RIO_FEATURE_TEAMS` on this process. `NEXT_PUBLIC_RIO_TEAMS_ENABLED` gates the Next screens. If `RIO_FEATURE_TEAMS_USERS` is set, the account has to be on that list. A closed gate is a missing path, not a coach payload with empty fields. Every `/teams` response sends `Cache-Control: no-store`. The store uses the user token. The service role is not used.
 
-The caller is a coach only when `profiles.role` is `coach`. `api/identity.py` reads that column with the user token. Chase sets the value by hand with the service role. `POST /auth/sign-up` continues to leave the role `athlete`. Migration 002 already stops the signed-in user from writing `role`. Admin stays `RIO_ADMIN_EMAIL` and is not this role.
+The caller is a coach only when `profiles.role` is `coach`. `api/identity.py` reads that column with the user token. `POST /auth/sign-up` continues to leave the role `athlete`. Migration 002 already stops the signed-in user from writing `role`. Admin stays `RIO_ADMIN_EMAIL` and is not this role.
+
+`POST /admin/role` is how that admin sets or removes the coach role. It uses the service role. The body is `email` and `role` (`coach` or `athlete`). `coach` returns `coach_role_set`. Returning a coach to `athlete` returns `coach_role_removed`. The same role again returns `coach_role_unchanged` and writes nothing. Any other role, including `admin`, is `coach_role_refused` and writes nothing. A body with `score`, `probability`, or `readiness` is `400`.
+
+`GET /admin/membership` lists team links for that same admin. Each row is the coach and athlete names and emails, the status (`active`, `left`, or `removed`), and the share toggles (`plan`, `results`, `health`). It does not return an invite code, a Strava row, or a health measurement. There is no route that changes a membership. A missing server key, or a local account file, is `available: false`. A closed `RIO_FEATURE_TEAMS` flag does not hide this admin read. Both routes send `Cache-Control: no-store`. A cookie that is not the admin is `403`. A missing cookie is `401`.
 
 | Method | Path | What it does |
 | --- | --- | --- |
@@ -148,7 +152,7 @@ Marks on a coach response come from `judge`: `on_track`, `not_hitting`, or `smas
 
 `GET /reviews` is the public list. `POST`, `PATCH`, and `DELETE /reviews`, and `GET /reviews/me`, are registered. `GET /username` and `PUT /username` are registered. The contract is in `docs/architecture.md` under "Reviews and usernames (impact note)".
 
-`REVIEWS_ENABLED` defaults on. Unset means on. `0`, `false`, or `off` closes the review routes. Username routes stay open. `REVIEWS_HOLD_MEDICAL` defaults off. `REVIEWS_FORM_SECRET` and `REVIEWS_REVALIDATE_SECRET` are server environment variables. The values are not committed. A review write while the form secret is unset stores nothing.
+`REVIEWS_ENABLED` defaults on. Unset means on. `0`, `false`, or `off` closes the review routes. Username routes stay open. `REVIEWS_HOLD_MEDICAL` defaults off. `REVIEWS_FORM_SECRET` and `REVIEWS_REVALIDATE_SECRET` are server environment variables. The values are not committed. A review write while the form secret is unset stores nothing. A stored change posts to `{RIO_FRONTEND_ORIGIN}/revalidate-reviews` with the header `x-revalidate-secret` when that origin is set. The secret is not logged and is not sent to the browser.
 
 Reviews use no captcha (D-RV5). The form loads no captcha script, and these routes read no captcha token. The hidden field is `website`. A filled value is `hidden_refused`. A write under 4 seconds is `fill_refused`. The post count is `review_counters`, via `bump_counter`, so a restart and a second instance share it. The client address is not read.
 
