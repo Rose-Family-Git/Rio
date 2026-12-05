@@ -32,6 +32,7 @@ const MORE = [
   { href: "/when-to-start", label: "When to start" },
   { href: "/profile", label: "Profile" },
   { href: "/settings", label: "Settings" },
+  { href: "/review", label: "Review Rio" },
   { href: "/guide", label: "Guide" },
   { href: "/about", label: "About" },
   { href: "/creators", label: "Creators" },

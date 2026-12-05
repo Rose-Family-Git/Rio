@@ -366,10 +366,15 @@ def evaluate(
         return _refuse(blocked)
     if _abuse(cleaned):
         return _refuse(ABUSE_REFUSED)
-    try:
-        pr_text, pr_seconds = parse_pr(pr)
-    except TimeError as exc:
-        return _refuse(PR_REFUSED, str(exc))
+    pr_text, pr_seconds = "", ""
+    # A blank clock is optional. A written clock still goes through the LF4 parser.
+    if isinstance(pr, str) and pr.strip():
+        try:
+            pr_text, pr_seconds = parse_pr(pr)
+        except TimeError as exc:
+            return _refuse(PR_REFUSED, str(exc))
+    elif pr is not None and not isinstance(pr, str):
+        return _refuse(PR_REFUSED, "That is not a time.")
     if has_review and not editing:
         return _refuse(LIMIT_REFUSED)
     if hold_for_text(
@@ -387,7 +392,8 @@ def _refuse(code: str, message: str | None = None) -> ReviewDecision:
 
 
 def _keep(code: str, body: str, pr: str, seconds: str) -> ReviewDecision:
-    return ReviewDecision(code, message_for(code), body, pr, seconds, PR_LABEL)
+    label = PR_LABEL if pr else ""
+    return ReviewDecision(code, message_for(code), body, pr, seconds, label)
 
 
 def _sign(secret: str, user_id: str, expiry: int) -> str:

@@ -100,7 +100,7 @@ export const PAGE_MEANINGS = {
   },
   more: {
     section: "pages",
-    sentences: ["More links to Past seasons, When to start, Profile, Settings, Guide, and About."],
+    sentences: ["More links to Past seasons, When to start, Profile, Settings, Guide, About, and Review Rio."],
   },
   profile: {
     section: "paces",
@@ -327,7 +327,7 @@ export const GUIDE_SECTIONS: readonly GuideSection[] = [
       "Past seasons lists each saved season by start date, goal date, and goal time. Open plan loads it. Delete shows what will be removed, including workouts logged, and asks you to confirm.",
       "Settings holds your name, time zone, pace units, and Strava. The danger zone clears marks, the plan, or the account.",
       "Profile keeps the easy pace and the season from Start. Saving a new goal 800 m time does not rebuild the season.",
-      "About is a short public note on what RIO is. More links to Past seasons, When to start, Profile, Settings, Guide, and About.",
+      "About is a short public note on what RIO is. More links to Past seasons, When to start, Profile, Settings, Guide, About, and Review Rio.",
     ],
   },
   {
