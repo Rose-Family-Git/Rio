@@ -38,6 +38,10 @@
       "performance": 100
     },
     {
+      "path": "/reviews",
+      "performance": 100
+    },
+    {
       "path": "/sign-in",
       "performance": 100
     },
