@@ -79,6 +79,21 @@ export type Prescription = {
   heart?: HeartWorkout | null;
 };
 
+/** Goal or today's-800 splits. Present only on a race day. */
+export type RaceSplits = {
+  split_meters: number[];
+  seconds: string[];
+  clocks: string[];
+  line: string;
+  go_out_seconds: string;
+  close_seconds: string;
+  call: string;
+  basis_seconds: string;
+  race_meters: number;
+  reason_codes: string[];
+  ontology_version: string;
+};
+
 export type WorkoutFacts = {
   distance: string;
   pace: string;
@@ -95,6 +110,8 @@ export type WorkoutCard = {
   purpose?: string;
   facts?: WorkoutFacts | null;
   prescription?: Prescription | null;
+  race?: RaceSplits;
+  race_today?: RaceSplits;
   actual?: {
     template_id?: string;
     completed?: boolean;
@@ -155,6 +172,8 @@ export type HomeSeason = {
   }[];
   logging?: string;
   next_session?: string | null;
+  race?: RaceSplits;
+  race_today?: RaceSplits;
 };
 
 export type TestPreview = {
@@ -239,6 +258,8 @@ export type CurrentSeason = {
     }[];
   };
   digest?: string;
+  race?: RaceSplits;
+  race_today?: RaceSplits;
   marks?: Record<string, string>;
   actuals?: Record<
     string,
@@ -264,6 +285,8 @@ export type PlanSession = {
   target?: string;
   reason_codes?: string[];
   prescription?: Prescription | null;
+  race?: RaceSplits;
+  race_today?: RaceSplits;
 };
 
 export type PlanWeek = {
@@ -549,6 +572,8 @@ export type SessionResponse = {
   activity_id?: string;
   rest?: boolean;
   targets?: string[];
+  race?: RaceSplits;
+  race_today?: RaceSplits;
   zones?: {
     zones: { zone: number; name: string; seconds: number }[];
     above_seconds: number;
