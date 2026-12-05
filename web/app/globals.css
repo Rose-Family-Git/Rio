@@ -97,6 +97,8 @@
   --fs-body: 1rem;
   --fs-eyebrow: 13px;
   --fs-eyebrow-phone: 16px;
+  /* D3. The countdown is larger than the headline it sits in. */
+  --fs-num: clamp(4.75rem, 10vw, 8.5rem);
 
   /* token table: space */
   --space-1: 4px;
@@ -130,7 +132,7 @@
   --shade: linear-gradient(180deg, rgba(18, 17, 16, 0.62) 0%, rgba(18, 17, 16, 0.78) 100%);
 
   /* token table: pattern
-     Grain on the paper. Quiet days use the hatch. */
+     D3 texture. Grain on the paper. Quiet days use the hatch. */
   --pattern: radial-gradient(rgba(18, 17, 16, 0.045) 0.55px, transparent 0.7px), radial-gradient(rgba(18, 17, 16, 0.03) 0.55px, transparent 0.7px);
   --pattern-size: 7px 7px, 11px 11px;
   --hatch: repeating-linear-gradient(135deg, #f4f1ec 0 6px, #e6dfd3 6px 7px);
@@ -763,7 +765,13 @@ summary:focus-visible,
 }
 .page-home .rio-hero { background: transparent; padding: 38.4px 0 19.2px; }
 .rio-display { font-size: clamp(2.675rem, 5.9vw, 5.35rem); max-width: 16ch; color: var(--on-nav); }
-.rio-display-num { color: var(--accent); }
+.rio-display-num {
+  color: var(--accent);
+  font-size: var(--fs-num);
+  letter-spacing: -0.05em;
+  line-height: 0.88;
+  font-variant-numeric: tabular-nums;
+}
 .rio-display-rest { color: var(--on-nav); }
 .rio-home-grid {
   display: grid;
