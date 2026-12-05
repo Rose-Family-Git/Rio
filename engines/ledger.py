@@ -16,6 +16,7 @@ from db.load import parse_fixture
 from engines.classify import RULE_FAMILIES, classify
 from engines.pace_config import get_pace_config
 from engines.pace_config import print_ontology_version as print_pace_ontology
+from engines.support_rules import ISOMETRIC_REASON, get_support_config
 
 ROOT = Path(__file__).resolve().parent.parent
 PAPER = ROOT / "rio" / "v0.1"
@@ -152,20 +153,31 @@ class Ledger:
         A capacity family copies dose and windows from that row.
         Every family the classifier returns is stored, and so is the
         support domain, including when capacities.yml has no row.
+        A support family from classify_support is stored the same way,
+        with the isometric tag when the session was a hold.
         The ontology version on the classification is the version stored.
         Entries already on the ledger are left as they were.
         """
         pace = get_pace_config()
+        support_cfg = get_support_config()
         for banned in _BANNED_ENTRY_KEYS:
             if banned in classification:
                 raise ValueError(f"{banned} is not a ledger field")
+        if classification.get("programme") is True:
+            raise ValueError("support_programme_refused")
         family = str(_required(classification, "family")).strip()
         if not family:
             raise ValueError("family is empty")
         support_domain = str(pace.support["domain"]).strip()
-        known = set(self.capacities) | set(RULE_FAMILIES) | {support_domain}
+        support_families = set(support_cfg.families)
+        overlap = support_families & (set(self.capacities) | set(RULE_FAMILIES) | {support_domain})
+        if overlap:
+            raise ValueError(f"support family collides with a running family: {sorted(overlap)}")
+        known = set(self.capacities) | set(RULE_FAMILIES) | {support_domain} | support_families
         if family not in known:
             raise ValueError(f"family {family} is not one the rules return")
+        support_family = family in support_families
+        isometric = _support_tag(classification, support_family or family == support_domain)
         version = _version(classification)
         if version not in accepted_versions():
             raise ValueError(f"ontology_version {version} is not a ledger version")
@@ -183,8 +195,10 @@ class Ledger:
             _append_code(codes, VERSION_KEPT)
         if family not in self.capacities:
             _append_code(codes, FAMILY_STORED)
-        if family == support_domain:
+        if family == support_domain or support_family:
             _append_code(codes, SUPPORT_REASON)
+        if isometric:
+            _append_code(codes, ISOMETRIC_REASON)
 
         if family in self.capacities:
             rules = self.capacities[family]
@@ -211,11 +225,17 @@ class Ledger:
                 "date": _as_date(_required(classification, "date")).isoformat(),
                 "reason_codes": codes,
             }
-            if family == support_domain:
+            if family == support_domain or support_family:
                 entry["domain"] = support_domain
                 entry["moves_anchor"] = pace.support["moves_anchor"]
                 entry["spends_ceiling"] = pace.support["spends_ceiling"]
                 entry["starts_hold"] = pace.support["starts_hold"]
+            if support_family:
+                entry["isometric"] = isometric
+                entry["running_meters"] = support_cfg.running_meters
+                entry["hard_sessions"] = support_cfg.hard_sessions
+            elif family == support_domain and "isometric" in classification:
+                entry["isometric"] = isometric
         self.entries.append(entry)
         return entry
 
@@ -280,6 +300,20 @@ def _profile_athlete(goal: object) -> dict | None:
     if not text or text == "unknown":
         return None
     return {"profile_mark": text}
+
+
+def _support_tag(classification: dict, allowed: bool) -> bool:
+    """The isometric tag. It is only stored on a support family."""
+    if "isometric" not in classification:
+        return False
+    tag = classification.get("isometric")
+    if not isinstance(tag, bool):
+        raise ValueError("isometric tag is not true or false")
+    if tag and not allowed:
+        raise ValueError("isometric is a support tag")
+    if not allowed:
+        return False
+    return tag
 
 
 def _version(classification: dict) -> str:

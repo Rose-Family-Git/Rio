@@ -52,6 +52,31 @@ Steady is band MB1. It has no target fraction of its own. A ratio strictly slowe
 
 Support sessions are the support domain. They are outside the 800 bands. A support session does not supply an anchor time, does not spend the 0.5 percent ceiling, and does not start or end the 21-day hold. The ledger stores that domain in memory, with `pace_support_domain`, and the entry is not a capacity deposit. The table is `support_sessions` (migration 027). A row is the day, the part, the exercise ids, and a result that logs sets, reps or seconds, and load for each exercise. `GET /support` and `POST /support` are that log. A missing table reads as empty. The log does not supply an anchor time, spend the ceiling, or start the hold.
 
+Classification of one support session, and the constants for that session, live in `rio/v0.3/support.yml`. `engines/support_rules.py` is the only reader. The families are strength, hypertrophy, power, endurance, and stretch. A hold is the isometric tag. ACSM rest is the rest between the sets of that one session. Behm stretch is the per-muscle seconds. The file does not set a weekly frequency, a phase length, or a second session. A support family on the ledger is still not a capacity deposit. It adds no running meters and no hard session.
+
+| Code | When it fires |
+| --- | --- |
+| `support_one_session` | The rules labelled one session |
+| `support_programme_refused` | The body was a second session, a week, or a frequency |
+| `support_family_strength` | Reps sat in the heavy strength band, or the work was a hold |
+| `support_family_hypertrophy` | Reps sat in the hypertrophy band and not all in the heavy band |
+| `support_family_power` | The part was plyo or power |
+| `support_family_endurance` | Reps sat past the endurance bound |
+| `support_family_stretch` | The session was a stretch and had no rep-counted work |
+| `support_isometric` | An exercise was a hold |
+| `support_acsm_rest_strength` | Strength rest is the heavy-load window in the support file |
+| `support_acsm_rest_hypertrophy` | Hypertrophy rest is the shorter window in the support file |
+| `support_acsm_rest_power` | Power rest is the same window as heavy strength |
+| `support_acsm_rest_endurance` | Endurance rest is under the bound in the support file |
+| `support_acsm_rest_outside` | A logged rest sat outside that window |
+| `support_behm_static_under_60s` | Static stretch before power stayed at the file's bound |
+| `support_behm_static_over_60s` | Static stretch before power was over that bound |
+| `support_behm_dynamic` | Dynamic work met the file's per-muscle minimum |
+| `support_behm_dynamic_short` | Dynamic work was shorter than that minimum |
+| `support_behm_static_separate` | The stretch was its own session, not before power |
+| `support_no_pattern` | The session matched no support family |
+| `support_conflicting_rules` | Two support families matched |
+
 ## Reason codes
 
 Each rule emits a reason code when it decides the pace. A row can carry more than one. The codes are:
