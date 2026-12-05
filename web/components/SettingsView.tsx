@@ -13,6 +13,7 @@ import { StravaPanel } from "./StravaSettings";
 import { INTERVALS_DISCONNECT, INTERVALS_NOT_OFFERED, INTERVALS_PERMISSION } from "@/lib/intervals-permission";
 import { ApiError, api, isSignedOut } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
+import { STAGGER_HOLD_MS } from "@/lib/motion";
 import { applyTheme, type ThemePref } from "@/lib/theme";
 import {
   APP_VERSION,
@@ -164,7 +165,7 @@ function SettingsBody() {
     if (!arm) return;
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setRise(true);
-    const timer = window.setTimeout(() => setRise(false), 280);
+    const timer = window.setTimeout(() => setRise(false), STAGGER_HOLD_MS);
     return () => window.clearTimeout(timer);
   }, [arm]);
 
