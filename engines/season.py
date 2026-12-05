@@ -19,9 +19,12 @@ Saturday long run, and three aer_5000 recovery days. With no usual long
 run saved, Saturday starts at 9.5 km. A saved usual can start as low as
 5 km. It steps up 500 m a week to 20 km. The 10% distance cap counts
 every planned work meter. Current weekly km on Start is the week-1 baseline.
-Quality stays at two hard days. When a quality day has more than one
-eligible template, the higher primary-capacity weight wins, and that
-session records capacity_weight.
+Hard distance, the meters in sessions that are not easy runs, rises by at
+most about 20%, or by 400 m from a low week. That rise does not break the
+10% total. Quality stays at two hard days. When a quality day has more than
+one eligible template, the higher primary-capacity weight wins, and that
+session records capacity_weight. The hard-distance cap may shorten that
+pair, and the week then records hard_session_cap.
 Phase 8 keeps the easy days and a short weekend run. The first taper
 week keeps about 58% of the last training week's work. The race week
 keeps about 40%. Quality templates are not scaled.
@@ -53,6 +56,11 @@ _SEASON_VERSIONS = frozenset({ONTOLOGY_VERSION, SEASON_ONTOLOGY})
 # new * 10 <= previous * 11  is a rise of at most 10%.
 _RISE_NUM = 11
 _RISE_DEN = 10
+# new * 5 <= previous * 6  is a rise of at most about 20%.
+# A low week may also add 400 m. The ceiling is the larger of the two.
+_HARD_RISE_NUM = 6
+_HARD_RISE_DEN = 5
+_HARD_DISTANCE_STEP = 400
 # Current weekly distance on Start. Blank is no baseline.
 _WEEKLY_KM_MIN = 1
 _WEEKLY_KM_MAX = 200
@@ -265,6 +273,7 @@ _REASON_ORDER = (
     "ten_percent_hold",
     "ten_percent_easier_template",
     "weekly_distance_cap",
+    "hard_session_cap",
     "week_1_current_volume",
     "extra_easy_day",
     "extra_easy_week",
@@ -864,6 +873,8 @@ def _assemble(
     the full week. The caller still emits the cut sessions.
     `long_start_m` is the week-1 Saturday rung. The distance cap counts every
     planned work meter. `weekly_km_m` is that baseline for week 1, in meters.
+    Hard distance has no baseline until a week has been built. Current weekly
+    km does not split into hard meters.
     """
     locked = list(locked or [])
     hooks = dict(hooks or {})
@@ -874,6 +885,8 @@ def _assemble(
     built: list[dict] = []
     prev_volume = weekly_km_m
     prev_hard = None
+    prev_hard_m = None
+    prev_quality: list[str] | None = None
     prev_long = None
     # Last full training week. Both taper weeks cut from this, not from each other.
     anchor_work = None
@@ -922,6 +935,8 @@ def _assemble(
                         need_try,
                         rung,
                         taper,
+                        prev_hard_m,
+                        prev_quality,
                     )
                 except ValueError as exc:
                     if str(exc) != "no week fits the 10% rule" or phase_try <= 1:
@@ -947,6 +962,8 @@ def _assemble(
         built.append(row)
         prev_volume = _work(row["ids"])
         prev_hard = _hard(row["ids"], menu)
+        prev_hard_m = _hard_meters(row["ids"], menu)
+        prev_quality = _quality_ids(row["ids"], menu)
         prev_long = _long_in(row["ids"])
         if row["phase"] < 8:
             anchor_work = _work(row["ids"])
@@ -968,20 +985,37 @@ def _build_week(
     need: int,
     start_rung: int = _LONG_DEFAULT,
     taper=None,
+    prev_hard_m: int | None = None,
+    prev_quality: list[str] | None = None,
 ) -> dict:
     phase = slot["phase"]
     codes: set[str] = set()
     if hook in ("moved_back_one_phase", "advanced_one_phase"):
         codes.add(hook)
     if phase == 8:
-        # Quality templates stay. Volume is cut on the easy days and the
-        # weekend run, so a harder_template hook does not change intensity.
+        # Quality templates stay unless hard distance would rise past its cap.
+        # Volume is cut on the easy days and the weekend run, so a
+        # harder_template hook does not change intensity.
         ids, weighted = _natural_ids(slot, menu, taper)
+        quality = _quality_ids(ids, menu)
+        reserved = work_meters("rr_800_r0_x1") if "rr_800_r0_x1" in ids else 0
+        limited, hard_cut = _limit_hard_distance(
+            quality, phase, menu, prev_hard_m, prev_quality, reserved
+        )
+        if hard_cut:
+            codes.add("hard_session_cap")
+            weighted = _kept_weights(quality, limited, weighted, menu)
+            rest = [
+                template_id
+                for template_id in ids
+                if template_id == "rr_800_r0_x1" or _family(template_id, menu) == "aerobic"
+            ]
+            ids = list(limited) + rest
         if hook == "extra_easy_week" and taper is not None:
             eased = _step_down_taper(ids)
             # Skip the extra step when the next week's natural volume could
             # not return within 10%. The cap is total planned work.
-            if eased != ids and _fits(eased, prev_volume, prev_hard, menu) and (
+            if eased != ids and _fits(eased, prev_volume, prev_hard, menu, prev_hard_m) and (
                 nxt is None or nxt * _RISE_DEN <= _work(eased) * _RISE_NUM
             ):
                 ids = eased
@@ -996,6 +1030,14 @@ def _build_week(
     if dropped:
         codes.add("ten_percent_easier_template")
     quality = _cap_quality(required, phase, menu)
+    # Hard distance is shortened before the long run is chosen, so the 10%
+    # total is judged on the week that already fits the hard cap.
+    quality, hard_cut = _limit_hard_distance(
+        quality, phase, menu, prev_hard_m, prev_quality
+    )
+    if hard_cut:
+        codes.add("hard_session_cap")
+        weighted = _kept_weights(required, quality, weighted, menu)
     floor = _floor_for(peak)
     base = _work(quality) + 3 * work_meters(_RECOVERY_ID)
     target = _target_long(prev_long, base, need, start_rung)
@@ -1014,14 +1056,15 @@ def _build_week(
         base,
         need,
         start_rung,
+        prev_hard_m,
     )
     if hook == "harder_template":
-        hardened = _harden(chosen, phase, menu, prev_volume, prev_hard)
+        hardened = _harden(chosen, phase, menu, prev_volume, prev_hard, prev_hard_m)
         if hardened != chosen:
             chosen = hardened
             codes.add("harder_template")
     if hook == "extra_easy_week":
-        eased = _ease(chosen, phase, menu, prev_volume, prev_hard, floor)
+        eased = _ease(chosen, phase, menu, prev_volume, prev_hard, floor, prev_hard_m)
         # Keep the cut only when the next week can still return within 10%.
         if eased != chosen and (nxt is None or nxt * _RISE_DEN <= _work(eased) * _RISE_NUM):
             chosen = eased
@@ -1131,7 +1174,7 @@ def _cap_quality(ids, phase, menu) -> list[str]:
     return quality
 
 
-def _ease(ids, phase, menu, prev_volume, prev_hard, floor) -> list[str]:
+def _ease(ids, phase, menu, prev_volume, prev_hard, floor, prev_hard_m=None) -> list[str]:
     """One easier step that keeps six sessions, two quality days, and the floor.
 
     The long run moves one 500 m rung down. It does not go below 5 km.
@@ -1143,7 +1186,7 @@ def _ease(ids, phase, menu, prev_volume, prev_hard, floor) -> list[str]:
         # 5 km is also the easy day, so that rung is already in the week.
         if lower != long_run and (lower == _RECOVERY_ID or lower not in chosen):
             trial = [lower if template_id == long_run else template_id for template_id in chosen]
-            if _work(trial) >= floor and _fits(trial, prev_volume, prev_hard, menu):
+            if _work(trial) >= floor and _fits(trial, prev_volume, prev_hard, menu, prev_hard_m):
                 chosen = trial
     easier = {harder: prior for prior, harder in _HARDER.items()}
     for index, template_id in enumerate(list(chosen)):
@@ -1156,7 +1199,7 @@ def _ease(ids, phase, menu, prev_volume, prev_hard, floor) -> list[str]:
         trial[index] = prior
         if _RACE_SHARPEN in trial and _RACE_SE in trial:
             continue
-        if _work(trial) >= floor and _fits(trial, prev_volume, prev_hard, menu):
+        if _work(trial) >= floor and _fits(trial, prev_volume, prev_hard, menu, prev_hard_m):
             return trial
     return chosen
 
@@ -1172,6 +1215,7 @@ def _best(
     base: int,
     need: int,
     start_rung: int = _LONG_DEFAULT,
+    prev_hard_m: int | None = None,
 ) -> list[str]:
     """Six-session week that keeps both quality days and fits 10%.
 
@@ -1184,7 +1228,7 @@ def _best(
     legal = [
         ids
         for ids in candidates
-        if _fits(ids, prev_volume, prev_hard, menu)
+        if _fits(ids, prev_volume, prev_hard, menu, prev_hard_m)
         and not (_RACE_SHARPEN in ids and _RACE_SE in ids)
     ]
     if not legal:
@@ -1239,10 +1283,10 @@ def _trim_hard(required, phase, menu, prev_hard):
     return required, dropped
 
 
-def _trim(ids, phase, menu, prev_volume, prev_hard):
+def _trim(ids, phase, menu, prev_volume, prev_hard, prev_hard_m=None):
     ids = list(ids)
     dropped = False
-    while ids and not _fits(ids, prev_volume, prev_hard, menu):
+    while ids and not _fits(ids, prev_volume, prev_hard, menu, prev_hard_m):
         victim = _drop_one(
             [template_id for template_id in ids if template_id != "rr_800_r0_x1"],
             phase,
@@ -1254,7 +1298,7 @@ def _trim(ids, phase, menu, prev_volume, prev_hard):
         dropped = True
     if phase < 8 and _long_in(ids) is None:
         starter = _LONG_LADDER[0]
-        if starter not in ids and _fits(ids + [starter], prev_volume, prev_hard, menu):
+        if starter not in ids and _fits(ids + [starter], prev_volume, prev_hard, menu, prev_hard_m):
             ids.append(starter)
     return ids, dropped
 
@@ -1287,7 +1331,7 @@ def _keep_rank(template_id: str, phase: int, menu) -> tuple:
     return (band, -work_meters(template_id), template_id)
 
 
-def _harden(ids, phase, menu, prev_volume, prev_hard) -> list[str]:
+def _harden(ids, phase, menu, prev_volume, prev_hard, prev_hard_m=None) -> list[str]:
     chosen = list(ids)
     for index, template_id in enumerate(list(chosen)):
         nxt = _HARDER.get(template_id)
@@ -1299,7 +1343,7 @@ def _harden(ids, phase, menu, prev_volume, prev_hard) -> list[str]:
         trial[index] = nxt
         if _RACE_SHARPEN in trial and _RACE_SE in trial:
             continue
-        if _fits(trial, prev_volume, prev_hard, menu):
+        if _fits(trial, prev_volume, prev_hard, menu, prev_hard_m):
             return trial
     return chosen
 
@@ -1870,6 +1914,15 @@ def _allowed(template_id: str, phase: int, codes: list[str]) -> bool:
         return True
     if "extra_easy_week" in codes and template_id in _HARDER:
         return True
+    # The hard-distance cap may place a shorter described session than the
+    # phase menu's pair. The race and easy runs are not that substitution.
+    if (
+        "hard_session_cap" in codes
+        and template_id in _OUTCOMES
+        and template_id != "rr_800_r0_x1"
+        and _family_of(template_id) != "aerobic"
+    ):
+        return True
     return False
 
 
@@ -1880,16 +1933,184 @@ def _over_distance(ids, prev_volume) -> bool:
     return _work(ids) * _RISE_DEN > prev_volume * _RISE_NUM
 
 
-def _fits(ids, prev_volume, prev_hard, menu) -> bool:
-    """Total distance, and the hard-session count, rise by at most 10%.
+def _hard_meters(ids, menu) -> int:
+    """Planned work meters on sessions whose family is not aerobic."""
+    return sum(
+        work_meters(template_id)
+        for template_id in ids
+        if _family(template_id, menu) != "aerobic"
+    )
 
-    Total distance is every planned work meter. The hard-session count is a
-    separate test. A missing previous value skips that test. Week 1 can have
-    a distance baseline and no hard-session baseline.
+
+def _hard_distance_ceiling(previous: int) -> int:
+    """Most hard meters the next week may use.
+
+    About 20% is `new * 5 <= previous * 6`. A low week may also add 400 m.
+    The ceiling is the larger of those two.
+    """
+    return max(
+        (previous * _HARD_RISE_NUM) // _HARD_RISE_DEN,
+        previous + _HARD_DISTANCE_STEP,
+    )
+
+
+def _hard_distance_fits(new: int, previous: int | None) -> bool:
+    """True when hard distance stays within about 20% or 400 m.
+
+    A missing previous week skips the test. A drop passes. The 10% total is
+    a separate test and is not waived by this one.
+    """
+    if previous is None:
+        return True
+    return new <= _hard_distance_ceiling(previous)
+
+
+def _quality_ids(ids, menu) -> list[str]:
+    """Non-aerobic sessions other than the race. Those meters can be shortened."""
+    return [
+        template_id
+        for template_id in ids
+        if template_id != "rr_800_r0_x1" and _family(template_id, menu) != "aerobic"
+    ]
+
+
+def _hard_pool(phase: int, menu) -> list[str]:
+    """Templates the distance cap may place. Each one already has a hit line."""
+    pool = []
+    for template_id in _OUTCOMES:
+        if template_id == "rr_800_r0_x1" or template_id not in menu:
+            continue
+        family = _family(template_id, menu)
+        if family == "aerobic":
+            continue
+        if phase == 8 and family in _BANNED_PHASE_8:
+            continue
+        try:
+            work_meters(template_id)
+        except ValueError:
+            continue
+        pool.append(template_id)
+    pool.sort()
+    return pool
+
+
+def _kept_weights(original: list[str], chosen: list[str], weighted, menu) -> set[str]:
+    still = set(chosen)
+    kept = set()
+    for template_id in original:
+        stimulus = _stimulus(template_id, menu)
+        if template_id in still and stimulus in weighted:
+            kept.add(stimulus)
+    return kept
+
+
+def _order_quality(ids: list[str], menu) -> list[str]:
+    """Heavier capacity on Tuesday. Meters, then the id, break a tie."""
+    weights = _capacity_weights()
+
+    def key(template_id: str) -> tuple:
+        stimulus = _stimulus(template_id, menu)
+        return (-weights[stimulus], -work_meters(template_id), template_id)
+
+    return sorted(ids, key=key)
+
+
+def _hard_distance_choice(quality, phase, menu, cap: int, prev_quality) -> list[str] | None:
+    """Longest quality set at or under `cap` meters.
+
+    A set that includes a primary family is preferred when one fits. Otherwise
+    a set drawn from the phase's primary and secondary families is preferred.
+    The rest of the described menu fills the allowed rise until a phase
+    template fits. A primary session is kept ahead of secondary work.
+    """
+    pool = _hard_pool(phase, menu)
+    count = len(quality)
+    if count == 0 or cap < 0:
+        return None
+    groups: list[tuple[str, ...]] = []
+    if count == 1:
+        for template_id in pool:
+            if work_meters(template_id) <= cap:
+                groups.append((template_id,))
+    else:
+        for index, left in enumerate(pool):
+            for right in pool[index + 1 :]:
+                if not _pair_ok([left, right]):
+                    continue
+                if work_meters(left) + work_meters(right) <= cap:
+                    groups.append((left, right))
+    if not groups:
+        return None
+    primary = _PRIMARY[phase]
+    allowed = primary | _SECONDARY[phase]
+
+    def in_families(group: tuple[str, ...], families: set[str]) -> bool:
+        return all(_family(template_id, menu) in families for template_id in group)
+
+    def has_primary(group: tuple[str, ...]) -> bool:
+        return any(_family(template_id, menu) in primary for template_id in group)
+
+    primary_groups = [group for group in groups if has_primary(group)]
+    family_groups = [group for group in groups if in_families(group, allowed)]
+    use = primary_groups or family_groups or groups
+    weights = _capacity_weights()
+    previous_ids = set(prev_quality or [])
+    previous_families = {_family(template_id, menu) for template_id in previous_ids}
+
+    def score(group: tuple[str, ...]) -> tuple:
+        families = {_family(template_id, menu) for template_id in group}
+        # Bring in a primary stimulus the last week did not run, once it fits.
+        # Then use the meters the cap allows. Weight breaks the rest.
+        new_primary = len((families & primary) - previous_families)
+        meters = sum(work_meters(template_id) for template_id in group)
+        weight = sum(weights[_stimulus(template_id, menu)] for template_id in group)
+        overlap = sum(1 for template_id in group if template_id in previous_ids)
+        return (new_primary, meters, weight, overlap, tuple(sorted(group)))
+
+    return list(max(use, key=score))
+
+
+def _limit_hard_distance(
+    quality,
+    phase,
+    menu,
+    prev_hard_m,
+    prev_quality,
+    reserved_m: int = 0,
+):
+    """Shorten quality work when hard meters would rise past the cap.
+
+    `reserved_m` stays on the week (the race). The flag is true when the
+    quality ids changed. The caller still has to pass the 10% total.
+    """
+    quality = list(quality)
+    total = _hard_meters(quality, menu) + reserved_m
+    if _hard_distance_fits(total, prev_hard_m):
+        return quality, False
+    cap = _hard_distance_ceiling(prev_hard_m) - reserved_m
+    chosen = _hard_distance_choice(quality, phase, menu, cap, prev_quality)
+    if chosen is None and prev_quality and len(prev_quality) == len(quality):
+        if _hard_meters(prev_quality, menu) <= cap:
+            chosen = list(prev_quality)
+    if chosen is None or set(chosen) == set(quality):
+        return quality, False
+    return _order_quality(chosen, menu), True
+
+
+def _fits(ids, prev_volume, prev_hard, menu, prev_hard_m=None) -> bool:
+    """Total distance rises by at most 10%. Hard count and hard distance are separate.
+
+    Total distance is every planned work meter. The hard-session count uses
+    the same 10% test on the count alone. Hard distance rises by at most
+    about 20%, or by 400 m from a low week, and that rise is refused when it
+    would break the 10% total. A missing previous value skips that test.
+    Week 1 can have a distance baseline and no hard-distance baseline.
     """
     if _over_distance(ids, prev_volume):
         return False
     if prev_hard is not None and _hard(ids, menu) * _RISE_DEN > prev_hard * _RISE_NUM:
+        return False
+    if not _hard_distance_fits(_hard_meters(ids, menu), prev_hard_m):
         return False
     return True
 
@@ -1969,6 +2190,7 @@ def _check(plan: dict, menu) -> None:
             raise ValueError("weeks are not 1..season_length_weeks in order")
     previous_volume = None
     previous_hard = None
+    previous_hard_m = None
     anchor_work = None
     anchor_long = None
     saw_training_fragment = False
@@ -2002,6 +2224,7 @@ def _check(plan: dict, menu) -> None:
             _check_taper_cut(number, rows, menu, anchor_work, anchor_long, rung)
         volume = _work(ids)
         hard = _hard(ids, menu)
+        hard_m = _hard_meters(ids, menu)
         if previous_volume is not None:
             if volume * _RISE_DEN > previous_volume * _RISE_NUM:
                 raise ValueError(
@@ -2010,6 +2233,10 @@ def _check(plan: dict, menu) -> None:
             if hard * _RISE_DEN > previous_hard * _RISE_NUM:
                 raise ValueError(
                     f"week {number} hard load {hard} rises more than 10% from {previous_hard}"
+                )
+            if not _hard_distance_fits(hard_m, previous_hard_m):
+                raise ValueError(
+                    f"week {number} hard distance {hard_m} rises more than about 20% from {previous_hard_m}"
                 )
         # The cap already bounded this week against the full opener. The days
         # before start_date are not a smaller training week.
@@ -2024,6 +2251,7 @@ def _check(plan: dict, menu) -> None:
                 anchor_long = work_meters(long_id)
         previous_volume = volume
         previous_hard = hard
+        previous_hard_m = hard_m
     goal_text = plan.get("goal_date")
     if not isinstance(goal_text, str) or not goal_text.strip():
         return
