@@ -13,6 +13,7 @@ const athlete = {
 
 function sessionBody(kind: "quality" | "easy" | "done", confirmAdapt = true) {
   const quality = kind === "quality";
+  const seed: (number | null)[] = quality ? [null, null, null, null, null, null] : [];
   return {
     date: quality || kind === "done" ? "2026-11-10" : "2026-11-12",
     session: {
@@ -41,7 +42,7 @@ function sessionBody(kind: "quality" | "easy" | "done", confirmAdapt = true) {
     boxes: quality ? 6 : 0,
     targets: quality ? ["71.2", "71.2", "71.2", "71.2", "71.2", "71.2"] : [],
     rest: false,
-    seed: quality ? [null, null, null, null, null, null] : [],
+    seed,
     seed_from_strava: false,
     summary: "",
     match: quality ? { reps: "70, 71", work: "2,400 m", heart_rate: "150 bpm" } : null,
