@@ -224,6 +224,18 @@ Admin cookie (`RIO_ADMIN_EMAIL`). Any other account is `403`. Body: `{"reason_co
 
 Admin cookie. Body: `{"reason_code": "fake", "confirm": true}`. `confirm` must be true. `200` `{"reason_code": "fake", "detail": "The review was removed."}`. The row is deleted. The log gains one line with that reason and no body. A code outside `REASONS` is `reason_refused` and the row stays. The removal also clears that account's post count.
 
+### `GET /admin/reviews`
+
+Admin cookie (`RIO_ADMIN_EMAIL`). Any other account is `403`. No cookie is `401`. `200` `{"reviews": [], "total": 0}`. Each review is `id`, `username`, `body`, `pr`, `pr_label` (`self-reported`), `reason_code`, `created_at`, and `days_left`. Only a row whose stored code is not `published` is included. A report count is not read. `username` is empty when the account has none. Email, the account id, and the private display name stay off the item. `days_left` is the whole days still inside a 14-day window that starts on the stored UTC day. That day has 14 left. The count does not go below 0. An unreadable time is 0. This read writes no log line. `404` `{"detail": "Not found.", "reason_code": "reviews_disabled"}` when reviews are off. The response has no `score`, `probability`, or `readiness`.
+
+### `POST /admin/reviews/{id}/publish`
+
+Admin cookie. Body: `{"confirm": true}`. `confirm` must be true. `200` `{"reason_code": "review_published", "detail": "The review is on the public page."}` when a held row becomes `published`. The log gains one line `review_published` and no body. A row that is already `published` stays and returns `{"reason_code": "published", "detail": "The review is already on the public page."}` with no new log line. `confirm` false is `400` `confirm_required` and writes nothing. A missing id is `review_missing`. A body with `score`, `probability`, `readiness`, or `readiness_score` is `400` and writes nothing. A star count is ignored. `404` when reviews are off. `403` for any other account.
+
+### `POST /admin/reviews/{id}/remove`
+
+Admin cookie. Body: `{"reason_code": "fake", "confirm": true}`. `confirm` must be true. `reason_code` is one of `REASONS`. `200` `{"reason_code": "fake", "detail": "The review was removed."}`. The row is deleted. The log gains one line with that reason and no body. A code outside `REASONS` is `400` `reason_refused` and the row stays. `confirm` false is `400` `confirm_required` and writes nothing. The removal also clears that account's post count. A body with `score`, `probability`, `readiness`, or `readiness_score` is `400` and writes nothing. A star count is ignored. `404` when reviews are off. `403` for any other account.
+
 ## Seasons
 
 All of these need the cookie. Today follows the Settings time zone. Easy pace, pace units, and no-watch are not passed into `sequence()` or `adapt()`.
@@ -683,7 +695,17 @@ Coach of that team. `200` `{"team_id": "", "athlete_id": "", "status": "removed"
 
 The same removal as the POST above.
 
-Exercises and events use migrations 024 and 033. The exercise id has to be on the frozen menu. The athlete needs a stored plan, and the row keeps that plan's `ontology_version`. A body with `score`, `probability`, or `readiness` is `400` and writes nothing. Each write adds one `coach_edit_log` row with `before_row` and `after_row`. A coach cannot complete an exercise.
+### `GET /teams/{team_id}/roster`
+
+Coach of that team. `200` `team_id`, `strava_note`, `reason_code` `coach_roster`, `reason_codes`, and `athletes`. `strava_note` is "Strava runs stay on the athlete's account." Each athlete is `athlete_id`, `display_name`, `mark`, `flags` (`missed_hard`, `no_runs_7d`), and `share`. Sort is flagged first, then `not_hitting`, then display name. An athlete is `403`. A closed flag is `404`.
+
+### `GET /teams/{team_id}/athletes/{athlete_id}`
+
+Coach of that team, and the athlete is an active member. `200` adds `reps` (target, actual, rules `mark`, grade `reason_code`), `week_marks`, `runs` (hand-logged, `activity_manual_run`), `sessions` when plan is shared, and `health` only when health is shared. Health is `heart_rate`, `injury_areas`, `injury_completions`, and `sore_spots`. A removed athlete is `404`.
+
+Reps use the same 3 percent band as `judge`. The 3.0 percent line is `on_track`. 3.1 percent slow or short is `not_hitting`. 3.1 percent fast or long is `smashing`. A Strava activity id, name, distance, pace, heart rate, lap, or polyline is left out. When one was left out, `reason_codes` includes `activity_strava_excluded`. A body or response with `score`, `probability`, or `readiness` is rejected. `reject_score` stays that check.
+
+Exercises and events use migrations 024 and 034. The exercise id has to be on the frozen menu. The athlete needs a stored plan, and the row keeps that plan's `ontology_version`. A body with `score`, `probability`, or `readiness` is `400` and writes nothing. Each write adds one `coach_edit_log` row with `before_row` and `after_row`. A coach cannot complete an exercise.
 
 A main race is `pending` until the athlete accepts. While it is pending, the stored goal date and the taper session dates stay. Decline leaves that goal. Accept moves the goal date, the taper dates, and the race date by the same number of days. It does not rebuild the season and it does not write a mark. A smaller race (`kind` `race`, `main` false) or a calendar event (`kind` `event`) is `placed` immediately and writes one `coach_athlete_notified` notice.
 

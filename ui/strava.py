@@ -17,7 +17,7 @@ import urllib.parse
 import urllib.request
 from datetime import date, datetime, timedelta, timezone
 
-from engines.pace import PaceLog, display_workout, workout_times
+from engines.pace import PaceLog, display_workout, shown_rep_target, workout_times
 from ui.garmin_attribution import label_fields
 
 CLIENT_ID = "RIO_STRAVA_CLIENT_ID"
@@ -429,6 +429,41 @@ def _lap_times(run: dict) -> list[int]:
     return found
 
 
+def _with_shown_target(
+    entry: PaceLog,
+    *,
+    current: str,
+    goal: str,
+    start: date,
+    goal_day: date,
+    logs: list[PaceLog],
+    easy_pace: object,
+    easy_unit: object,
+) -> PaceLog | None:
+    """The same log, with the target the page showed that day.
+
+    Grading reads that target. A day with no shown target stays unset.
+    """
+    try:
+        found = workout_times(
+            entry.template_id,
+            current_mark=current,
+            goal_mark=goal,
+            start=start,
+            goal_date=goal_day,
+            on=entry.on,
+            logs=logs,
+            easy_pace=easy_pace,
+            easy_unit=easy_unit,
+        )
+    except ValueError:
+        return None
+    target = shown_rep_target(found)
+    if target is None:
+        return entry
+    return PaceLog(entry.on, entry.actual_seconds, entry.template_id, target)
+
+
 def _one_log(run: object) -> PaceLog | None:
     """A pace log only when the laps are the prescribed reps.
 
@@ -479,7 +514,18 @@ def planned_vs_actual(
         collected.extend(entry for entry in logs if isinstance(entry, PaceLog))
     own = _one_log(run)
     if own is not None:
-        collected.append(own)
+        earlier = [entry for entry in collected if entry.on < own.on]
+        stamped = _with_shown_target(
+            own,
+            current=current,
+            goal=goal,
+            start=start,
+            goal_day=goal_day,
+            logs=earlier,
+            easy_pace=easy_pace,
+            easy_unit=easy_unit,
+        )
+        collected.append(stamped if stamped is not None else own)
     found = None
     if template:
         try:

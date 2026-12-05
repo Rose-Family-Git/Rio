@@ -175,7 +175,7 @@ def _no_private(payload) -> None:
 def test_writes_stay_on_rules_and_the_migration_names_the_gates() -> None:
     store = (ROOT / "api" / "team_store.py").read_text(encoding="utf-8")
     routes = (ROOT / "api" / "team_routes.py").read_text(encoding="utf-8")
-    migration = (ROOT / "supabase" / "migrations" / "033_coach_write_routes.sql").read_text(encoding="utf-8")
+    migration = (ROOT / "supabase" / "migrations" / "034_coach_write_routes.sql").read_text(encoding="utf-8")
     for banned in ("service_role", "service_key", "openai", "anthropic", "engines.explain", "adapt(", "judge("):
         if banned in store or banned in routes:
             raise AssertionError(banned)
@@ -208,7 +208,7 @@ def test_writes_stay_on_rules_and_the_migration_names_the_gates() -> None:
     numbers = [int(name.split("_", 1)[0]) for name in names]
     if numbers != sorted(numbers) or len(numbers) != len(set(numbers)) or 4 in numbers:
         raise AssertionError(names)
-    if "033_coach_write_routes.sql" not in names:
+    if "034_coach_write_routes.sql" not in names:
         raise AssertionError(names)
 
 

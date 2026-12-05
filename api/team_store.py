@@ -8,7 +8,7 @@ Chase sets profiles.role to coach by hand, outside this module. Signup
 leaves the role athlete.
 
 Migration 023 stores membership. Migration 024 stores the write tables.
-Migration 033 adds patch, delete, decline, team-wide place, and notices.
+Migration 034 adds patch, delete, decline, team-wide place, and notices.
 An invite keeps the sha256 of an 8-character code, not the code. Join
 requires adult confirmation and consent version teams/v1. Plan stays on
 while the athlete is a member. Each share change writes one
@@ -1061,7 +1061,7 @@ def _write_error(exc: BaseException) -> ApiError:
         "team_notices",
     ):
         if name in text and ("does not exist" in text or "could not find" in text or "schema cache" in text):
-            return ApiError(503, "Coach writes could not be saved. Run migration 033.")
+            return ApiError(503, "Coach writes could not be saved. Run migration 034.")
     return _store_error(exc, writing=True)
 
 

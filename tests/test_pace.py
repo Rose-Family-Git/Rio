@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import sys
-from datetime import date
+from datetime import date, timedelta
 from decimal import Decimal
 from pathlib import Path
 
@@ -51,7 +51,7 @@ def _workout(template: str, on: date, logs=None):
 
 
 def test_marks_and_a_straight_line_with_no_logs() -> None:
-    """No logs stay on the line from the current 800 to the goal."""
+    """A short season holds the goal from week 1. The calendar line stays separate."""
     if parse_mark("2:02.9") != Decimal("122.9"):
         raise AssertionError(parse_mark("2:02.9"))
     if parse_mark("1:55.0") != Decimal("115.0"):
@@ -65,17 +65,17 @@ def test_marks_and_a_straight_line_with_no_logs() -> None:
             continue
         raise AssertionError(bad)
     at_start = _project(START)
-    if at_start["scheduled_seconds"] != Decimal("120") or at_start["status"] != "on track":
+    if at_start["scheduled_seconds"] != Decimal("110") or at_start["status"] != "on track":
         raise AssertionError(at_start)
-    if at_start["factor"] != 1 or at_start["effective_seconds"] != Decimal("120"):
+    if at_start["factor"] != 1 or at_start["effective_seconds"] != Decimal("110"):
         raise AssertionError(at_start)
     before = _project(date(2025, 12, 1))
     if before["scheduled_seconds"] != Decimal("120"):
         raise AssertionError(before)
     mid = _project(MID)
-    if mid["scheduled_seconds"] != Decimal("115") or mid["status"] != "on track":
+    if mid["scheduled_seconds"] != Decimal("110") or mid["status"] != "on track":
         raise AssertionError(mid)
-    if mid["effective_seconds"] != Decimal("115"):
+    if mid["effective_seconds"] != Decimal("110"):
         raise AssertionError(mid)
     again = _project(MID)
     if again != mid:
@@ -115,7 +115,7 @@ def test_a_faster_log_tightens_and_a_slower_log_eases() -> None:
     ahead = _project(MID, [fast])
     if ahead["factor"] != Decimal("0.99") or ahead["status"] != "ahead":
         raise AssertionError(ahead)
-    if ahead["effective_seconds"] != Decimal("115") * Decimal("0.99"):
+    if ahead["effective_seconds"] != Decimal("110") * Decimal("0.99"):
         raise AssertionError(ahead["effective_seconds"])
     if ahead["effective_seconds"] >= ahead["scheduled_seconds"]:
         raise AssertionError("a fast log did not tighten the 800")
@@ -123,7 +123,7 @@ def test_a_faster_log_tightens_and_a_slower_log_eases() -> None:
     behind = _project(MID, [slow])
     if behind["factor"] != Decimal("1.01") or behind["status"] != "behind":
         raise AssertionError(behind)
-    if behind["effective_seconds"] != Decimal("115") * Decimal("1.01"):
+    if behind["effective_seconds"] != Decimal("110") * Decimal("1.01"):
         raise AssertionError(behind)
     # A second result in that same week does not stack another percent.
     stacked = _project(
@@ -213,13 +213,13 @@ def test_rep_splits_tolerance_and_block() -> None:
     meters = [row["meters"] for row in pyramid["reps"]]
     if meters != [200, 300, 400, 300, 200]:
         raise AssertionError(meters)
-    if "90 s rest" not in pyramid["line"] or "200 m @ 30.9 s" not in pyramid["line"]:
+    if "90 s rest" not in pyramid["line"] or "200 m @ 28.3 s" not in pyramid["line"]:
         raise AssertionError(pyramid["line"])
     ladder = _workout("thr_up_800to1600_r60_x3", START)
     if ladder is None or [row["meters"] for row in ladder["reps"]] != [800, 1200, 1600]:
         raise AssertionError(ladder)
     easy = _workout("aer_4000_r0_x1", START)
-    if easy is None or easy["line"] != "1 × 4000 m @ 15:30.0":
+    if easy is None or easy["line"] != "1 × 4000 m @ 14:12.5":
         raise AssertionError(easy)
     if "rest" in easy["line"]:
         raise AssertionError(easy["line"])
@@ -284,9 +284,9 @@ def test_the_worked_table_and_the_line_order() -> None:
         power = _at_mark("ap_1000_r120_x4", mark)
         if power["reps"][0]["seconds"] >= threshold["reps"][0]["seconds"]:
             raise AssertionError(mark)
-        if threshold["reason_codes"] != ["pace_line_threshold"]:
+        if threshold["reason_codes"] != ["pace_progress_today_800", "pace_line_threshold"]:
             raise AssertionError(threshold["reason_codes"])
-        if power["reason_codes"] != ["pace_line_aerobic_power"]:
+        if power["reason_codes"] != ["pace_progress_today_800", "pace_line_aerobic_power"]:
             raise AssertionError(power["reason_codes"])
     for seconds in range(pace.plausible_min, pace.plausible_max + 1):
         if family_fraction("ap", seconds) >= family_fraction("thr", seconds):
@@ -314,8 +314,103 @@ def test_the_worked_table_and_the_line_order() -> None:
     )
     if held is None or held["reps"][0]["seconds"] != Decimal("180.0"):
         raise AssertionError(held)
-    if held["reason_codes"] != ["pace_race_rep_floor_0_90"]:
+    if held["reason_codes"] != ["pace_progress_today_800", "pace_race_rep_floor_0_90"]:
         raise AssertionError(held["reason_codes"])
+
+
+# Page 60. 2:00 to 1:50, eight weeks, phase 7 on week 7.
+# Short race-pace reps are on the goal before that week.
+# an_600 stays on today's 800. spd_150 stays on the goal from week 1.
+_PAGE_60 = {
+    1: {"rr200": "30.0", "rr300": "45.0", "rr400": "60.0", "an600": "95.4", "spd150": "19.8"},
+    2: {"rr200": "28.3", "rr300": "43.3", "rr400": "58.3", "an600": "94.1", "spd150": "19.8"},
+    3: {"rr200": "27.5", "rr300": "41.7", "rr400": "56.7", "an600": "92.8", "spd150": "19.8"},
+    4: {"rr200": "27.5", "rr300": "41.3", "rr400": "55.0", "an600": "91.4", "spd150": "19.8"},
+    7: {"rr200": "27.5", "rr300": "41.3", "rr400": "55.0", "an600": "87.5", "spd150": "19.8"},
+}
+_PAGE_60_IDS = {
+    "rr200": "rr_200_r180_x4",
+    "rr300": "rr_300_r180_x3",
+    "rr400": "rr_400_r240_x2",
+    "an600": "an_600_r180_x3",
+    "spd150": "spd_150_r150_x8",
+}
+_SEASON_8 = date(2026, 4, 19)
+
+
+def _page60(template: str, week: int):
+    return workout_times(
+        template,
+        current_mark="2:00.0",
+        goal_mark="1:50.0",
+        start=_SEASON_8,
+        goal_date=_SEASON_8 + timedelta(days=56),
+        on=_SEASON_8 + timedelta(days=(week - 1) * 7),
+    )
+
+
+def test_the_page_60_table_and_the_two_exceptions() -> None:
+    """Short race-pace reps reach the goal early. an_600 stays progressive. spd_150 does not move."""
+    from engines.pace import PROGRESSION, PROGRESSION_HOLD, PaceLog, rep_basis, shown_rep_target, today_800
+    from engines.progress import phase_7_week
+
+    goal_day = _SEASON_8 + timedelta(days=56)
+    if phase_7_week(_SEASON_8, goal_day) != 7:
+        raise AssertionError(phase_7_week(_SEASON_8, goal_day))
+    if PROGRESSION_HOLD != frozenset({("an", 600)}):
+        raise AssertionError(PROGRESSION_HOLD)
+    if [meters for meters, _share in PROGRESSION] != [150, 200, 300, 400, 800]:
+        raise AssertionError(PROGRESSION)
+    for meters, share in PROGRESSION:
+        if share != Decimal(meters) / Decimal(800):
+            raise AssertionError((meters, share))
+    for week, row in _PAGE_60.items():
+        for key, template in _PAGE_60_IDS.items():
+            found = _page60(template, week)
+            if found is None:
+                raise AssertionError((week, template))
+            shown = format(found["reps"][0]["seconds"], "f")
+            if shown != row[key]:
+                raise AssertionError((week, key, shown, row[key]))
+        speed = _page60("spd_150_r150_x8", week)
+        if speed["reason_codes"] != ["pace_short_rep_goal"]:
+            raise AssertionError(speed["reason_codes"])
+        if speed["reps"][0]["seconds"] != _page60("spd_150_r150_x8", 1)["reps"][0]["seconds"]:
+            raise AssertionError("spd_150 moved off the goal-pace table")
+    early = _page60("rr_200_r180_x4", 3)
+    if early["reason_codes"] != ["pace_race_goal_early"]:
+        raise AssertionError(early["reason_codes"])
+    if early["reps"][0]["seconds"] != Decimal("27.5"):
+        raise AssertionError(early["reps"][0]["seconds"])
+    held = _page60("an_600_r180_x3", 4)
+    if held["reason_codes"] != ["pace_progress_today_800"]:
+        raise AssertionError(held["reason_codes"])
+    if held["reps"][0]["seconds"] == Decimal("87.5"):
+        raise AssertionError("an_600 reached the goal early")
+    opening = today_800("2:00.0", "1:50.0", _SEASON_8, goal_day, _SEASON_8 + timedelta(days=42))
+    if opening != Decimal(110):
+        raise AssertionError(opening)
+    week_4 = today_800("2:00.0", "1:50.0", _SEASON_8, goal_day, _SEASON_8 + timedelta(days=21))
+    raced = rep_basis("rr", 200, start_seconds=Decimal(120), goal_seconds=Decimal(110), today_seconds=week_4)
+    anaerobic = rep_basis("an", 600, start_seconds=Decimal(120), goal_seconds=Decimal(110), today_seconds=week_4)
+    if raced != Decimal(110) or anaerobic != week_4:
+        raise AssertionError((raced, anaerobic, week_4))
+    shown = _page60("rr_200_r180_x4", 3)
+    target = shown_rep_target(shown)
+    if target != Decimal("27.5"):
+        raise AssertionError(target)
+    # The stored target is what grading uses. 40 against a hidden 27.5 would move the factor.
+    graded = workout_times(
+        "se_400_r90_x6",
+        current_mark="2:00.0",
+        goal_mark="1:50.0",
+        start=_SEASON_8,
+        goal_date=goal_day,
+        on=_SEASON_8 + timedelta(days=21),
+        logs=[PaceLog(_SEASON_8 + timedelta(days=14), 40, "rr_200_r180_x4", Decimal(40))],
+    )
+    if graded is None or graded["factor"] != 1:
+        raise AssertionError(graded["factor"] if graded else None)
 
 
 def main() -> None:
@@ -325,6 +420,7 @@ def main() -> None:
     test_a_fast_log_still_applies_after_the_goal_date()
     test_rep_splits_tolerance_and_block()
     test_the_worked_table_and_the_line_order()
+    test_the_page_60_table_and_the_two_exceptions()
     print("pace ok")
 
 

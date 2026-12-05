@@ -41,6 +41,11 @@ test("a non-admin never sees admin and the API refuses them", async ({ page }) =
   expect((await denied.json()).detail).toBe("That page is for the admin account.");
   await page.goto("/admin");
   await expect(page).toHaveURL(/\/home$/);
+  await page.goto("/admin/reviews");
+  await expect(page).toHaveURL(/\/home$/);
+  const queue = await page.request.get(`${API}/admin/reviews`);
+  expect(queue.status()).toBe(403);
+  expect((await queue.json()).detail).toBe("That page is for the admin account.");
   await expect(page.getByRole("link", { name: "Admin", exact: true })).toHaveCount(0);
   await page.goto("/last-session");
   await expect(page).toHaveURL(/\/home$/);
@@ -56,6 +61,16 @@ test("the admin page, fixture pages, and the track splash stay put", async ({ pa
   await page.goto("/admin");
   await expect(page.getByRole("heading", { name: "Admin" })).toBeVisible();
   await expect(page.getByText("Accounts and the startup photos.")).toBeVisible();
+  await page.getByRole("link", { name: "Review queue" }).click();
+  await expect(page).toHaveURL(/\/admin\/reviews$/);
+  await expect(page.getByRole("heading", { name: "Review queue" })).toBeVisible();
+  await expect(page.getByText("No reviews are waiting.")).toBeVisible();
+  await expect(page.getByText("14 days left")).toHaveCount(0);
+  const listed = await page.request.get(`${API}/admin/reviews`);
+  expect(listed.status()).toBe(200);
+  expect(await listed.json()).toEqual({ reviews: [], total: 0 });
+  await page.locator("main").getByRole("link", { name: "Admin" }).click();
+  await expect(page.getByRole("heading", { name: "Admin" })).toBeVisible();
   await expect(page.getByRole("link", { name: "Admin", exact: true })).toBeVisible();
   await expect(page.getByText("Read only.")).toBeVisible();
   await expect(page.getByRole("columnheader", { name: "Email" })).toBeVisible();

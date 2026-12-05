@@ -257,7 +257,7 @@ export function Nav({ active, pending = false }: { active?: string; pending?: bo
             );
           })}
           {admin ? (
-            <Link href="/admin" className={path === "/admin" ? "is-active" : undefined}>
+            <Link href="/admin" className={path === "/admin" || path.startsWith("/admin/") ? "is-active" : undefined}>
               Admin
             </Link>
           ) : null}

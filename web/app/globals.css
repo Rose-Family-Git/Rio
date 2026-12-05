@@ -3336,13 +3336,26 @@ button.rio-text-link:disabled {
   margin: 5.6px 0 8.8px;
   color: var(--ink);
 }
-.page-admin input[type="text"], .page-fixture select {
+.page-admin input[type="text"], .page-admin select, .page-fixture select {
   border: var(--hairline);
   border-radius: var(--radius);
   padding: 7.2px 11.2px;
   background: var(--surface);
   color: var(--ink);
   font: inherit;
+}
+.page-admin .rio-queue-link { margin-top: 8.8px; }
+.page-admin .rio-queue-card {
+  margin-top: var(--space-4);
+  padding-top: 14.4px;
+  border-top: var(--hairline);
+}
+.page-admin .rio-queue-card label:not(.rio-check) {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  margin: 7.2px 0;
+  color: var(--ink-2);
 }
 .page-admin .rio-admin-views {
   display: grid;
@@ -3598,6 +3611,7 @@ button.rio-text-link:disabled {
 .rio-stretch-today, .rio-stretch-map, .rio-stretch-library { margin: 0 0 var(--space-6); }
 .rio-stretch-week { color: var(--muted); font-weight: 600; margin: 3.2px 0 var(--space-4); }
 .rio-stretch-meta { margin: 2.4px 0 5.6px; color: var(--muted); font-size: 0.86rem; }
+.rio-stretch-where { margin: 2.4px 0 0; color: var(--ink); font-weight: 700; }
 .rio-stretch-card {
   margin: 11.2px 0;
   padding: 13.6px var(--space-4) 15.2px;

@@ -98,7 +98,7 @@ Run `supabase/migrations/010_strava_oauth.sql` before a hosted connect. The Stre
 
 ## Coach mode
 
-Membership, consent, prescribed exercises, and races and events are registered. Plan reads and coach-picked workouts stay for a later PR. The contract is in `docs/architecture.md` under "Coach mode impact note", and the Strava points are in `docs/strava-terms.md`. `docs/migration/api-contract.md` lists the routes.
+Membership, consent, coach reads, prescribed exercises, and races and events are registered. Coach-picked workouts stay for a later PR. The contract is in `docs/architecture.md` under "Coach mode impact note", and the Strava points are in `docs/strava-terms.md`. `docs/migration/api-contract.md` lists the routes.
 
 These routes require the same `rio_hosted` cookie. They also require `RIO_FEATURE_TEAMS` on this process. `NEXT_PUBLIC_RIO_TEAMS_ENABLED` gates the Next screens. If `RIO_FEATURE_TEAMS_USERS` is set, the account has to be on that list. A closed gate is a missing path, not a coach payload with empty fields. Every `/teams` response sends `Cache-Control: no-store`. The store uses the user token. The service role is not used.
 
@@ -114,6 +114,8 @@ The caller is a coach only when `profiles.role` is `coach`. `api/identity.py` re
 | `POST` | `/teams/mine/leave` | The athlete drops the link. |
 | `POST` | `/teams/{team_id}/athletes/{athlete_id}/remove` | The coach drops the link. The account and the plan stay. |
 | `DELETE` | `/teams/{team_id}/athletes/{athlete_id}` | The same removal. |
+| `GET` | `/teams/{team_id}/roster` | Active athletes. Flagged first, then Not hitting, then name. The one-line Strava note is `strava_note`. |
+| `GET` | `/teams/{team_id}/athletes/{athlete_id}` | Plan sessions, reps against the rules mark, hand-logged runs, and health only when that toggle is on. |
 | `POST` | `/teams/{team_id}/exercises` | Place an exercise from the frozen menu. `athlete_id` null, or omitted, places it for every active member. |
 | `PATCH` | `/teams/{team_id}/exercises/{assignment_id}` | Change the day or the exercise id. |
 | `DELETE` | `/teams/{team_id}/exercises/{assignment_id}` | Remove that exercise. |
@@ -132,13 +134,13 @@ A coach read for a linked athlete returns the display name, the plan sessions, a
 
 A coach write places a prescribed exercise, places a race or event, or removes the athlete from the team. A coach-picked workout stays for a later PR. Removing the athlete drops the link and leaves the account, the plan, and the Strava rows in place. None of these calls `judge()`, `adapt()`, or a model, and none of them writes a mark.
 
-Migration `024_coach_writes.sql` stores the rows. Migration `033_coach_write_routes.sql` adds the patch, delete, decline, team-wide place, and notice functions. Each write stores the row before and after on `coach_edit_log`. A main race stays pending until the athlete accepts. Accept moves the stored goal date and the dates of taper sessions and the race. It does not rebuild the season. Decline leaves that goal where it is. A smaller race or a calendar event is stored immediately and a `coach_athlete_notified` row is written for the athlete.
+Migration `024_coach_writes.sql` stores the write rows. Each function records the row before and after on `coach_edit_log`. The read routes return exercises, events, and workouts already stored. They do not call the write functions. `033_coach_read_runs.sql` returns a linked athlete's rio-owned manual runs when results are shared. Until that function is applied, a hosted roster leaves those runs empty. Migration `034_coach_write_routes.sql` adds the patch, delete, decline, team-wide place, and notice functions. A main race stays pending until the athlete accepts. Accept moves the stored goal date and the dates of taper sessions and the race. It does not rebuild the season. Decline leaves that goal where it is. A smaller race or a calendar event is stored immediately and a `coach_athlete_notified` row is written for the athlete.
 
 Health toggles default off. Coach responses omit `heart_rate`, `injury_areas`, `injury_completions`, and `sore_spots`.
 
 Every coach response omits Strava. That includes `strava_tokens`, `strava_oauth`, `strava_activities`, `run_hr_streams`, a bike row's `strava_id`, and the measurements a Strava ride wrote onto that bike row. It also includes any completion, recap, chart, or total built from a Strava row. `GET /strava/connect`, `GET /strava/callback`, and `POST /strava/sync` stay the athlete's routes. A coach call does not run them and does not receive their bodies.
 
-Marks on a coach response are the rules marks already stored: `on_track`, `not_hitting`, or `smashing`. A body or response with `score`, `probability`, or `readiness` is rejected. `reject_score` stays that check.
+Marks on a coach response come from `judge`: `on_track`, `not_hitting`, or `smashing`. The 3.0 percent line stays on track. A body or response with `score`, `probability`, or `readiness` is rejected. `reject_score` stays that check.
 
 `adapt()` keeps rebuilding weeks after the judged week. Inside those weeks it will leave a locked day, a race day, and a day with a typed result as written, and it will store a reason code for the check that held. A Strava import is not a typed result. That skip is not in `engines/season.py` yet.
 
@@ -160,6 +162,9 @@ Reviews use no captcha (D-RV5). The form loads no captcha script, and these rout
 | `POST` | `/reviews/{id}/report` | Cookie required. Any signed-in account. The body is `reason_code` from `REASONS` in `ui/reviews.py`. Stores a report and leaves the review's code as it was. A star count on the body is ignored. |
 | `POST` | `/reviews/{id}/hold` | Admin cookie. `confirm` must be true, with a `reason_code` from `REASONS`. Stores that hold. `medical` stores `held_medical` and only while `REVIEWS_HOLD_MEDICAL` is on. One log line, no body. |
 | `POST` | `/reviews/{id}/remove` | Admin cookie. `confirm` must be true, with a `reason_code` from `REASONS`. Deletes the row and writes one log line with that reason and no body. |
+| `GET` | `/admin/reviews` | Admin cookie. Held reviews only. Each item has `days_left`. Email and the account id stay off it. This read writes no log line. The flag off is a missing path. |
+| `POST` | `/admin/reviews/{id}/publish` | Admin cookie. `confirm` must be true. Sets the stored code to `published` and writes one log line `review_published` with no body. A row that is already public stays, and that call writes no log line. |
+| `POST` | `/admin/reviews/{id}/remove` | Admin cookie. `confirm` must be true, with a `reason_code` from `REASONS`. Deletes the row and writes one log line with that reason and no body. |
 | `GET` | `/username` | Cookie required. This account's username, or an empty username when none is set, plus `can_change` and `next_change_on`. This route stays open when reviews are off. |
 | `PUT` | `/username` | Cookie required. The body is `username`. Replaces this account's handle and returns one `reason_code`. A different handle within 30 days returns `username_cooldown` and writes nothing. This route stays open when reviews are off. |
 

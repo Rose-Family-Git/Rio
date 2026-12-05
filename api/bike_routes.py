@@ -53,6 +53,7 @@ def _session_on(sessions: list[dict], day: str) -> dict | None:
 def _run_seconds(season, day: date, template: str, easy_pace: str, easy_unit: str) -> int | None:
     from decimal import Decimal
 
+    from api.screens import _pace_logs
     from engines.pace import workout_times
 
     try:
@@ -63,6 +64,7 @@ def _run_seconds(season, day: date, template: str, easy_pace: str, easy_unit: st
             start=date.fromisoformat(season.inputs[1]),
             goal_date=date.fromisoformat(season.inputs[3]),
             on=day,
+            logs=_pace_logs(season, easy_pace, easy_unit),
             easy_pace=easy_pace or None,
             easy_unit=easy_unit or "mi",
         )
