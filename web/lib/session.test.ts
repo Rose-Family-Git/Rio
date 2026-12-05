@@ -70,7 +70,6 @@ test("easy days jog, swing, and stretch, and other days keep the drills", () => 
 
   for (const session of [
     { template_id: "se_400_r90_x6", day_of_week: "Tuesday", reason_codes: ["phase_4"] },
-    { template_id: "rr_800_r0_x1", day_of_week: "Saturday", reason_codes: [] },
     { template_id: "aer_12000_r0_x1", day_of_week: "Saturday", reason_codes: ["weekly_aerobic_long_run"] },
   ]) {
     const full = prepFor(session);
@@ -83,6 +82,26 @@ test("easy days jog, swing, and stretch, and other days keep the drills", () => 
     assert.equal(full[3].groups?.[0].length, 8);
     assert.equal(JSON.stringify(full).includes("3–5 min easy jog"), false);
   }
+});
+
+test("a race day is the countdown and the cool-down", () => {
+  const blocks = prepFor({ template_id: "rr_800_r0_x1", day_of_week: "Saturday", reason_codes: [] });
+  assert.deepEqual(
+    blocks.map((block) => block.title),
+    ["45 min before", "30 min before", "20 min before", "12 min before", "5 min before", "Cool-down"],
+  );
+  assert.deepEqual(
+    blocks.slice(0, 5).map((block) => block.minutes),
+    [45, 30, 20, 12, 5],
+  );
+  for (const block of blocks) assert.equal(block.reason_code, "race_warmup_blocks");
+  const text = JSON.stringify(blocks);
+  assert.equal(text.includes("Easy jog, about 10–15 min. Stay relaxed."), true);
+  assert.equal(text.includes("Spikes on. 2 × 60 m at race feel, then walk back."), true);
+  assert.equal(text.includes("Walk to the line. Stay loose. No more strides."), true);
+  assert.equal(text.includes("1 × 800 m easy"), false);
+  assert.equal(text.includes("3–5 min easy jog"), false);
+  assert.equal(blocks.some((block) => block.title === "Core"), false);
 });
 
 test("a finished no-watch row reads completed", () => {

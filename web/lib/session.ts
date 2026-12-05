@@ -27,6 +27,8 @@ export type PrepBlock = {
   lines?: readonly string[];
   lead?: readonly string[];
   groups?: readonly (readonly string[])[];
+  minutes?: number;
+  reason_code?: string;
 };
 
 const RACE_ID = "rr_800_r0_x1";
@@ -125,9 +127,51 @@ export function sessionKind(session: KindSession): SessionKind {
   return "quality";
 }
 
+const RACE_WARMUP_REASON = "race_warmup_blocks";
+
+/** The race-day countdown. Same blocks as engines/warmup.py race_warmup_blocks. */
+function racePrep(): PrepBlock[] {
+  return [
+    {
+      title: "45 min before",
+      minutes: 45,
+      reason_code: RACE_WARMUP_REASON,
+      lines: ["Easy jog, about 10–15 min. Stay relaxed."],
+    },
+    {
+      title: "30 min before",
+      minutes: 30,
+      reason_code: RACE_WARMUP_REASON,
+      lead: (FULL_WARM.lead ?? []).slice(0, 2),
+      groups: (FULL_WARM.groups ?? []).slice(0, 2),
+    },
+    {
+      title: "20 min before",
+      minutes: 20,
+      reason_code: RACE_WARMUP_REASON,
+      lines: ["4 × 100 m strides with walk-back. Let the last two build."],
+    },
+    {
+      title: "12 min before",
+      minutes: 12,
+      reason_code: RACE_WARMUP_REASON,
+      lines: ["Spikes on. 2 × 60 m at race feel, then walk back."],
+    },
+    {
+      title: "5 min before",
+      minutes: 5,
+      reason_code: RACE_WARMUP_REASON,
+      lines: ["Walk to the line. Stay loose. No more strides."],
+    },
+    { ...COOLDOWN, reason_code: RACE_WARMUP_REASON },
+  ];
+}
+
 /** Easy runs: a short jog, leg swings, and a few light stretches. No drills, no strides. */
 export function prepFor(session: KindSession): PrepBlock[] {
-  if (sessionKind(session) === "easy") return [EASY_WARM, COOLDOWN, CORE];
+  const kind = sessionKind(session);
+  if (kind === "easy") return [EASY_WARM, COOLDOWN, CORE];
+  if (kind === "race") return racePrep();
   return [PRE_WARM, FULL_WARM, COOLDOWN, CORE];
 }
 
