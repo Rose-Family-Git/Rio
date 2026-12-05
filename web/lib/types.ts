@@ -172,6 +172,31 @@ export type RaceDateNotice = {
   fix_detail?: string;
 };
 
+export type RaceWeekItem = {
+  id: string;
+  group: string;
+  label: string;
+  ticked: boolean;
+  when: string | null;
+  minutes_before: number | null;
+};
+
+export type RaceWeek = {
+  visible: boolean;
+  heading: string;
+  event: string;
+  goal_date: string;
+  shown_date: string;
+  offset: number;
+  label: string;
+  start_time: string | null;
+  start_hint: string;
+  reason_codes: string[];
+  reason_code?: string;
+  groups: { id: string; title: string }[];
+  items: RaceWeekItem[];
+};
+
 export type HomeResponse = {
   today: string;
   athlete: Athlete;
@@ -183,6 +208,7 @@ export type HomeResponse = {
   broken?: boolean;
   preview?: TestPreview;
   race_date?: RaceDateNotice;
+  race_week?: RaceWeek | null;
 };
 
 export type CoreState = {

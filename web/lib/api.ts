@@ -21,6 +21,7 @@ import type {
   FixturePrescription,
   PlannedRow,
   PlanResponse,
+  RaceWeek,
   ResultWrite,
   StretchState,
   CoreState,
@@ -435,6 +436,13 @@ export const api = {
     request<SeasonWrite>("/seasons/current/race-date", {
       method: "POST",
       body: JSON.stringify({}),
+      headers: digest ? { "If-Match": digest } : {},
+    }),
+
+  saveRaceChecklist: (body: { id: string; ticked: boolean } | { start_time: string }, digest: string) =>
+    request<RaceWeek>("/seasons/current/race-checklist", {
+      method: "POST",
+      body: JSON.stringify(body),
       headers: digest ? { "If-Match": digest } : {},
     }),
 

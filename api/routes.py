@@ -9,7 +9,7 @@ A result is saved before any insight task is scheduled.
 from __future__ import annotations
 
 from fastapi import APIRouter, BackgroundTasks, Request, Response
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
 
 from api.concurrency import require_digest
 from api.errors import ApiError
@@ -35,6 +35,7 @@ from api.season_service import (
     open_season,
     remember_note,
     season_payload,
+    tick_race_checklist,
     viewer,
 )
 from ui.accounts import AccountError
@@ -102,6 +103,15 @@ class RaceDateBody(BaseModel):
     """Fix my race date. A different goal_time is refused and the race stays."""
 
     goal_time: str | None = None
+
+
+class RaceChecklistBody(BaseModel):
+    """One tick, or the goal race's start time. Extra keys are ignored by the rule."""
+
+    model_config = ConfigDict(extra="allow")
+    id: str | None = None
+    ticked: bool | None = None
+    start_time: str | None = None
 
 
 def _principal(request: Request):
@@ -353,6 +363,18 @@ def post_race_date(body: RaceDateBody, request: Request) -> dict:
         goal_time=body.goal_time,
     )
     return _body(request, who, resolved, season, committed=changed)
+
+
+@season_router.post("/current/race-checklist")
+def post_race_checklist(body: RaceChecklistBody, request: Request) -> dict:
+    """Tick one item on the goal-race list, or store the start time."""
+    who, resolved = _resolved(request)
+    _current(request, who, resolved["today"])
+    payload = body.model_dump(exclude_unset=True)
+    extra = body.__pydantic_extra__
+    if isinstance(extra, dict):
+        payload.update(extra)
+    return tick_race_checklist(who, request.app.state.directory, resolved["today"], payload)
 
 
 @season_router.post("/current/marks")
