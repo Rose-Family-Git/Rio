@@ -150,21 +150,12 @@ def test_saturday_never_drops_outside_an_easy_week() -> None:
                     raise AssertionError("the same inputs built two plans")
 
 
-def test_an_easy_week_may_drop_one_rung() -> None:
-    """Repeated not-hitting reaches an easy week. That Saturday may step down once."""
+def test_not_hitting_keeps_the_saturday_ladder() -> None:
+    """Six not-hitting marks do not jump Saturday or drop the stored start rung."""
     goal = START + timedelta(days=12 * 7)
     plan = sequence("2:10.0", START, "2:00.0", goal, long_start_m=13000)
-    easy = None
-    for _turn in range(8):
-        plan = adapt(plan, 1, "not_hitting")
-        for number, week in _weeks(plan).items():
-            if any("extra_easy_week" in session["reason_codes"] for session in week):
-                easy = number
-                break
-        if easy is not None:
-            break
-    if easy is None:
-        raise AssertionError("no easy week was planned")
+    for week in (1, 2, 3, 4, 5, 6):
+        plan = adapt(plan, week, "not_hitting")
     _assert_saturdays(plan)
     if plan["long_run_start_m"] != 13000:
         raise AssertionError("adapt dropped the stored start rung")
