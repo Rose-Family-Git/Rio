@@ -3943,6 +3943,15 @@ button.rio-text-link:disabled {
 .rio-log-run .rio-logged-run { margin-top: 9.6px; }
 .rio-log-run .rio-primary,
 .rio-log-run .rio-secondary { width: auto; min-height: 44px; margin-top: 11.2px; margin-right: 6.4px; }
+.rio-support-log fieldset {
+  margin: 12px 0 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+  max-width: 100%;
+}
+.rio-support-log legend { font-weight: 700; padding: 0; overflow-wrap: anywhere; }
+.rio-support-log .rio-support-dose { margin: 0; }
 .rio-recover-library { margin-top: var(--space-5); }
 
 @media (max-width: 360px) {

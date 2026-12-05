@@ -8,10 +8,11 @@ import { Nav } from "./Nav";
 import { RequireUser } from "./RequireUser";
 import { ApiError, api, isSignedOut } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
-import { EXERCISE_AREAS, SHARP_MESSAGE, regionById, type Exercise, type StretchType } from "@/lib/stretch-content";
+import { EXERCISE_AREAS, SHARP_MESSAGE, regionById, stretchSupportExercises, type Exercise, type StretchType } from "@/lib/stretch-content";
 import { filterExercises, prescribe, spotState, weekLabel, weekProgress, type Routine, type SoreSpot, type StretchSession } from "@/lib/stretch";
 import type { StretchState } from "@/lib/types";
 import { LoadError } from "./ErrorText";
+import { SupportLog } from "./SupportLog";
 
 type Mode = "loading" | "ready" | "error";
 
@@ -212,6 +213,12 @@ function StretchBody() {
                   {prescription.extras.map((exercise) => (
                     <ExerciseBlock key={exercise.id} exercise={exercise} />
                   ))}
+                  <SupportLog
+                    part="stretch-extra"
+                    day={today}
+                    title="Extra for sore spots"
+                    exercises={stretchSupportExercises(prescription.extras)}
+                  />
                 </div>
               ) : null}
               <p className="rio-eyebrow">Your routines</p>
@@ -239,6 +246,12 @@ function StretchBody() {
                   {item.exercises.map((exercise) => (
                     <ExerciseBlock key={`${item.routine.id}-${exercise.id}`} exercise={exercise} />
                   ))}
+                  <SupportLog
+                    part={item.routine.id}
+                    day={today}
+                    title={item.routine.name}
+                    exercises={stretchSupportExercises(item.exercises)}
+                  />
                 </section>
               ))}
             </section>

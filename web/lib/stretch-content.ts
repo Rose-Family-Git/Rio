@@ -3,6 +3,8 @@
  * Names, doses, and how-tos live here. They are not stored in the database.
  */
 
+import { supportSlug, toSupportExercise, type SupportExercise } from "./support-log.ts";
+
 export type StretchType = "D" | "S";
 
 export type Exercise = {
@@ -443,5 +445,12 @@ export function exercisesOf(routine: Routine): Exercise[] {
   return routine.exerciseIds
     .map((id) => exerciseById(id))
     .filter((exercise): exercise is Exercise => Boolean(exercise));
+}
+
+/** One log line per stretch. The id is the exercise name, so the support table can store it. */
+export function stretchSupportExercises(exercises: readonly Exercise[]): SupportExercise[] {
+  return exercises.map((exercise) =>
+    toSupportExercise({ id: supportSlug(exercise.name), name: exercise.name, dose: exercise.dose }),
+  );
 }
 

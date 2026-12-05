@@ -5,6 +5,7 @@
  * Race day and the day before have none.
  */
 
+import { toSupportExercise, type SupportExercise } from "./support-log.ts";
 import { classifyDay, weekStart, type DayKind, type StretchSession } from "./stretch-content.ts";
 
 export type CoreCategory = "anti-extension" | "anti-rotation" | "lateral" | "flexion" | "running";
@@ -186,4 +187,9 @@ export function weekCircuits(date: string, sessions: readonly StretchSession[] =
 
 export function circuitFor(date: string, sessions: readonly StretchSession[] = []): CoreCircuit | null {
   return weekCircuits(date, sessions).get(date) ?? null;
+}
+
+/** One log line per move in the circuit. The id is the library id. */
+export function coreSupportExercises(exercises: readonly CoreExercise[]): SupportExercise[] {
+  return exercises.map((exercise) => toSupportExercise({ id: exercise.id, name: exercise.name, dose: exercise.dose }));
 }

@@ -28,6 +28,7 @@ export {
   classifyDay,
   exerciseById,
   exercisesOf,
+  stretchSupportExercises,
   extraExercises,
   filterExercises,
   prescribe,
