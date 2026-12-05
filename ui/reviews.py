@@ -46,6 +46,7 @@ ABUSE_REFUSED = "abuse_refused"
 PR_REFUSED = "pr_refused"
 LIMIT_REFUSED = "limit_refused"
 HELD_MEDICAL = "held_medical"
+HELD_BURST = "held_burst"
 PUBLISHED = "published"
 REVIEW_MISSING = "review_missing"
 CONFIRM_REQUIRED = "confirm_required"
@@ -94,6 +95,7 @@ _MESSAGES = {
     ABUSE_REFUSED: "That review is not allowed.",
     LIMIT_REFUSED: "You already have a review.",
     HELD_MEDICAL: "This review is held and is not on the public page.",
+    HELD_BURST: "This review is held and is not on the public page.",
     PUBLISHED: "Your review is posted.",
     REVIEW_MISSING: "You do not have a review to change.",
     CONFIRM_REQUIRED: "Confirm that you want to delete this review.",

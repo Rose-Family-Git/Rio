@@ -3,6 +3,7 @@
 """A matched Tuesday or Thursday uses that activity's WORK elapsed times.
 
 Those times go through the same ±3% judge as a hand-entered result.
+The comparison is the family's shown target for that day.
 The mark and the raw numbers are stored on the session. adapt() then
 runs for that week, and only later weeks change. A day that already
 has a mark is left as stored. Recovery days, long runs, and extra
@@ -17,7 +18,7 @@ from engines.season import adapt
 from ui.last_session import fit_slots
 from ui.no_watch import timed_mark
 from ui.plan_store import MARKS
-from ui.result import filled_times, goal_seconds, judge, result_box_count
+from ui.result import day_targets, filled_times, goal_seconds, judge, result_box_count
 
 _PLAN_KEYS = (
     "week_number",
@@ -35,18 +36,38 @@ def auto_adapt(
     actuals: object,
     goal: object,
     bases: dict | None = None,
+    *,
+    current: object = None,
+    goal_mark: object = None,
+    logs: object = None,
+    easy_pace: object = None,
+    easy_unit: object = None,
 ) -> tuple[dict, dict, dict]:
     """Return the plan, the actuals, and the week marks just applied.
 
     The caller's plan and actuals are not changed. `bases` keeps the plan
     from before a week's results, so a later mark for that week does not
     adapt the already adapted plan. Days that already have a mark stay.
+    Each judged day uses the family target that day showed.
     """
     stored = actuals if isinstance(actuals, dict) else {}
     if not isinstance(plan, dict) or not isinstance(plan.get("sessions"), list):
         return plan, stored, {}
     seconds = _goal(goal)
-    pending = _pending(plan, activities, stored, seconds)
+    mark = goal_mark if isinstance(goal_mark, str) and goal_mark.strip() else None
+    if mark is None and isinstance(goal, str):
+        mark = goal
+    pending = _pending(
+        plan,
+        activities,
+        stored,
+        seconds,
+        current=current,
+        goal_mark=mark,
+        logs=logs,
+        easy_pace=easy_pace,
+        easy_unit=easy_unit,
+    )
     if not pending:
         return plan, stored, {}
     working_actuals = _copy_actuals(stored)
@@ -81,7 +102,18 @@ def auto_adapt(
     return working, working_actuals, applied
 
 
-def _pending(plan: dict, activities: object, actuals: dict, goal: float | None) -> list[dict]:
+def _pending(
+    plan: dict,
+    activities: object,
+    actuals: dict,
+    goal: float | None,
+    *,
+    current: object = None,
+    goal_mark: object = None,
+    logs: object = None,
+    easy_pace: object = None,
+    easy_unit: object = None,
+) -> list[dict]:
     """Quality days that can take a mark. The first matched activity on a day wins."""
     by_date: dict[str, dict] = {}
     for session in plan["sessions"]:
@@ -109,7 +141,19 @@ def _pending(plan: dict, activities: object, actuals: dict, goal: float | None) 
         week = session.get("week_number")
         if isinstance(week, bool) or not isinstance(week, int):
             continue
-        row = _result_row(template_id, activity, goal)
+        targets = day_targets(
+            template_id,
+            goal,
+            goal_mark=goal_mark,
+            on=day,
+            current=current,
+            start=plan.get("start_date"),
+            goal_date=plan.get("goal_date"),
+            logs=logs,
+            easy_pace=easy_pace,
+            easy_unit=easy_unit,
+        )
+        row = _result_row(template_id, activity, goal, targets)
         if row is None:
             continue
         found.append(
@@ -149,13 +193,22 @@ def _still_open(plan: dict, actuals: dict, pending: list[dict], week: int) -> li
     return ready
 
 
-def _result_row(template_id: object, activity: dict, goal: float | None) -> dict | None:
-    """The actual a hand-entered result would store. Empty reps are left out."""
+def _result_row(
+    template_id: object,
+    activity: dict,
+    goal: float | None,
+    targets: object = None,
+) -> dict | None:
+    """The actual a hand-entered result would store. Empty reps are left out.
+
+    `targets` is the day's shown per-rep seconds. The mark uses that
+    family target, inside the same 3 percent band.
+    """
     slots = fit_slots(activity.get("reps"), result_box_count(template_id))
     text = filled_times(slots)
     if not text:
         return None
-    judged = judge(template_id, text, goal)
+    judged = judge(template_id, text, goal, targets)
     if not isinstance(judged, dict) or judged.get("mark") not in MARKS:
         return None
     numbers = judged.get("numbers")
@@ -168,6 +221,9 @@ def _result_row(template_id: object, activity: dict, goal: float | None) -> dict
         "template_id": template_id,
         "slots": list(slots),
     }
+    reasons = judged.get("reason_codes")
+    if isinstance(reasons, list) and reasons:
+        row["reason_codes"] = list(reasons)
     ref = _ref(activity.get("id"))
     if ref is not None:
         row["intervals"] = ref

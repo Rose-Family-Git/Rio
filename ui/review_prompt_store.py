@@ -41,8 +41,8 @@ from ui.review_prompt import (
 from ui.reviews import reviews_enabled
 from ui.reviews_store import _memory, _rows, _service
 
-_UNAVAILABLE = "The review prompt could not be saved. Run migration 034."
-_SKEW_UNAVAILABLE = "Review sources could not be loaded. Run migration 034."
+_UNAVAILABLE = "The review prompt could not be saved. Run migration 036."
+_SKEW_UNAVAILABLE = "Review sources could not be loaded. Run migration 036."
 
 
 def prompt_today(principal, directory) -> date:

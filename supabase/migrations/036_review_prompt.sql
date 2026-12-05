@@ -1,5 +1,5 @@
 -- Prompt source and star count (REV-14). Safe to run more than once.
--- Run this in the SQL editor after 033_coach_read_runs.sql. The reviews
+-- Run this in the SQL editor after 035_review_burst.sql. The reviews
 -- columns need 031_review_reasons.sql. The app does not apply it.
 -- Running this file writes no rows.
 --
