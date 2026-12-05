@@ -401,7 +401,45 @@ html[data-rio-vt] .rio-stagger > * { animation: none; }
 @keyframes rio-spin { to { transform: rotate(360deg); } }
 .rio-saved-inline { margin-left: 8px; }
 
-.rio-roll { display: inline-flex; }
+/* Result numbers are instant. A rare win springs and bursts. No count-up. */
+.rio-result-num { position: relative; display: inline; }
+.rio-result-figure { display: inline; }
+.rio-result-num.is-rare .rio-result-figure {
+  display: inline-block;
+  animation: rio-win-spring var(--rio-dur-m) var(--rio-ease-spring) both;
+}
+@keyframes rio-win-spring {
+  from { opacity: 1; transform: scale(var(--rio-scale-pop)); }
+  to { opacity: 1; transform: scale(var(--rio-scale-to)); }
+}
+.rio-win-burst {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+}
+.rio-win-burst i {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 6px;
+  height: 6px;
+  margin: -3px 0 0 -3px;
+  border-radius: var(--radius-pill);
+  background: var(--accent);
+  animation: rio-burst var(--rio-dur-m) var(--rio-ease-out) both;
+}
+.rio-win-burst i:nth-child(1) { --bx: -18px; --by: -10px; animation-delay: 0ms; }
+.rio-win-burst i:nth-child(2) { --bx: 16px; --by: -14px; animation-delay: 40ms; }
+.rio-win-burst i:nth-child(3) { --bx: 20px; --by: 8px; animation-delay: 80ms; }
+.rio-win-burst i:nth-child(4) { --bx: -8px; --by: 16px; animation-delay: 40ms; }
+.rio-win-burst i:nth-child(5) { --bx: 4px; --by: -18px; animation-delay: 80ms; }
+@keyframes rio-burst {
+  from { opacity: 0.95; transform: translate3d(0, 0, 0) scale(0.3); }
+  to { opacity: 0; transform: translate3d(var(--bx), var(--by), 0) scale(1); }
+}
 .rio-sr {
   position: absolute;
   width: 1px;
@@ -1149,6 +1187,7 @@ html[data-rio-visit="returning"] .rio-splash {
   text-underline-offset: 3px;
   text-decoration-thickness: 2px;
 }
+/* S1 the photo stays. S2 words rise. S3 the credit fades. S4 Continue pops. S5 is once per tab. Opacity and transform only. */
 .rio-splash.is-entering .rio-brand-mark { animation: rio-mask 600ms var(--rio-ease-out) 300ms both; }
 .rio-splash.is-entering .rio-brand-owned { animation: rio-tag 500ms var(--rio-ease-out) 300ms both; }
 .rio-splash.is-entering h1 { animation: rio-mask 560ms var(--rio-ease-out) 650ms both; }
@@ -1156,9 +1195,23 @@ html[data-rio-visit="returning"] .rio-splash {
 .rio-splash.is-entering .rio-splash-copy > p { animation: rio-up 400ms var(--rio-ease-out) 820ms both; }
 .rio-splash.is-entering .rio-splash-go { animation: rio-pop 240ms var(--rio-ease-out) 1300ms both; }
 .rio-splash.is-entering .rio-splash-strip { animation: rio-fade 320ms var(--rio-ease-out) 1300ms both; }
+.rio-splash.is-quiet,
 .rio-splash.is-quiet .rio-splash-copy,
-.rio-splash.is-quiet .rio-splash-strip { animation: rio-fade 200ms linear both; }
-@keyframes rio-mask { from { opacity: 0; clip-path: inset(100% 0 0 0); } to { opacity: 1; clip-path: inset(0); } }
+.rio-splash.is-quiet .rio-brand-mark,
+.rio-splash.is-quiet .rio-brand-owned,
+.rio-splash.is-quiet h1,
+.rio-splash.is-quiet .rio-reason-line,
+.rio-splash.is-quiet .rio-splash-copy > p,
+.rio-splash.is-quiet .rio-splash-go,
+.rio-splash.is-quiet .rio-splash-strip {
+  animation: none;
+  opacity: 1;
+  transform: none;
+}
+@keyframes rio-mask {
+  from { opacity: 0; transform: translate3d(0, var(--rio-rise), 0); }
+  to { opacity: 1; transform: none; }
+}
 @keyframes rio-tag { from { opacity: 0; } to { opacity: 1; } }
 @keyframes rio-up { from { opacity: 0; translate: 0 var(--rio-rise-lg); } }
 @keyframes rio-fade { from { opacity: 0; } }
@@ -1190,6 +1243,17 @@ html[data-rio-visit="returning"] .rio-splash {
   html { scroll-behavior: auto !important; }
   .rio-activity-preview span,
   .rio-skel { animation: none !important; }
+  .rio-result-figure,
+  .rio-win-burst,
+  .rio-splash.is-entering .rio-brand-mark,
+  .rio-splash.is-entering h1,
+  .rio-splash.is-entering .rio-reason-line,
+  .rio-splash.is-entering .rio-splash-go,
+  .rio-splash.is-entering .rio-splash-strip {
+    animation: none !important;
+    transform: none !important;
+  }
+  .rio-win-burst { display: none !important; }
   .rio-v3.page-plan .rio-daycard {
     animation: none !important;
     opacity: 1 !important;
