@@ -60,3 +60,41 @@ test("reduced motion leaves the button and the page transition unmoved", async (
   const shell = page.locator(".rio-page-motion").filter({ has: page.getByRole("heading", { level: 1, name: "Terms" }) });
   await expect(shell).not.toHaveClass(/is-fallback/);
 });
+
+test("splash S1-S5 enters once, a new tab enters again, and the photo stays put", async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 812 });
+  await page.goto("/");
+  const splash = page.locator(".rio-splash");
+  await expect(splash).toHaveClass(/is-entering/);
+  await expect(page.getByRole("heading", { name: "Your Race, Your Plan, Your Result" })).toBeVisible();
+  await page.mouse.move(20, 40);
+  await page.mouse.move(300, 500);
+  const position = await splash.evaluate((node) => getComputedStyle(node).backgroundPosition);
+  expect(position.startsWith("92%")).toBe(true);
+
+  await page.reload();
+  await expect(page.locator(".rio-splash")).not.toHaveClass(/is-entering/);
+  await expect(page.getByRole("heading", { name: "Your Race, Your Plan, Your Result" })).toBeVisible();
+
+  const again = await page.context().newPage();
+  await again.setViewportSize({ width: 375, height: 812 });
+  await again.goto("/");
+  await expect(again.locator(".rio-splash")).toHaveClass(/is-entering/);
+  await again.close();
+});
+
+test("reduced motion keeps the splash still", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/");
+  const splash = page.locator(".rio-splash");
+  await expect(splash).toHaveClass(/is-quiet/);
+  await expect(splash).not.toHaveClass(/is-entering/);
+  const heading = page.getByRole("heading", { name: "Your Race, Your Plan, Your Result" });
+  await expect(heading).toBeVisible();
+  const motion = await heading.evaluate((el) => {
+    const style = getComputedStyle(el);
+    return { transform: style.transform, name: style.animationName };
+  });
+  expect(motion.name).toBe("none");
+  expect(motion.transform === "none" || motion.transform === "matrix(1, 0, 0, 1, 0, 0)").toBeTruthy();
+});
