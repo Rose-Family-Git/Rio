@@ -60,6 +60,8 @@ The service role bypasses those policies. The app uses it only on the server, an
 
 `032_plans_weekly_km.sql` adds nullable `plans.weekly_km`. That is the current weekly distance from Start, in kilometers, one decimal from 1 to 200. Blank stays null. The four season inputs stay the key. The plan jsonb stores the same number, so a replay works before this file has been run. Row level security stays on. `anon` has no grant. Run it after 031. It is safe to run again. `004` stays unused. `025` and `026` stay reserved.
 
+`033_review_prompt.sql` adds `reviews.stars`, `reviews.prompt_source`, and `review_prompt_state.source`. A star count is 1 to 5 or null. A source is `block`, `season_end`, or `standing_link`, or null. The public read does not select them. Running the file writes no rows. Row level security stays on. `anon` and `authenticated` stay revoked. Run it after 032. It is safe to run again. Until it has been run, a hosted prompt cannot be stored. `004` stays unused. `025` and `026` stay reserved.
+
 After the SQL:
 
 1. Authentication, URL configuration. Site URL: `https://www.riorunning.com`. The live Render values of `RIO_FRONTEND_ORIGIN` and `RIO_CALLBACK_BASE_URL` are that origin, scheme and host, no path, no trailing slash. Strava's Authorization Callback Domain is `www.riorunning.com`.

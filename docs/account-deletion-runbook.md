@@ -100,7 +100,7 @@ Delete or confirm cascade for this `user_id` / `profiles.id`:
 | `public.strava_tokens` | Already cleared in section 3; re-check. |
 | `public.strava_oauth` | Already cleared in section 3; re-check. |
 | Intervals athlete tables (026+, if present) | Already cleared in section 4; re-check. |
-| `public.reviews` | One review per account. Not kept: removed with the profile. Kept: `user_id` set null and the row stays (RV9). Confirm zero rows for this `user_id`. Do not copy `body` into the ticket. |
+| `public.reviews` | One review per account. Not kept: removed with the profile. Kept: `user_id` set null and the row stays (RV9). Confirm zero rows for this `user_id`. Do not copy `body`, `stars`, or `prompt_source` into the ticket. |
 | `public.review_reports` | `reporter_id` is set null when that account goes. Confirm zero rows for this `reporter_id`. Do not copy any text into the ticket. |
 | `public.review_log` | `actor_id` is set null. A reason code can remain with no account id and no body. Confirm zero rows for this `actor_id`. |
 | `public.review_replies` | `author_id` is set null when that account goes. Confirm zero rows for this `author_id`. Do not copy `body` into the ticket. |

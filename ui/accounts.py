@@ -12,6 +12,7 @@ service. No model. No spend. No scores.
 from __future__ import annotations
 
 import base64
+import fcntl
 import hashlib
 import hmac
 import json
@@ -20,6 +21,7 @@ import re
 import secrets
 import tempfile
 import threading
+from contextlib import contextmanager
 from pathlib import Path
 
 # PBKDF2-HMAC-SHA256. High enough that a guessed password is slow here.
@@ -36,6 +38,20 @@ _SESSION_MAX_AGE = 24 * 60 * 60
 _SESSION_TOKEN_LIMIT = 4_000
 
 _LOCK = threading.Lock()
+
+
+@contextmanager
+def _file_lock(path: Path):
+    """One writer at a time, including a second process. The season file is shared in tests."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    lock_path = path.with_name(path.name + ".lock")
+    fd = os.open(lock_path, os.O_RDWR | os.O_CREAT, 0o600)
+    try:
+        fcntl.flock(fd, fcntl.LOCK_EX)
+        yield
+    finally:
+        fcntl.flock(fd, fcntl.LOCK_UN)
+        os.close(fd)
 
 
 class AccountError(ValueError):
@@ -150,7 +166,7 @@ def create_account(path: Path, email: object, password: object, name: object) ->
         raise AccountError("Enter a name.")
     if not password_ok(password) or not isinstance(password, str):
         raise AccountError("Use at least 8 characters.")
-    with _LOCK:
+    with _LOCK, _file_lock(path):
         store = _load(path)
         if cleaned in store["accounts"]:
             raise AccountError("An account with that email already exists.")
@@ -173,7 +189,7 @@ def local_username_rows(path: Path) -> list[dict[str, str]]:
     Email stays on the row so a save can ignore the account's own handle.
     A missing handle is left out. The timestamp is empty when it was not stored.
     """
-    with _LOCK:
+    with _LOCK, _file_lock(path):
         store = _load(path)
     accounts = store.get("accounts")
     if not isinstance(accounts, dict):
@@ -201,7 +217,7 @@ def set_local_username(path: Path, email: object, username: str, updated_at: str
     cleaned = normalize_email(email)
     if cleaned is None:
         raise AccountError("This account could not be saved.")
-    with _LOCK:
+    with _LOCK, _file_lock(path):
         store = _load(path)
         account = store["accounts"].get(cleaned)
         if not isinstance(account, dict):
@@ -216,7 +232,7 @@ def authenticate(path: Path, email: object, password: object) -> tuple[str, str]
     cleaned = normalize_email(email)
     if cleaned is None or not password_ok(password) or not isinstance(password, str):
         return None
-    with _LOCK:
+    with _LOCK, _file_lock(path):
         store = _load(path)
         account = store["accounts"].get(cleaned)
         if not isinstance(account, dict):
@@ -240,7 +256,7 @@ def account_rows(path: Path) -> list[dict[str, str]]:
 
     The list is read only. Nothing here removes an account.
     """
-    with _LOCK:
+    with _LOCK, _file_lock(path):
         store = _load(path)
     accounts = store.get("accounts")
     if not isinstance(accounts, dict):
@@ -277,7 +293,7 @@ def write_record(path: Path, email: object, secret: object, key: object, payload
     seal = _secret_bytes(secret)
     if seal is None or not isinstance(email, str):
         raise AccountError("This account could not be saved.")
-    with _LOCK:
+    with _LOCK, _file_lock(path):
         store = _load(path)
         account = store["accounts"].get(email)
         if not isinstance(account, dict):
@@ -389,7 +405,7 @@ def read_local(path: Path, email: object) -> dict | None:
     cleaned = normalize_email(email)
     if cleaned is None:
         return None
-    with _LOCK:
+    with _LOCK, _file_lock(path):
         store = _load(path)
         account = store["accounts"].get(cleaned)
         if not isinstance(account, dict):
@@ -411,7 +427,7 @@ def write_local(
     seal = _secret_bytes(secret)
     if cleaned is None or seal is None:
         raise AccountError("This account could not be saved.")
-    with _LOCK:
+    with _LOCK, _file_lock(path):
         store = _load(path)
         account = store["accounts"].get(cleaned)
         if not isinstance(account, dict):
@@ -446,7 +462,7 @@ def write_easy_pace(
     easy = _accept_easy(pace, unit)
     if cleaned is None or seal is None or easy is None:
         raise AccountError("Enter a pace like 7:25.")
-    with _LOCK:
+    with _LOCK, _file_lock(path):
         store = _load(path)
         account = store["accounts"].get(cleaned)
         if not isinstance(account, dict):
@@ -476,7 +492,7 @@ def change_password(path: Path, email: object, secret: object, current: object, 
     seal = _secret_bytes(secret)
     if seal is None:
         raise AccountError("This account could not be saved.")
-    with _LOCK:
+    with _LOCK, _file_lock(path):
         store = _load(path)
         account = store["accounts"].get(cleaned)
         if not isinstance(account, dict):
@@ -507,7 +523,7 @@ def change_email(path: Path, email: object, secret: object, password: object, ne
     seal = _secret_bytes(secret)
     if seal is None:
         raise AccountError("This account could not be saved.")
-    with _LOCK:
+    with _LOCK, _file_lock(path):
         store = _load(path)
         account = store["accounts"].get(cleaned)
         if not isinstance(account, dict):
@@ -536,7 +552,7 @@ def delete_account(path: Path, email: object, secret: object, password: object) 
     seal = _secret_bytes(secret)
     if seal is None:
         raise AccountError("This account could not be saved.")
-    with _LOCK:
+    with _LOCK, _file_lock(path):
         store = _load(path)
         account = store["accounts"].get(cleaned)
         if not isinstance(account, dict):
@@ -556,7 +572,7 @@ def delete_records(path: Path, email: object, secret: object, prefix: object) ->
     seal = _secret_bytes(secret)
     if seal is None or not isinstance(email, str):
         raise AccountError("This account could not be saved.")
-    with _LOCK:
+    with _LOCK, _file_lock(path):
         store = _load(path)
         account = store["accounts"].get(email)
         if not isinstance(account, dict):
@@ -587,7 +603,7 @@ def delete_exact(path: Path, email: object, secret: object, keys: object) -> Non
     seal = _secret_bytes(secret)
     if seal is None or not isinstance(email, str):
         raise AccountError("This season could not be deleted.")
-    with _LOCK:
+    with _LOCK, _file_lock(path):
         store = _load(path)
         account = store["accounts"].get(email)
         if not isinstance(account, dict):
@@ -772,7 +788,7 @@ def _locked_bundle(path: Path, email: object, secret: object) -> tuple[dict[str,
     seal = _secret_bytes(secret)
     if seal is None or not isinstance(email, str):
         return None
-    with _LOCK:
+    with _LOCK, _file_lock(path):
         store = _load(path)
         account = store["accounts"].get(email)
         if not isinstance(account, dict):
