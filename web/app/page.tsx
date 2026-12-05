@@ -1,6 +1,8 @@
+import { Suspense } from "react";
 import { preload } from "react-dom";
 import { Gate } from "@/components/Gate";
 import { JsonLd } from "@/components/JsonLd";
+import { ReviewsLanding } from "@/components/ReviewsLanding";
 import { Splash } from "@/components/Splash";
 import { LCP_IMAGE } from "@/lib/lcp-image";
 import { publicJsonLd, publicMetadata } from "@/lib/public-meta";
@@ -21,6 +23,9 @@ export default function Page() {
       <Gate>
         <Splash />
       </Gate>
+      <Suspense fallback={null}>
+        <ReviewsLanding />
+      </Suspense>
     </>
   );
 }

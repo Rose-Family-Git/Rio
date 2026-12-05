@@ -1,4 +1,6 @@
-/** Public reviews. The page renders this on the server. No score, no model. */
+import { timingSafeEqual } from "node:crypto";
+
+/** Public reviews. The page renders this on the server. Rules only. No model. */
 
 export const REVIEW_PAGE_SIZE = 20;
 
@@ -80,6 +82,47 @@ export function reviewCount(total: number): string {
   return total === 1 ? "1 review" : `${total} reviews`;
 }
 
+/** The landing section stays off the page until this many published reviews. */
+export const LANDING_REVIEW_MIN = 5;
+
+/** How many of those reviews the landing section shows. */
+export const LANDING_REVIEW_SHOW = 5;
+
+/** Cache tag for the landing section. POST /revalidate-reviews drops it. */
+export const REVIEWS_LANDING_TAG = "reviews-landing";
+
+/** Header the API sends. The value is REVIEWS_REVALIDATE_SECRET. */
+export const REVALIDATE_HEADER = "x-revalidate-secret";
+
+/**
+ * Reviews for the landing section.
+ * Below 5 published reviews, and a failed or closed read, this is null.
+ * At 5 or more, it is the first reviews on the page, at most 5.
+ */
+export function landingReviews(loaded: PublicList | { closed: true }): PublicReview[] | null {
+  if (loaded.closed || loaded.unavailable) return null;
+  if (loaded.total < LANDING_REVIEW_MIN) return null;
+  const rows = loaded.reviews.slice(0, LANDING_REVIEW_SHOW);
+  if (rows.length === 0) return null;
+  return rows;
+}
+
+/** missing: the server secret is unset. refused: the header does not match. */
+export function authorizeRevalidate(header: string | null, expected: string): "missing" | "refused" | "ok" {
+  const secret = expected.trim();
+  if (!secret) return "missing";
+  const got = (header ?? "").trim();
+  if (!sameSecret(got, secret)) return "refused";
+  return "ok";
+}
+
+function sameSecret(got: string, expected: string): boolean {
+  const left = Buffer.from(got);
+  const right = Buffer.from(expected);
+  if (left.length === 0 || left.length !== right.length) return false;
+  return timingSafeEqual(left, right);
+}
+
 /** Drop a held row, a row with no username, and anything that is not public text. */
 export function visibleReview(row: unknown): PublicReview | null {
   if (!row || typeof row !== "object") return null;
@@ -135,7 +178,11 @@ function emptyList(sort: ReviewSort, page: number, unavailable: boolean): Public
 }
 
 /** The public list. A closed flag is a missing page. A failed read is not an empty list. */
-export async function loadPublicReviews(sort: ReviewSort, page: number): Promise<PublicList | { closed: true }> {
+export async function loadPublicReviews(
+  sort: ReviewSort,
+  page: number,
+  timeoutMs = 8000,
+): Promise<PublicList | { closed: true }> {
   if (!reviewsEnabled()) return { closed: true };
   const url = reviewsReadUrl(sort, page);
   if (!url) return emptyList(sort, page, true);
@@ -143,7 +190,7 @@ export async function loadPublicReviews(sort: ReviewSort, page: number): Promise
     const response = await fetch(url, {
       cache: "no-store",
       headers: { Accept: "application/json" },
-      signal: AbortSignal.timeout(8000),
+      signal: AbortSignal.timeout(timeoutMs),
     });
     if (response.status === 404) {
       const body = (await response.json().catch(() => null)) as { reason_code?: string } | null;

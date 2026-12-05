@@ -286,6 +286,36 @@ def revalidate_secret() -> str:
     return raw.strip()
 
 
+REVALIDATE_HEADER = "x-revalidate-secret"
+REVALIDATE_PATH = "/revalidate-reviews"
+
+
+def revalidate_request(secret: str) -> tuple[str, str] | None:
+    """The landing-cache URL and the header value.
+
+    None when the secret is empty or RIO_FRONTEND_ORIGIN is unset, blank,
+    or not a single origin. The secret is not placed in the URL.
+    """
+    if not isinstance(secret, str):
+        return None
+    header = secret.strip()
+    if not header:
+        return None
+    raw = os.environ.get("RIO_FRONTEND_ORIGIN", "")
+    if not isinstance(raw, str):
+        return None
+    origin = raw.strip().rstrip("/")
+    if origin.startswith("https://"):
+        host = origin[len("https://") :]
+    elif origin.startswith("http://"):
+        host = origin[len("http://") :]
+    else:
+        return None
+    if not host or "/" in host or " " in host or "@" in host or "\\" in host:
+        return None
+    return origin + REVALIDATE_PATH, header
+
+
 def issue_form_token(user_id: object, *, now: int | None = None) -> str:
     """A token for this account. Blank when the form secret is unset."""
     secret = form_secret()
