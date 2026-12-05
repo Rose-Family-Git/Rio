@@ -6,6 +6,7 @@ import { PRIVATE_CACHE, privateNoStoreRoutes } from "./private-cache.ts";
 test("the sitemap list is only the public pages", () => {
   assert.ok(PUBLIC_PATHS.includes("/"));
   assert.ok(PUBLIC_PATHS.includes("/about"));
+  assert.ok(PUBLIC_PATHS.includes("/reviews"));
   assert.ok(PUBLIC_PATHS.includes("/sign-in"));
   assert.ok(PUBLIC_PATHS.includes("/privacy"));
   assert.ok(PUBLIC_PATHS.includes("/terms"));

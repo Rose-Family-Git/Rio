@@ -147,7 +147,9 @@ describe("rare win and instant numbers", () => {
   it("keeps the spring and the burst on opacity and transform, with no count-up", () => {
     const enhance = fs.readFileSync(path.join(appDir, "enhance.css"), "utf8");
     const globals = fs.readFileSync(path.join(appDir, "globals.css"), "utf8");
-    assert.equal(enhance.includes("rio-digit"), false);
+    assert.match(enhance, /animation: rio-digit var\(--rio-doherty\)/);
+    assert.match(enhance, /\.rio-result-num\.is-rare \.rio-result-figure \{[^}]*animation: rio-win-spring/);
+    assert.equal(/\.rio-result[^{]*\{[^}]*rio-digit/.test(enhance), false);
     assert.equal(enhance.includes("clip-path"), false);
     assert.match(enhance, /@keyframes rio-win-spring \{[^}]*opacity:[^}]*transform:/);
     assert.match(enhance, /@keyframes rio-burst \{[^}]*opacity:[^}]*transform:/);

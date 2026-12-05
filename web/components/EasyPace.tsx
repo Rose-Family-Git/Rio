@@ -8,6 +8,7 @@ import { RequireUser } from "./RequireUser";
 import { ApiError, api } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { ErrorText } from "./ErrorText";
+import { PACE_ERROR, canonicalEasyPace } from "@/lib/profile";
 import {
   USUAL_LONG_HELP,
   USUAL_LONG_LABEL,
@@ -53,10 +54,12 @@ function EasyPaceForm() {
 
   async function onSubmit(event: React.FormEvent) {
     event.preventDefault();
-    if (!/^\d{1,2}:\d{2}$/.test(pace.trim())) {
-      setError("Enter a pace like 7:25.");
+    const cleaned = canonicalEasyPace(pace);
+    if (!cleaned) {
+      setError(PACE_ERROR);
       return;
     }
+    setPace(cleaned);
     const units = distanceUnits(unit === "km" ? "km" : "miles");
     const parsed = parseUsualLong(usual, units);
     if (parsed && typeof parsed === "object") {
@@ -66,7 +69,7 @@ function EasyPaceForm() {
     setBusy(true);
     setError("");
     try {
-      const body: Record<string, unknown> = { easy_pace: pace.trim(), easy_pace_unit: unit };
+      const body: Record<string, unknown> = { easy_pace: cleaned, easy_pace_unit: unit };
       if (parsed != null) {
         body.usual_long_m = parsed;
         body.pace_units = unit;

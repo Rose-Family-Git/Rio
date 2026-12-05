@@ -56,9 +56,9 @@ def test_an_600_at_real_shares_is_not_aerobic_power() -> None:
     result = classify(payload, goal, ON)
     if result["family"] == "aerobic_power":
         raise AssertionError(result)
-    if result["family"] != payload["expected_family"]:
+    if result["family"] != "anaerobic_capacity" or result["family"] != payload["expected_family"]:
         raise AssertionError(result)
-    if result["reason_codes"] != ["no_pattern"]:
+    if result["reason_codes"] != ["work_500_600m", "pace_band_anaerobic"]:
         raise AssertionError(result)
     if result["ontology_version"] != "v0.1":
         raise AssertionError(result)

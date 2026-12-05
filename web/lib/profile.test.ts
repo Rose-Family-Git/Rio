@@ -13,6 +13,10 @@ test("a goal time matches Start, and blank or zero is not one", () => {
 
 test("easy pace is minutes and seconds, between one minute and thirty", () => {
   assert.equal(canonicalEasyPace("7:25"), "7:25");
+  assert.equal(canonicalEasyPace("7m25"), "7:25");
+  assert.equal(canonicalEasyPace("7 min 25"), "7:25");
+  assert.equal(canonicalEasyPace("725"), "7:25");
+  assert.equal(canonicalEasyPace("7.25"), "7:25");
   assert.equal(canonicalEasyPace("07:05"), "7:05");
   assert.equal(canonicalEasyPace("5:00.0"), "5:00");
   assert.equal(canonicalEasyPace("0:59"), null);

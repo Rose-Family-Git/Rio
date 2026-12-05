@@ -22,6 +22,7 @@ import { HR_PROMPT_KEY, heartPromptOpen, heartRateSatisfied, subscribeHeartRate 
 import { pageShouldRise } from "@/lib/motion";
 import { linkError, phaseLine } from "@/lib/plan";
 import { homeGreeting, homePlanTitle } from "@/lib/home-name";
+import { postelOutbound } from "@/lib/postel-time";
 import { useLoadDeadline } from "@/lib/skeleton";
 import type { HomeResponse, WorkoutCard } from "@/lib/types";
 import { ErrorText, LoadError } from "./ErrorText";
@@ -437,7 +438,7 @@ function HomeMain({
       <div className="rio-home-tail">
         {!showedPhase ? <p className="rio-index rio-index-pad">03  /  Open</p> : null}
         <div className="rio-quick">
-          <Link href="/plan">Plan</Link>
+          <Link className="rio-frequent" href="/plan">Plan</Link>
           <Link href="/activity">Activity</Link>
           <Link href="/library">Library</Link>
           <Link href="/more">More</Link>
@@ -661,7 +662,8 @@ function Watchless({
     const flight = queue.current.push(missed, "once", async (flag) => {
       setError("");
       try {
-        await api.watchless({ date: day, outcome: choice, time, missed: flag });
+        const spoken = postelOutbound(time);
+        await api.watchless({ date: day, outcome: choice, time: spoken === null ? time : spoken, missed: flag });
         setPending(false);
         onSaved();
       } catch (caught) {
