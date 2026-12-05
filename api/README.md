@@ -98,11 +98,23 @@ Run `supabase/migrations/010_strava_oauth.sql` before a hosted connect. The Stre
 
 ## Coach mode
 
-This process has no coach route. The contract is in `docs/architecture.md` under "Coach mode impact note", and the Strava points are in `docs/strava-terms.md`. A later PR adds the routes. Until then, `docs/migration/api-contract.md` stays the list of routes that exist.
+Membership and consent are registered. Plan reads, prescribed exercises, races, and coach-picked workouts stay for a later PR. The contract is in `docs/architecture.md` under "Coach mode impact note", and the Strava points are in `docs/strava-terms.md`. `docs/migration/api-contract.md` lists the routes.
 
-When those routes exist, they require the same `rio_hosted` cookie. They also require `RIO_FEATURE_TEAMS` on this process and `NEXT_PUBLIC_RIO_TEAMS_ENABLED` on the Next app. If `RIO_FEATURE_TEAMS_USERS` is set, the account has to be on that list. A closed gate is a missing path, not a coach payload with empty fields.
+These routes require the same `rio_hosted` cookie. They also require `RIO_FEATURE_TEAMS` on this process. `NEXT_PUBLIC_RIO_TEAMS_ENABLED` gates the Next screens. If `RIO_FEATURE_TEAMS_USERS` is set, the account has to be on that list. A closed gate is a missing path, not a coach payload with empty fields. Every `/teams` response sends `Cache-Control: no-store`. The store uses the user token. The service role is not used.
 
-The caller is a coach only when `profiles.role` is `coach`. Chase sets that value by hand with the service role. `POST /auth/sign-up` continues to leave the role `athlete`. Migration 002 already stops the signed-in user from writing `role`. Admin stays `RIO_ADMIN_EMAIL` and is not this role.
+The caller is a coach only when `profiles.role` is `coach`. `api/identity.py` reads that column with the user token. Chase sets the value by hand with the service role. `POST /auth/sign-up` continues to leave the role `athlete`. Migration 002 already stops the signed-in user from writing `role`. Admin stays `RIO_ADMIN_EMAIL` and is not this role.
+
+| Method | Path | What it does |
+| --- | --- | --- |
+| `POST` | `/teams` | A coach who sends `adult: true` opens a team. `adult: false` is `422` and writes nothing. |
+| `POST` | `/teams/{team_id}/invites` | One new 8-character code. The previous live code is consumed. The response is the only place the code appears. The row stores the sha256. |
+| `POST` | `/teams/join` | Body is `code`, `adult`, `consent_version` (`teams/v1`), and optional `share`. |
+| `GET` | `/teams/mine` | Teams this coach owns, and this athlete's active membership. |
+| `PATCH` | `/teams/mine/share` | Toggles `plan`, `results`, and `health`. Each toggle that changes writes one consent-log row. |
+| `POST` | `/teams/mine/leave` | The athlete drops the link. |
+| `POST` | `/teams/{team_id}/athletes/{athlete_id}/remove` | The coach drops the link. The account and the plan stay. |
+
+Join codes: an expired code is `410`, a wrong code is `400`, and the 6th attempt in an hour is `429`. `adult: false` is `422` and writes nothing. A second active join is `409`. `plan: false` is `422` while the athlete is a member, and the share stays as it was. Health defaults off. A body with `score`, `probability`, or `readiness` is `400`.
 
 A team link requires both accounts to be 18 or older, with that confirmation stored. The link is refused until then.
 
