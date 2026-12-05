@@ -1027,6 +1027,7 @@ html[data-rio-visit="returning"] .rio-splash {
   max-width: calc(46ch + (2 * var(--gutter)));
   min-height: 0;
   padding: 16px var(--gutter) 72px;
+  animation: none;
 }
 .rio-splash .rio-brand-mark { margin: 0; font-size: clamp(36px, 4vw, 56px); line-height: 1; letter-spacing: -0.03em; }
 .rio-splash .rio-brand-owned {
@@ -1149,19 +1150,46 @@ html[data-rio-visit="returning"] .rio-splash {
   text-underline-offset: 3px;
   text-decoration-thickness: 2px;
 }
-.rio-splash.is-entering .rio-brand-mark { animation: rio-mask 600ms var(--rio-ease-out) 300ms both; }
-.rio-splash.is-entering .rio-brand-owned { animation: rio-tag 500ms var(--rio-ease-out) 300ms both; }
-.rio-splash.is-entering h1 { animation: rio-mask 560ms var(--rio-ease-out) 650ms both; }
-.rio-splash.is-entering .rio-reason-line { animation: rio-up 400ms var(--rio-ease-out) 740ms both; }
-.rio-splash.is-entering .rio-splash-copy > p { animation: rio-up 400ms var(--rio-ease-out) 820ms both; }
-.rio-splash.is-entering .rio-splash-go { animation: rio-pop 240ms var(--rio-ease-out) 1300ms both; }
-.rio-splash.is-entering .rio-splash-strip { animation: rio-fade 320ms var(--rio-ease-out) 1300ms both; }
+/* The hero (mark, eyebrow, headline, photo) is painted immediately. Supporting lines fade after it. */
+.rio-splash.is-entering .rio-brand-mark,
+.rio-splash.is-entering .rio-brand-owned,
+.rio-splash.is-entering h1 { animation: none; }
+.rio-splash.is-entering .rio-reason-line,
+.rio-splash.is-entering .rio-splash-copy > p,
+.rio-splash.is-entering .rio-splash-go,
+.rio-splash.is-entering .rio-splash-strip { animation: rio-fade 200ms var(--rio-ease-out) both; }
 .rio-splash.is-quiet .rio-splash-copy,
 .rio-splash.is-quiet .rio-splash-strip { animation: rio-fade 200ms linear both; }
-@keyframes rio-mask { from { opacity: 0; clip-path: inset(100% 0 0 0); } to { opacity: 1; clip-path: inset(0); } }
-@keyframes rio-tag { from { opacity: 0; } to { opacity: 1; } }
-@keyframes rio-up { from { opacity: 0; translate: 0 var(--rio-rise-lg); } }
 @keyframes rio-fade { from { opacity: 0; } }
+.rio-support-line { max-width: 46ch; }
+.rio-splash-copy .rio-support-line { margin: 8px 0 0; }
+.rio-contact .rio-support-line { margin: 0 0 8px; }
+.rio-splash-strip .rio-support-line { display: none; }
+.rio-auth-picture {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+.rio-auth-photo {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+}
+.rio-auth-shade {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background-image: var(--auth-shade);
+}
+.auth-screen > :not(.rio-auth-picture):not(.rio-auth-shade) { position: relative; z-index: 1; }
+@media (max-width: 700px) {
+  /* The lamps sit mid-frame. A tall cover crop hides them behind the card. */
+  .rio-auth-photo { height: 175%; object-position: center 88%; }
+}
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
