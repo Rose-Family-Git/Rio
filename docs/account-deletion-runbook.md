@@ -63,7 +63,7 @@ For every deletion request:
 
 ## 5. Every table and store
 
-After Strava (and Intervals, when present) tokens are handled, remove the account data. Prefer deleting the Auth user with the service role after the per-user rows below are gone, or delete `public.profiles` for that id and then the Auth user. Most training tables reference `public.profiles (id) on delete cascade`. `public.app_sessions` does not; it must be deleted by `user_id` explicitly. Reviews are not a training table. `029_reviews.sql` removes a review with the profile when `kept` is false, and sets `reviews.user_id` null when `kept` is true.
+After Strava (and Intervals, when present) tokens are handled, remove the account data. Prefer deleting the Auth user with the service role after the per-user rows below are gone, or delete `public.profiles` for that id and then the Auth user. Most training tables reference `public.profiles (id) on delete cascade`. `public.app_sessions` does not; it must be deleted by `user_id` explicitly. Reviews are not a training table. `029_reviews.sql` removes a review with the profile when `kept` is false, and sets `reviews.user_id` null when `kept` is true. `033_review_keep_scrub.sql` also clears `pr_text` and `pr_label` on that kept row. The Settings checkbox Keep my review starts unchecked and is what sets `kept`.
 
 ### Hosted Postgres (per user)
 
@@ -100,7 +100,7 @@ Delete or confirm cascade for this `user_id` / `profiles.id`:
 | `public.strava_tokens` | Already cleared in section 3; re-check. |
 | `public.strava_oauth` | Already cleared in section 3; re-check. |
 | Intervals athlete tables (026+, if present) | Already cleared in section 4; re-check. |
-| `public.reviews` | One review per account. Not kept: removed with the profile. Kept: `user_id` set null and the row stays (RV9). Confirm zero rows for this `user_id`. Do not copy `body` into the ticket. |
+| `public.reviews` | One review per account. Not kept: removed with the profile. Kept: `user_id` set null, `pr_text` and `pr_label` cleared, and the row stays (RV9). The Settings box Keep my review starts unchecked. Confirm zero rows for this `user_id`. Do not copy `body` into the ticket. |
 | `public.review_reports` | `reporter_id` is set null when that account goes. Confirm zero rows for this `reporter_id`. Do not copy any text into the ticket. |
 | `public.review_log` | `actor_id` is set null. A reason code can remain with no account id and no body. Confirm zero rows for this `actor_id`. |
 | `public.review_replies` | `author_id` is set null when that account goes. Confirm zero rows for this `author_id`. Do not copy `body` into the ticket. |
