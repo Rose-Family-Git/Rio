@@ -379,6 +379,7 @@ test("danger actions ask before they run", async ({ page }) => {
   await expect(page.locator(".rio-error")).toHaveText("Error: Confirm to reset the plan.");
   await page.getByRole("button", { name: "Delete my account" }).click();
   await expect(page.locator(".rio-error")).toHaveText("Error: Confirm to delete this account.");
+  await expect(page.getByLabel("Keep my review")).toHaveCount(0);
   await page.getByLabel("I understand this permanently deletes my season and runs").check();
   await page.getByRole("button", { name: "Delete my account" }).click();
   await expect(page.locator(".rio-error")).toHaveText("Error: Confirm with your email to delete this account.");
@@ -387,6 +388,29 @@ test("danger actions ask before they run", async ({ page }) => {
   expect(state.posts.map((post) => post.path)).toEqual(["/seasons/current/clear"]);
   await expect(page.locator(".rio-expander-danger").getByText("Clears this browser. The account stays on this machine.")).toBeVisible();
   await expect(page.getByText("Reset removes stored seasons. The account stays.")).toBeVisible();
+});
+
+test("a hosted delete leaves the review unchecked by default", async ({ page }) => {
+  const state = await install(page, { hosted: true });
+  await openSettings(page);
+  await page.locator("summary", { hasText: "Danger zone" }).click();
+  await expect(page.getByLabel("Keep my review")).not.toBeChecked();
+  await expect(page.getByText("Leave this unchecked and your review is deleted with the account.")).toBeVisible();
+  await page.getByLabel("I understand this permanently deletes my season and runs").check();
+  await page.getByRole("button", { name: "Delete my account" }).click();
+  const sent = state.posts.find((post) => post.path === "/auth/delete");
+  expect(sent?.body).toMatchObject({ confirm: true, keep_review: false });
+});
+
+test("a hosted delete can keep the review", async ({ page }) => {
+  const state = await install(page, { hosted: true });
+  await openSettings(page);
+  await page.locator("summary", { hasText: "Danger zone" }).click();
+  await page.getByLabel("Keep my review").check();
+  await page.getByLabel("I understand this permanently deletes my season and runs").check();
+  await page.getByRole("button", { name: "Delete my account" }).click();
+  const sent = state.posts.find((post) => post.path === "/auth/delete");
+  expect(sent?.body).toMatchObject({ confirm: true, keep_review: true });
 });
 
 test("save failures use the account sentences", async ({ page }) => {

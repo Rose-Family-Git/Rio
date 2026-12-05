@@ -455,3 +455,38 @@ def _apply_and_check(prefix: list[str]) -> None:
         raise AssertionError(digest)
     if _psql(prefix, DB_NAME, "select count(*) from public.review_replies") != "0":
         raise AssertionError("a reply stayed after the review was removed")
+
+
+def test_migration_038_clears_the_800_on_a_kept_review() -> None:
+    """038 replaces the profile trigger. It writes no review row."""
+    path = ROOT / "supabase" / "migrations" / "038_review_keep_scrub.sql"
+    if not path.is_file():
+        raise AssertionError("038_review_keep_scrub.sql is missing")
+    sql = path.read_text(encoding="utf-8")
+    if inserts_into_reviews(sql):
+        raise AssertionError("033 writes the reviews table")
+    folded = sql.lower()
+    for needle in (
+        "create or replace function public.reviews_on_profile_delete",
+        "review_removed_with_profile",
+        "review_kept_user_cleared",
+        "set user_id = null",
+        "pr_text = null",
+        "pr_label = null",
+        "and kept = true",
+        "and kept = false",
+        "alter table public.reviews enable row level security",
+        "revoke all on table public.reviews from anon",
+        "revoke all on table public.reviews from authenticated",
+        "grant all on table public.reviews to service_role",
+        "revoke all on function public.reviews_on_profile_delete() from anon",
+        "grant execute on function public.reviews_on_profile_delete() to service_role",
+    ):
+        if needle not in folded:
+            raise AssertionError(needle)
+    for banned in ("openai", "anthropic", "ontology_version", "probability", "readiness", " score"):
+        if banned in folded:
+            raise AssertionError(banned)
+    readme = (ROOT / "supabase" / "migrations" / "README.md").read_text(encoding="utf-8")
+    if "038_review_keep_scrub.sql" not in readme or "Run it after 037" not in readme:
+        raise AssertionError("the migration note is missing")

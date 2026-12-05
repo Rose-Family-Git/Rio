@@ -28,6 +28,7 @@ from ui.reviews import (
     LIMIT_REFUSED,
     MEDICAL,
     PR_LABEL,
+    KEEP_FAILED,
     PUBLISHED,
     REASONS,
     REASON_REFUSED,
@@ -39,8 +40,10 @@ from ui.reviews import (
     REPORT_NOTED,
     REVALIDATE_HEADER,
     REVIEW_DELETED,
+    REVIEW_KEPT_USER_CLEARED,
     REVIEW_MISSING,
     REVIEW_PUBLISHED,
+    REVIEW_REMOVED_WITH_PROFILE,
     RULE_VERSION,
     STORE_CODES,
     days_left,
@@ -175,6 +178,107 @@ def save_review(
         raise ApiError(401, str(exc)) from exc
     except AccountError as exc:
         raise ApiError(401, str(exc)) from exc
+
+
+def begin_account_delete_review(directory, user_id: str, *, keep: bool) -> dict | None:
+    """Mark a hosted review kept and clear its 800 before the profile goes.
+
+    The default is to remove the review, so keep false changes nothing here.
+    The profile-delete trigger then deletes that row. A memory directory
+    settles in finish_account_delete_review, after the account is gone.
+    A missing review is not an error. A failed keep stops the account delete.
+    """
+    if keep is not True or not isinstance(user_id, str) or not user_id or directory is None:
+        return None
+    if not _supabase(directory):
+        return None
+    try:
+        row = _hosted_row(directory, user_id)
+    except ApiError as exc:
+        raise ApiError(400, KEEP_FAILED) from exc
+    if row is None:
+        return None
+    pr = row.get("pr_text") if isinstance(row.get("pr_text"), str) else ""
+    previous = {"pr_text": pr, "pr_label": PR_LABEL if pr else ""}
+    try:
+        _service(directory).table("reviews").update(
+            {"kept": True, "pr_text": None, "pr_label": None}
+        ).eq("user_id", user_id).execute()
+    except Exception as exc:
+        raise ApiError(400, KEEP_FAILED) from exc
+    return previous
+
+
+def undo_account_delete_review(directory, user_id: str, restore: dict | None) -> None:
+    """Put kept and the 800 back when the account delete did not finish."""
+    if not isinstance(restore, dict) or not isinstance(user_id, str) or not user_id:
+        return
+    if not _supabase(directory):
+        return
+    pr = restore.get("pr_text") if isinstance(restore.get("pr_text"), str) else ""
+    pr = pr.strip()
+    payload = {
+        "kept": False,
+        "pr_text": pr or None,
+        "pr_label": PR_LABEL if pr else None,
+    }
+    try:
+        _service(directory).table("reviews").update(payload).eq("user_id", user_id).execute()
+    except Exception:
+        return
+
+
+def finish_account_delete_review(directory, user_id: str, *, keep: bool) -> str | None:
+    """Drop the public cache. On the memory stand-in, apply the profile trigger.
+
+    A hosted database already ran reviews_on_profile_delete. This does not
+    write the review text into the log. The username row is removed, so the
+    handle is free. A kept review stays with no account and no 800.
+    """
+    note_revalidate(directory)
+    if not isinstance(directory, MemoryDirectory) or not isinstance(user_id, str) or not user_id:
+        return None
+    names = getattr(directory, "api_usernames", None)
+    if isinstance(names, dict):
+        names.pop(user_id, None)
+    release_account(directory, user_id)
+    reports = getattr(directory, "api_review_reports", None)
+    if isinstance(reports, list):
+        for item in reports:
+            if isinstance(item, dict) and item.get("reporter_id") == user_id:
+                item["reporter_id"] = None
+    bag = getattr(directory, "api_reviews", None)
+    if not isinstance(bag, dict):
+        return None
+    row = bag.pop(user_id, None)
+    if not isinstance(row, dict):
+        return None
+    review_id = str(row.get("id") or "") or None
+    if keep is True:
+        kept = dict(row)
+        kept["kept"] = True
+        kept["user_id"] = None
+        kept["pr_text"] = ""
+        kept["pr_label"] = ""
+        kept["pr_seconds"] = ""
+        kept.pop("username", None)
+        bag[review_id or "kept-" + user_id] = kept
+        _memory_log(directory).append(
+            {
+                "review_id": review_id,
+                "actor_id": None,
+                "reason_code": REVIEW_KEPT_USER_CLEARED,
+            }
+        )
+        return REVIEW_KEPT_USER_CLEARED
+    _memory_log(directory).append(
+        {
+            "review_id": None,
+            "actor_id": None,
+            "reason_code": REVIEW_REMOVED_WITH_PROFILE,
+        }
+    )
+    return REVIEW_REMOVED_WITH_PROFILE
 
 
 def delete_review(principal: Principal, directory) -> None:
@@ -1021,6 +1125,14 @@ def _memory_reports(directory) -> list:
         found = []
         setattr(directory, "api_review_reports", found)
     return found
+
+
+def _supabase(directory) -> bool:
+    """True for the hosted client. The memory stand-in has no profile trigger."""
+    if directory is None or isinstance(directory, MemoryDirectory):
+        return False
+    key = getattr(directory, "service_key", "")
+    return isinstance(key, str) and bool(key.strip()) and hasattr(directory, "_client")
 
 
 def _hosted_ready(directory) -> bool:

@@ -86,6 +86,7 @@ class DeleteAccountBody(BaseModel):
     confirm: bool = False
     email: str = ""
     password: str = ""
+    keep_review: bool = False
 
 
 class GoogleIdTokenBody(BaseModel):
@@ -297,6 +298,7 @@ def delete(body: DeleteAccountBody, request: Request, response: Response) -> dic
         email=body.email,
         password=body.password,
         app=request.app,
+        keep_review=body.keep_review is True,
     )
     sign_out(request.app, request.app.state.directory, who.sid)
     clear_session_cookie(response, request.app.state.settings)

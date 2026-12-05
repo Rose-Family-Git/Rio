@@ -17,6 +17,10 @@ test("privacy and terms are public pages with footer links", async ({ page }) =>
   await expect(page.getByText("riorunning.app@gmail.com").first()).toBeVisible();
   await expect(page.getByText("The governing law chosen here is the law of the State of California.")).toBeVisible();
   await expect(page.getByText("RIO is not directed to children under 13.")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Public username" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Reviews" })).toBeVisible();
+  await expect(page.getByText("Keep my review").first()).toBeVisible();
+  await expect(page.getByText("The box starts unchecked.")).toBeVisible();
   await expect(
     page.getByText("Google's sign-in script loads only after you tap Continue with Google"),
   ).toBeVisible();
@@ -50,6 +54,7 @@ test("privacy and terms are public pages with footer links", async ({ page }) =>
   await expect(page.getByText("You cannot set that role yourself.")).toBeVisible();
   await expect(page.getByText("A coach exercise does not change a mark.")).toBeVisible();
   await expect(page.getByText("Using Teams does not make these terms a contract.")).toBeVisible();
+  await expect(page.getByText("A signed-in account can post one public review.")).toBeVisible();
   await expect(page.getByRole("heading", { name: "Intervals.icu" })).toBeVisible();
   await expect(page.getByText("ACTIVITY:READ").first()).toBeVisible();
   await expect(page.getByText("Photo by")).toHaveCount(0);
