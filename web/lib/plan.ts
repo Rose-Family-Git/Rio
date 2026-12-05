@@ -117,7 +117,9 @@ const STATUS_LABELS: [string, string][] = [
   ["ten_percent_hold", "Hold"],
   ["ten_percent_easier_template", "Easier"],
   ["weekly_aerobic_long_run", "Long"],
+  ["moved_back_one_week", "Back one week"],
   ["moved_back_one_phase", "Moved back"],
+  ["skipped_ahead_one_week", "Ahead one week"],
   ["advanced_one_phase", "Advanced"],
   ["phase_8_freshness", "Fresh"],
   ["phase_8_no_hard_se_or_an", "Taper"],
@@ -153,7 +155,9 @@ const REASON_PLAIN: Record<string, string> = {
   extra_easy_day: "An extra easy day",
   extra_easy_week: "An easy week",
   harder_template: "A harder session",
+  moved_back_one_week: "Moved back one week",
   moved_back_one_phase: "Moved back one phase",
+  skipped_ahead_one_week: "Skipped ahead one week",
   advanced_one_phase: "Advanced one phase",
   phase_8_freshness: "The taper stays fresh",
   phase_8_no_hard_se_or_an: "No hard speed endurance or anaerobic work",
@@ -163,7 +167,9 @@ const REASON_PLAIN: Record<string, string> = {
 const NEXT_WEEK: [string, string][] = [
   ["extra_easy_week", "Next week is an easy week."],
   ["harder_template", "Next week uses a harder session."],
+  ["moved_back_one_week", "Next week moves back one week."],
   ["moved_back_one_phase", "Next week moves back one phase."],
+  ["skipped_ahead_one_week", "Next week skips ahead one week."],
   ["advanced_one_phase", "Next week advances one phase."],
 ];
 

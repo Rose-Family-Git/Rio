@@ -38,6 +38,7 @@ from ui.insights import (
     FIX_RACE_LABEL,
     fix_race_detail,
     no_plan_copy,
+    notes_for_session,
     phase_story,
     repaired_date_notice,
     session_purpose,
@@ -395,6 +396,7 @@ def _present_session(
         day = None
     shown["shown_date"] = format_date(day_text, date_format) if day_text else "—"
     prescription = None
+    found = None
     if day is not None and template:
         try:
             found = workout_times(
@@ -444,6 +446,20 @@ def _present_session(
     purpose, reason = session_purpose(session)
     shown["purpose"] = purpose
     shown["purpose_reason"] = reason
+    times = found if isinstance(found, dict) else None
+    notes = notes_for_session(
+        session,
+        current_mark=str(season.inputs[0]),
+        goal=str(season.inputs[2]),
+        start=season.inputs[1],
+        race_date=str(season.inputs[3]),
+        on=day,
+        easy_pace=easy_pace,
+        easy_unit=easy_unit,
+        times=times,
+    )
+    shown["why_today"] = notes["why_today"]
+    shown["pace_why"] = notes["pace_why"]
     basis = as_of if isinstance(as_of, date) else day
     if isinstance(basis, date):
         shown.update(_race_fields(season, session, basis))
@@ -490,7 +506,9 @@ def easy_pace_phrase_or_ask(easy_pace: str, easy_unit: str) -> str:
 
 
 def _blank_day(day: date, date_format: str) -> dict:
-    purpose, reason = session_purpose({"template_id": "", "reason_codes": []})
+    empty = {"template_id": "", "reason_codes": []}
+    purpose, reason = session_purpose(empty)
+    notes = notes_for_session(empty)
     return {
         "date": day.isoformat(),
         "shown_date": format_date(day, date_format),
@@ -501,6 +519,8 @@ def _blank_day(day: date, date_format: str) -> dict:
         "prescription": None,
         "purpose": purpose,
         "purpose_reason": reason,
+        "why_today": notes["why_today"],
+        "pace_why": notes["pace_why"],
     }
 
 
@@ -1118,7 +1138,9 @@ _REASON_PLAIN = {
     "extra_easy_day": "An extra easy day",
     "extra_easy_week": "An easy week",
     "harder_template": "A harder session",
+    "moved_back_one_week": "Moved back one week",
     "moved_back_one_phase": "Moved back one phase",
+    "skipped_ahead_one_week": "Skipped ahead one week",
     "advanced_one_phase": "Advanced one phase",
     "phase_8_freshness": "The taper stays fresh",
     "phase_8_no_hard_se_or_an": "No hard speed endurance or anaerobic work",
@@ -1321,6 +1343,15 @@ def _rest_payload(season, day: str, date_format: str) -> dict | None:
     start, goal = window
     if on < start or on > goal:
         return None
+    empty = {"template_id": "", "reason_codes": [], "date": day}
+    notes = notes_for_session(
+        empty,
+        current_mark=str(season.inputs[0]),
+        goal=str(season.inputs[2]),
+        start=season.inputs[1],
+        race_date=str(season.inputs[3]),
+        on=on,
+    )
     return {
         "date": day,
         "rest": True,
@@ -1330,6 +1361,8 @@ def _rest_payload(season, day: str, date_format: str) -> dict | None:
             "template_id": "",
             "reason_codes": [],
         },
+        "why_today": notes["why_today"],
+        "pace_why": notes["pace_why"],
         "actual": None,
         "quality": False,
         "note": None,
@@ -1346,6 +1379,7 @@ def _rest_payload(season, day: str, date_format: str) -> dict | None:
         "show_id": False,
         "boxes": 0,
         "seed": [],
+        "seed_from_strava": False,
         "summary": "",
         "match": None,
         "heart_rate": "",
@@ -1450,8 +1484,14 @@ def session_view(
     logging = "done" if prefs.get("no_watch") is True else "times"
     count = result_box_count(template) if hard and logging == "times" else 0
     seed = _seed_slots(same, count) if count else []
+    seed_from_strava = False
     if count and same is None and isinstance(match, dict) and not any(slot is not None for slot in seed):
-        seed = fit_slots(match.get("reps"), count)
+        fitted = fit_slots(match.get("reps"), count)
+        if any(slot is not None for slot in fitted):
+            from engines.activity_source import rio_record, strava_derived
+
+            seed = fitted
+            seed_from_strava = strava_derived(match) and not rio_record(match)
     extra_hr = ""
     target = presented.get("target") if isinstance(presented.get("target"), str) else ""
     if not target:
@@ -1468,6 +1508,8 @@ def session_view(
         "label": presented.get("label") or "—",
         "purpose": presented.get("purpose") or "recover",
         "purpose_reason": presented.get("purpose_reason") or "purpose_recover_off",
+        "why_today": presented.get("why_today"),
+        "pace_why": presented.get("pace_why"),
         "structure": _structure_text(template, units),
         "target": target or "—",
         "reasons": _reason_lines(found.get("reason_codes") or []),
@@ -1479,6 +1521,7 @@ def session_view(
         "show_id": prefs.get("show_ids") is True,
         "boxes": count,
         "seed": seed,
+        "seed_from_strava": seed_from_strava,
         "summary": _result_summary(same),
         "match": block,
         "heart_rate": extra_hr,

@@ -15,7 +15,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-from engines.season import adapt, keep_race_checklist
+from engines.season import adapt, copy_adapt_log, keep_race_checklist
 from ui.auto_adapt import auto_adapt
 from ui.no_watch import timed_mark
 from ui.plan_store import MARKS
@@ -52,6 +52,7 @@ class ActivityMarkOutcome:
     marks: dict | None = None
     actuals: dict | None = None
     notice: str | None = None
+    reason_codes: list | None = None
 
 
 def quality_day(session: dict) -> bool:
@@ -89,6 +90,9 @@ def plan_for_adapt(plan: dict) -> dict:
     goal_text = plan.get("goal_date")
     if isinstance(goal_text, str) and goal_text.strip():
         copied["goal_date"] = goal_text.strip()
+    log = copy_adapt_log(plan)
+    if log:
+        copied["adapt_log"] = log
     return copied
 
 
@@ -258,6 +262,18 @@ def commit_result(
     )
 
 
+def _has_clock(row: dict) -> bool:
+    numbers = row.get("numbers")
+    if not isinstance(numbers, list):
+        return False
+    for item in numbers:
+        if isinstance(item, bool) or not isinstance(item, (int, float)):
+            continue
+        if float(item) > 0:
+            return True
+    return False
+
+
 def commit_watchless_mark(
     plan: dict,
     session: dict,
@@ -265,16 +281,59 @@ def commit_watchless_mark(
     actuals: dict,
     marks: object,
     bases: dict,
+    goal_seconds: float | None = None,
+    targets: object = None,
+    *,
+    current: object = None,
+    goal_mark: object = None,
+    logs: object = None,
+    easy_pace: object = None,
+    easy_unit: object = None,
 ) -> CommitOutcome:
-    """Store a typed quality time and adapt, the same way a result does."""
+    """Store the completion. Rules set the mark from a clock time.
+
+    The outcome string is not a mark. A hand-supplied mark on the row is
+    ignored. A time on a quality day is graded by judge(). Done with no
+    time stores the completion and does not adapt.
+    """
     day = str(session["date"])
     week = session["week_number"]
     previous = actuals.get(day)
-    actuals[day] = row
+    graded = dict(row)
+    graded.pop("mark", None)
+    text = str(graded.get("text") or "").strip()
+    if _has_clock(graded) and text:
+        if targets is None:
+            targets = day_targets(
+                session.get("template_id"),
+                goal_seconds,
+                goal_mark=goal_mark,
+                on=session.get("date"),
+                current=current,
+                start=plan.get("start_date") if isinstance(plan, dict) else None,
+                goal_date=plan.get("goal_date") if isinstance(plan, dict) else None,
+                logs=logs,
+                easy_pace=easy_pace,
+                easy_unit=easy_unit,
+            )
+        judged = judge(session.get("template_id"), text, goal_seconds, targets)
+        if isinstance(judged, dict) and judged.get("mark") in MARKS:
+            graded["mark"] = judged["mark"]
+            numbers = judged.get("numbers")
+            if isinstance(numbers, list) and numbers:
+                graded["numbers"] = list(numbers)
+            reasons = judged.get("reason_codes")
+            if isinstance(reasons, list) and reasons:
+                graded["reason_codes"] = list(reasons)
+    actuals[day] = graded
     mark = week_mark(plan, week, actuals)
     if mark is None:
-        _restore_day(actuals, day, previous)
-        return CommitOutcome()
+        return CommitOutcome(
+            committed=True,
+            plan=plan,
+            marks=_marks_copy(marks),
+            note_detail=text,
+        )
     try:
         updated = adapt_from_result(plan, week, mark, bases, actuals)
     except ValueError as exc:
@@ -286,27 +345,23 @@ def commit_watchless_mark(
         committed=True,
         plan=updated,
         marks=stored,
-        note_mark=str(row.get("mark") or mark),
-        note_detail=str(row.get("text") or ""),
+        note_mark=str(graded.get("mark") or mark),
+        note_detail=text,
     )
 
 
-def commit_mark(
-    plan: dict,
-    week_number: int,
-    choice: str,
-    actuals: dict,
-    marks: object,
-    bases: dict,
-) -> CommitOutcome:
-    """One mark for this week. Later weeks are what adapt() returns."""
-    try:
-        updated = adapt_from_result(plan, week_number, choice, bases, actuals)
-    except ValueError as exc:
-        return CommitOutcome(error=str(exc))
-    stored = _marks_copy(marks)
-    stored[week_number] = choice
-    return CommitOutcome(committed=True, plan=updated, marks=stored)
+def _markable_activities(activities: object) -> tuple[list, bool]:
+    """Drop unconfirmed Strava rows. A confirmed row is a rio record."""
+    from engines.activity_source import rio_record, strava_derived
+
+    counted = []
+    skipped = False
+    for activity in activities or []:
+        if isinstance(activity, dict) and strava_derived(activity) and not rio_record(activity):
+            skipped = True
+            continue
+        counted.append(activity)
+    return counted, skipped
 
 
 def apply_activity_marks(
@@ -327,11 +382,18 @@ def apply_activity_marks(
 
     A day that already has a mark is left as stored. Nothing is sent to a model.
     The day's targets are the shown family times for that session.
+
+    Reps filled from Strava laps do not set a mark here. The runner confirms
+    those reps, or logs them, and that save is what judge() marks. A row the
+    runner already confirmed still counts. Leaving an unconfirmed Strava row
+    out records activity_strava_excluded.
     """
+    counted, skipped = _markable_activities(activities)
+    excluded = ["activity_strava_excluded"] if skipped else None
     try:
         updated, new_actuals, week_marks = auto_adapt(
             plan,
-            activities,
+            counted,
             actuals,
             goal_seconds,
             bases,
@@ -342,9 +404,9 @@ def apply_activity_marks(
             easy_unit=easy_unit,
         )
     except ValueError as exc:
-        return ActivityMarkOutcome(notice=str(exc))
+        return ActivityMarkOutcome(notice=str(exc), reason_codes=excluded)
     if not week_marks:
-        return ActivityMarkOutcome()
+        return ActivityMarkOutcome(reason_codes=excluded)
     stored = _marks_copy(marks)
     stored.update(week_marks)
     return ActivityMarkOutcome(
@@ -352,4 +414,5 @@ def apply_activity_marks(
         plan=updated,
         marks=stored,
         actuals=new_actuals,
+        reason_codes=excluded,
     )

@@ -739,20 +739,28 @@ def test_adaptation() -> None:
 
     moved = adapt(plan, 37, "not_hitting")
     moved_phases = [_phase(week) for week in _weeks(moved)]
-    # Week 37 is a phase-4 week. Later weeks step back one phase.
-    # Phase 8 stays the taper, and the race stays on the goal date.
-    if moved_phases[37:] != [3, 4, 4, 4, 5, 5, 5, 6, 6, 8, 8]:
+    # Week 37 is a phase-4 week. One boundary moves one week later.
+    # Week 39 joins phase 4. Phase 8 stays the taper, and the race stays.
+    if moved_phases[37:] != [4, 4, 5, 5, 6, 6, 6, 7, 7, 8, 8]:
         raise AssertionError(f"not hitting moved to {moved_phases[37:]}")
+    if any("moved_back_one_phase" in session["reason_codes"] for session in moved["sessions"]):
+        raise AssertionError("not hitting still moved a whole phase")
+    if not any("moved_back_one_week" in session["reason_codes"] for session in moved["sessions"]):
+        raise AssertionError("not hitting did not record the one-week slide")
     if moved_phases[:37] != [_phase(week) for week in _weeks(plan)[:37]]:
         raise AssertionError("not hitting rewrote the judged weeks")
     _assert_ten_percent(moved)
 
     smashed = adapt(plan, 28, "Smashing")
     smashed_phases = [_phase(week) for week in _weeks(smashed)]
-    # Week 28 is a phase-3 week. Later weeks advance and stop at phase 7.
-    # Phase 8 stays the last two weeks.
-    if smashed_phases[28:] != [4] + [5] * 9 + [6] * 3 + [7] * 5 + [8] * 2:
+    # Week 28 is a phase-3 week. The next boundary moves one week earlier.
+    # Week 29 joins phase 4. Phase 8 stays the last two weeks.
+    if smashed_phases[28:] != [4] * 10 + [5] * 3 + [6] * 3 + [7] * 2 + [8] * 2:
         raise AssertionError(f"smashing moved to {smashed_phases[28:]}")
+    if any("advanced_one_phase" in session["reason_codes"] for session in smashed["sessions"]):
+        raise AssertionError("smashing still advanced a whole phase")
+    if not any("skipped_ahead_one_week" in session["reason_codes"] for session in smashed["sessions"]):
+        raise AssertionError("smashing did not record the one-week skip")
     _assert_ten_percent(smashed)
 
     same = adapt(plan, plan["season_length_weeks"], ["not hitting", "smashing"])

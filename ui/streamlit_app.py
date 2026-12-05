@@ -153,7 +153,6 @@ from ui.result import day_targets, filled_times, goal_seconds, judge, result_box
 from services.activity_pull import run_activity_pull
 from services.season_commit import (
     apply_activity_marks,
-    commit_mark as commit_week_mark,
     commit_result as commit_session_result,
     commit_watchless_mark,
     intervals_ref,
@@ -1573,7 +1572,9 @@ _STATUS_LABELS = (
     ("ten_percent_hold", "Hold"),
     ("ten_percent_easier_template", "Easier"),
     ("weekly_aerobic_long_run", "Long"),
+    ("moved_back_one_week", "Back one week"),
     ("moved_back_one_phase", "Moved back"),
+    ("skipped_ahead_one_week", "Ahead one week"),
     ("advanced_one_phase", "Advanced"),
     ("phase_8_freshness", "Fresh"),
     ("phase_8_no_hard_se_or_an", "Taper"),
@@ -1612,7 +1613,9 @@ _REASON_PLAIN = {
     "extra_easy_day": "An extra easy day",
     "extra_easy_week": "An easy week",
     "harder_template": "A harder session",
+    "moved_back_one_week": "Moved back one week",
     "moved_back_one_phase": "Moved back one phase",
+    "skipped_ahead_one_week": "Skipped ahead one week",
     "advanced_one_phase": "Advanced one phase",
     "phase_8_freshness": "The taper stays fresh",
     "phase_8_no_hard_se_or_an": "No hard speed endurance or anaerobic work",
@@ -2335,6 +2338,51 @@ def _workout_text(template_id: object) -> str:
     return _copy(_WORKOUT_TEXT.get(key, key))
 
 
+def _why_pace_html(session: object) -> str:
+    """One why line and one pace line. Separate from the purpose tag."""
+    if not isinstance(session, dict):
+        return ""
+    marks = _pace_marks()
+    if marks is None:
+        return ""
+    current, start, goal_mark, goal_day = marks
+    raw_day = session.get("date")
+    if isinstance(raw_day, date):
+        day_text = raw_day.isoformat()
+    else:
+        day_text = str(raw_day or "").strip()
+    on = None
+    if day_text:
+        try:
+            on = date.fromisoformat(day_text)
+        except ValueError:
+            on = None
+    template = str(session.get("template_id") or "").strip()
+    bundle = _pace_bundle(template, day_text) if template and day_text else None
+    easy = _saved_easy()
+    from ui.insights import notes_for_session
+
+    notes = notes_for_session(
+        session,
+        current_mark=current,
+        goal=goal_mark,
+        start=start.isoformat(),
+        race_date=goal_day.isoformat(),
+        on=on,
+        easy_pace=easy[0] if easy else "",
+        easy_unit=easy[1] if easy else "mi",
+        times=bundle,
+    )
+    why = str(notes["why_today"].get("line") or "")
+    pace = str(notes["pace_why"].get("line") or "")
+    if not why and not pace:
+        return ""
+    return (
+        f'<p class="rio-why-today">{_esc(why)}</p>'
+        f'<p class="rio-pace-why">{_esc(pace)}</p>'
+    )
+
+
 def _day_html(session: dict, *, first: bool = False) -> str:
     status = _status_label(session["reason_codes"])
     status_html = f'<div class="rio-status">{_esc(status)}</div>' if status else ""
@@ -2347,6 +2395,7 @@ def _day_html(session: dict, *, first: bool = False) -> str:
         "</div>"
         '<div class="rio-work">'
         f'<div class="rio-name">{_esc(_workout_text(session["template_id"]))}</div>'
+        f'{_why_pace_html(session)}'
         f'{_id_html(session["template_id"])}'
         f'{_split_html(session.get("template_id"), session.get("date"))}'
         f'<div class="rio-target">{_esc(_copy(session["target_outcome"]))}</div>'
@@ -2407,6 +2456,7 @@ def _week_day_card(session: dict) -> str:
         f'<div class="rio-daycard-dow">{_esc(session["day_of_week"])}</div>'
         f'<div class="rio-daycard-date">{_esc(_date_text(session["date"]))}</div>'
         f'<div class="rio-daycard-work">{_esc(_workout_text(session["template_id"]))}</div>'
+        f'{_why_pace_html(session)}'
         f'{_id_html(session["template_id"], "rio-daycard-id")}'
         f'{_split_html(session.get("template_id"), session.get("date"))}'
         f'<div class="rio-daycard-target">{_esc(_copy(session["target_outcome"]))}</div>'
@@ -2428,6 +2478,7 @@ def _mini_day(session: dict) -> str:
         f'<div class="rio-mini-dow">{_esc(session["day_of_week"])}</div>'
         f'<div class="rio-mini-date">{_esc(_date_text(session["date"]))}</div>'
         f'<div class="rio-mini-work">{_esc(work)}</div>'
+        f'{_why_pace_html(session)}'
         f"{split}"
         "</div>"
     )
@@ -2908,6 +2959,14 @@ def _render_result(plan: dict, session: dict, generation: int) -> None:
         seed_key = f"{stem}-activity-seed"
         actual_seed = f"{stem}-actual-seed"
         match = matched_on(_stored_activities(), day)
+        from engines.activity_source import rio_record, strava_derived
+
+        strava_seed = (
+            saved is None
+            and isinstance(match, dict)
+            and strava_derived(match)
+            and not rio_record(match)
+        )
         seeded = False
         if (
             saved is None
@@ -2951,6 +3010,14 @@ def _render_result(plan: dict, session: dict, generation: int) -> None:
                 entered = [_time_box("Time", keys[0], show_label=False)]
         text = filled_times(entered)
         handled = str(st.session_state.get(handled_key) or "")
+        if strava_seed and text and text == handled:
+            st.markdown(
+                '<p class="rio-settings-note">Filled from Strava. Confirm these reps before they set a mark.</p>',
+                unsafe_allow_html=True,
+            )
+            if st.button("Confirm reps", key=f"{stem}-confirm-reps"):
+                _apply_result(plan, session, text, entered, intervals=source)
+                return
         if text != handled:
             st.session_state[handled_key] = text
             _apply_result(plan, session, text, entered, intervals=source)
@@ -3006,28 +3073,48 @@ def _watchless_summary(saved: dict) -> None:
     )
 
 
-def _watchless_choices(stem: str, picked: object) -> None:
-    """Behind, On target, Ahead. The selected one is the stored quality mark."""
-    from ui.no_watch import CHOICES
-
-    names = {"not_hitting": "behind", "on_track": "target", "smashing": "ahead"}
-    columns = st.columns(3, gap="small")
-    for column, (label, mark) in zip(columns, CHOICES, strict=True):
-        name = names[mark]
-        with column:
-            with st.container(key=f"rio-done-{name}"):
-                if st.button(
-                    label,
-                    key=f"{stem}-{name}",
-                    type="primary" if picked == mark else "secondary",
-                    width="stretch",
-                ):
-                    st.session_state[f"{stem}-choice"] = mark
-                    st.rerun()
+def _clock_on(row: dict) -> bool:
+    numbers = row.get("numbers")
+    if not isinstance(numbers, list):
+        return False
+    for item in numbers:
+        if isinstance(item, bool) or not isinstance(item, (int, float)):
+            continue
+        if float(item) > 0:
+            return True
+    return False
 
 
 def _commit_watchless_mark(plan: dict, session: dict, row: dict) -> None:
-    """Store a typed quality time and adapt, the same way a result does."""
+    """Store the completion. A clock time is graded. The outcome is not the mark."""
+    from ui.easy_pace import pace_kwargs
+
+    goal = _goal_mark_seconds()
+    extra: dict = {}
+    marks = _pace_marks()
+    if marks is not None:
+        current, _start, goal_mark, _goal_day = marks
+        sessions = plan.get("sessions") if isinstance(plan, dict) else []
+        pace = pace_kwargs()
+        extra = {
+            "current": current,
+            "goal_mark": goal_mark,
+            "logs": _pace_logs(sessions if isinstance(sessions, list) else []),
+            "easy_pace": pace.get("easy_pace"),
+            "easy_unit": pace.get("easy_unit"),
+        }
+    targets = day_targets(
+        session.get("template_id"),
+        goal,
+        goal_mark=extra.get("goal_mark"),
+        on=session.get("date"),
+        current=extra.get("current"),
+        start=plan.get("start_date") if isinstance(plan, dict) else None,
+        goal_date=plan.get("goal_date") if isinstance(plan, dict) else None,
+        logs=extra.get("logs"),
+        easy_pace=extra.get("easy_pace"),
+        easy_unit=extra.get("easy_unit"),
+    )
     outcome = commit_watchless_mark(
         plan,
         session,
@@ -3035,16 +3122,17 @@ def _commit_watchless_mark(plan: dict, session: dict, row: dict) -> None:
         _actuals(),
         st.session_state.get("season_marks"),
         _quality_bases(),
+        goal,
+        targets,
+        **extra,
     )
     _finish_commit(outcome, session)
 
 
 def _store_watchless(plan: dict, session: dict, row: dict, generation: int) -> None:
     """Save Done or Couldn't finish. A time on a hard day can change later weeks."""
-    from ui.no_watch import timed_mark
-
     day = str(session["date"])
-    if timed_mark(row) and _quality_day(session):
+    if _clock_on(row) and _quality_day(session):
         if _prefs()["confirm_adapt"]:
             _hold_adapt(
                 {
@@ -3060,16 +3148,15 @@ def _store_watchless(plan: dict, session: dict, row: dict, generation: int) -> N
         return
     stored = _actuals()
     stored[day] = row
-    if row.get("completed") is True and row.get("mark") in _MARKS and _quality_day(session):
-        _remember_workout_note(plan, session, str(row.get("mark") or ""), str(row.get("text") or ""))
     st.rerun()
 
 
 def _render_watchless(plan: dict, session: dict, generation: int) -> None:
-    """Done finishes the workout. Hard days also take behind, on target, or ahead.
+    """Done finishes the workout. A clock time is graded by the rules.
 
     Add a time is one optional clock time. Couldn't finish does not complete
-    the day and does not store a time. Splits stay off this path.
+    the day and does not store a time. Splits stay off this path. The
+    outcome buttons are gone: they do not set a mark.
     """
     from ui.no_watch import finish_session, missed_session, quality_day
 
@@ -3087,8 +3174,6 @@ def _render_watchless(plan: dict, session: dict, generation: int) -> None:
                 '<p class="rio-settings-note">Couldn\'t finish. Done still completes this workout.</p>',
                 unsafe_allow_html=True,
             )
-        if hard:
-            _watchless_choices(stem, st.session_state.get(f"{stem}-choice"))
         open_key = f"{stem}-open"
         time_text = ""
         if st.session_state.get(open_key) is True:
@@ -3130,11 +3215,7 @@ def _render_watchless(plan: dict, session: dict, generation: int) -> None:
                 _store_watchless(plan, session, row, generation)
             return
         if done:
-            result = finish_session(
-                session,
-                st.session_state.get(f"{stem}-choice"),
-                time_text,
-            )
+            result = finish_session(session, "", time_text)
             if not result["ok"] or not isinstance(result.get("row"), dict):
                 st.markdown(
                     f'<p class="rio-error">{_esc(result.get("error") or "Enter one time, like 1:12.4, or leave it blank.")}</p>',
@@ -3199,65 +3280,17 @@ def _apply_activity_marks(plan: dict) -> None:
     st.session_state["season_plan"] = outcome.plan
 
 
-def _commit_mark(plan: dict, week_number: int, choice: str) -> None:
-    """One mark for this week. Later weeks are what adapt() returns."""
-    outcome = commit_week_mark(
-        plan,
-        week_number,
-        choice,
-        _actuals(),
-        st.session_state.get("season_marks"),
-        _quality_bases(),
-    )
-    _finish_commit(outcome, None)
-
-
 def _render_mark(plan: dict, week_number: int, generation: int) -> None:
-    """One mark for this week. Confirm can sit in front of adapt()."""
-    prefix = _MARK_PREFIX
+    """The stored week mark. Nothing here writes one."""
+    del plan, generation
     applied = (st.session_state.get("season_marks") or {}).get(week_number)
-    st.markdown('<p class="rio-mark-label">Mark</p>', unsafe_allow_html=True)
-    columns = st.columns(3, gap="small")
-    choice = None
-    for column, mark in zip(columns, _MARKS, strict=True):
-        with column:
-            if st.button(
-                mark_label(mark),
-                key=f"{prefix}-mark-{generation}-{week_number}-{mark}",
-                type="primary" if applied == mark else "secondary",
-                width="stretch",
-            ):
-                choice = mark
-    if choice is not None:
-        if _prefs()["confirm_adapt"]:
-            _hold_adapt(
-                {
-                    "kind": "mark",
-                    "week": week_number,
-                    "choice": choice,
-                    "generation": generation,
-                    "prefix": prefix,
-                }
-            )
-            return
-        _commit_mark(plan, week_number, choice)
+    if applied not in _MARKS:
         return
-    pending = _adapt_pending()
-    if (
-        isinstance(pending, dict)
-        and pending.get("prefix", "season") == prefix
-        and pending.get("kind") == "mark"
-        and pending.get("week") == week_number
-        and pending.get("generation") == generation
-        and pending.get("choice") in _MARKS
-    ):
-        answer = _confirm_adapt(
-            mark_label(pending["choice"]),
-            f"{prefix}-adapt-confirm-{generation}-{week_number}",
-            f"{prefix}-adapt-cancel-{generation}-{week_number}",
-        )
-        if answer == "confirm":
-            _commit_mark(plan, week_number, str(pending["choice"]))
+    st.markdown(
+        '<p class="rio-mark-label">Mark</p>'
+        f'<p class="rio-week-meta">{_esc(mark_label(applied))}</p>',
+        unsafe_allow_html=True,
+    )
 
 
 def _render_schedule(plan: dict, generation: int) -> None:
@@ -3856,6 +3889,7 @@ def _track_stage(workout: dict | None) -> str:
         '<div class="rio-track-stage rio-next-band">'
         f'<div class="rio-track-frame">{_track_svg()}</div>'
         f'<div class="rio-track-facts">{details}{ident}{split}</div>'
+        f'{_why_pace_html(workout) if isinstance(workout, dict) else ""}'
         "</div>"
     )
 
@@ -5150,6 +5184,7 @@ def page_session() -> None:
         workout = f'<div class="rio-session-split">{workout}{supplied}</div>'
     parts = [
         workout,
+        _why_pace_html(session),
         _split_html(session.get("template_id"), session.get("date")),
         _label("Structure"),
         _note(_structure_text(session["template_id"])),

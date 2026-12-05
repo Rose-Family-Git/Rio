@@ -102,9 +102,9 @@ def test_signed_out_list_drops_held_removed_and_nameless() -> None:
         if hidden in text:
             raise AssertionError(hidden)
     for row in body["reviews"]:
-        if set(row) != {"username", "body", "created_at", "pr", "pr_label"}:
+        if set(row) != {"username", "body", "created_at", "pr", "pr_label", "founder", "reply"}:
             raise AssertionError(sorted(row))
-        if row["pr_label"] != PR_LABEL:
+        if row["pr_label"] != PR_LABEL or row["founder"] is not False or row["reply"] is not None:
             raise AssertionError(row)
         for key in BANNED:
             if key in row:

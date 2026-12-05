@@ -27,6 +27,10 @@ from ui.usernames import fold
 
 RULE_VERSION = 1
 PR_LABEL = "self-reported"
+# RV8. The reply under a review uses this label. It is not the username.
+REPLY_LABEL = "Reply from the owner"
+# RV8. The founder's own published review shows this chip.
+FOUNDER_CHIP = "Founder"
 
 ENV_ENABLED = "REVIEWS_ENABLED"
 ENV_HOLD = "REVIEWS_HOLD_MEDICAL"
@@ -65,6 +69,9 @@ REPORT_NOTED = "report_noted"
 REPORT_DUPLICATE = "report_duplicate"
 REASON_REFUSED = "reason_refused"
 HOLD_REFUSED = "hold_refused"
+REPLY_STORED = "reply_stored"
+REPLY_REFUSED = "reply_refused"
+REPLY_LIMIT = "reply_limit"
 
 # A held review shows this many days left on the stored day. The count
 # does not publish or remove the row.
@@ -114,6 +121,9 @@ _MESSAGES = {
     REPORT_DUPLICATE: "You already reported this review.",
     REASON_REFUSED: "That reason is not one of the review reasons.",
     HOLD_REFUSED: "Medical holds are off.",
+    REPLY_STORED: "The reply is under that review.",
+    REPLY_REFUSED: "A reply goes on a published review.",
+    REPLY_LIMIT: "This review already has a reply.",
     LINK: "This review is held and is not on the public page.",
     PERSONAL: "This review is held and is not on the public page.",
     ABUSE: "This review is held and is not on the public page.",
@@ -475,6 +485,23 @@ def evaluate(
     ) == MEDICAL:
         return _keep(HELD_MEDICAL, cleaned, pr_text, pr_seconds)
     return _keep(PUBLISHED, cleaned, pr_text, pr_seconds)
+
+
+def evaluate_reply(text: object) -> tuple[str, str]:
+    """The first reply rule. A refusal carries no text to store.
+
+    A reply is not held. A link, an email address, a phone number, or an
+    abuse-list match stores nothing. The page label is REPLY_LABEL.
+    """
+    cleaned = clean_text(text)
+    if cleaned is None:
+        return TEXT_INVALID, ""
+    blocked = text_block(cleaned)
+    if blocked is not None:
+        return blocked, ""
+    if _abuse(cleaned):
+        return ABUSE_REFUSED, ""
+    return REPLY_STORED, cleaned
 
 
 def _refuse(code: str, message: str | None = None) -> ReviewDecision:

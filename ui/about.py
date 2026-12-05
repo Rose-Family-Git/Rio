@@ -75,15 +75,14 @@ _CLASSIFICATION = (
 _HARD_DAYS = (
     "A hard day is a Tuesday or Thursday that is not an easy run. A result "
     "within 3% of the target is on_track. Slower or shorter is not_hitting. "
-    "Faster or longer is smashing. Season and Weekly can mark a week with "
-    "those same three words.",
+    "Faster or longer is smashing. The week mark comes from those logged results.",
     "The marked week stays as written. On track leaves the later weeks. Not "
     "hitting moves them back one phase, or makes the next week easy when the "
     "phase cannot move back. Smashing moves them forward one phase and stops "
     "at phase 7, or uses a harder session from the menu when the phase cannot "
     "advance. Phase 8 stays the taper.",
     "Not hitting wins when more than one mark applies, then smashing. A "
-    "matched activity on a hard day is judged when that day has no mark yet. "
+    "matched run sets a mark after the runner confirms the reps. Unconfirmed Strava laps do not. "
     "Later weeks are what change.",
 )
 
