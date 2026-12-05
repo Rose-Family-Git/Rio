@@ -18,6 +18,7 @@ import { ApiError, api, isSignedOut, previewing } from "@/lib/api";
 import { createSaveQueue } from "@/lib/save-queue";
 import { useAuth } from "@/lib/auth";
 import { CORE_DISCLAIMER } from "@/lib/core-content";
+import { markOnResult } from "@/lib/motion";
 import { weekdayName } from "@/lib/plan";
 import { postelOutbound } from "@/lib/postel-time";
 import {
@@ -49,6 +50,7 @@ import { ErrorText, LoadError } from "./ErrorText";
 import { LogRun } from "./LogRun";
 import { ChunkList } from "./present/ChunkList";
 import { SaveFlash } from "./present/SaveLabel";
+import { ResultNumber } from "./ResultNumber";
 
 type Mode = "loading" | "missing" | "nodate" | "bad" | "ready" | "rest" | "activity" | "error";
 
@@ -583,7 +585,15 @@ function ResultForm({ session, onSaved }: { session: SessionResponse; onSaved: (
           </label>
         ))}
       </div>
-      {session.summary ? <p className="rio-week-meta">{session.summary}</p> : null}
+      {session.summary ? (
+        <p className="rio-week-meta">
+          <ResultNumber
+            text={session.summary}
+            mark={markOnResult(session.summary)}
+            onceId={`${session.date}:${session.summary}`}
+          />
+        </p>
+      ) : null}
       {pending ? (
         <div className="rio-confirm">
           <p className="rio-week-meta">{confirmCopy("result")}</p>
@@ -618,7 +628,12 @@ function Watchless({ session, onSaved }: { session: SessionResponse; onSaved: ()
   const [busy, setBusy] = useState(false);
   const queue = useRef(createSaveQueue<boolean>());
   if (same?.completed) {
-    return <p className="rio-week-meta">{watchlessSummary(same)}</p>;
+    const text = watchlessSummary(same);
+    return (
+      <p className="rio-week-meta">
+        <ResultNumber text={text} mark={same.mark} onceId={`${session.date}:${text}`} />
+      </p>
+    );
   }
 
   function send(missed: boolean) {

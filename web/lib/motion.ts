@@ -43,6 +43,70 @@ export function readPageMotionSupport(): PageMotionSupport {
   return { css, api, reduce };
 }
 
+/** The first six blocks rise. Anything after that is already there. */
+export const STAGGER_LIMIT = 6;
+
+/** Matches --rio-stagger. */
+export const STAGGER_STEP_MS = 50;
+
+/** Long enough for the sixth block to finish its rise, then the class can come off. */
+export const STAGGER_HOLD_MS = STAGGER_STEP_MS * (STAGGER_LIMIT - 1) + 320;
+
+/** A rare win is the rules mark for a result that beat the window. */
+export const RARE_WIN_MARK = "smashing";
+
+const RESULT_MARKS = new Set(["on_track", "not_hitting", RARE_WIN_MARK]);
+
+/** True for one of the first six indexes. */
+export function staggerPlays(index: number): boolean {
+  return Number.isInteger(index) && index >= 0 && index < STAGGER_LIMIT;
+}
+
+/** Delay for a block that rises. Null when that block does not stagger. */
+export function staggerDelayMs(index: number, step = STAGGER_STEP_MS): number | null {
+  if (!staggerPlays(index)) return null;
+  return index * step;
+}
+
+/** The rules mark on a session summary, when the line ends with one. */
+export function markOnResult(summary: string): string | null {
+  const parts = summary.split("·");
+  if (parts.length < 2) return null;
+  const mark = parts[parts.length - 1]?.trim() ?? "";
+  return RESULT_MARKS.has(mark) ? mark : null;
+}
+
+/** The shown number is the final number. Nothing counts up to it. */
+export function instantResult(text: string): string {
+  return text;
+}
+
+/** Spring and burst for a rare win only, and only when motion is allowed. */
+export function shouldCelebrate(mark: string | null | undefined, reduce: boolean): boolean {
+  return mark === RARE_WIN_MARK && !reduce;
+}
+
+/** Play that celebration once per result in this tab. */
+export function claimRareWin(seen: string | null, id: string): { play: boolean; next: string } {
+  const nextSeen = seen || "";
+  if (!id) return { play: false, next: nextSeen };
+  const ids = nextSeen.split("\n").filter(Boolean);
+  if (ids.includes(id)) return { play: false, next: nextSeen };
+  return { play: true, next: [...ids, id].slice(-24).join("\n") };
+}
+
+export type SplashMotion = "enter" | "quiet" | "still";
+
+/**
+ * Splash S1–S5. Reduced motion is quiet. The same tab does not replay.
+ * A new tab has not seen it, so it enters.
+ */
+export function splashMotion(seen: boolean, reduce: boolean): SplashMotion {
+  if (reduce) return "quiet";
+  if (seen) return "still";
+  return "enter";
+}
+
 /** Property names inside one @keyframes block. P9 motion uses opacity and transform. */
 export function keyframeProperties(css: string, name: string): string[] {
   const start = css.search(new RegExp(`@keyframes\\s+${name}\\s*\\{`));
