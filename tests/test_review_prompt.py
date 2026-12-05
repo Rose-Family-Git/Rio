@@ -362,8 +362,8 @@ def test_stars_do_not_change_the_code_and_skew_needs_thirty() -> None:
             raise AssertionError(missing.text)
 
 
-def test_migration_033_locks_the_new_columns_and_writes_no_rows() -> None:
-    sql = (ROOT / "supabase" / "migrations" / "033_review_prompt.sql").read_text(encoding="utf-8").lower()
+def test_migration_034_locks_the_new_columns_and_writes_no_rows() -> None:
+    sql = (ROOT / "supabase" / "migrations" / "034_review_prompt.sql").read_text(encoding="utf-8").lower()
     for needle in (
         "add column if not exists stars",
         "add column if not exists prompt_source",
@@ -381,11 +381,11 @@ def test_migration_033_locks_the_new_columns_and_writes_no_rows() -> None:
         if needle not in sql:
             raise AssertionError(needle)
     if "insert into" in sql:
-        raise AssertionError("033 writes a row")
+        raise AssertionError("034 writes a row")
     readme = (ROOT / "supabase" / "migrations" / "README.md").read_text(encoding="utf-8")
-    if "033_review_prompt.sql" not in readme or "safe to run again" not in readme.lower():
+    if "034_review_prompt.sql" not in readme or "safe to run again" not in readme.lower():
         raise AssertionError("the migration note is missing")
     names = sorted(path.name for path in (ROOT / "supabase" / "migrations").glob("*.sql"))
     numbers = [int(name.split("_", 1)[0]) for name in names]
-    if 33 not in numbers or 4 in numbers or numbers != sorted(set(numbers)):
+    if 34 not in numbers or 4 in numbers or numbers != sorted(set(numbers)):
         raise AssertionError(names)
