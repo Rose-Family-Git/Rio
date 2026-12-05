@@ -156,6 +156,8 @@ Reviews use no captcha (D-RV5). The form loads no captcha script, and these rout
 | --- | --- | --- |
 | `GET` | `/reviews` | Public. No cookie. Each row is the current username, the body, `created_at`, `pr`, and `pr_label` (`self-reported`), and only where the stored code is `published` and the account has a username. `sort` is `newest`, `oldest`, `fastest`, or `slowest`. `page` is 1-based and holds 20 rows. The flag off is a missing path. |
 | `GET` | `/reviews/me` | Cookie required. This account's review, or `review: null`, plus a `form_token` and `hidden_field` (`website`). The flag off is a missing path. |
+| `GET` | `/reviews/prompt` | Cookie required. Whether the prompt card asks. `standing=1` is the standing link. A finished block or season end comes from the plan dates. This read writes nothing. Week 1, a prompt under 30 days ago, and don't ask again do not ask. The flag off is a missing path. |
+| `POST` | `/reviews/prompt` | Cookie required. `action` is `shown` or `opt_out`. `shown` records the ask. `opt_out` is don't ask again. Any other action writes nothing. |
 | `POST` | `/reviews` | Cookie required. The body is `body`, `pr`, the form token, and an empty `website`. The response is one `reason_code` from the list in the architecture note. `published` and `held_medical` are the codes that store a row. A blank `pr` stores no clock. A written 800 is labeled `self-reported`. A filled `website` or a post under 4 seconds stores nothing. |
 | `PATCH` | `/reviews` | Cookie required. Same body as POST. Replaces this account's one review. |
 | `DELETE` | `/reviews` | Cookie required. `confirm` must be true, with the form token. Removes this account's review row. The log stores `review_deleted` and no body. |
@@ -163,6 +165,7 @@ Reviews use no captcha (D-RV5). The form loads no captcha script, and these rout
 | `POST` | `/reviews/{id}/hold` | Admin cookie. `confirm` must be true, with a `reason_code` from `REASONS`. Stores that hold. `medical` stores `held_medical` and only while `REVIEWS_HOLD_MEDICAL` is on. One log line, no body. |
 | `POST` | `/reviews/{id}/remove` | Admin cookie. `confirm` must be true, with a `reason_code` from `REASONS`. Deletes the row and writes one log line with that reason and no body. |
 | `GET` | `/admin/reviews` | Admin cookie. Held reviews only. Each item has `days_left`. Email and the account id stay off it. This read writes no log line. The flag off is a missing path. |
+| `GET` | `/admin/reviews/skew` | Admin cookie. Star counts by `block`, `season_end`, and `standing_link`. A distribution is included only when that source has at least 30 reviews. No review body and no account id. The flag off is a missing path. |
 | `POST` | `/admin/reviews/{id}/publish` | Admin cookie. `confirm` must be true. Sets the stored code to `published` and writes one log line `review_published` with no body. A row that is already public stays, and that call writes no log line. |
 | `POST` | `/admin/reviews/{id}/remove` | Admin cookie. `confirm` must be true, with a `reason_code` from `REASONS`. Deletes the row and writes one log line with that reason and no body. |
 | `GET` | `/username` | Cookie required. This account's username, or an empty username when none is set, plus `can_change` and `next_change_on`. This route stays open when reviews are off. |

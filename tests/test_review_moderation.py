@@ -191,11 +191,14 @@ def test_the_same_text_at_1_star_or_5_stars_is_stored_the_same() -> None:
             raise AssertionError((posted_low.text, posted_high.text))
         if posted_low.json()["reason_code"] != PUBLISHED or posted_high.json()["reason_code"] != PUBLISHED:
             raise AssertionError((posted_low.text, posted_high.text))
-        if _stored(directory, low_id)["reason_code"] != _stored(directory, high_id)["reason_code"]:
-            raise AssertionError("star count changed the stored code")
-        raw = json.dumps(_stored(directory, low_id))
-        if "stars" in raw or "hate" not in raw:
-            raise AssertionError(raw)
+        low_row = _stored(directory, low_id)
+        high_row = _stored(directory, high_id)
+        if low_row["reason_code"] != high_row["reason_code"] or low_row["body"] != high_row["body"]:
+            raise AssertionError("star count changed the stored review")
+        if low_row.get("stars") != 1 or high_row.get("stars") != 5:
+            raise AssertionError((low_row, high_row))
+        if "stars" in posted_low.json()["review"] or "hate" not in low_row["body"]:
+            raise AssertionError(posted_low.json()["review"])
     with _env(REVIEWS_FORM_SECRET=SECRET, REVIEWS_HOLD_MEDICAL="on"):
         directory = MemoryDirectory()
         low, high = _clients(directory, 2)
@@ -263,8 +266,10 @@ def test_reports_do_not_change_visibility_and_removal_logs_one_line() -> None:
         if posted.status_code != 200 or posted.json()["reason_code"] != PUBLISHED:
             raise AssertionError(posted.text)
         review_id = posted.json()["review"]["id"]
-        if "stars" in json.dumps(_stored(directory, author_id)):
-            raise AssertionError("stars were stored")
+        if _stored(directory, author_id).get("stars") != 1:
+            raise AssertionError(_stored(directory, author_id))
+        if "stars" in posted.json()["review"]:
+            raise AssertionError(posted.json()["review"])
         bare = author.post("/reviews/" + review_id + "/report", json={"reason_code": FAKE, "stars": 1})
         if bare.status_code != 200 or bare.json().get("reason_code") != "report_noted":
             raise AssertionError(bare.text)

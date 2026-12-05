@@ -23,6 +23,7 @@ from ui.reviews import (
     message_for,
     reviews_enabled,
 )
+from ui.review_prompt_store import prompt_skew
 from ui.reviews_store import admin_queue, publish_review, remove_review_for_reason
 
 router = APIRouter(prefix="/admin/reviews", tags=["admin-reviews"])
@@ -56,6 +57,17 @@ def queue(request: Request) -> dict:
     """Held reviews, with days left. This read writes no log line."""
     _open(request)
     return admin_queue(request.app.state.directory)
+
+
+@router.get("/skew")
+def skew(request: Request) -> dict:
+    """Star counts by prompt source. A source under 30 has no distribution.
+
+    The read is counts only. It does not return a review body, a name,
+    or anything about how a session went.
+    """
+    _open(request)
+    return prompt_skew(request.app.state.directory)
 
 
 @router.post("/{review_id}/publish")
