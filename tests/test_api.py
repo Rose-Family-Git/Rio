@@ -238,28 +238,70 @@ def test_generate_matches_the_engine_contract() -> None:
         raise AssertionError(body["quality_base_weeks"])
 
 
-def test_week_marks_match_the_adapt_contract() -> None:
-    golden = _golden()
-    cases = (
-        (10, "on_track", "adapt_on_track_week_10"),
-        (37, "not_hitting", "adapt_not_hitting_week_37"),
-        (28, "smashing", "adapt_smashing_week_28"),
+def _quality_session(plan: dict, week: int, weekday: str = "Tuesday") -> dict:
+    for session in plan["sessions"]:
+        if session.get("week_number") != week or session.get("day_of_week") != weekday:
+            continue
+        template = str(session.get("template_id") or "")
+        if template and not template.startswith("aer_") and template != "rr_800_r0_x1":
+            return session
+    raise AssertionError(f"week {week} has no {weekday} quality day")
+
+
+def _result_text(session: dict, want: str) -> str:
+    from ui.result import day_targets, goal_seconds, judge
+
+    goal = goal_seconds(INPUTS["goal_time"])
+    shown = day_targets(
+        session["template_id"],
+        goal,
+        goal_mark=INPUTS["goal_time"],
+        current=INPUTS["current_time"],
+        start=INPUTS["start_date"],
+        goal_date=INPUTS["goal_date"],
+        on=session["date"],
     )
+    if not shown:
+        raise AssertionError(session["template_id"])
+    base = float(shown[0])
+    factor = {"on_track": 1.0, "not_hitting": 1.2, "smashing": 0.8}[want]
+    text = f"{round(base * factor, 1)}"
+    judged = judge(session["template_id"], text, goal, shown)
+    if not isinstance(judged, dict) or judged.get("mark") != want:
+        raise AssertionError((text, judged, shown))
+    return text
+
+
+def log_week_mark(client: TestClient, plan: dict, week: int, want: str, weekday: str = "Tuesday") -> dict:
+    """Log one quality rep. The rules set the week mark. No hand choice."""
+    session = _quality_session(plan, week, weekday)
+    response = client.post(
+        "/seasons/current/results",
+        json={"date": session["date"], "text": _result_text(session, want)},
+    )
+    if response.status_code != 200:
+        raise AssertionError(response.text)
+    body = response.json()
+    if body.get("marks", {}).get(str(week)) != want:
+        raise AssertionError(body.get("marks"))
+    return body
+
+
+def test_the_marks_route_is_gone_and_a_logged_rep_sets_the_mark() -> None:
+    """No route sets a mark. A logged rep does, and that adapt matches the engine."""
     client = _sign_up(MemoryDirectory())
-    for week, choice, key in cases:
-        _generate(client)
-        response = client.post("/seasons/current/marks", json={"week": week, "choice": choice})
-        if response.status_code != 200:
-            raise AssertionError(response.text)
-        body = response.json()
-        if body["committed"] is not True:
-            raise AssertionError(body)
-        if _six(body["plan"]) != golden[key]["sessions"]:
-            raise AssertionError(key)
-        if body["marks"] != {str(week): choice}:
-            raise AssertionError(body["marks"])
-        if body["quality_base_weeks"] != [week]:
-            raise AssertionError(body["quality_base_weeks"])
+    generated = _generate(client)
+    missing = client.post("/seasons/current/marks", json={"week": 1, "choice": "on_track"})
+    if missing.status_code not in (404, 405):
+        raise AssertionError(missing.status_code)
+    if client.get("/seasons/current").json()["marks"]:
+        raise AssertionError("the removed route stored a mark")
+    logged = log_week_mark(client, generated["plan"], 1, "on_track")
+    expected = adapt(generated["plan"], 1, "on_track")
+    if _six(logged["plan"]) != _six(expected):
+        raise AssertionError("a logged on-track rep did not adapt week 1 once")
+    if logged["quality_base_weeks"] != [1]:
+        raise AssertionError(logged["quality_base_weeks"])
 
 
 def test_a_result_matches_the_judge_contract_and_does_not_wait_on_the_model(monkeypatch) -> None:
@@ -324,10 +366,8 @@ def test_a_later_week_is_not_adapted_twice() -> None:
     """The stored base is the plan from before that week, so a second mark does not stack."""
     client = _sign_up(MemoryDirectory())
     original = _generate(client)["plan"]
-    first = client.post("/seasons/current/marks", json={"week": 1, "choice": "on_track"})
-    second = client.post("/seasons/current/marks", json={"week": 2, "choice": "not_hitting"})
-    if first.status_code != 200 or second.status_code != 200:
-        raise AssertionError(second.text)
+    first = log_week_mark(client, original, 1, "on_track")
+    second = log_week_mark(client, first["plan"], 2, "not_hitting")
     bases: dict = {}
     scratch: dict = {}
     plan = adapt_from_result(original, 1, "on_track", bases, scratch)
@@ -336,13 +376,11 @@ def test_a_later_week_is_not_adapted_twice() -> None:
     restored = adapt_from_result(plan, 2, "on_track", bases, scratch)
     if _six(stacked) == _six(restored):
         raise AssertionError("this fixture no longer shows a stacked adapt")
-    again = client.post("/seasons/current/marks", json={"week": 2, "choice": "on_track"})
-    if again.status_code != 200:
-        raise AssertionError(again.text)
-    if _six(again.json()["plan"]) != _six(restored):
+    again = log_week_mark(client, second["plan"], 2, "on_track")
+    if _six(again["plan"]) != _six(restored):
         raise AssertionError("the second week mark stacked on the adapted plan")
-    if again.json()["quality_base_weeks"] != [1, 2]:
-        raise AssertionError(again.json()["quality_base_weeks"])
+    if again["quality_base_weeks"] != [1, 2]:
+        raise AssertionError(again["quality_base_weeks"])
 
 
 def test_a_missing_base_is_rebuilt_from_sequence_before_the_next_adapt() -> None:
@@ -350,29 +388,27 @@ def test_a_missing_base_is_rebuilt_from_sequence_before_the_next_adapt() -> None
     directory = MemoryDirectory()
     client = _sign_up(directory)
     original = _generate(client)["plan"]
-    marked = client.post("/seasons/current/marks", json={"week": 2, "choice": "not_hitting"})
-    if marked.status_code != 200:
-        raise AssertionError(marked.text)
+    marked = log_week_mark(client, original, 2, "not_hitting")
     directory.api_season_state = {}
     current = client.get("/seasons/current")
     if current.json()["quality_base_source"] != "recomputed":
         raise AssertionError(current.json()["quality_base_source"])
     if current.json()["quality_base_weeks"] != [2]:
         raise AssertionError(current.json()["quality_base_weeks"])
-    again = client.post("/seasons/current/marks", json={"week": 2, "choice": "on_track"})
-    if again.status_code != 200:
-        raise AssertionError(again.text)
+    again = log_week_mark(client, marked["plan"], 2, "on_track")
     bases: dict = {}
     scratch: dict = {}
     shifted = adapt_from_result(original, 2, "not_hitting", bases, scratch)
     restored = adapt_from_result(shifted, 2, "on_track", bases, scratch)
-    stacked = adapt(marked.json()["plan"], 2, "on_track")
+    from services.season_commit import plan_for_adapt
+
+    stacked = adapt(plan_for_adapt(marked["plan"]), 2, "on_track")
     if _six(restored) == _six(stacked):
         raise AssertionError("stacking would have looked the same")
-    if _six(again.json()["plan"]) != _six(restored):
+    if _six(again["plan"]) != _six(restored):
         raise AssertionError("the rebuild did not start from sequence()")
-    if again.json()["quality_base_source"] != "stored":
-        raise AssertionError(again.json()["quality_base_source"])
+    if again["quality_base_source"] != "stored":
+        raise AssertionError(again["quality_base_source"])
 
 
 def test_watchless_done_uses_the_same_adapt_as_a_timed_mark() -> None:
@@ -391,6 +427,9 @@ def test_watchless_done_uses_the_same_adapt_as_a_timed_mark() -> None:
         raise AssertionError(blank.text)
     if _six(blank.json()["plan"]) != _six(generated["plan"]):
         raise AssertionError("Done without a time adapted the season")
+    blank_row = blank.json()["actuals"][tuesday["date"]]
+    if blank_row.get("mark") or blank_row.get("completed") is not True:
+        raise AssertionError(blank_row)
     fresh = _generate(client)
     timed = client.post(
         "/seasons/current/watchless",
@@ -398,12 +437,29 @@ def test_watchless_done_uses_the_same_adapt_as_a_timed_mark() -> None:
     )
     if timed.status_code != 200 or timed.json()["committed"] is not True:
         raise AssertionError(timed.text)
-    expected = adapt(fresh["plan"], 1, "smashing")
+    from ui.result import day_targets, goal_seconds, judge
+
+    goal = goal_seconds(INPUTS["goal_time"])
+    shown = day_targets(
+        tuesday["template_id"],
+        goal,
+        goal_mark=INPUTS["goal_time"],
+        current=INPUTS["current_time"],
+        start=INPUTS["start_date"],
+        goal_date=INPUTS["goal_date"],
+        on=tuesday["date"],
+    )
+    graded = judge(tuesday["template_id"], "1:12.4", goal, shown)
+    if not isinstance(graded, dict):
+        raise AssertionError("the clock time was not graded")
+    expected = adapt(fresh["plan"], 1, graded["mark"])
     if _six(timed.json()["plan"]) != _six(expected):
-        raise AssertionError("the timed Done mark did not adapt week 1 once")
+        raise AssertionError("the timed Done mark did not follow the rules")
     saved = timed.json()["actuals"][tuesday["date"]]
-    if saved.get("mark") != "smashing" or saved.get("completed") is not True:
+    if saved.get("mark") != graded["mark"] or saved.get("completed") is not True:
         raise AssertionError(saved)
+    if saved.get("mark") == "smashing" and graded["mark"] != "smashing":
+        raise AssertionError("Ahead was stored as the mark")
 
 
 def test_notes_are_saved_without_changing_the_plan() -> None:

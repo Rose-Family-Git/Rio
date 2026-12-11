@@ -1,7 +1,9 @@
 "use client";
 
-import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
+import { usePathname } from "next/navigation";
+import { createContext, Suspense, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { api, clearClientSession, forgetReads, refreshSession } from "./api";
+import { isTool800Path } from "./tool-800";
 import type { Athlete } from "./types";
 
 type Status = "loading" | "in" | "out" | "unreachable";
@@ -14,6 +16,68 @@ type AuthValue = {
 };
 
 const AuthContext = createContext<AuthValue | null>(null);
+
+/**
+ * The session read lives here, under Suspense, because usePathname in the
+ * root layout can suspend on a dynamic route. The free 800 table skips it.
+ */
+function SessionProbe({
+  generationRef,
+  setAthlete,
+  setStatus,
+  refresh,
+}: {
+  generationRef: { current: number };
+  setAthlete: (athlete: Athlete | null) => void;
+  setStatus: (status: Status) => void;
+  refresh: () => Promise<Athlete | null>;
+}) {
+  const pathname = usePathname();
+
+  useEffect(() => {
+    // The free 800 table sends nothing. Skip the session read on that page.
+    if (isTool800Path(pathname)) return;
+    // The cookie lives on the API host, so the session is read in the browser.
+    // A free Render wake can outlast one attempt. Retry once before staying on the wake screen.
+    // A later refresh() bumps the generation so this read cannot overwrite a Google return.
+    let live = true;
+    let timer = 0;
+    let tries = 0;
+    const id = ++generationRef.current;
+    const run = () => {
+      void refreshSession().then((next) => {
+        if (!live || id !== generationRef.current) return;
+        if (next.status === "unreachable" && tries < 1) {
+          tries += 1;
+          setAthlete(null);
+          setStatus("unreachable");
+          timer = window.setTimeout(run, 2000);
+          return;
+        }
+        setAthlete(next.athlete);
+        setStatus(next.status);
+      });
+    };
+    run();
+    const onShow = (event: PageTransitionEvent) => {
+      if (!event.persisted) return;
+      if (isTool800Path(window.location.pathname)) return;
+      // Back can restore the previous runner's screen from the page cache.
+      forgetReads();
+      setAthlete(null);
+      setStatus("loading");
+      void refresh();
+    };
+    window.addEventListener("pageshow", onShow);
+    return () => {
+      live = false;
+      window.clearTimeout(timer);
+      window.removeEventListener("pageshow", onShow);
+    };
+  }, [pathname, generationRef, refresh, setAthlete, setStatus]);
+
+  return null;
+}
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [status, setStatus] = useState<Status>("loading");
@@ -41,48 +105,16 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     setStatus("out");
   }, []);
 
-  useEffect(() => {
-    // The cookie lives on the API host, so the session is read in the browser.
-    // A free Render wake can outlast one attempt. Retry once before staying on the wake screen.
-    // A later refresh() bumps the generation so this read cannot overwrite a Google return.
-    let live = true;
-    let timer = 0;
-    let tries = 0;
-    const id = ++generation.current;
-    const run = () => {
-      void refreshSession().then((next) => {
-        if (!live || id !== generation.current) return;
-        if (next.status === "unreachable" && tries < 1) {
-          tries += 1;
-          setAthlete(null);
-          setStatus("unreachable");
-          timer = window.setTimeout(run, 2000);
-          return;
-        }
-        setAthlete(next.athlete);
-        setStatus(next.status);
-      });
-    };
-    run();
-    const onShow = (event: PageTransitionEvent) => {
-      if (!event.persisted) return;
-      // Back can restore the previous runner's screen from the page cache.
-      forgetReads();
-      setAthlete(null);
-      setStatus("loading");
-      void refresh();
-    };
-    window.addEventListener("pageshow", onShow);
-    return () => {
-      live = false;
-      window.clearTimeout(timer);
-      window.removeEventListener("pageshow", onShow);
-    };
-  }, [refresh]);
-
   const value = useMemo(() => ({ status, athlete, refresh, signOut }), [status, athlete, refresh, signOut]);
 
-  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
+  return (
+    <AuthContext.Provider value={value}>
+      <Suspense fallback={null}>
+        <SessionProbe generationRef={generation} setAthlete={setAthlete} setStatus={setStatus} refresh={refresh} />
+      </Suspense>
+      {children}
+    </AuthContext.Provider>
+  );
 }
 
 export function useAuth(): AuthValue {

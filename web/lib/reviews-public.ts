@@ -10,6 +10,14 @@ export const REVIEWS_UNAVAILABLE = "Reviews could not be loaded.";
 
 export const REVIEWS_PAGE_EMPTY = "No reviews on this page.";
 
+/** RV8. The reply under a review uses this label and no other. */
+export const REPLY_LABEL = "Reply from the owner";
+
+/** RV8. The founder's own review shows this chip. */
+export const FOUNDER_CHIP = "Founder";
+
+const REPLY_LINK = /(https?:\/\/|www\.)|(?:[a-z0-9-]+\.)+(?:com|net|org|io|co|app)\b/i;
+
 export const REVIEW_SORTS = [
   { id: "newest", label: "Newest" },
   { id: "oldest", label: "Oldest" },
@@ -19,11 +27,18 @@ export const REVIEW_SORTS = [
 
 export type ReviewSort = (typeof REVIEW_SORTS)[number]["id"];
 
+export type PublicReply = {
+  body: string;
+  label: typeof REPLY_LABEL;
+};
+
 export type PublicReview = {
   username: string;
   body: string;
   createdAt: string;
   pr: string;
+  founder: boolean;
+  reply: PublicReply | null;
 };
 
 export type PublicList = {
@@ -134,7 +149,17 @@ export function visibleReview(row: unknown): PublicReview | null {
   if (!username || !body || username.includes("@")) return null;
   const createdAt = typeof record.created_at === "string" ? record.created_at : "";
   const pr = typeof record.pr === "string" ? record.pr.trim() : "";
-  return { username, body, createdAt, pr };
+  return { username, body, createdAt, pr, founder: record.founder === true, reply: visibleReply(record.reply) };
+}
+
+/** A reply under its review. The label has to be exact, and the text cannot be a link. */
+function visibleReply(value: unknown): PublicReview["reply"] {
+  if (!value || typeof value !== "object") return null;
+  const record = value as Record<string, unknown>;
+  if (record.label !== REPLY_LABEL) return null;
+  const body = typeof record.body === "string" ? record.body.trim() : "";
+  if (!body || REPLY_LINK.test(body)) return null;
+  return { body, label: REPLY_LABEL };
 }
 
 /** The first 20 stay in the document. Later rows wait for another page. */

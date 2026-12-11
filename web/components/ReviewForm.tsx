@@ -21,22 +21,24 @@ import {
   type ReviewPhase,
 } from "@/lib/review-form";
 import type { ReviewRow } from "@/lib/types";
+import { filedSource, isPromptSource, promptStanding, type PromptSource } from "@/lib/review-prompt";
 import { ErrorText, LoadError } from "./ErrorText";
 import { Footer } from "./Footer";
 import { Nav } from "./Nav";
 import { RequireUser } from "./RequireUser";
+import { ReviewPrompt } from "./ReviewPrompt";
 import { UsernameFinish } from "./UsernameFinish";
 
 /** Review Rio. One form, then "Thanks, it's live" or a held state. */
-export function ReviewForm() {
+export function ReviewForm({ source = "" }: { source?: string }) {
   return (
     <RequireUser title="Review Rio" pageClass="page-review">
-      <ReviewBody />
+      <ReviewBody source={source} />
     </RequireUser>
   );
 }
 
-function ReviewBody() {
+function ReviewBody({ source }: { source: string }) {
   const { athlete } = useAuth();
   const [mode, setMode] = useState<"loading" | "closed" | "username" | "ready" | "error">("loading");
   const [problem, setProblem] = useState("");
@@ -51,6 +53,9 @@ function ReviewBody() {
   const [stars, setStars] = useState<number | null>(null);
   const [fieldError, setFieldError] = useState("");
   const [busy, setBusy] = useState(false);
+  const [card, setCard] = useState<PromptSource | null>(null);
+  const standing = promptStanding(source);
+  const explicitSource = filedSource(source);
 
   useEffect(() => {
     let live = true;
@@ -88,6 +93,22 @@ function ReviewBody() {
   }, []);
 
   useEffect(() => {
+    let live = true;
+    void api
+      .reviewPrompt(standing)
+      .then((body) => {
+        if (!live) return;
+        setCard(body.ask && isPromptSource(body.source) ? body.source : null);
+      })
+      .catch(() => {
+        if (live) setCard(null);
+      });
+    return () => {
+      live = false;
+    };
+  }, [standing]);
+
+  useEffect(() => {
     if (!announced) return;
     const id = phase === "live" ? "review-live-title" : "review-held-title";
     document.getElementById(id)?.focus();
@@ -115,6 +136,7 @@ function ReviewBody() {
           pr: clock.trim(),
           form_token: token,
           stars,
+          source: explicitSource || (review == null && standing ? "standing_link" : ""),
           [hiddenName]: trap,
         },
         review != null,
@@ -181,6 +203,9 @@ function ReviewBody() {
     <div className={compact ? "page-review rio-v3 is-compact" : "page-review rio-v3"}>
       <Nav active="More" />
       <main>
+        {card && phase === "form" ? (
+          <ReviewPrompt source={card} standing={standing} onPage onOptOut={() => setCard(null)} />
+        ) : null}
         {phase === "form" ? (
           <form className="rio-review-form" onSubmit={onSubmit} noValidate>
             <h1>Review Rio</h1>

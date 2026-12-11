@@ -134,34 +134,19 @@ def test_easy_and_long_done_do_not_invent_a_time() -> None:
         raise AssertionError("a distance was stored as a time")
 
 
-def test_a_hard_day_needs_one_of_the_three_choices() -> None:
-    """Behind, on target, and ahead reuse the stored quality marks."""
+def test_a_hard_day_completion_does_not_store_a_hand_mark() -> None:
+    """Done stores the completion. The outcome string is not the mark."""
     if not quality_day(HARD):
         raise AssertionError("Tuesday work was not a hard day")
-    missing = finish_session(HARD, None, "")
-    if missing["ok"] or missing["row"] is not None:
-        raise AssertionError("a hard day finished with no choice")
-    if "behind" not in missing["error"] or "on target" not in missing["error"]:
-        raise AssertionError(missing["error"])
-    expected = {
-        "Behind": "not_hitting",
-        "behind": "not_hitting",
-        "On target": "on_track",
-        "on_track": "on_track",
-        "Ahead": "smashing",
-        "ahead": "smashing",
-    }
-    for choice, mark in expected.items():
+    for choice in (None, "", "Behind", "On target", "Ahead", "smashing"):
         result = finish_session(HARD, choice, "  ")
         row = result["row"]
         if not result["ok"] or row is None:
             raise AssertionError((choice, result))
-        if row.get("mark") != mark or row.get("numbers") != [] or row.get("completed") is not True:
+        if "mark" in row or row.get("numbers") != [] or row.get("completed") is not True:
             raise AssertionError(row)
         if timed_mark(row) is not None:
-            raise AssertionError("the choice alone became a timed effort")
-        if row.get("mark") not in ("on_track", "not_hitting", "smashing"):
-            raise AssertionError("the choice was not the stored quality mark")
+            raise AssertionError("a blank Done became a timed effort")
 
 
 def test_an_optional_time_is_stored_and_a_blank_one_is_not() -> None:
@@ -171,10 +156,10 @@ def test_an_optional_time_is_stored_and_a_blank_one_is_not() -> None:
         raise AssertionError(blank["row"])
     typed = finish_session(HARD, "Ahead", "1:12.4")
     row = typed["row"]
-    if row["numbers"] != [72.4] or row["text"] != "1:12.4" or row["mark"] != "smashing":
+    if row["numbers"] != [72.4] or row["text"] != "1:12.4" or "mark" in row:
         raise AssertionError(row)
-    if timed_mark(row) != "smashing":
-        raise AssertionError("a typed hard day did not count as a timed effort")
+    if timed_mark(row) is not None:
+        raise AssertionError("the clock time was marked before the rules graded it")
     easy = finish_session(EASY, None, "25:00")
     if easy["row"]["numbers"] != [1500] or "mark" in easy["row"]:
         raise AssertionError(easy["row"])
@@ -219,7 +204,7 @@ def test_done_moves_the_plan_and_a_miss_does_not() -> None:
     )
     if view["completed"] != "2 of 3":
         raise AssertionError(view["completed"])
-    if view["marks"] != "Tuesday not_hitting":
+    if view["marks"] != "—":
         raise AssertionError(view["marks"])
 
 
@@ -252,7 +237,7 @@ def test_a_completion_without_a_time_survives_the_record() -> None:
         "text": "",
     }:
         raise AssertionError(actuals[EASY["date"]])
-    if actuals[HARD["date"]].get("numbers") != [75] or actuals[HARD["date"]].get("mark") != "on_track":
+    if actuals[HARD["date"]].get("numbers") != [75] or "mark" in actuals[HARD["date"]]:
         raise AssertionError(actuals[HARD["date"]])
     if actuals[LONG["date"]].get("missed") is not True or actuals[LONG["date"]].get("numbers") != []:
         raise AssertionError(actuals[LONG["date"]])
@@ -317,7 +302,7 @@ def main() -> None:
     test_the_toggle_is_off_until_someone_turns_it_on()
     test_done_stays_off_the_session_until_the_toggle_is_on()
     test_easy_and_long_done_do_not_invent_a_time()
-    test_a_hard_day_needs_one_of_the_three_choices()
+    test_a_hard_day_completion_does_not_store_a_hand_mark()
     test_an_optional_time_is_stored_and_a_blank_one_is_not()
     test_done_moves_the_plan_and_a_miss_does_not()
     test_a_completion_without_a_time_survives_the_record()

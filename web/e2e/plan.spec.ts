@@ -76,6 +76,18 @@ function planBody(
         label: "6 × 400 m near goal 800 pace, 90 s rest",
         target: "Hit: reps near goal 800 pace (1:58.0) with the rest kept.",
         reason_codes: ["phase_4", "phase_primary"],
+        purpose: "build",
+        why_today: {
+          line: "Today is speed endurance because phase 4, Speed endurance arrives, trains speed endurance and aerobic power.",
+          reason_code: "why_family_speed_endurance",
+          family: "speed_endurance",
+        },
+        pace_why: {
+          line: "The pace rule is today's race time, and the input is 1:58.0.",
+          reason_code: "pace_progress_today_800",
+          rule: "today's race time",
+          input: "1:58.0",
+        },
         prescription: { line: "6 × 400 m @ 71.2 s, 90 s rest", tolerance: "68.0-74.4 s", block: "12:06.0" },
       },
       {
@@ -135,8 +147,8 @@ async function json(route: Route, body: unknown, status = 200) {
   await route.fulfill({ status, contentType: "application/json", body: JSON.stringify(body) });
 }
 
-async function installApi(page: Page, options: { season?: boolean; confirm?: boolean; dateFormat?: string; bad?: string; notice?: string | null }) {
-  let marks: Record<string, string> = {};
+async function installApi(page: Page, options: { season?: boolean; confirm?: boolean; dateFormat?: string; bad?: string; notice?: string | null; marks?: Record<string, string> }) {
+  const marks: Record<string, string> = { ...(options.marks || {}) };
   let signed = false;
   const prefs = { ...athlete.prefs, confirm_adapt: options.confirm === true, date_format: options.dateFormat || "iso" };
   await page.route("**/*", async (route) => {
@@ -172,10 +184,8 @@ async function installApi(page: Page, options: { season?: boolean; confirm?: boo
       if (!options.season) return json(route, { detail: "No current season." }, 404);
       return json(route, { ...activities, notice: options.notice ?? null });
     }
-    if (path === "/seasons/current/marks" && route.request().method() === "POST") {
-      const body = route.request().postDataJSON() as { week: number; choice: string };
-      marks = { ...marks, [String(body.week)]: body.choice };
-      return json(route, { digest: "digest-2", marks, committed: true, inputs });
+    if (path === "/seasons/current/marks") {
+      return json(route, { detail: "Not Found" }, 404);
     }
     return json(route, { detail: "Not mocked." }, 404);
   });
@@ -322,6 +332,13 @@ test("a season shows the hero, phases, weeks, and all three views", async ({ pag
 
   await page.getByRole("radio", { name: "This week" }).click();
   await expect(page.getByRole("heading", { name: "Week 1" })).toBeVisible();
+  await expect(page.locator(".rio-daycard .rio-purpose").first()).toHaveText("Build");
+  await expect(page.locator(".rio-daycard .rio-why-today").first()).toHaveText(
+    "Today is speed endurance because phase 4, Speed endurance arrives, trains speed endurance and aerobic power.",
+  );
+  await expect(page.locator(".rio-daycard .rio-pace-why").first()).toHaveText(
+    "The pace rule is today's race time, and the input is 1:58.0.",
+  );
   await expect(page.getByText("Phase 4 — Speed endurance arrives").first()).toBeVisible();
   await expect(page.getByText("Phase length 2 weeks").first()).toBeVisible();
   await expect(page.locator(".rio-hero-week .rio-range")).toHaveText("2026-11-08 — 2026-11-14");
@@ -340,11 +357,9 @@ test("a season shows the hero, phases, weeks, and all three views", async ({ pag
   await expect(page).toHaveURL(/\/session\?date=2026-11-17$/);
   await page.goto("/plan");
   await page.getByRole("radio", { name: "This week" }).click();
-  await page.getByRole("button", { name: "On track" }).click();
-  await expect(page.getByRole("button", { name: "On track" })).toHaveAttribute("aria-pressed", "true");
-  await page.reload();
-  await page.getByRole("radio", { name: "This week" }).click();
-  await expect(page.getByRole("button", { name: "On track" })).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByRole("button", { name: "On track" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Not hitting" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Smashing" })).toHaveCount(0);
 
   await page.getByRole("radio", { name: "Full season" }).click();
   await expect(page.getByRole("heading", { name: "Full season" })).toBeVisible();
@@ -366,19 +381,16 @@ test("a season shows the hero, phases, weeks, and all three views", async ({ pag
   expect(motion === "rio-rise" || motion === "none").toBeTruthy();
 });
 
-test("confirm-adapt asks before a week mark is stored", async ({ page }) => {
-  await installApi(page, { season: true, confirm: true });
+test("a stored week mark is read-only", async ({ page }) => {
+  await installApi(page, { season: true, confirm: true, marks: { "1": "on_track" } });
   await signIn(page);
   await page.goto("/plan");
   await page.getByRole("radio", { name: "This week" }).click();
-  await page.getByRole("button", { name: "Not hitting" }).click();
-  await expect(page.getByText("Confirm Not hitting before the plan changes.")).toBeVisible();
-  await page.getByRole("button", { name: "Cancel" }).click();
+  await expect(page.locator(".rio-week-mark .rio-week-meta")).toHaveText("On track");
+  await expect(page.getByRole("button", { name: "On track" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Not hitting" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Smashing" })).toHaveCount(0);
   await expect(page.getByText("Confirm Not hitting before the plan changes.")).toHaveCount(0);
-  await expect(page.getByRole("button", { name: "Not hitting" })).toHaveAttribute("aria-pressed", "false");
-  await page.getByRole("button", { name: "Smashing" }).click();
-  await page.getByRole("button", { name: "Confirm" }).click();
-  await expect(page.getByRole("button", { name: "Smashing" })).toHaveAttribute("aria-pressed", "true");
 });
 
 test("a disconnected account shows the Strava card, and another pull failure does not", async ({ page }) => {
@@ -419,7 +431,7 @@ function monthsLater(iso: string, months: number): string {
   return `${nextYear}-${String(nextMonth).padStart(2, "0")}-${String(kept).padStart(2, "0")}`;
 }
 
-test("a brand-new account reaches Plan from Start and can mark a week", async ({ page }) => {
+test("a brand-new account reaches Plan from Start and the week mark is not a button", async ({ page }) => {
   test.setTimeout(180_000);
   const email = `plan-${Date.now()}@example.com`;
   await page.goto("/create-account");
@@ -507,8 +519,9 @@ test("a brand-new account reaches Plan from Start and can mark a week", async ({
     await expect(paceLine).toBeVisible();
     await expect(paceLine).not.toContainText("1.55");
   }
-  await page.getByRole("button", { name: "On track" }).click();
-  await expect(page.getByRole("button", { name: "On track" })).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByRole("button", { name: "On track" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Not hitting" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Smashing" })).toHaveCount(0);
   await page.getByLabel("Week", { exact: true }).selectOption({ index: 1 });
   await expect(page.getByText("the week before")).toBeVisible();
 
@@ -532,7 +545,7 @@ test("a brand-new account reaches Plan from Start and can mark a week", async ({
   await page.reload();
   await expect(page.getByText(/[A-Z][a-z]{2} \d{1,2}, \d{4} — [A-Z][a-z]{2} \d{1,2}, \d{4}/).first()).toBeVisible();
   await page.reload();
-  await expect(page.getByRole("button", { name: "On track" }).first()).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByRole("button", { name: "On track" })).toHaveCount(0);
 });
 
 test("the plan title band matches the phone viewport", async ({ page }) => {

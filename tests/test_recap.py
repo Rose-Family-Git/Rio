@@ -129,12 +129,16 @@ def test_next_sentence_uses_codes_on_the_following_week() -> None:
     spoken = {
         "extra_easy_week": "Next week is an easy week.",
         "harder_template": "Next week uses a harder session.",
+        "moved_back_one_week": "Next week moves back one week.",
+        "skipped_ahead_one_week": "Next week skips ahead one week.",
         "moved_back_one_phase": "Next week moves back one phase.",
         "advanced_one_phase": "Next week advances one phase.",
     }
-    for outcome in ("not_hitting", "smashing"):
-        updated = adapt(plan, WEEK, outcome)
-        codes = _codes(updated, WEEK + 1)
+    # Week 29 is the last week of phase 3, so not-hitting slides week 30.
+    # Week 28 is the week before that boundary, so smashing skips week 29 ahead.
+    for outcome, week in (("not_hitting", 29), ("smashing", 28)):
+        updated = adapt(plan, week, outcome)
+        codes = _codes(updated, week + 1)
         expected = None
         for code, sentence in spoken.items():
             if code in codes:
@@ -143,10 +147,10 @@ def test_next_sentence_uses_codes_on_the_following_week() -> None:
         if expected is None:
             raise AssertionError(f"{outcome} stored no change code: {codes}")
         view = recap_view(
-            week=WEEK,
+            week=week,
             sessions=updated["sessions"],
             actuals={},
-            marks={WEEK: outcome},
+            marks={week: outcome},
         )
         _no_score(view)
         if view["next"] != expected:

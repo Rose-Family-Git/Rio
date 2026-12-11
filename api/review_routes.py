@@ -8,6 +8,7 @@ is refused. Unknown keys are dropped. A captcha key is one of those. The
 self-reported 800 is not a pace mark. The client address is not read. A
 report from any signed-in account leaves the review where it is. Holds and
 removals are the admin account, and each removal writes one log line.
+The founder posts one reply under a published review. A link stores nothing.
 """
 
 from __future__ import annotations
@@ -41,6 +42,8 @@ from ui.reviews import (
     message_for,
     reviews_enabled,
 )
+from ui.review_prompt import clean_source, clean_stars
+from ui.review_prompt_store import prompt_action, prompt_status
 from ui.reviews_store import (
     account_facts,
     delete_review,
@@ -49,6 +52,7 @@ from ui.reviews_store import (
     public_reviews,
     remove_review_for_reason,
     report_review,
+    save_reply,
     save_review,
 )
 
@@ -62,6 +66,12 @@ class ReviewBody(BaseModel):
     form_token: str = ""
     website: str = ""
     stars: int | None = None
+    source: str = ""
+
+
+class PromptBody(BaseModel):
+    model_config = ConfigDict(extra="allow")
+    action: str = ""
 
 
 class DeleteBody(BaseModel):
@@ -80,6 +90,13 @@ class ReportBody(BaseModel):
 class ModerationBody(BaseModel):
     model_config = ConfigDict(extra="allow")
     reason_code: str = ""
+    confirm: bool = False
+    stars: int | None = None
+
+
+class ReplyBody(BaseModel):
+    model_config = ConfigDict(extra="allow")
+    body: str = ""
     confirm: bool = False
     stars: int | None = None
 
@@ -115,6 +132,25 @@ def read_mine(request: Request) -> dict:
     """This account's review, and a form token for the next write."""
     who = _open(request)
     return _payload(who, review=load_review(who, request.app.state.directory))
+
+
+@router.get("/reviews/prompt")
+def read_prompt(request: Request, standing: str = "") -> dict:
+    """Whether the prompt card asks. This read writes nothing.
+
+    standing=1 is the standing link. The calendar supplies a finished
+    block or season end. How the session went is not read.
+    """
+    who = _open(request)
+    return prompt_status(who, request.app.state.directory, standing=standing)
+
+
+@router.post("/reviews/prompt")
+def write_prompt(body: PromptBody, request: Request, standing: str = "") -> dict:
+    """Record the card, or don't ask again. A bad action writes nothing."""
+    who = _open(request)
+    reject_banned(_sent(body))
+    return prompt_action(who, request.app.state.directory, action=body.action, standing=standing)
 
 
 @router.post("/reviews")
@@ -172,6 +208,8 @@ def _write(body: ReviewBody, request: Request, *, editing: bool) -> dict:
         pr_seconds=decision.pr_seconds,
         reason_code=decision.reason_code,
         editing=editing,
+        stars=clean_stars(body.stars),
+        prompt_source=clean_source(body.source),
     )
     return _payload(
         who,
@@ -179,6 +217,18 @@ def _write(body: ReviewBody, request: Request, *, editing: bool) -> dict:
         detail=decision.message,
         review=review,
     )
+
+
+@router.post("/reviews/{review_id}/reply")
+def reply_to_review(review_id: str, body: ReplyBody, request: Request) -> dict:
+    """The founder posts one reply. A link stores nothing. Stars are not read."""
+    who = _open(request)
+    _staff(who)
+    reject_banned(_sent(body))
+    if body.confirm is not True:
+        _refused(CONFIRM_REQUIRED)
+    code = save_reply(who, request.app.state.directory, review_id, body.body)
+    return {"reason_code": code, "detail": message_for(code)}
 
 
 @router.post("/reviews/{review_id}/report")
@@ -231,7 +281,7 @@ def _form(user_id: str, token: str, website: str) -> None:
         _refused(FILL_REFUSED)
 
 
-def _sent(body: ReviewBody | DeleteBody | ReportBody | ModerationBody) -> dict:
+def _sent(body: ReviewBody | DeleteBody | ReportBody | ModerationBody | PromptBody | ReplyBody) -> dict:
     """Declared fields plus unknown keys, so a banned key is still refused."""
     sent = body.model_dump()
     extra = body.model_extra or {}

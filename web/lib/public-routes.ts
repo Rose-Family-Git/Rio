@@ -13,6 +13,7 @@ export const PUBLIC_PATHS = [
   "/confirm",
   "/privacy",
   "/terms",
+  "/tools/800",
   "/unsubscribe",
 ] as const;
 

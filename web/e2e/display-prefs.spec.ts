@@ -52,6 +52,18 @@ const home = {
       day_of_week: "Tuesday",
       template_id: template,
       label: "8 × 150 m",
+      purpose: "build",
+      why_today: {
+        line: "Today is speed endurance because phase 4, Speed endurance arrives, trains speed endurance and aerobic power.",
+        reason_code: "why_family_speed_endurance",
+        family: "speed_endurance",
+      },
+      pace_why: {
+        line: "The pace rule is today's race time, and the input is 1:59.0.",
+        reason_code: "pace_progress_today_800",
+        rule: "today's race time",
+        input: "1:59.0",
+      },
       facts: { distance: "1,200 m", pace: "23.0 s", rest: "150 s", reps: "8" },
       prescription: { line: "8 × 150 m @ 23.0 s, 150 s rest", tolerance: "22.0-24.0 s", block: "" },
     },
@@ -80,6 +92,18 @@ const plan = {
       label: "8 × 150 m",
       target: "Hit the session.",
       reason_codes: [],
+      purpose: "build",
+      why_today: {
+        line: "Today is speed endurance because phase 4, Speed endurance arrives, trains speed endurance and aerobic power.",
+        reason_code: "why_family_speed_endurance",
+        family: "speed_endurance",
+      },
+      pace_why: {
+        line: "The pace rule is today's race time, and the input is 1:59.0.",
+        reason_code: "pace_progress_today_800",
+        rule: "today's race time",
+        input: "1:59.0",
+      },
     },
   ],
   pace_status: "No runs yet",
@@ -97,6 +121,18 @@ const session = {
   structure: "8 × 150 m, 150 s rest",
   target: "Hit the session.",
   reasons: ["Phase 4"],
+  purpose: "build",
+  why_today: {
+    line: "Today is speed endurance because phase 4, Speed endurance arrives, trains speed endurance and aerobic power.",
+    reason_code: "why_family_speed_endurance",
+    family: "speed_endurance",
+  },
+  pace_why: {
+    line: "The pace rule is today's race time, and the input is 1:59.0.",
+    reason_code: "pace_progress_today_800",
+    rule: "today's race time",
+    input: "1:59.0",
+  },
   shown_date: "2026-11-10",
   prescription: { line: "8 × 150 m @ 23.0 s, 150 s rest", tolerance: "22.0-24.0 s", block: "", average: "23.0 s" },
   logging: "times",
@@ -185,6 +221,14 @@ test("compact mode tightens home, plan, session, and activity", async ({ page })
   await page.goto("/home");
   await expect(page.locator(".page-home")).toHaveClass(/is-compact/);
   await expect(page.locator(".rio-track-id")).toHaveText(template);
+  await expect(page.locator(".rio-track-facts .rio-purpose")).toHaveText("Build");
+  await expect(page.locator(".rio-track-facts .rio-why-today")).toHaveCount(1);
+  await expect(page.locator(".rio-track-facts .rio-why-today")).toHaveText(
+    "Today is speed endurance because phase 4, Speed endurance arrives, trains speed endurance and aerobic power.",
+  );
+  await expect(page.locator(".rio-track-facts .rio-pace-why")).toHaveText(
+    "The pace rule is today's race time, and the input is 1:59.0.",
+  );
   await expect(page.getByText("03  /  Next 3 days")).toBeVisible();
   const attachment = await page.locator(".page-home").evaluate((node) => getComputedStyle(node).backgroundAttachment);
   expect(attachment).toContain("fixed");

@@ -249,16 +249,14 @@ def test_empty_boxes_are_ignored() -> None:
 
 
 def test_two_results_adapt_once() -> None:
-    """The week is judged once. A second call on the shifted plan would move again."""
+    """The week is judged once. A second call on the shifted plan does not slide again."""
     plan = sequence("2:02.9", START, "1:55.0", GOAL_DAY)
     once = adapt(plan, 1, "smashing")
     twice = adapt(once, 1, "smashing")
-    # Total weekly distance stays within 10%. A second smash still moves a later week
-    # when that rise fits. Week 2 does advance when the cap allows it.
-    if _ids(once, 2) == _ids(twice, 2):
-        raise AssertionError("week 2 stayed put after a second smashing")
-    if not any(_ids(once, week) != _ids(twice, week) for week in range(3, 48)):
-        raise AssertionError("a second adapt on the same week did not move again")
+    if once["sessions"] == plan["sessions"]:
+        raise AssertionError("smashing left the season unchanged")
+    if twice["sessions"] != once["sessions"]:
+        raise AssertionError("a second smashing on the same week slid again")
     if _ids(once, 1) != _ids(plan, 1):
         raise AssertionError("adapt changed the judged week")
     held = adapt(plan, 1, "not_hitting")

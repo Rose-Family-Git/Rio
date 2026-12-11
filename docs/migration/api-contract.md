@@ -33,7 +33,7 @@ Model keys (`RIO_EXPLAIN_API_KEY`, `RIO_EXPLAIN_MODEL`, `RIO_EXPLAIN_BASE_URL`) 
 | `units` | `miles` when pace is `mi`, otherwise `km` |
 | `date_format` | `iso` or `short` |
 | `start_date` | `today` or `sunday` |
-| `confirm_adapt` | bool. The client shows the confirm dialog. The API applies the mark on POST. |
+| `confirm_adapt` | bool. The client shows the confirm dialog before a logged result or a timed Done. The API grades that save. It does not take a hand-picked week mark. |
 | `today` | `YYYY-MM-DD` in the saved time zone. Popped onto the parent object on season and athlete responses. |
 | `logging` | `done` when `no_watch` is true, otherwise `times` |
 | `intro_seen` | `true`, `false`, or `null` when the athlete has not stored it |
@@ -195,7 +195,15 @@ A refusal is `400` `{"detail": "", "reason_code": ""}` and stores nothing, inclu
 
 ### `GET /reviews`
 
-No cookie. `200` `{"reviews": [], "total": 0, "page": 1, "page_size": 20, "sort": "newest"}`. Each review is `username`, `body`, `created_at`, `pr`, and `pr_label` (`self-reported`). Only a `published` row whose account still has a username is included. A `held_medical` row, a hold reason from `REASONS`, a deleted row, and a kept row with no username are left out. A report count is not read. `sort` is `newest`, `oldest`, `fastest`, or `slowest`. Anything else is `newest`. `page` is 1-based. A page has 20 reviews. `404` `{"detail": "Not found.", "reason_code": "reviews_disabled"}` when reviews are off. The response has no `score`, `probability`, or `readiness`.
+No cookie. `200` `{"reviews": [], "total": 0, "page": 1, "page_size": 20, "sort": "newest"}`. Each review is `username`, `body`, `created_at`, `pr`, `pr_label` (`self-reported`), `founder`, and `reply`. `founder` is true when that account is the founder (`RIO_ADMIN_EMAIL`). `reply` is null, or `{ "body": "", "label": "Reply from the owner" }` when an owner reply is stored. The label is that exact string. A reply whose text has a link is left off. Only a `published` row whose account still has a username is included. A `held_medical` row, a hold reason from `REASONS`, a deleted row, and a kept row with no username are left out. A report count is not read. `sort` is `newest`, `oldest`, `fastest`, or `slowest`. Anything else is `newest`. `page` is 1-based. A page has 20 reviews. `404` `{"detail": "Not found.", "reason_code": "reviews_disabled"}` when reviews are off. The response has no `score`, `probability`, or `readiness`.
+
+### `GET /reviews/prompt`
+
+Cookie. `200` `{"ask": false, "reason_code": "", "source": "", "detail": ""}`. `ask` is true only for `prompt_ask`. `source` is then `block`, `season_end`, or `standing_link`. `standing=1` is the standing link. Without it, the occasion is season end when today is on or after the goal date, otherwise a finished block when today is in a later phase. Week 1 is `prompt_week_one`. Don't ask again is `prompt_opted_out`. A prompt fewer than 30 days ago is `prompt_recent`. No occasion is `prompt_no_occasion`. This read writes nothing. Marks, actuals, and the session result are not read. The same dates with a different session result return the same body. `404` when reviews are off. `401` when there is no session. The response has no `score`, `probability`, or `readiness`.
+
+### `POST /reviews/prompt`
+
+Cookie. Body: `{"action": "shown"}` or `{"action": "opt_out"}`. `standing=1` matches the GET. `200` `{"ask": false, "reason_code": "prompt_shown", "source": "", "detail": ""}` when the card is recorded. A second `shown` on that same day returns `prompt_shown` and does not move the date. `opt_out` returns `prompt_opted_out` and the card stays away after that. Any other action is `400` `prompt_action_refused` and writes nothing. A body with `score`, `probability`, `readiness`, or `readiness_score` is `400` and writes nothing. `404` when reviews are off.
 
 ### `GET /reviews/me`
 
@@ -203,7 +211,7 @@ Cookie. `200` `{"review": null, "form_token": "", "hidden_field": "website"}`. `
 
 ### `POST /reviews`
 
-Cookie. Body: `{"body": "", "pr": "", "form_token": "", "website": ""}`. `website` stays empty. `200` `{"reason_code": "published", "detail": "", "review": {}, "form_token": "", "hidden_field": "website"}` when the row is stored. `held_medical` is the other code that stores a row, and that row is not public. One review per account. A second post is `limit_refused`. A filled `website` is `hidden_refused`. A post under 4 seconds is `fill_refused`. Both store nothing.
+Cookie. Body: `{"body": "", "pr": "", "form_token": "", "website": "", "stars": 0, "source": ""}`. `website` stays empty. `200` `{"reason_code": "published", "detail": "", "review": {}, "form_token": "", "hidden_field": "website"}` when the row is stored. `held_medical` is the other code that stores a row, and that row is not public. One review per account. A second post is `limit_refused`. A filled `website` is `hidden_refused`. A post under 4 seconds is `fill_refused`. Both store nothing. `stars` from 1 to 5 is stored and is not on the public review. Any other star count is not stored. `source` is `block`, `season_end`, or `standing_link`. Any other source is not stored. An empty source on an edit leaves the stored source. Neither field changes the reason code. The same text at 1 star or 5 stars takes the same code. The response review does not include `stars` or `source`.
 
 ### `PATCH /reviews`
 
@@ -212,6 +220,10 @@ Cookie. The same body as POST. Replaces this account's review. `200` is the same
 ### `DELETE /reviews`
 
 Cookie. Body: `{"confirm": true, "form_token": "", "website": ""}`. `confirm` must be true. `website` stays empty. The same hidden-field and 4 second checks apply. `200` `{"reason_code": "review_deleted", "detail": "", "review": null, "form_token": "", "hidden_field": "website"}`. The account stays. The post count for that account is cleared. The log stores `review_deleted` and no body.
+
+### `POST /reviews/{id}/reply`
+
+Founder cookie (`RIO_ADMIN_EMAIL`). Any other account is `403`. No cookie is `401`. Body: `{"body": "", "confirm": true}`. `confirm` must be true. `200` `{"reason_code": "reply_stored", "detail": "The reply is under that review."}`. The reply is stored under that published review. The public list shows it with `label` `Reply from the owner`. The log stores `reply_stored` and no body. The review's `reason_code` stays `published`. A second reply is `400` `reply_limit` and the first reply stays. A review that is not published is `400` `reply_refused` and stores nothing. A link in the text is `400` `link_refused` and stores nothing. `confirm` false is `400` `confirm_required`. A missing id is `review_missing`. A body with `score`, `probability`, `readiness`, or `readiness_score` is `400` and writes nothing. A star count is ignored. `404` when reviews are off. The response does not include the reply text.
 
 ### `POST /reviews/{id}/report`
 
@@ -224,6 +236,10 @@ Admin cookie (`RIO_ADMIN_EMAIL`). Any other account is `403`. Body: `{"reason_co
 ### `POST /reviews/{id}/remove`
 
 Admin cookie. Body: `{"reason_code": "fake", "confirm": true}`. `confirm` must be true. `200` `{"reason_code": "fake", "detail": "The review was removed."}`. The row is deleted. The log gains one line with that reason and no body. A code outside `REASONS` is `reason_refused` and the row stays. The removal also clears that account's post count.
+
+### `GET /admin/reviews/skew`
+
+Admin cookie. Any other account is `403`. No cookie is `401`. `200` `{"sources": [], "minimum": 30, "reason_code": "prompt_skew"}`. `sources` is `block`, then `season_end`, then `standing_link`. Each item is `source`, `count`, and `shown`. `count` is stored reviews with that source and a star count from 1 to 5. `shown` is true when `count` is at least 30, and then `stars` is the counts for `"1"` through `"5"`. Under 30, `stars` is left off. The response has no review body, no username, and no account id. `404` when reviews are off. The response has no `score`, `probability`, or `readiness`.
 
 ### `GET /admin/reviews`
 
@@ -271,13 +287,13 @@ Body:
 
 ### `POST /seasons/current/watchless`
 
-Body: `{"date": "", "outcome": "Ahead", "time": "1:12.4", "note": null}`.
+Body: `{"date": "", "outcome": "", "time": "1:12.4", "note": null}`.
 
-`outcome` is `Behind`, `On target`, or `Ahead`. `time` may be empty. `missed: true` stores Couldn't finish: no time, no mark, and later weeks stay put. `200` matches the result route, including `insight`. A time on a hard day adapts later weeks. Done with no time does not. `400` when the date or the time is unusable.
+`outcome` is accepted and is not the mark. `time` may be empty. `missed: true` stores Couldn't finish: no time, no mark, and later weeks stay put. `200` matches the result route, including `insight`. A time on a hard day is graded by the rules and can adapt later weeks. Done with no time stores the completion and does not store a mark. `400` when the date or the time is unusable.
 
 ### `POST /seasons/current/marks`
 
-Body: `{"week": 1, "choice": "on_track"}`. `choice` is `on_track`, `not_hitting`, or `smashing`. `200` is `season` plus `committed`. This route does not call the model. `400` when the week or the choice is unusable.
+Not registered. The response is 404. The old body, `week` plus `choice` (`on_track`, `not_hitting`, or `smashing`), is not accepted on any route.
 
 ### `POST /seasons/current/race-date`
 
@@ -805,7 +821,7 @@ The Next.js app can be built against the routes above. These are still not API r
 
 - About, Creators, photos, and the startup splash. They are static. The hero order is `GET /admin/hero`. The splash itself is not.
 - The Streamlit Google button stays hidden. The Next button is off until `NEXT_PUBLIC_GOOGLE_AUTH_ENABLED` is `true`. The API routes are above. The Streamlit "check your email" screen stays hidden.
-- Confirm-before-adapt stays on the client. `confirm_adapt` is a setting. The API applies the mark on POST.
+- Confirm-before-adapt stays on the client for a logged result and a timed Done. `confirm_adapt` is a setting. The API grades that save. `POST /seasons/current/marks` is not registered.
 - Workout and digest jobs still live in this process. A restart loses a job that had not finished. A saved note remains on the season.
 
 Jay runs `supabase/migrations/010_strava_oauth.sql` in the SQL editor before a hosted Strava connect. It is safe to run again. Row level security is on, and only the service role is granted the table. The index is `strava_oauth_pkey` on `user_id` and `strava_oauth_expires_at` on `expires_at`. The trigger is `strava_oauth_touch_updated_at`. Migrations 005 through 009 are already applied. The Streamlit callback does not use this table.

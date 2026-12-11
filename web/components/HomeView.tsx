@@ -11,6 +11,7 @@ import { Nav } from "./Nav";
 import { PreviewBanner } from "./PreviewBanner";
 import { SkeletonBlocks } from "./PageSkeleton";
 import { RequireUser } from "./RequireUser";
+import { ReviewPrompt } from "./ReviewPrompt";
 import { StretchLink } from "./StretchLink";
 import { TrackArt } from "./TrackArt";
 import { ResultNumber } from "./ResultNumber";
@@ -22,12 +23,14 @@ import { HR_PROMPT_KEY, heartPromptOpen, heartRateSatisfied, subscribeHeartRate 
 import { pageShouldRise } from "@/lib/motion";
 import { linkError, phaseLine } from "@/lib/plan";
 import { homeGreeting, homePlanTitle } from "@/lib/home-name";
+import { isPromptSource, type PromptSource } from "@/lib/review-prompt";
 import { postelOutbound } from "@/lib/postel-time";
 import { useLoadDeadline } from "@/lib/skeleton";
 import type { HomeResponse, WorkoutCard } from "@/lib/types";
 import { ErrorText, LoadError } from "./ErrorText";
 import { PurposeTag } from "./PurposeTag";
 import { RaceCard } from "./RaceCard";
+import { WhyLines } from "./WhyLines";
 import { RaceWeekCard } from "./RaceWeekCard";
 import { raceDayButton } from "@/lib/race-day";
 
@@ -100,6 +103,7 @@ function WorkoutFacts({ card, title, showId }: { card: WorkoutCard; title: strin
         </p>
         <PurposeTag purpose={card.purpose} />
       </div>
+      <WhyLines why={card.why_today} pace={card.pace_why} />
       <Fact label="Distance" value={facts?.distance || "—"} />
       <Fact label="Pace" value={facts?.pace || "—"} />
       <Fact label="Rest" value={facts?.rest || "—"} />
@@ -145,7 +149,8 @@ function HomeBody() {
   const [rise, setRise] = useState(false);
   const [readOnly, setReadOnly] = useState(false);
   const [prompt, setPrompt] = useState<"pending" | "open" | "closed">("pending");
-  const waiting = !linkProblem && !error && !(home && prompt !== "pending");
+  const [reviewPrompt, setReviewPrompt] = useState<"pending" | "closed" | PromptSource>("pending");
+  const waiting = !linkProblem && !error && !(home && prompt !== "pending" && reviewPrompt !== "pending");
   const expire = useCallback(() => {
     setError("Home could not be loaded.");
   }, []);
@@ -180,6 +185,22 @@ function HomeBody() {
       live = false;
       stop();
       window.removeEventListener("focus", read);
+    };
+  }, []);
+
+  useEffect(() => {
+    let live = true;
+    void api
+      .reviewPrompt(false)
+      .then((body) => {
+        if (!live) return;
+        setReviewPrompt(body.ask && isPromptSource(body.source) ? body.source : "closed");
+      })
+      .catch(() => {
+        if (live) setReviewPrompt("closed");
+      });
+    return () => {
+      live = false;
     };
   }, []);
 
@@ -242,10 +263,15 @@ function HomeBody() {
         ) : null}
         {error ? <LoadError message={error} onRetry={() => setAttempt((value) => value + 1)} /> : null}
         {/* The heart-rate card is part of this first paint, so Home keeps its place. */}
-        {!linkProblem && !error && !(home && prompt !== "pending") ? <SkeletonBlocks variant="home" /> : null}
-        {home && prompt !== "pending" && !linkProblem ? (
+        {!linkProblem && !error && !(home && prompt !== "pending" && reviewPrompt !== "pending") ? (
+          <SkeletonBlocks variant="home" />
+        ) : null}
+        {home && prompt !== "pending" && reviewPrompt !== "pending" && !linkProblem ? (
           <div className="rio-home-stack">
             {prompt === "open" ? <HeartRatePrompt onDismiss={() => setPrompt("closed")} /> : null}
+            {reviewPrompt !== "closed" ? (
+              <ReviewPrompt source={reviewPrompt} standing={false} onOptOut={() => setReviewPrompt("closed")} />
+            ) : null}
             <HomeMain home={home} offer={offer} readOnly={readOnly} onDismiss={() => setOffer(false)} reload={() => void load(false)} />
           </div>
         ) : null}
@@ -540,6 +566,7 @@ function DayCard({ card }: { card: WorkoutCard }) {
     <div className={`rio-mini ${edgeClass(work)}`}>
       <div className="rio-mini-dow">{card.day_of_week || "—"}</div>
       <PurposeTag purpose={card.purpose} />
+      <WhyLines why={card.why_today} pace={card.pace_why} />
       <div className="rio-mini-date">{card.shown_date || card.date}</div>
       <div className="rio-mini-work">{work}</div>
       {card.prescription?.line ? <p className="rio-pace-line">{card.prescription.line}</p> : null}
@@ -650,7 +677,6 @@ function Watchless({
   readOnly: boolean;
   onSaved: () => void;
 }) {
-  const [choice, setChoice] = useState("");
   const [time, setTime] = useState("");
   const [open, setOpen] = useState(false);
   const [error, setError] = useState("");
@@ -676,15 +702,11 @@ function Watchless({
 
   function send(missed: boolean) {
     if (readOnly || previewing()) return;
-    if (!missed && hard && choice !== "Behind" && choice !== "On track" && choice !== "Ahead") {
-      setError("Choose behind, on target, or ahead.");
-      return;
-    }
     const flight = queue.current.push(missed, "once", async (flag) => {
       setError("");
       try {
         const spoken = postelOutbound(time);
-        await api.watchless({ date: day, outcome: choice, time: spoken === null ? time : spoken, missed: flag });
+        await api.watchless({ date: day, outcome: "", time: spoken === null ? time : spoken, missed: flag });
         setPending(false);
         onSaved();
       } catch (caught) {
@@ -697,10 +719,6 @@ function Watchless({
   }
 
   function done() {
-    if (hard && choice !== "Behind" && choice !== "On track" && choice !== "Ahead") {
-      setError("Choose behind, on target, or ahead.");
-      return;
-    }
     if (hard && confirmAdapt && time.trim()) {
       setPending(true);
       setError("");
@@ -712,20 +730,7 @@ function Watchless({
   return (
     <div className="rio-watchless">
       {saved?.missed ? <p className="rio-settings-note">Saved as couldn&apos;t finish. Finished after all? Tap Done.</p> : null}
-      {hard ? (
-        <div className="rio-done-choices" role="group" aria-label="How it felt">
-          {[
-            ["Behind", "Behind"],
-            ["On track", "On track"],
-            ["Ahead", "Ahead"],
-          ].map(([label, value]) => (
-            <button key={value} type="button" className={choice === value ? "rio-primary" : "rio-secondary"} aria-pressed={choice === value} onClick={() => setChoice(value)}>
-              {label}
-            </button>
-          ))}
-        </div>
-      ) : null}
-      {hard ? <p className="rio-settings-note">Behind: slower than the target. On track: within 3%. Ahead: faster.</p> : null}
+      {hard ? <p className="rio-settings-note">A clock time is graded by the rules. Done with no time does not set a mark.</p> : null}
       {open ? (
         <>
           <label htmlFor="done-time">Time</label>

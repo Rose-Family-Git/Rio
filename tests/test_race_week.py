@@ -258,8 +258,35 @@ def test_home_shows_the_list_and_the_tick_route_persists() -> None:
         raise AssertionError(refused.text)
     if client.get("/seasons/current").json()["plan"]["race_checklist"]["ticks"] != ["kit"]:
         raise AssertionError("a score changed the ticks")
-    marked = client.post("/seasons/current/marks", json={"week": 1, "choice": "on_track"})
-    if marked.status_code != 200:
+    current = client.get("/seasons/current").json()
+    session = next(
+        row
+        for row in current["plan"]["sessions"]
+        if row.get("day_of_week") == "Tuesday"
+        and str(row.get("template_id") or "")
+        and not str(row["template_id"]).startswith("aer_")
+        and row["template_id"] != "rr_800_r0_x1"
+    )
+    from ui.result import day_targets, goal_seconds
+
+    inputs = current["inputs"]
+    goal_seconds_value = goal_seconds(inputs["goal_time"])
+    shown = day_targets(
+        session["template_id"],
+        goal_seconds_value,
+        goal_mark=inputs["goal_time"],
+        current=inputs["current_time"],
+        start=inputs["start_date"],
+        goal_date=inputs["goal_date"],
+        on=session["date"],
+    )
+    if not shown:
+        raise AssertionError(session["template_id"])
+    marked = client.post(
+        "/seasons/current/results",
+        json={"date": session["date"], "text": f"{round(float(shown[0]), 1)}"},
+    )
+    if marked.status_code != 200 or not marked.json().get("marks"):
         raise AssertionError(marked.text)
     if client.get("/seasons/current").json()["plan"]["race_checklist"]["ticks"] != ["kit"]:
         raise AssertionError("a mark dropped the ticks")

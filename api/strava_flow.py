@@ -664,13 +664,17 @@ def sync(app, principal, directory, today, season, scope: str) -> dict:
             notice = outcome.notice
         changed = _keep(season, outcome)
         _save_season(principal, directory, season)
-    return {
+    payload = {
         "synced": imported,
         "scope": scope,
         "count": count,
         "notice": notice,
         "committed": changed,
     }
+    codes = getattr(outcome, "reason_codes", None) if imported else None
+    if isinstance(codes, list) and codes:
+        payload["reason_codes"] = list(codes)
+    return payload
 
 
 def forget_season_runs(principal, directory, today) -> None:

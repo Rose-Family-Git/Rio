@@ -92,10 +92,29 @@
 }
 
 .rio-review-name {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+  align-items: center;
   margin: 0;
   font-weight: 800;
   letter-spacing: -0.03em;
   font-size: 1.15rem;
+}
+
+.rio-review-chip {
+  display: inline-flex;
+  align-items: center;
+  min-height: 1.6rem;
+  padding: 0 8px;
+  border: var(--hairline);
+  border-radius: var(--radius-pill);
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0;
+  line-height: 1;
 }
 
 .rio-review-card time {
@@ -118,6 +137,27 @@
 
 .rio-review-body {
   margin: 7.2px 0 0;
+  color: var(--ink);
+  font-size: 1.02rem;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+
+.rio-review-reply {
+  margin: 12px 0 0;
+  padding: 12px 0 0;
+  border-top: 1px solid var(--line);
+}
+
+.rio-review-reply-label {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+
+.rio-review-reply-body {
+  margin: 4px 0 0;
   color: var(--ink);
   font-size: 1.02rem;
   line-height: 1.55;

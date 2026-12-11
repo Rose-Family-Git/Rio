@@ -9,7 +9,7 @@ A result is saved before any insight task is scheduled.
 from __future__ import annotations
 
 from fastapi import APIRouter, BackgroundTasks, Request, Response
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict
 
 from api.concurrency import require_digest
 from api.errors import ApiError
@@ -27,7 +27,6 @@ from api.season_service import (
     clear_current,
     commit_done,
     commit_text,
-    commit_week,
     delete_past,
     fix_race_date,
     generate,
@@ -74,11 +73,6 @@ class WatchlessBody(BaseModel):
     time: str = ""
     note: dict | None = None
     missed: bool = False
-
-
-class MarkBody(BaseModel):
-    week: int = Field(ge=1)
-    choice: str
 
 
 class NoteBody(BaseModel):
@@ -375,20 +369,6 @@ def post_race_checklist(body: RaceChecklistBody, request: Request) -> dict:
     if isinstance(extra, dict):
         payload.update(extra)
     return tick_race_checklist(who, request.app.state.directory, resolved["today"], payload)
-
-
-@season_router.post("/current/marks")
-def post_mark(body: MarkBody, request: Request) -> dict:
-    who, resolved = _resolved(request)
-    _current(request, who, resolved["today"])
-    season, changed = commit_week(
-        who,
-        request.app.state.directory,
-        resolved["today"],
-        body.week,
-        body.choice,
-    )
-    return _body(request, who, resolved, season, committed=changed)
 
 
 @season_router.post("/current/notes")

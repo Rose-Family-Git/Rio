@@ -71,10 +71,37 @@ def encode_bases(bases: object) -> dict[str, dict]:
     return encoded
 
 
+# adapt() requires this order. A sorted JSON save would otherwise refuse the base.
+_BASE_FIELDS = (
+    "week_number",
+    "day_of_week",
+    "date",
+    "template_id",
+    "reason_codes",
+    "target_outcome",
+)
+
+
+def _ordered_base(plan: dict) -> dict:
+    """Session keys in the season order. Extra keys stay off the base."""
+    sessions = plan.get("sessions")
+    if not isinstance(sessions, list):
+        return plan
+    ordered = []
+    for session in sessions:
+        if not isinstance(session, dict) or any(key not in session for key in _BASE_FIELDS):
+            ordered.append(session)
+            continue
+        ordered.append({key: session[key] for key in _BASE_FIELDS})
+    copied = dict(plan)
+    copied["sessions"] = ordered
+    return copied
+
+
 def decode_bases(raw: object) -> dict[int, dict]:
     """The stored map, with week numbers as ints again."""
     encoded = encode_bases(raw)
-    return {int(key): plan for key, plan in encoded.items()}
+    return {int(key): _ordered_base(plan) if isinstance(plan, dict) else plan for key, plan in encoded.items()}
 
 
 def _input_digest_ok(value: object) -> bool:

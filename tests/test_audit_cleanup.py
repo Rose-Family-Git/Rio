@@ -54,8 +54,10 @@ def test_marks_and_reasons_use_plain_words() -> None:
         raise AssertionError(plain_marks("Tuesday on_track · Thursday smashing"))
     app = (ROOT / "ui" / "streamlit_app.py").read_text(encoding="utf-8")
     render = _function(app, "_render_mark")
-    if "mark_label(mark)" not in render:
-        raise AssertionError("the mark button still prints the raw code")
+    if "mark_label(" not in render:
+        raise AssertionError("the stored mark is not shown in plain words")
+    if "st.button" in render:
+        raise AssertionError("a week mark is still a button")
     season = _function(app, "_render_schedule")
     if "_plain_reasons(" not in season or 'expander("Reasons"' not in season:
         raise AssertionError("reason codes are still the raw list")

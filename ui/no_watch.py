@@ -1,11 +1,11 @@
 # no_watch.py — finish a workout without a watch. No invented times.
 
-"""Done completes the session. A hard day also stores an existing mark.
+"""Done completes the session. The outcome string is not a mark.
 
-Easy and long runs do not ask for behind, on target, or ahead.
-A typed clock time is stored as one number. A blank time stays blank.
-Last timed effort uses timed_mark(), which ignores a completion that
-has no time. Pace formulas are not in this file.
+A typed clock time is stored as one number so the rules can grade it.
+A blank time stays blank and does not store a mark. Last timed effort
+uses timed_mark(), which ignores a completion that has no time.
+Pace formulas are not in this file.
 
 No model. No spend. No scores.
 """
@@ -110,21 +110,15 @@ def _template(session: object) -> str | None:
 def finish_session(session: object, outcome: object, time_text: object) -> dict:
     """The completion row, or an error. A blank time is left empty.
 
-    A hard day needs behind, on target, or ahead. That choice is the
-    existing on_track, not_hitting, or smashing mark. Easy and long runs
-    do not store a mark. Nothing here fills in a pace or a split.
+    The outcome string is not a mark. A clock time is stored so the rules
+    can grade it. Done with no time stores the completion and no mark.
+    Easy and long runs do not store a mark. Nothing here fills in a pace
+    or a split.
     """
+    _ = outcome
     template_id = _template(session)
     if template_id is None:
         return {"ok": False, "error": "That workout is not in this plan.", "row": None}
-    hard = quality_day(session)
-    mark = outcome_mark(outcome) if hard else None
-    if hard and mark not in MARKS:
-        return {
-            "ok": False,
-            "error": "Choose behind, on target, or ahead.",
-            "row": None,
-        }
     seconds = one_time(time_text)
     if seconds is None:
         return {
@@ -141,8 +135,6 @@ def finish_session(session: object, outcome: object, time_text: object) -> dict:
         "numbers": list(seconds),
         "text": text,
     }
-    if mark is not None:
-        row["mark"] = mark
     return {"ok": True, "error": "", "row": row}
 
 

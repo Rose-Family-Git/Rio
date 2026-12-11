@@ -25,7 +25,7 @@ from api.main import create_app
 from api.strava_flow import redirect_for_api
 from engines.explain import insight_inputs_ok
 from services.season_commit import apply_activity_marks, plan_for_adapt
-from tests.test_api import INPUTS, NOTE, _generate, _golden, _sign_up, _six
+from tests.test_api import INPUTS, NOTE, _generate, _golden, _sign_up, _six, log_week_mark
 from ui.accounts import create_account, read_local, write_local
 from ui.cloud_store import MemoryDirectory
 from ui.result import goal_seconds
@@ -291,38 +291,54 @@ def test_sync_uses_the_stored_base_and_a_failure_does_not_stick(monkeypatch) -> 
         raise AssertionError(body)
     if "token-access-secret" in first.text or "token-refresh-secret" in first.text:
         raise AssertionError("the sync response included a token")
-    if body["committed"] is not True or body["marks"].get("1") != "smashing":
-        raise AssertionError(body["marks"])
-    if body["quality_base_weeks"] != [1]:
-        raise AssertionError(body["quality_base_weeks"])
+    if body["committed"] is not False or body.get("marks"):
+        raise AssertionError(body.get("marks"))
+    if "activity_strava_excluded" not in (body.get("reason_codes") or []):
+        raise AssertionError(body.get("reason_codes"))
+    if _six(body["plan"]) != _six(original):
+        raise AssertionError("an unconfirmed Strava sync adapted the season")
     if called["model"]:
         raise AssertionError("the model ran during sync")
-    first_plan = body["plan"]
-    first_actuals = deepcopy(body["actuals"])
-    first_marks = {int(key): value for key, value in body["marks"].items()}
     rows.append(_run(thursday["date"], 12))
     second = client.post("/strava/sync", json={"scope": "all"})
     if second.status_code != 200 or second.json()["synced"] is not True:
         raise AssertionError(second.text)
-    acts = second.json()["activities"]
+    if _six(second.json()["plan"]) != _six(original):
+        raise AssertionError("the second sync adapted from an unconfirmed Strava row")
+    confirmed = []
+    for row in second.json()["activities"] or []:
+        if not isinstance(row, dict):
+            continue
+        item = dict(row)
+        item["source"] = "confirmed"
+        item["confirmed"] = True
+        confirmed.append(item)
+    tue = [row for row in confirmed if row.get("date") == tuesday["date"]]
+    thu = [row for row in confirmed if row.get("date") == thursday["date"]]
     goal = goal_seconds("1:55.0")
+    first_mark = apply_activity_marks(original, tue, {}, goal, {}, {})
+    if not first_mark.applied or first_mark.plan is None or first_mark.actuals is None or first_mark.marks is None:
+        raise AssertionError(first_mark)
     with_base = apply_activity_marks(
-        first_plan,
-        acts,
-        deepcopy(first_actuals),
+        first_mark.plan,
+        thu,
+        deepcopy(first_mark.actuals),
         goal,
         {1: plan_for_adapt(original)},
-        dict(first_marks),
+        dict(first_mark.marks),
     )
-    without = apply_activity_marks(first_plan, acts, deepcopy(first_actuals), goal, {}, dict(first_marks))
+    without = apply_activity_marks(
+        first_mark.plan,
+        thu,
+        deepcopy(first_mark.actuals),
+        goal,
+        {},
+        dict(first_mark.marks),
+    )
     if with_base.plan is None or without.plan is None:
-        raise AssertionError("the Thursday run did not adapt, so the base was not tested")
+        raise AssertionError("the confirmed Thursday run did not adapt, so the base was not tested")
     if _six(with_base.plan) == _six(without.plan):
-        raise AssertionError("this fixture no longer shows a double adapt")
-    if _six(second.json()["plan"]) != _six(with_base.plan):
-        raise AssertionError("the second sync did not use the stored quality base")
-    if _six(second.json()["plan"]) == _six(without.plan):
-        raise AssertionError("the second sync adapted the week from the already adapted plan")
+        raise AssertionError("a confirmed rep no longer shows the stored-base difference")
     _age_last_sync(client)
     recent = client.post("/strava/sync", json={"scope": "recent"})
     full = client.post("/strava/sync", json={"scope": "all"})
@@ -890,9 +906,9 @@ def test_settings_library_home_plan_profile_and_session(monkeypatch) -> None:
     refused = client.post("/seasons/current/clear", json={"confirm": False})
     if refused.status_code != 400:
         raise AssertionError(refused.text)
-    marked = client.post("/seasons/current/marks", json={"week": 1, "choice": "on_track"})
-    if marked.status_code != 200 or marked.json()["quality_base_weeks"] != [1]:
-        raise AssertionError(marked.text)
+    marked = log_week_mark(client, generated["plan"], 1, "on_track")
+    if marked["quality_base_weeks"] != [1]:
+        raise AssertionError(marked["quality_base_weeks"])
     cleared = client.post("/seasons/current/clear", json={"confirm": True})
     if cleared.status_code != 200 or cleared.json()["marks"] or cleared.json()["quality_base_weeks"]:
         raise AssertionError(cleared.text)

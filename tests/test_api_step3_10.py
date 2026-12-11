@@ -74,8 +74,8 @@ def test_non_admin_is_forbidden_and_preview_does_not_write_this_login() -> None:
         if client.get("/seasons/current").json()["digest"] != generated["digest"]:
             raise AssertionError("reading the preview wrote this login")
         blocked = client.post(
-            "/seasons/current/marks",
-            json={"week": 1, "choice": "on_track"},
+            "/seasons/current/results",
+            json={"date": "2026-04-21", "text": "70"},
             headers={"X-RIO-Preview": "test", "If-Match": generated["digest"]},
         )
         if blocked.status_code != 400 or blocked.json()["detail"] != "This login is not changed.":

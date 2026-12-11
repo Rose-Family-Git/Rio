@@ -13,6 +13,7 @@ const athlete = {
 
 function sessionBody(kind: "quality" | "easy" | "done", confirmAdapt = true) {
   const quality = kind === "quality";
+  const seed: (number | null)[] = quality ? [null, null, null, null, null, null] : [];
   return {
     date: quality || kind === "done" ? "2026-11-10" : "2026-11-12",
     session: {
@@ -27,6 +28,33 @@ function sessionBody(kind: "quality" | "easy" | "done", confirmAdapt = true) {
     viewed: false,
     digest: "digest-1",
     label: quality || kind === "done" ? "6 × 400 m near goal 800 pace, 90 s rest" : "8 km easy, Zone 2",
+    purpose: quality || kind === "done" ? "build" : "recover",
+    why_today:
+      quality || kind === "done"
+        ? {
+            line: "Today is speed endurance because phase 4, Speed endurance arrives, trains speed endurance and aerobic power.",
+            reason_code: "why_family_speed_endurance",
+            family: "speed_endurance",
+          }
+        : {
+            line: "This easy day protects the speed endurance and aerobic power work in phase 4, Speed endurance arrives.",
+            reason_code: "why_family_aerobic",
+            family: "aerobic",
+          },
+    pace_why:
+      quality || kind === "done"
+        ? {
+            line: "The pace rule is today's race time, and the input is 1:58.0.",
+            reason_code: "pace_progress_today_800",
+            rule: "today's race time",
+            input: "1:58.0",
+          }
+        : {
+            line: "The pace rule is your easy pace, and the input is 7:45 per mile.",
+            reason_code: "pace_why_easy",
+            rule: "your easy pace",
+            input: "7:45 per mile",
+          },
     structure: quality || kind === "done" ? "6 × 400 m, 90 s rest" : "One continuous easy run, planned 8000 m.",
     target: "Hit the session.",
     reasons: ["Phase 4", "Primary work for this phase"],
@@ -41,7 +69,8 @@ function sessionBody(kind: "quality" | "easy" | "done", confirmAdapt = true) {
     boxes: quality ? 6 : 0,
     targets: quality ? ["71.2", "71.2", "71.2", "71.2", "71.2", "71.2"] : [],
     rest: false,
-    seed: quality ? [null, null, null, null, null, null] : [],
+    seed,
+    seed_from_strava: false,
     summary: "",
     match: quality ? { reps: "70, 71", work: "2,400 m", heart_rate: "150 bpm" } : null,
     heart_rate: "",
@@ -63,6 +92,7 @@ async function install(
     delay?: number;
     hold?: { go: boolean };
     summary?: string;
+    stravaSeed?: boolean;
   },
 ) {
   let signed = false;
@@ -108,6 +138,18 @@ async function install(
           viewed: false,
           digest: "digest-1",
           label: "Rest day",
+          purpose: "recover",
+          why_today: {
+            line: "This day is off so the hard work can land.",
+            reason_code: "why_family_off",
+            family: "off",
+          },
+          pace_why: {
+            line: "The pace rule is none, and the input is none.",
+            reason_code: "pace_why_off",
+            rule: "none",
+            input: "none",
+          },
           structure: "",
           target: "",
           reasons: [],
@@ -127,6 +169,11 @@ async function install(
       const body = sessionBody(options.session || "quality", options.confirmAdapt !== false);
       if (viewed) body.viewed = true;
       if (options.summary) body.summary = options.summary;
+      if (options.stravaSeed) {
+        body.seed = [70, 71, 72, 73, 74, 75];
+        body.seed_from_strava = true;
+        body.confirm_adapt = false;
+      }
       return json(route, body);
     }
     if (path === "/activities") {
@@ -204,6 +251,10 @@ test("a rest day says Rest day", async ({ page }) => {
   await expect(page.getByRole("heading", { name: "Friday" })).toBeVisible();
   await expect(page.locator(".rio-range").first()).toHaveText("2026-11-13");
   await expect(page.getByText("Rest day")).toBeVisible();
+  await expect(page.locator(".rio-why-today")).toHaveCount(1);
+  await expect(page.locator(".rio-why-today")).toHaveText("This day is off so the hard work can land.");
+  await expect(page.locator(".rio-pace-why")).toHaveText("The pace rule is none, and the input is none.");
+  await expect(page.locator(".rio-purpose")).toHaveCount(0);
   await expect(page.getByText("not in this plan")).toHaveCount(0);
   await expect(page.getByText("404")).toHaveCount(0);
   await expect(page.getByText("Result")).toHaveCount(0);
@@ -226,6 +277,14 @@ test("a quality day states the rep time, the average, and asks before it saves",
   await expect(page.getByText("Open a workout from Home or Plan.")).toBeVisible();
   await page.goto("/session?date=2026-11-10");
   await expect(page.getByRole("heading", { name: "Tuesday" })).toBeVisible();
+  await expect(page.locator(".rio-purpose")).toHaveText("Build");
+  await expect(page.locator(".rio-why-today")).toHaveCount(1);
+  await expect(page.locator(".rio-why-today")).toHaveText(
+    "Today is speed endurance because phase 4, Speed endurance arrives, trains speed endurance and aerobic power.",
+  );
+  await expect(page.locator(".rio-pace-why")).toHaveCount(1);
+  await expect(page.locator(".rio-pace-why")).toHaveText("The pace rule is today's race time, and the input is 1:58.0.");
+  await expect(page.locator(".rio-purpose")).not.toContainText("pace rule");
   await expect(page.getByText("6 × 400 m near goal 800 pace, 90 s rest")).toBeVisible();
   await expect(page.getByText("6 × 400 m @ 71.2 s, 90 s rest")).toBeVisible();
   await expect(page.getByText(/^Average /)).toHaveCount(0);
@@ -266,6 +325,19 @@ test("a quality day states the rep time, the average, and asks before it saves",
   await expect(page.getByText("Confirm this result before the plan changes.")).toBeVisible();
   await page.getByRole("button", { name: "Confirm", exact: true }).click();
   await expect.poll(() => posted.count).toBe(1);
+});
+
+test("strava-filled reps do not save until the runner confirms them", async ({ page }) => {
+  const posted = { count: 0, texts: [] as string[] };
+  await install(page, { session: "quality", posted, stravaSeed: true });
+  await signIn(page);
+  await page.goto("/session?date=2026-11-10");
+  await expect(page.getByLabel("Rep 1")).toHaveValue("70");
+  await expect(page.getByText("Filled from Strava. Confirm these reps before they set a mark.")).toBeVisible();
+  await expect.poll(() => posted.count).toBe(0);
+  await page.getByRole("button", { name: "Confirm reps" }).click();
+  await expect.poll(() => posted.count).toBe(1);
+  expect(posted.texts?.[0]).toContain("70");
 });
 
 test("an easy run uses the saved pace and does not ask for a rep time", async ({ page }) => {
@@ -310,10 +382,10 @@ test("no-watch shows Done and the confirm dialog only when a time is entered", a
   await expect(page.getByRole("region", { name: "Workout" }).getByRole("button", { name: "Done" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Couldn't finish" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Add a time" })).toBeVisible();
-  await expect(page.getByRole("button", { name: "Behind" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Behind" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "On track" })).toHaveCount(0);
   await page.getByRole("button", { name: "Done" }).click();
-  await expect(page.getByText("Choose behind, on target, or ahead.")).toBeVisible();
-  await page.getByRole("button", { name: "On track" }).click();
+  await expect(page.getByText("Choose behind, on target, or ahead.")).toHaveCount(0);
   await page.getByRole("button", { name: "Add a time" }).click();
   await page.getByLabel("Time", { exact: true }).fill("1:12.4");
   await page.getByRole("button", { name: "Done" }).click();

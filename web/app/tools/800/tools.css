@@ -1,0 +1,108 @@
+/* Free /tools/800. Paper and the grain, same as the other public pages. */
+.page-tool-800 {
+  min-height: 100dvh;
+  background-color: var(--paper);
+  background-image: var(--pattern);
+  background-size: var(--pattern-size);
+  background-position: 0 0, 3px 5px;
+  color: var(--ink);
+  font-family: var(--font);
+  text-align: left;
+}
+
+.rio-tool-top {
+  padding: 8.8px var(--gutter) 0;
+}
+
+.rio-tool-top a {
+  display: inline-flex;
+  align-items: center;
+  min-width: 44px;
+  min-height: 44px;
+  font-family: var(--display);
+  font-weight: 800;
+  letter-spacing: -0.04em;
+  font-size: 1.05rem;
+}
+
+.page-tool-800 main {
+  padding: 22.4px var(--gutter) 56px;
+  max-width: 72rem;
+}
+
+.page-tool-800 h1 {
+  margin: 0;
+  font-family: var(--display);
+  font-weight: 800;
+  letter-spacing: -0.04em;
+  line-height: 0.95;
+  font-size: clamp(2.6rem, 6vw, 4.2rem);
+}
+
+.rio-tool-lede {
+  margin: 13.6px 0 0;
+  max-width: 40rem;
+  color: var(--ink-2);
+  font-size: 1.05rem;
+  line-height: 1.5;
+}
+
+.rio-tool-index {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+  margin: 20px 0 0;
+}
+
+.rio-tool-index a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 13.6px;
+  border: var(--hairline);
+  border-radius: var(--radius-pill);
+  background: var(--surface);
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+  font-weight: 400;
+  font-size: 0.92rem;
+  text-decoration: none;
+}
+
+.rio-tool-scroll {
+  overflow-x: auto;
+  margin-top: 22.4px;
+}
+
+.rio-tool-table {
+  width: 100%;
+  min-width: 52rem;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+
+.rio-tool-table caption {
+  caption-side: top;
+  text-align: left;
+  margin: 0 0 8.8px;
+  color: var(--muted);
+  font-size: 0.95rem;
+}
+
+.rio-tool-table th,
+.rio-tool-table td {
+  text-align: left;
+  padding: 5.6px 7.2px;
+  border-bottom: 1px solid var(--line);
+  color: var(--ink);
+  white-space: nowrap;
+}
+
+.rio-tool-table thead th {
+  position: sticky;
+  top: 0;
+  background: var(--paper);
+  color: var(--ink-2);
+  font-size: var(--fs-floor);
+  font-weight: 700;
+}

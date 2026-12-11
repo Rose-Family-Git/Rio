@@ -1721,6 +1721,18 @@ h2.rio-section,
     width: 100% !important;
   }
 }
+.rio-why-today {
+  margin: 0.35rem 0 0 !important;
+  color: #121110 !important;
+  font-size: 0.95rem !important;
+  line-height: 1.4 !important;
+}
+.rio-pace-why {
+  margin: 0.15rem 0 0.2rem !important;
+  color: #6E6A64 !important;
+  font-size: 0.9rem !important;
+  line-height: 1.4 !important;
+}
 .rio-pace { margin-top: 0.45rem; }
 .rio-pace-line {
   margin: 0.12rem 0 0 !important;

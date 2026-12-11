@@ -575,18 +575,25 @@ def test_if_match_refuses_a_stale_season_write() -> None:
     _directory, client = _hosted()
     generated = _generate(client)
     digest = generated["digest"]
+    from tests.test_api import _quality_session, _result_text
+
+    session = _quality_session(generated["plan"], 1)
+    text = _result_text(session, "on_track")
     stale = client.post(
-        "/seasons/current/marks",
-        json={"week": 1, "choice": "on_track"},
+        "/seasons/current/results",
+        json={"date": session["date"], "text": text},
         headers={"If-Match": "not-the-digest"},
     )
     if stale.status_code != 412:
         raise AssertionError(stale.text)
     if client.get("/seasons/current").json()["marks"]:
         raise AssertionError("a stale write landed")
+    gone = client.post("/seasons/current/marks", json={"week": 1, "choice": "on_track"})
+    if gone.status_code not in (404, 405):
+        raise AssertionError(gone.status_code)
     saved = client.post(
-        "/seasons/current/marks",
-        json={"week": 1, "choice": "on_track"},
+        "/seasons/current/results",
+        json={"date": session["date"], "text": text},
         headers={"If-Match": f'"{digest}"'},
     )
     if saved.status_code != 200 or saved.json()["marks"] != {"1": "on_track"}:
@@ -601,7 +608,10 @@ def test_if_match_refuses_a_stale_season_write() -> None:
         raise AssertionError(cleared.text)
     if client.get("/seasons/current").json()["digest"] != later:
         raise AssertionError("a stale clear changed the season")
-    open_write = client.post("/seasons/current/marks", json={"week": 1, "choice": "smashing"})
+    open_write = client.post(
+        "/seasons/current/results",
+        json={"date": session["date"], "text": _result_text(session, "smashing")},
+    )
     if open_write.status_code != 200:
         raise AssertionError("a write without If-Match was refused")
 

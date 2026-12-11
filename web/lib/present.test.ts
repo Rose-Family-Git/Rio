@@ -22,7 +22,7 @@ test("exclusive choices use one segmented control", () => {
   assert.match(settings, /legend>Date format<\/legend>\s*<div className="rio-segments">/);
   assert.match(settings, /role="status"/);
   assert.match(enhance, /\.rio-v3 \.rio-segments label:has\(input:checked\)/);
-  assert.match(session, /role="group" aria-label="How it felt"/);
-  assert.match(home, /role="group" aria-label="How it felt"/);
+  assert.equal(session.includes('aria-label="How it felt"'), false);
+  assert.equal(home.includes('aria-label="How it felt"'), false);
   assert.match(enhance, /\.rio-v3 \.rio-done-choices button\[aria-pressed="true"\]/);
 });

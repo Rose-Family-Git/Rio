@@ -20,7 +20,7 @@ from fastapi.testclient import TestClient
 
 from api.main import create_app
 from engines.pace import FAMILY_FRACTION
-from tests.test_api import INPUTS, NOTE, _generate
+from tests.test_api import INPUTS, NOTE, _generate, log_week_mark
 from ui.accounts import create_account, write_local
 from ui.settings import TIME_ZONES, chosen_timezone, local_today
 
@@ -225,9 +225,9 @@ def test_clear_keeps_notes_and_reset_keeps_the_account(tmp_path: Path) -> None:
     noted = client.post("/seasons/current/notes", json={"date": day, "note": NOTE, "viewed": True})
     if noted.status_code != 200:
         raise AssertionError(noted.text)
-    marked = client.post("/seasons/current/marks", json={"week": 1, "choice": "on_track"})
-    if marked.status_code != 200 or not marked.json()["marks"]:
-        raise AssertionError(marked.text)
+    marked = log_week_mark(client, generated["plan"], 1, "on_track")
+    if not marked["marks"]:
+        raise AssertionError(marked["marks"])
     refused = client.post("/seasons/current/clear", json={"confirm": False})
     if refused.status_code != 400:
         raise AssertionError(refused.text)

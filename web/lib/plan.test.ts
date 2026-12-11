@@ -135,6 +135,28 @@ test("a week with no logged work does not invent meters", () => {
   assert.equal(next.completed, "Marked");
   assert.equal(next.marks, "On track");
   assert.equal(next.next, "Next week is an easy week.");
+  const slid = recapView({
+    week: 1,
+    sessions: [
+      { date: "2026-11-10", week_number: 1, day_of_week: "Tuesday", template_id: "se_400_r90_x6", reason_codes: ["phase_4"] },
+      { date: "2026-11-17", week_number: 2, day_of_week: "Tuesday", template_id: "se_300_r75_x8", reason_codes: ["phase_3", "moved_back_one_week"] },
+    ],
+    actuals: {},
+    marks: { "1": "not_hitting" },
+    distances: {},
+  });
+  assert.equal(slid.next, "Next week moves back one week.");
+  const skipped = recapView({
+    week: 1,
+    sessions: [
+      { date: "2026-11-10", week_number: 1, day_of_week: "Tuesday", template_id: "se_300_r75_x8", reason_codes: ["phase_3"] },
+      { date: "2026-11-17", week_number: 2, day_of_week: "Tuesday", template_id: "se_400_r90_x6", reason_codes: ["phase_4", "skipped_ahead_one_week"] },
+    ],
+    actuals: {},
+    marks: { "1": "smashing" },
+    distances: {},
+  });
+  assert.equal(skipped.next, "Next week skips ahead one week.");
   const later = recapView({ week: 2, sessions, actuals: {}, marks: {}, distances: { "2026-11-10": 400 } });
   assert.equal(later.volume, "0 m · 400 m the week before");
   const ridden = recapView({
@@ -175,6 +197,8 @@ test("a week with no logged work does not invent meters", () => {
 test("reasons are plain words, and an unknown code keeps its words", () => {
   assert.equal(plainReason("weekly_aerobic_long_run"), "The weekly long run");
   assert.equal(plainReason("phase_3"), "Phase 3");
+  assert.equal(plainReason("moved_back_one_week"), "Moved back one week");
+  assert.equal(plainReason("skipped_ahead_one_week"), "Skipped ahead one week");
   assert.equal(plainReason("custom_code"), "custom code");
   assert.equal(statusLabel(["phase_4", "weekly_aerobic_long_run"]), "Long");
   assert.equal(statusLabel(["phase_4"]), "");

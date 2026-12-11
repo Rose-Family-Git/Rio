@@ -21,7 +21,9 @@ from ui.progress import MARKS, week_volume
 _CHANGE = (
     ("extra_easy_week", "Next week is an easy week."),
     ("harder_template", "Next week uses a harder session."),
+    ("moved_back_one_week", "Next week moves back one week."),
     ("moved_back_one_phase", "Next week moves back one phase."),
+    ("skipped_ahead_one_week", "Next week skips ahead one week."),
     ("advanced_one_phase", "Next week advances one phase."),
 )
 
