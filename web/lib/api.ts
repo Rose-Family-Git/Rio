@@ -1,4 +1,5 @@
 import type { ConfirmLink } from "./confirm-link";
+import type { PromptReply, SkewReport } from "./review-prompt";
 import type { CoachAthlete, CoachRoster, TeamInvite, TeamMine } from "./team-home";
 import type { AdminReview, QueueReason } from "./review-queue";
 import type { JoinTeamBody, StoredShare, TeamMine as AthleteTeam } from "./team";
@@ -299,6 +300,23 @@ export const api = {
     }),
 
   reviewMine: () => request<ReviewMine>("/reviews/me"),
+
+  reviewPrompt: (standing: boolean) =>
+    request<PromptReply>(`/reviews/prompt${standing ? "?standing=1" : ""}`),
+
+  reviewPromptShown: (standing: boolean) =>
+    request<PromptReply>(`/reviews/prompt${standing ? "?standing=1" : ""}`, {
+      method: "POST",
+      body: JSON.stringify({ action: "shown" }),
+    }),
+
+  reviewPromptOptOut: () =>
+    request<PromptReply>("/reviews/prompt", {
+      method: "POST",
+      body: JSON.stringify({ action: "opt_out" }),
+    }),
+
+  reviewSkew: () => request<SkewReport>("/admin/reviews/skew"),
 
   saveReview: (body: Record<string, unknown>, editing: boolean) =>
     request<ReviewMine>("/reviews", {
