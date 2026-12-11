@@ -1,5 +1,5 @@
 -- Coach pick and unlock. Safe to run more than once.
--- Run this in the SQL editor after 034_coach_write_routes.sql. The app does not apply it.
+-- Run this in the SQL editor after 038_review_prompt.sql. The app does not apply it.
 -- 004 stays unused. 025 and 026 stay reserved.
 --
 -- coach_apply_session locks one day to a menu workout, or unlocks it.

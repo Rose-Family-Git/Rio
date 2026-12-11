@@ -70,7 +70,9 @@ The service role bypasses those policies. The app uses it only on the server, an
 
 `037_review_replies.sql` keeps one reply per review. The reply table comes from 029. This file adds a unique index on `review_id`. The row stays the review id, the author id, and the text. The label is not a column. Running the file writes no rows. Row level security stays on. `anon` and `authenticated` stay revoked. The service role keeps the table. Run it after 036. It is safe to run again. Until it has been run, a second reply can still be rejected by the API. `004` stays unused. `025` and `026` stay reserved.
 
-`038_coach_session_pick.sql` lets a coach lock one day to a menu workout and unlock it. The function writes that session on the athlete's plan and stores rio's previous session under `rio_picks`. It does not write a mark. A finished day is refused. Row level security stays on. `anon` cannot execute the function. Run it after 034. It is safe to run again. Until it has been run, a hosted coach cannot save a picked workout. `004` stays unused. `025` and `026` stay reserved.
+`038_review_prompt.sql` adds `reviews.stars`, `reviews.prompt_source`, and `review_prompt_state.source`. A star count is 1 to 5 or null. A source is `block`, `season_end`, or `standing_link`, or null. The public read does not select them. Running the file writes no rows. Row level security stays on. `anon` and `authenticated` stay revoked. Run it after 037. It is safe to run again. Until it has been run, a hosted prompt cannot be stored. `004` stays unused. `025` and `026` stay reserved.
+
+`039_coach_session_pick.sql` lets a coach lock one day to a menu workout and unlock it. The function writes that session on the athlete's plan and stores rio's previous session under `rio_picks`. It does not write a mark. A finished day is refused. Row level security stays on. `anon` cannot execute the function. Run it after 038. It is safe to run again. Until it has been run, a hosted coach cannot save a picked workout. `004` stays unused. `025` and `026` stay reserved.
 
 After the SQL:
 

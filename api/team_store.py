@@ -1207,7 +1207,7 @@ def _write_error(exc: BaseException) -> ApiError:
     if "coach_apply_session" in text and (
         "does not exist" in text or "could not find" in text or "schema cache" in text
     ):
-        return ApiError(503, "Coach writes could not be saved. Run migration 038.")
+        return ApiError(503, "Coach writes could not be saved. Run migration 039.")
     for name in (
         "coach_place_exercises",
         "coach_update_exercise",

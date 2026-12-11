@@ -179,8 +179,8 @@ def _slide_pair(plan: dict):
     raise AssertionError("no slide changed two quality days")
 
 
-def test_migration_038_names_the_pick_and_does_not_write_a_mark() -> None:
-    text = (ROOT / "supabase" / "migrations" / "038_coach_session_pick.sql").read_text(encoding="utf-8")
+def test_migration_039_names_the_pick_and_does_not_write_a_mark() -> None:
+    text = (ROOT / "supabase" / "migrations" / "039_coach_session_pick.sql").read_text(encoding="utf-8")
     lowered = text.lower()
     for needle in (
         "coach_apply_session",

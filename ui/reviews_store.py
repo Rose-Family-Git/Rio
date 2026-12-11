@@ -23,6 +23,7 @@ from ui.accounts import AccountError, last_key, read_record, record_keys, write_
 from ui.cloud_store import CloudAuthError, MemoryDirectory
 from ui.past_seasons import KEY_PREFIX
 from ui.review_limits import claim_post, release_account, release_post
+from ui.review_prompt import PROMPT_SOURCES, clean_stars
 from ui.reviews import (
     HOLD_REFUSED,
     LIMIT_REFUSED,
@@ -56,7 +57,7 @@ from ui.reviews import (
 )
 
 REVIEW_RECORD = "rio.api.reviews.v1"
-_SELECT = "id,user_id,body,reason_code,kept,created_at,pr_text,pr_label"
+_SELECT = "id,user_id,body,reason_code,kept,created_at,pr_text,pr_label,stars,prompt_source"
 _PUBLIC_SELECT = "id,user_id,body,created_at,pr_text,pr_label,reason_code"
 _UNAVAILABLE = "Reviews could not be saved. Run migration 030."
 _PUBLIC_UNAVAILABLE = "Reviews could not be loaded. Run migration 030."
@@ -134,6 +135,8 @@ def save_review(
     pr_seconds: str,
     reason_code: str,
     editing: bool,
+    stars: object = None,
+    prompt_source: object = None,
 ) -> dict:
     """Insert or replace this account's one review. A second insert writes nothing."""
     if reason_code not in STORE_CODES:
@@ -149,6 +152,7 @@ def save_review(
             if counted != 1:
                 raise ApiError(400, message_for(LIMIT_REFUSED), reason_code=LIMIT_REFUSED)
             row = _new_row(principal.user_id, body, pr, pr_seconds, reason_code)
+            _stamp_prompt(row, stars, prompt_source, keep=False)
             try:
                 _insert(principal, directory, row)
             except ApiError:
@@ -162,6 +166,7 @@ def save_review(
             row["pr_seconds"] = pr_seconds
             row["pr_label"] = PR_LABEL if pr else ""
             row["reason_code"] = reason_code
+            _stamp_prompt(row, stars, prompt_source, keep=True)
             _replace(principal, directory, row)
             _log(principal, directory, str(row.get("id") or ""), reason_code)
         note_revalidate(directory)
@@ -660,6 +665,7 @@ def _insert(principal: Principal, directory, row: dict) -> None:
         "reason_code": row["reason_code"],
         "kept": False,
         **_pr_columns(row),
+        **_prompt_columns(row),
     }
     try:
         result = _service(directory).table("reviews").insert(payload).execute()
@@ -686,6 +692,7 @@ def _replace(principal: Principal, directory, row: dict) -> None:
         "body": row["body"],
         "reason_code": row["reason_code"],
         **_pr_columns(row),
+        **_prompt_columns(row),
     }
     try:
         _service(directory).table("reviews").update(payload).eq("user_id", principal.user_id).execute()
@@ -1195,6 +1202,29 @@ def _local_save(principal: Principal, state: dict) -> None:
         kept = read_record(principal.accounts_path, principal.email, principal.seal, previous)
         if isinstance(kept, str) and kept:
             write_record(principal.accounts_path, principal.email, principal.seal, previous, kept)
+
+
+def _stamp_prompt(row: dict, stars: object, prompt_source: object, *, keep: bool) -> None:
+    """Store a 1–5 count and a prompt source. Neither one changes the reason code.
+
+    An empty source on an edit leaves the stored source in place.
+    A count outside 1–5 on an edit leaves the stored count in place.
+    """
+    counted = clean_stars(stars)
+    if counted is not None or not keep:
+        row["stars"] = counted
+    source = prompt_source if isinstance(prompt_source, str) and prompt_source in PROMPT_SOURCES else ""
+    if source or not keep:
+        row["prompt_source"] = source
+
+
+def _prompt_columns(row: dict) -> dict:
+    """SQL stores a star count and a source, or null. The public read leaves both off."""
+    stars = clean_stars(row.get("stars"))
+    source = row.get("prompt_source") if isinstance(row.get("prompt_source"), str) else ""
+    if source not in PROMPT_SOURCES:
+        source = ""
+    return {"stars": stars, "prompt_source": source or None}
 
 
 def _pr_columns(row: dict) -> dict:

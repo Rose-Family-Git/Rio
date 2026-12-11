@@ -134,13 +134,21 @@ Username saves and review saves share one closed list. A write returns exactly o
 | `report_noted` | A signed-in account reported a review. The review row stays as it was. |
 | `report_duplicate` | This account already reported that review. Nothing is stored. |
 | `hold_refused` | A medical hold while `REVIEWS_HOLD_MEDICAL` is off. The row stays as it was. |
+| `prompt_ask` | The prompt card may ask. The occasion is a finished block, season end, or the standing link. |
+| `prompt_week_one` | Plan week 1. The card does not ask, including from the standing link. |
+| `prompt_recent` | This account was asked fewer than 30 days ago. The card does not ask. |
+| `prompt_opted_out` | Don't ask again is on. The card does not ask. |
+| `prompt_no_occasion` | There is no finished block, the season has not ended, and this request is not the standing link. The card does not ask. |
+| `prompt_shown` | The card was recorded. The 30-day wait starts. A second record on the same day does not move the date. |
+| `prompt_action_refused` | The prompt action was not `shown` or `opt_out`. Nothing is stored. |
+| `prompt_skew` | The admin source panel. Counts only. A source with fewer than 30 starred reviews has no distribution. |
 | `reply_refused` | A reply on a review that is not published. Nothing is stored. The review stays as it was. |
 | `reply_limit` | This review already has a reply. Nothing is stored. |
 | `reply_stored` | The owner's reply is stored under that review. The log stores this code and no body. The label is `Reply from the owner`. |
 
 Username save order is `username_invalid`, `username_reserved`, `username_refused`, `abuse_refused`, `username_taken`, `username_cooldown`, `username_set`.
 
-Review save order is `reviews_disabled`, `form_refused`, `hidden_refused`, `fill_refused`, `email_unconfirmed`, `not_used_rio`, `username_required`, `review_missing` on an edit, `text_invalid`, `link_refused`, `email_refused`, `phone_refused`, `abuse_refused`, `pr_refused`, `limit_refused`, `held_medical`, `published`. An edit skips `limit_refused`. Delete order is `reviews_disabled`, `form_refused`, `hidden_refused`, `fill_refused`, `confirm_required`, `review_missing`, `review_deleted`. Reply order is `reviews_disabled`, `confirm_required`, `review_missing`, `reply_refused`, `text_invalid`, `link_refused`, `email_refused`, `phone_refused`, `abuse_refused`, `reply_limit`, `reply_stored`. A star count on the write is ignored. The same text at 1 star or 5 stars takes the same code. The digest job sits outside this order. `evaluate` does not return `held_burst`.
+Review save order is `reviews_disabled`, `form_refused`, `hidden_refused`, `fill_refused`, `email_unconfirmed`, `not_used_rio`, `username_required`, `review_missing` on an edit, `text_invalid`, `link_refused`, `email_refused`, `phone_refused`, `abuse_refused`, `pr_refused`, `limit_refused`, `held_medical`, `published`. An edit skips `limit_refused`. Delete order is `reviews_disabled`, `form_refused`, `hidden_refused`, `fill_refused`, `confirm_required`, `review_missing`, `review_deleted`. Reply order is `reviews_disabled`, `confirm_required`, `review_missing`, `reply_refused`, `text_invalid`, `link_refused`, `email_refused`, `phone_refused`, `abuse_refused`, `reply_limit`, `reply_stored`. A star count on the write does not change the reason code. The same text at 1 star or 5 stars takes the same code. A count from 1 to 5 is stored on the review for the admin source panel. It is not on the public page. A prompt source on the write is `block`, `season_end`, or `standing_link`. Any other value is not stored. An empty source on an edit leaves the stored source in place. The source does not change the reason code. The digest job sits outside this order. `evaluate` does not return `held_burst`.
 
 ### Holds, reports, and removals
 
@@ -184,6 +192,14 @@ The job's outcome codes are `digest_sent`, `digest_quiet`, `digest_wait`, `diges
 
 These rules call no model. A review body or response that carries `score`, `probability`, or `readiness` is rejected. `reject_score` stays the check on the insight routes. This note changes no template, constraint, or weight, so the ontology version stays `v0.1`. A review row does not store `ontology_version`.
 
+### Review prompt
+
+`should_prompt` asks after a finished block, at season end, or from the standing link. The order is `reviews_disabled`, `prompt_opted_out`, `prompt_week_one`, `prompt_recent`, `prompt_no_occasion`, `prompt_ask`. Week 1 never asks, including from the standing link. A prompt recorded fewer than 30 days ago does not ask again. The day it was recorded is inside that window on a later read. Don't ask again sets `review_prompt_state.dismissed_at` and the card stays away. `shown` records `prompted_at` and the occasion. A second `shown` on that same day returns `prompt_shown` and does not move the date.
+
+The occasion comes from the plan's start date and goal date, and from whether this request is the standing link. A block is finished when today is in a phase after one that has already ended. Season end is the goal date and every day after it. The standing link wins when the request says so. Season end wins over a finished block. Marks, actuals, pace, and the session result are not read. The card copy does not change with them.
+
+`GET /reviews/prompt` is that decision and writes nothing. `POST /reviews/prompt` takes `action` `shown` or `opt_out`. `standing=1` is the standing link. The flag off is a missing path. `GET /admin/reviews/skew` is the admin account. Each source is `block`, `season_end`, or `standing_link`, with a count of stored reviews that have that source and a star count from 1 to 5. A distribution of those stars is included only when the count is at least 30. The response has no review body, no username, and no account id. `supabase/migrations/038_review_prompt.sql` adds `reviews.stars`, `reviews.prompt_source`, and `review_prompt_state.source`. A local account keeps that prompt row in a sidecar next to the account file. The sidecar has no review text, and it does not rewrite the season.
+
 ### Limits per account in Supabase
 
 Supabase is the counter. The caps are constraints on that account's rows in migrations 028 and 029.
@@ -207,7 +223,7 @@ The athlete can delete their own review and keep the account. That delete requir
 
 After a publish, a hold, a review delete, a username replace shown on a published review, or an account delete, the server drops the cached public render with `REVIEWS_REVALIDATE_SECRET`. A removal posts to `POST /revalidate-reviews` so the landing section reads the rows still stored. Retention follows the table. The next public read returns the rows that are still stored.
 
-The signed-in form is `/review`. It shows "Posting as" the username, an empty equal-star radiogroup, and an optional 800. A published row ends on "Thanks, it's live". Any other stored code ends on the held state, and that review stays off the public page. The public page is the server-rendered `/reviews` route. `GET /reviews` is the public list: published rows with a username, 20 per page, sorted by `newest`, `oldest`, `fastest`, or `slowest`. It keeps `published` and does not read a report count. `POST`, `PATCH`, and `DELETE /reviews`, `GET /reviews/me`, `POST /reviews/{id}/report`, `POST /reviews/{id}/reply`, `POST /reviews/{id}/hold`, and `POST /reviews/{id}/remove` are registered. The admin queue is `GET /admin/reviews`, `POST /admin/reviews/{id}/publish`, and `POST /admin/reviews/{id}/remove`. `supabase/migrations/031_review_reasons.sql` allows the hold reasons on `reviews.reason_code`. The privacy and terms pages do not yet describe a public username or a public review. That wording is a later PR. It does not gate `REVIEWS_ENABLED`.
+The signed-in form is `/review`. It shows "Posting as" the username, an empty equal-star radiogroup, and an optional 800. A published row ends on "Thanks, it's live". Any other stored code ends on the held state, and that review stays off the public page. The public page is the server-rendered `/reviews` route. `GET /reviews` is the public list: published rows with a username, 20 per page, sorted by `newest`, `oldest`, `fastest`, or `slowest`. It keeps `published` and does not read a report count. `POST`, `PATCH`, and `DELETE /reviews`, `GET /reviews/me`, `POST /reviews/{id}/report`, `POST /reviews/{id}/reply`, `POST /reviews/{id}/hold`, and `POST /reviews/{id}/remove` are registered. The admin queue is `GET /admin/reviews`, `POST /admin/reviews/{id}/publish`, and `POST /admin/reviews/{id}/remove`. The prompt card is `GET /reviews/prompt` and `POST /reviews/prompt`. The source panel is `GET /admin/reviews/skew`. `supabase/migrations/031_review_reasons.sql` allows the hold reasons on `reviews.reason_code`. The privacy and terms pages do not yet describe a public username or a public review. That wording is a later PR. It does not gate `REVIEWS_ENABLED`.
 
 ## TB-02 impact note: marks, grading and adaptation
 

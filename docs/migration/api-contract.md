@@ -197,13 +197,21 @@ A refusal is `400` `{"detail": "", "reason_code": ""}` and stores nothing, inclu
 
 No cookie. `200` `{"reviews": [], "total": 0, "page": 1, "page_size": 20, "sort": "newest"}`. Each review is `username`, `body`, `created_at`, `pr`, `pr_label` (`self-reported`), `founder`, and `reply`. `founder` is true when that account is the founder (`RIO_ADMIN_EMAIL`). `reply` is null, or `{ "body": "", "label": "Reply from the owner" }` when an owner reply is stored. The label is that exact string. A reply whose text has a link is left off. Only a `published` row whose account still has a username is included. A `held_medical` row, a hold reason from `REASONS`, a deleted row, and a kept row with no username are left out. A report count is not read. `sort` is `newest`, `oldest`, `fastest`, or `slowest`. Anything else is `newest`. `page` is 1-based. A page has 20 reviews. `404` `{"detail": "Not found.", "reason_code": "reviews_disabled"}` when reviews are off. The response has no `score`, `probability`, or `readiness`.
 
+### `GET /reviews/prompt`
+
+Cookie. `200` `{"ask": false, "reason_code": "", "source": "", "detail": ""}`. `ask` is true only for `prompt_ask`. `source` is then `block`, `season_end`, or `standing_link`. `standing=1` is the standing link. Without it, the occasion is season end when today is on or after the goal date, otherwise a finished block when today is in a later phase. Week 1 is `prompt_week_one`. Don't ask again is `prompt_opted_out`. A prompt fewer than 30 days ago is `prompt_recent`. No occasion is `prompt_no_occasion`. This read writes nothing. Marks, actuals, and the session result are not read. The same dates with a different session result return the same body. `404` when reviews are off. `401` when there is no session. The response has no `score`, `probability`, or `readiness`.
+
+### `POST /reviews/prompt`
+
+Cookie. Body: `{"action": "shown"}` or `{"action": "opt_out"}`. `standing=1` matches the GET. `200` `{"ask": false, "reason_code": "prompt_shown", "source": "", "detail": ""}` when the card is recorded. A second `shown` on that same day returns `prompt_shown` and does not move the date. `opt_out` returns `prompt_opted_out` and the card stays away after that. Any other action is `400` `prompt_action_refused` and writes nothing. A body with `score`, `probability`, `readiness`, or `readiness_score` is `400` and writes nothing. `404` when reviews are off.
+
 ### `GET /reviews/me`
 
 Cookie. `200` `{"review": null, "form_token": "", "hidden_field": "website"}`. `review` is this account's row when one is stored: `id`, `body`, `pr`, `pr_label` (`self-reported`), `pr_seconds`, `created_at`, `reason_code`, `rule_version`. The account id and the email stay off it. `hidden_field` is the input the form leaves empty.
 
 ### `POST /reviews`
 
-Cookie. Body: `{"body": "", "pr": "", "form_token": "", "website": ""}`. `website` stays empty. `200` `{"reason_code": "published", "detail": "", "review": {}, "form_token": "", "hidden_field": "website"}` when the row is stored. `held_medical` is the other code that stores a row, and that row is not public. One review per account. A second post is `limit_refused`. A filled `website` is `hidden_refused`. A post under 4 seconds is `fill_refused`. Both store nothing.
+Cookie. Body: `{"body": "", "pr": "", "form_token": "", "website": "", "stars": 0, "source": ""}`. `website` stays empty. `200` `{"reason_code": "published", "detail": "", "review": {}, "form_token": "", "hidden_field": "website"}` when the row is stored. `held_medical` is the other code that stores a row, and that row is not public. One review per account. A second post is `limit_refused`. A filled `website` is `hidden_refused`. A post under 4 seconds is `fill_refused`. Both store nothing. `stars` from 1 to 5 is stored and is not on the public review. Any other star count is not stored. `source` is `block`, `season_end`, or `standing_link`. Any other source is not stored. An empty source on an edit leaves the stored source. Neither field changes the reason code. The same text at 1 star or 5 stars takes the same code. The response review does not include `stars` or `source`.
 
 ### `PATCH /reviews`
 
@@ -228,6 +236,10 @@ Admin cookie (`RIO_ADMIN_EMAIL`). Any other account is `403`. Body: `{"reason_co
 ### `POST /reviews/{id}/remove`
 
 Admin cookie. Body: `{"reason_code": "fake", "confirm": true}`. `confirm` must be true. `200` `{"reason_code": "fake", "detail": "The review was removed."}`. The row is deleted. The log gains one line with that reason and no body. A code outside `REASONS` is `reason_refused` and the row stays. The removal also clears that account's post count.
+
+### `GET /admin/reviews/skew`
+
+Admin cookie. Any other account is `403`. No cookie is `401`. `200` `{"sources": [], "minimum": 30, "reason_code": "prompt_skew"}`. `sources` is `block`, then `season_end`, then `standing_link`. Each item is `source`, `count`, and `shown`. `count` is stored reviews with that source and a star count from 1 to 5. `shown` is true when `count` is at least 30, and then `stars` is the counts for `"1"` through `"5"`. Under 30, `stars` is left off. The response has no review body, no username, and no account id. `404` when reviews are off. The response has no `score`, `probability`, or `readiness`.
 
 ### `GET /admin/reviews`
 

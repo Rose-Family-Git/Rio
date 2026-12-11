@@ -42,6 +42,8 @@ from ui.reviews import (
     message_for,
     reviews_enabled,
 )
+from ui.review_prompt import clean_source, clean_stars
+from ui.review_prompt_store import prompt_action, prompt_status
 from ui.reviews_store import (
     account_facts,
     delete_review,
@@ -64,6 +66,12 @@ class ReviewBody(BaseModel):
     form_token: str = ""
     website: str = ""
     stars: int | None = None
+    source: str = ""
+
+
+class PromptBody(BaseModel):
+    model_config = ConfigDict(extra="allow")
+    action: str = ""
 
 
 class DeleteBody(BaseModel):
@@ -126,6 +134,25 @@ def read_mine(request: Request) -> dict:
     return _payload(who, review=load_review(who, request.app.state.directory))
 
 
+@router.get("/reviews/prompt")
+def read_prompt(request: Request, standing: str = "") -> dict:
+    """Whether the prompt card asks. This read writes nothing.
+
+    standing=1 is the standing link. The calendar supplies a finished
+    block or season end. How the session went is not read.
+    """
+    who = _open(request)
+    return prompt_status(who, request.app.state.directory, standing=standing)
+
+
+@router.post("/reviews/prompt")
+def write_prompt(body: PromptBody, request: Request, standing: str = "") -> dict:
+    """Record the card, or don't ask again. A bad action writes nothing."""
+    who = _open(request)
+    reject_banned(_sent(body))
+    return prompt_action(who, request.app.state.directory, action=body.action, standing=standing)
+
+
 @router.post("/reviews")
 def post_review(body: ReviewBody, request: Request) -> dict:
     """Store one review. A second post is refused and writes nothing."""
@@ -181,6 +208,8 @@ def _write(body: ReviewBody, request: Request, *, editing: bool) -> dict:
         pr_seconds=decision.pr_seconds,
         reason_code=decision.reason_code,
         editing=editing,
+        stars=clean_stars(body.stars),
+        prompt_source=clean_source(body.source),
     )
     return _payload(
         who,
@@ -252,7 +281,7 @@ def _form(user_id: str, token: str, website: str) -> None:
         _refused(FILL_REFUSED)
 
 
-def _sent(body: ReviewBody | DeleteBody | ReportBody | ModerationBody | ReplyBody) -> dict:
+def _sent(body: ReviewBody | DeleteBody | ReportBody | ModerationBody | PromptBody | ReplyBody) -> dict:
     """Declared fields plus unknown keys, so a banned key is still refused."""
     sent = body.model_dump()
     extra = body.model_extra or {}

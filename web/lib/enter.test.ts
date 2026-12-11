@@ -95,7 +95,9 @@ describe("where sign-in lands", () => {
     assert.match(home, /prompt !== "pending"/);
     const promptRead = home.indexOf("api\n        .heartRate()");
     // JSX gate (not the earlier load-deadline wait) must follow the heart-rate read.
-    const homePaint = home.indexOf("home && prompt !== \"pending\" && !linkProblem");
+    const homePaint = home.indexOf(
+      "home && prompt !== \"pending\" && reviewPrompt !== \"pending\" && !linkProblem",
+    );
     assert.ok(promptRead !== -1 && homePaint !== -1 && promptRead < homePaint);
     assert.match(gate, /gateCover/);
     assert.equal(gate.includes("PageSkeleton"), false);
