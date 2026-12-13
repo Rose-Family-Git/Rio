@@ -17,7 +17,7 @@ import time
 from datetime import date, datetime, timezone
 
 from api.errors import ApiError
-from services.season_commit import apply_activity_marks
+from services.season_commit import apply_activity_marks, manual_rep_times
 from ui.activities import NOT_CONNECTED_NOTICE
 from ui.cloud_config import read_setting
 from ui.result import goal_seconds
@@ -406,20 +406,35 @@ def _by_id(rows: object) -> tuple[list[str], dict[str, dict]]:
     return order, found
 
 
-def merge_strava(existing: object, runs: list) -> list:
-    """Imported runs replace the same id. Older runs stay."""
+def merge_sources(existing: object, incoming: list) -> list:
+    """One row per id. The incoming row replaces that id and keeps its source.
+
+    A rio manual run and a Strava import share this merge. Neither source
+    rewrites the other's id.
+    """
     order, found = _by_id(existing)
-    for run in runs:
-        if not isinstance(run, dict):
+    for row in incoming or []:
+        if not isinstance(row, dict):
             continue
-        activity = to_stored_activity(run)
-        ident = str(activity.get("id") or "")
+        ident = str(row.get("id") or "")
         if not ident:
             continue
         if ident not in found:
             order.append(ident)
-        found[ident] = activity
+        found[ident] = row
     return [found[ident] for ident in order]
+
+
+def merge_strava(existing: object, runs: list) -> list:
+    """Imported runs replace the same id. Older runs, including a manual run, stay."""
+    prepared = []
+    for run in runs:
+        if not isinstance(run, dict):
+            continue
+        activity = to_stored_activity(run)
+        if activity.get("id"):
+            prepared.append(activity)
+    return merge_sources(existing, prepared)
 
 
 def drop_strava(existing: object) -> list:
@@ -440,9 +455,109 @@ def _stored_runs(app, principal) -> list[dict]:
     return found
 
 
+def _meters(value: object) -> float | None:
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        return None
+    number = float(value)
+    if number <= 0:
+        return None
+    return number
+
+
+def _owned_manual(row: dict) -> bool:
+    if row.get("source") == "rio":
+        return True
+    ident = row.get("id")
+    return isinstance(ident, str) and ident.startswith("rio-")
+
+
+def _load_manual(principal, directory) -> list | None:
+    """Rio runs, or None when the store could not be read. An empty log is []."""
+    from api.errors import ApiError
+    from api.manual_store import load_rows
+    from ui.accounts import AccountError
+    from ui.cloud_store import CloudAuthError
+
+    try:
+        rows = load_rows(principal, directory)
+    except (ApiError, AccountError, CloudAuthError):
+        return None
+    return rows if isinstance(rows, list) else []
+
+
+def _without_stale_manual(existing: object, live: list) -> list:
+    """Drop a rio row the runner deleted. Strava rows stay for disconnect to remove."""
+    ids = set()
+    for row in live:
+        if isinstance(row, dict) and isinstance(row.get("id"), str) and row["id"]:
+            ids.add(row["id"])
+    kept = []
+    for row in existing or []:
+        if isinstance(row, dict) and _owned_manual(row) and str(row.get("id") or "") not in ids:
+            continue
+        kept.append(row)
+    return kept
+
+
+def manual_activity_rows(rows: list, sessions: object) -> list:
+    """Activity-list shape for rio-owned runs, matched to the planned date.
+
+    Source stays rio. Reason code activity_manual_run. WORK meters are the
+    distance the runner entered. Rep times are the laps the runner typed.
+    """
+    prepared = []
+    for run in rows or []:
+        if not isinstance(run, dict):
+            continue
+        ident = run.get("id")
+        day = run.get("date")
+        if not isinstance(ident, str) or not ident.strip() or not isinstance(day, str) or not day:
+            continue
+        distance = _meters(run.get("distance_m"))
+        if distance is None:
+            distance = _meters(run.get("distance"))
+        heart = run.get("average_hr")
+        if heart is None:
+            heart = run.get("heart_rate")
+        moving = run.get("moving_seconds")
+        if moving is None:
+            moving = run.get("elapsed_seconds")
+        row = {
+            "id": ident.strip(),
+            "date": day,
+            "name": run.get("name") or "Run",
+            "matched": False,
+            "work_m": distance,
+            "distance": distance,
+            "start": str(run.get("start_local") or run.get("start") or ""),
+            "reps": manual_rep_times(run),
+            "source": "rio",
+            "reason_codes": ["activity_manual_run"],
+            "template_id": "",
+            "elapsed_seconds": run.get("elapsed_seconds"),
+            "moving_seconds": moving,
+        }
+        if isinstance(heart, (int, float)) and not isinstance(heart, bool):
+            row["heart_rate"] = heart
+        version = run.get("ontology_version")
+        if isinstance(version, str) and version.strip():
+            row["ontology_version"] = version.strip()
+        prepared.append(row)
+    return match_runs(prepared, sessions)
+
+
 def attach_activities(app, principal, season) -> None:
-    """The season list, with stored Strava runs winning on the same id."""
-    order, found = _by_id(season.activities)
+    """The season list. Stored Strava runs and rio manual runs merge by id.
+
+    The same id keeps one row. A manual run keeps source rio. A Strava run
+    keeps source strava. Disconnect drops only the Strava rows.
+    """
+    sessions = season.plan.get("sessions") if isinstance(getattr(season, "plan", None), dict) else []
+    manual = _load_manual(principal, getattr(app.state, "directory", None))
+    existing = season.activities
+    if manual is not None:
+        existing = _without_stale_manual(existing, manual)
+    order, found = _by_id(existing)
     for row in _stored_runs(app, principal):
         ident = str(row.get("id") or "")
         if not ident:
@@ -451,7 +566,35 @@ def attach_activities(app, principal, season) -> None:
         if ident not in found:
             order.append(ident)
         found[ident] = row
+    if manual is not None:
+        for row in manual_activity_rows(manual, sessions):
+            ident = str(row.get("id") or "")
+            if not ident:
+                continue
+            if ident not in found:
+                order.append(ident)
+            found[ident] = row
     season.activities = [found[ident] for ident in order]
+
+
+def commit_manual_marks(app, principal, directory, today) -> None:
+    """Match the open season's rio runs and mark a quality week that has reps.
+
+    The run is already stored. No open season means there is nothing to mark.
+    """
+    from api.errors import ApiError
+    from api.season_service import open_season
+
+    try:
+        season = open_season(principal, directory, today)
+    except ApiError as exc:
+        if getattr(exc, "status", None) == 404:
+            return
+        raise
+    attach_activities(app, principal, season)
+    outcome = _apply(season, season.activities)
+    if _keep(season, outcome):
+        _save_season(principal, directory, season)
 
 
 def _apply(season, activities: list):
