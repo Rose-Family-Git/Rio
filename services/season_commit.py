@@ -15,7 +15,14 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-from engines.season import adapt, copy_adapt_log, keep_race_checklist, keep_replay_fields
+from engines.season import (
+    adapt,
+    carry_session_locks,
+    copy_adapt_log,
+    keep_race_checklist,
+    keep_replay_fields,
+    typed_result_dates,
+)
 from ui.auto_adapt import auto_adapt, unconfirmed_fills
 from ui.no_watch import timed_mark
 from ui.plan_store import MARKS
@@ -167,10 +174,20 @@ def adapt_from_result(plan: dict, week: int, outcome: str, bases: dict, actuals:
     for later in list(bases):
         if later > week:
             del bases[later]
-    updated = adapt(bases[week], week, outcome)
+    prepared = carry_session_locks(bases[week], plan)
+    races = plan.get("coach_race_dates") if isinstance(plan, dict) else None
+    updated = adapt(
+        prepared,
+        week,
+        outcome,
+        typed_dates=typed_result_dates(actuals),
+        race_dates=races,
+    )
     # The base is the plan from before this week's results. Ticks made after
-    # that snapshot stay on the plan the athlete has open.
+    # that snapshot stay on the plan the athlete has open. A coach pick made
+    # after that snapshot stays too.
     keep_race_checklist(plan, updated)
+    keep_replay_fields(plan, updated)
     attach_actuals(updated, actuals)
     return updated
 
