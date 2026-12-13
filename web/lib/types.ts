@@ -329,6 +329,7 @@ export type PlanSession = {
   pace_why?: PaceWhy | null;
   target?: string;
   reason_codes?: string[];
+  moved_by_week?: number;
   prescription?: Prescription | null;
   race?: RaceSplits;
   race_today?: RaceSplits;
@@ -369,6 +370,7 @@ export type PlanResponse = {
   calendar: PlanDay[][];
   weeks: PlanWeek[];
   sessions: PlanSession[];
+  ignored_weeks?: number[];
   actuals?: CurrentSeason["actuals"];
   pace_status?: string;
   /** Seconds in each heart-rate zone for a plan week. Absent when no stream was saved. */

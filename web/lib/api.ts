@@ -459,6 +459,13 @@ export const api = {
       headers: digest ? { "If-Match": digest } : {},
     }),
 
+  ignoreMark: (week: number, digest: string) =>
+    request<SeasonWrite>("/seasons/current/ignore", {
+      method: "POST",
+      body: JSON.stringify({ week }),
+      headers: digest ? { "If-Match": digest } : {},
+    }),
+
   saveRaceChecklist: (body: { id: string; ticked: boolean } | { start_time: string }, digest: string) =>
     request<RaceWeek>("/seasons/current/race-checklist", {
       method: "POST",

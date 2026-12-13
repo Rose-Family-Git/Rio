@@ -301,7 +301,11 @@ Body: `{}` or `{"goal_time": "1:55.0"}`. `200` is `season` plus `committed`. Thi
 
 A request that finds the race already on the goal date, or whose `goal_time` is not the stored goal time, or that would add a second race, changes no template and no date. The race session includes `race_adjustment_bound`. `committed` is false when nothing was saved. `404` when there is no current season. A stale `If-Match` is `412` and the plan stays. This route does not call the model.
 
-An open read (`GET /home`, `GET /seasons/current`, `GET /plan`) repairs a stored season that has no marks and whose 800 is not on the goal date. That read does not ask. A season with any mark is not changed by the read. `fix` on `GET /home` is true only then, and `fix_label` is "Fix my race date".
+An open read (`GET /home`, `GET /seasons/current`, `GET /plan`) repairs a stored season that has no marks and whose 800 is not on the goal date. The same read replays a season that has no marks and still carries `moved_back_one_phase`. That read does not ask. A season with any mark is not changed by the read. `fix` on `GET /home` is true when a marked season's 800 is off the goal date, or when a marked season still has that old whole-phase shift. `fix_label` is "Fix my race date". The tap also replays the collapsed season. `collapse_replayed_on` is that day, and a later read does not replay it again.
+
+### `POST /seasons/current/ignore`
+
+Body: `{"week": 1}`. `week` is the stored mark to leave out of the replay. `200` is `season` plus `committed`. The season is rebuilt from `sequence()` and the other stored marks. `ignored_weeks` on the plan lists that week. Sessions in that week include `mark_ignored`. The mark stays in `marks`. The plan names the judged week that moved a later week (`moved_by_week` on that later week's sessions). A week that is not a stored mark is `400` and the plan stays. Sending `choice` is `422`. A second ignore of the same week saves nothing. A stale `If-Match` is `412`. This route does not call the model.
 
 ### `POST /seasons/current/notes`
 

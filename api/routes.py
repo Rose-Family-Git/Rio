@@ -30,6 +30,7 @@ from api.season_service import (
     delete_past,
     fix_race_date,
     generate,
+    ignore_mark,
     list_seasons,
     open_season,
     remember_note,
@@ -97,6 +98,13 @@ class RaceDateBody(BaseModel):
     """Fix my race date. A different goal_time is refused and the race stays."""
 
     goal_time: str | None = None
+
+
+class IgnoreWeekBody(BaseModel):
+    """Leave one stored mark out of the replay. `choice` is not a field."""
+
+    model_config = ConfigDict(extra="forbid")
+    week: int
 
 
 class RaceChecklistBody(BaseModel):
@@ -355,6 +363,27 @@ def post_race_date(body: RaceDateBody, request: Request) -> dict:
         season,
         resolved["today"],
         goal_time=body.goal_time,
+    )
+    return _body(request, who, resolved, season, committed=changed)
+
+
+@season_router.post("/current/ignore")
+def post_ignore(body: IgnoreWeekBody, request: Request) -> dict:
+    """Replay the season without one stored mark. The mark itself stays stored."""
+    who, resolved = _resolved(request)
+    try:
+        season = open_season(who, request.app.state.directory, resolved["today"], repair=False)
+    except ApiError as exc:
+        if exc.status != 404:
+            raise
+        raise ApiError(404, "No current season.") from exc
+    require_digest(request, season.digest)
+    changed = ignore_mark(
+        who,
+        request.app.state.directory,
+        season,
+        resolved["today"],
+        body.week,
     )
     return _body(request, who, resolved, season, committed=changed)
 

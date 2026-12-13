@@ -201,6 +201,22 @@ def fix_race_detail() -> str:
     return "Your 800 is still on a different day than the race date. Past weeks stay as they are."
 
 
+def fix_collapse_detail() -> str:
+    """The line beside Fix my race date when the old whole-phase shift is still stored."""
+    return (
+        "An older rule pulled later weeks back a whole phase. "
+        "This rebuilds those weeks from your marks."
+    )
+
+
+def fix_race_and_collapse_detail() -> str:
+    """The race is off its date, and the stored season still has the old shift."""
+    return (
+        "Your 800 is still on a different day than the race date. "
+        "This also rebuilds weeks an older rule pulled back a whole phase."
+    )
+
+
 def season_thesis(*, current_mark: str, goal: str, race_date: str) -> dict[str, str] | None:
     """The season paragraph. None when the plan has no goal to fill in."""
     mark = str(current_mark or "").strip()

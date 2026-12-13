@@ -28,7 +28,15 @@ from api.state import (
     save_hosted_state,
     save_local_state,
 )
-from engines.season import keep_race_checklist, repair_stored_race, sequence
+from engines.season import (
+    collapse_already_replayed,
+    copy_ignored_weeks,
+    keep_race_checklist,
+    repair_stored_race,
+    replay_stored_season,
+    season_collapsed,
+    sequence,
+)
 from services.season_commit import (
     commit_result,
     commit_watchless_mark,
@@ -233,6 +241,7 @@ def _open_hosted_row(principal: Principal, directory, row: dict) -> OpenSeason:
         state.get("quality_base") if isinstance(state, dict) else {},
         long_start if isinstance(long_start, int) else None,
         stored_plan.get("weekly_km"),
+        stored_plan.get("ignored_weeks"),
     )
     season = OpenSeason(
         inputs=inputs,
@@ -334,7 +343,14 @@ def _load_local(principal: Principal, inputs: tuple[str, str, str, str]) -> Open
     if isinstance(long_start, bool) or not isinstance(long_start, int):
         long_start = None
     weekly_km = stored_plan.get("weekly_km") if isinstance(stored_plan, dict) else None
-    bases, source = resolve_bases(inputs, marks, stored_bases, long_start, weekly_km)
+    bases, source = resolve_bases(
+        inputs,
+        marks,
+        stored_bases,
+        long_start,
+        weekly_km,
+        stored_plan.get("ignored_weeks") if isinstance(stored_plan, dict) else None,
+    )
     if isinstance(stored_plan, dict) and plan_has_sessions(stored_plan):
         plan = stored_plan
     else:
@@ -427,13 +443,22 @@ def open_named(principal: Principal, directory, today: date, inputs: tuple[str, 
     return found
 
 
-def _repair_on_open(principal: Principal, directory, season: OpenSeason, today: date) -> None:
-    """An unmarked open season whose 800 is off the goal date is repaired now.
+def _needs_collapse_replay(season: OpenSeason) -> bool:
+    plan = season.plan if isinstance(season.plan, dict) else {}
+    return season_collapsed(plan) and not collapse_already_replayed(plan)
 
-    A season with any mark is left as stored. The button is what repairs that one.
+
+def _repair_on_open(principal: Principal, directory, season: OpenSeason, today: date) -> None:
+    """An unmarked open season is repaired on the first read.
+
+    That read moves an 800 that is off the goal date, and it replays a
+    season the old whole-phase shift collapsed. A season with any mark is
+    left as stored. The button is what changes that one.
     """
     if season.marks or is_past_season(season.inputs, today):
         return
+    if _needs_collapse_replay(season):
+        _store_collapse_replay(principal, directory, season, today)
     _store_repair(principal, directory, season, today, explicit=False, refuse_goal_time=False)
 
 
@@ -448,16 +473,37 @@ def fix_race_date(
     """Repair when the athlete taps Fix my race date. True when the plan is saved.
 
     A different goal time is refused: the race stays, and the bound code is stored.
+    The same tap replays a collapsed season. That replay does not run when the
+    goal time is refused.
     """
     refuse = isinstance(goal_time, str) and bool(goal_time.strip()) and goal_time.strip() != season.inputs[2]
+    if refuse:
+        return _store_repair(
+            principal,
+            directory,
+            season,
+            today,
+            explicit=True,
+            refuse_goal_time=True,
+        )
+    replayed = False
+    if _needs_collapse_replay(season):
+        replayed = _store_collapse_replay(principal, directory, season, today)
+    if replayed and not needs_race_fix(season):
+        return True
     return _store_repair(
         principal,
         directory,
         season,
         today,
         explicit=True,
-        refuse_goal_time=refuse,
-    )
+        refuse_goal_time=False,
+    ) or replayed
+
+
+def needs_collapse_fix(season: OpenSeason) -> bool:
+    """True when a marked season still has the old whole-phase shift."""
+    return bool(season.marks) and _needs_collapse_replay(season)
 
 
 def needs_race_fix(season: OpenSeason) -> bool:
@@ -501,6 +547,123 @@ def _store_repair(
     _refresh_digest(season)
     _save(principal, directory, season, previous)
     return True
+
+
+def _store_collapse_replay(principal: Principal, directory, season: OpenSeason, today: date) -> bool:
+    """One rebuild from the stored marks, with the current slide rule."""
+    if not _needs_collapse_replay(season):
+        return False
+    try:
+        updated = replay_stored_season(
+            season.plan,
+            season.inputs,
+            season.marks,
+            ignored=copy_ignored_weeks(season.plan),
+            today=today,
+            stamp_collapse=True,
+        )
+    except (ValueError, KeyError, TypeError):
+        return False
+    previous = season.digest
+    season.plan = updated
+    _replace_bases(season)
+    _refresh_digest(season)
+    _save(principal, directory, season, previous)
+    return True
+
+
+def ignore_mark(
+    principal: Principal,
+    directory,
+    season: OpenSeason,
+    today: date,
+    week: int,
+) -> bool:
+    """Replay the season without one stored mark. True when the plan is saved.
+
+    The mark stays on the season. `ignored_weeks` is what the replay skips.
+    A week that is not a mark is refused and nothing is saved.
+    """
+    if isinstance(week, bool) or not isinstance(week, int) or week < 1:
+        raise ApiError(400, "Name the week to ignore.")
+    if week not in season.marks:
+        raise ApiError(400, "That week has no mark.")
+    ignored = copy_ignored_weeks(season.plan)
+    if week in ignored:
+        return False
+    ignored.append(week)
+    try:
+        updated = replay_stored_season(
+            season.plan,
+            season.inputs,
+            season.marks,
+            ignored=ignored,
+            today=today,
+            stamp_collapse=_needs_collapse_replay(season),
+        )
+    except (ValueError, KeyError, TypeError) as exc:
+        raise ApiError(400, "That mark could not be ignored.") from exc
+    previous = season.digest
+    season.plan = updated
+    _replace_bases(season)
+    _refresh_digest(season)
+    _save(principal, directory, season, previous)
+    return True
+
+
+def _replace_bases(season: OpenSeason) -> None:
+    """Bases for the marks the replay still uses."""
+    from api.state import recompute_quality_bases
+
+    plan = season.plan if isinstance(season.plan, dict) else {}
+    ignored = copy_ignored_weeks(plan)
+    skip = set(ignored)
+    active = {week: mark for week, mark in season.marks.items() if week not in skip}
+    long_start = plan.get("long_run_start_m")
+    if isinstance(long_start, bool) or not isinstance(long_start, int):
+        long_start = None
+    season.bases = recompute_quality_bases(
+        season.inputs,
+        active,
+        long_start,
+        plan.get("weekly_km"),
+        ignored,
+    )
+    season.base_source = "recomputed" if active else "empty"
+
+
+def _graded_now(season: OpenSeason, session: dict) -> bool:
+    day = str(session.get("date") or "") if isinstance(session, dict) else ""
+    row = season.actuals.get(day) if isinstance(season.actuals, dict) else None
+    return isinstance(row, dict) and row.get("mark") in MARKS
+
+
+def _release_week(season: OpenSeason, session: dict) -> None:
+    week = session.get("week_number") if isinstance(session, dict) else None
+    if isinstance(week, bool) or not isinstance(week, int) or not isinstance(season.plan, dict):
+        return
+    _release_ignored(season.plan, week)
+
+
+def _release_ignored(plan: dict, week: int) -> None:
+    """A new result in an ignored week counts. The ignore stamp comes off that week."""
+    ignored = copy_ignored_weeks(plan)
+    if week not in ignored:
+        return
+    kept = [item for item in ignored if item != week]
+    if kept:
+        plan["ignored_weeks"] = kept
+    else:
+        plan.pop("ignored_weeks", None)
+    sessions = plan.get("sessions")
+    if not isinstance(sessions, list):
+        return
+    for session in sessions:
+        if not isinstance(session, dict) or session.get("week_number") != week:
+            continue
+        codes = session.get("reason_codes")
+        if isinstance(codes, list) and "mark_ignored" in codes:
+            session["reason_codes"] = [code for code in codes if code != "mark_ignored"]
 
 
 def _save(principal: Principal, directory, season: OpenSeason, previous: str | None) -> None:
@@ -746,6 +909,8 @@ def commit_text(
     changed = _commit_fields(season, outcome)
     note_saved = None
     if changed:
+        if _graded_now(season, session):
+            _release_week(season, session)
         _refresh_digest(season)
         _save(principal, directory, season, previous)
         if note is not None:
@@ -827,6 +992,8 @@ def commit_done(
         changed = True
     note_saved = None
     if changed:
+        if _graded_now(season, session):
+            _release_week(season, session)
         _refresh_digest(season)
         _save(principal, directory, season, previous)
         if note is not None:
