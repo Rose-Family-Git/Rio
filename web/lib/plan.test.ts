@@ -181,6 +181,26 @@ test("a week with no logged work does not invent meters", () => {
   });
   assert.equal(both.completed, "1 of 1");
   assert.equal(both.volume, "400 m");
+  const waiting = recapView({
+    week: 1,
+    sessions,
+    actuals: {
+      "2026-11-10": { template_id: "se_400_r90_x6", numbers: [20], mark: "smashing", unconfirmed: true },
+    },
+    marks: {},
+    distances: {},
+  });
+  assert.equal(waiting.completed, "0 of 1");
+  assert.equal(waiting.marks, "—");
+  const confirmed = recapView({
+    week: 1,
+    sessions,
+    actuals: { "2026-11-10": { template_id: "se_400_r90_x6", numbers: [20], mark: "smashing" } },
+    marks: {},
+    distances: {},
+  });
+  assert.equal(confirmed.completed, "1 of 1");
+  assert.equal(confirmed.marks, "Tuesday Smashing");
   assert.equal(
     bikeLine({ minutes: 50, meters: 3218.688, zone2Seconds: 40, zoneSeconds: 50, units: "miles" }),
     "2.0 mi · 50 min · 80% in zone 2",

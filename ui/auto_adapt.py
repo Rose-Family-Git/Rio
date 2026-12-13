@@ -133,7 +133,7 @@ def _pending(
             continue
         seen.add(day)
         saved = actuals.get(day)
-        if isinstance(saved, dict) and saved.get("mark") in MARKS:
+        if _already_marked(saved):
             continue
         template_id = session.get("template_id")
         named = activity.get("template_id")
@@ -188,7 +188,7 @@ def _still_open(plan: dict, actuals: dict, pending: list[dict], week: int) -> li
         ):
             continue
         saved = actuals.get(item["date"])
-        if isinstance(saved, dict) and saved.get("mark") in MARKS:
+        if _already_marked(saved):
             continue
         ready.append(item)
     return ready
@@ -203,7 +203,8 @@ def _result_row(
     """The actual a hand-entered result would store. Empty reps are left out.
 
     `targets` is the day's shown per-rep seconds. The mark uses that
-    family target, inside the same 3 percent band.
+    family target, inside the same 3 percent band. A Strava lap fill is
+    stored with `unconfirmed` set, and it does not count until Confirm.
     """
     slots = fit_slots(activity.get("reps"), result_box_count(template_id))
     text = filled_times(slots)
@@ -228,7 +229,106 @@ def _result_row(
     ref = _ref(activity.get("id"))
     if ref is not None:
         row["intervals"] = ref
+    if _pending_strava(activity):
+        # Stored as filled, and left out of every count until Confirm.
+        row["unconfirmed"] = True
     return row
+
+
+def unconfirmed_fills(
+    plan: dict,
+    activities: object,
+    actuals: dict,
+    goal: float | None,
+    *,
+    current: object = None,
+    goal_mark: object = None,
+    logs: object = None,
+    easy_pace: object = None,
+    easy_unit: object = None,
+) -> dict:
+    """Store Strava lap fills on the quality day. The caller's dict is not changed.
+
+    The row is the one `_result_row` would store for a typed result, with
+    `unconfirmed` set. A day that already has an entered result is left as
+    stored. The same fill is not written again.
+    """
+    stored = actuals if isinstance(actuals, dict) else {}
+    if not isinstance(plan, dict) or not isinstance(plan.get("sessions"), list):
+        return stored
+    by_date: dict[str, dict] = {}
+    for session in plan["sessions"]:
+        if isinstance(session, dict) and isinstance(session.get("date"), str):
+            by_date[session["date"]] = session
+    copied: dict | None = None
+    seen: set[str] = set()
+    for activity in activities or []:
+        if not _pending_strava(activity) or activity.get("matched") is not True:
+            continue
+        day = activity.get("date")
+        if not isinstance(day, str) or day in seen:
+            continue
+        session = by_date.get(day)
+        if not isinstance(session, dict) or not _quality_day(session):
+            continue
+        seen.add(day)
+        template_id = session.get("template_id")
+        named = activity.get("template_id")
+        if isinstance(named, str) and named.strip() and named.strip() != template_id:
+            continue
+        current_rows = copied if copied is not None else stored
+        saved = current_rows.get(day)
+        if _entered_on(saved, template_id):
+            continue
+        targets = day_targets(
+            template_id,
+            goal,
+            goal_mark=goal_mark,
+            on=day,
+            current=current,
+            start=plan.get("start_date"),
+            goal_date=plan.get("goal_date"),
+            logs=logs,
+            easy_pace=easy_pace,
+            easy_unit=easy_unit,
+        )
+        row = _result_row(template_id, activity, goal, targets)
+        if row is None or row.get("unconfirmed") is not True:
+            continue
+        if isinstance(saved, dict) and saved == row:
+            continue
+        if copied is None:
+            copied = _copy_actuals(stored)
+        copied[day] = row
+    return copied if copied is not None else stored
+
+
+def _already_marked(saved: object) -> bool:
+    """A counting result already on this day. An unconfirmed fill does not close it."""
+    return (
+        isinstance(saved, dict)
+        and saved.get("mark") in MARKS
+        and saved.get("unconfirmed") is not True
+    )
+
+
+def _entered_on(saved: object, template_id: object) -> bool:
+    """True when this day already has a result the runner entered or confirmed."""
+    if not isinstance(saved, dict) or saved.get("template_id") != template_id:
+        return False
+    if saved.get("unconfirmed") is True:
+        return False
+    if saved.get("mark") in MARKS or saved.get("completed") is True or saved.get("missed") is True:
+        return True
+    numbers = saved.get("numbers")
+    return isinstance(numbers, list) and bool(numbers)
+
+
+def _pending_strava(activity: object) -> bool:
+    """A Strava row the runner has not confirmed. A rio record is not one of these."""
+    from engines.activity_source import rio_record, strava_derived
+
+    return isinstance(activity, dict) and strava_derived(activity) and not rio_record(activity)
 
 
 def _quality_day(session: dict) -> bool:

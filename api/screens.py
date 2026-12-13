@@ -198,7 +198,11 @@ def _pace_logs(season, easy_pace: str = "", easy_unit: str = "mi") -> list[PaceL
             continue
         numbers: list[float] = []
         saved = actuals.get(text)
-        if isinstance(saved, dict) and saved.get("template_id") == template:
+        if (
+            isinstance(saved, dict)
+            and saved.get("unconfirmed") is not True
+            and saved.get("template_id") == template
+        ):
             numbers = _positive(saved.get("numbers")) or _positive(saved.get("slots"))
         if not numbers:
             match = by_day.get(text)
@@ -806,7 +810,12 @@ def home_view(
     actuals = season.actuals if isinstance(season.actuals, dict) else {}
     actual = actuals.get(day) if isinstance(day, str) else None
     template = body["season"]["next"].get("template_id") if isinstance(body["season"].get("next"), dict) else None
-    if isinstance(actual, dict) and actual.get("template_id") == template and isinstance(body["season"].get("next"), dict):
+    if (
+        isinstance(actual, dict)
+        and actual.get("unconfirmed") is not True
+        and actual.get("template_id") == template
+        and isinstance(body["season"].get("next"), dict)
+    ):
         body["season"]["next"]["actual"] = actual
     from ui.race_week import race_week_view
 
@@ -1497,6 +1506,8 @@ def session_view(
     stored = season.actuals.get(day) if isinstance(season.actuals, dict) else None
     actual = stored if isinstance(stored, dict) else None
     same = actual if isinstance(actual, dict) and actual.get("template_id") == found.get("template_id") else None
+    pending_fill = isinstance(same, dict) and same.get("unconfirmed") is True
+    shown = None if pending_fill else same
     item = season.notes.get(day)
     note = item.get("note") if isinstance(item, dict) else None
     viewed = item.get("viewed") is True if isinstance(item, dict) else None
@@ -1504,14 +1515,14 @@ def session_view(
     logging = "done" if prefs.get("no_watch") is True else "times"
     count = result_box_count(template) if hard and logging == "times" else 0
     seed = _seed_slots(same, count) if count else []
-    seed_from_strava = False
-    if count and same is None and isinstance(match, dict) and not any(slot is not None for slot in seed):
+    seed_from_strava = pending_fill and any(slot is not None for slot in seed)
+    if count and shown is None and isinstance(match, dict) and not any(slot is not None for slot in seed):
         fitted = fit_slots(match.get("reps"), count)
         if any(slot is not None for slot in fitted):
             from engines.activity_source import rio_record, strava_derived
 
             seed = fitted
-            seed_from_strava = strava_derived(match) and not rio_record(match)
+            seed_from_strava = pending_fill or (strava_derived(match) and not rio_record(match))
     extra_hr = ""
     target = presented.get("target") if isinstance(presented.get("target"), str) else ""
     if not target:
@@ -1520,7 +1531,7 @@ def session_view(
     payload = {
         "date": day,
         "session": found,
-        "actual": actual,
+        "actual": None if pending_fill else actual,
         "quality": hard,
         "note": note if isinstance(note, dict) else None,
         "viewed": viewed,
@@ -1542,7 +1553,7 @@ def session_view(
         "boxes": count,
         "seed": seed,
         "seed_from_strava": seed_from_strava,
-        "summary": _result_summary(same),
+        "summary": _result_summary(shown),
         "match": block,
         "heart_rate": extra_hr,
         "activity_id": str(match.get("id") or "") if isinstance(match, dict) else "",

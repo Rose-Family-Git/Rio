@@ -198,6 +198,8 @@ export type ActualRow = {
   numbers?: unknown[];
   slots?: unknown[];
   mark?: string;
+  /** Strava lap fill waiting on Confirm. It does not count. */
+  unconfirmed?: boolean;
 };
 
 export function isPlanView(value: string | null): value is PlanViewName {
@@ -416,6 +418,7 @@ function weekMark(marks: Record<string, string> | null | undefined, week: number
 function savedActual(session: { date?: string; template_id?: string }, actuals: Record<string, ActualRow>): ActualRow | null {
   const row = actuals[String(session.date || "")];
   if (!row || row.template_id !== session.template_id) return null;
+  if (row.unconfirmed === true) return null;
   return row;
 }
 

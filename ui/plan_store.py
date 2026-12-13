@@ -272,6 +272,8 @@ def _clean_actual(value: object) -> dict | None:
     reasons = _actual_reasons(value.get("reason_codes"))
     if reasons:
         row["reason_codes"] = reasons
+    if value.get("unconfirmed") is True:
+        row["unconfirmed"] = True
     return row
 
 
@@ -323,6 +325,8 @@ def _clean_logged(value: dict, template_id: str) -> dict | None:
     intervals = _intervals_ref(value.get("intervals"))
     if intervals is not None:
         row["intervals"] = intervals
+    if value.get("unconfirmed") is True:
+        row["unconfirmed"] = True
     return row
 
 

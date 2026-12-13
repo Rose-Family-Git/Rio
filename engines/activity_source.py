@@ -28,6 +28,15 @@ def rio_record(row: object) -> bool:
     return any(code in _RIO_CODES for code in codes)
 
 
+def unconfirmed_result(row: object) -> bool:
+    """A Strava-filled session result stored until the runner taps Confirm.
+
+    The times can sit on the day. They do not set a mark, a completion, a
+    count, a recap line, a chart point, or a pace target until that tap.
+    """
+    return isinstance(row, dict) and row.get("unconfirmed") is True
+
+
 def strava_activity(row: object) -> bool:
     """An imported run. The id still marks it after a season drops source."""
     if not isinstance(row, dict):

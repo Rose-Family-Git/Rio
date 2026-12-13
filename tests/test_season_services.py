@@ -183,10 +183,17 @@ def test_unconfirmed_strava_reps_do_not_set_a_mark() -> None:
         "template_id": session["template_id"],
     }
     skipped = apply_activity_marks(plan, [activity], {}, goal_seconds("1:55.0"), bases, {})
-    if skipped.applied or skipped.marks or skipped.actuals:
+    if skipped.applied or skipped.marks:
         raise AssertionError(skipped)
     if skipped.reason_codes != ["activity_strava_excluded"]:
         raise AssertionError(skipped.reason_codes)
+    waiting = (skipped.actuals or {}).get(session["date"])
+    if not isinstance(waiting, dict) or waiting.get("unconfirmed") is not True:
+        raise AssertionError(waiting)
+    from ui.no_watch import session_completed, timed_mark
+
+    if timed_mark(waiting) is not None or session_completed(session, skipped.actuals):
+        raise AssertionError("an unconfirmed fill set a mark")
     confirmed = dict(activity)
     confirmed["id"] = "strava-1"
     confirmed["source"] = "confirmed"

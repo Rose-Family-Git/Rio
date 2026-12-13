@@ -63,6 +63,8 @@ def _built(who, directory, today, day: str) -> dict | None:
     if session is None:
         raise ApiError(400, "That day is not in this season.")
     actual = season.actuals.get(day) if isinstance(season.actuals, dict) else None
+    if isinstance(actual, dict) and actual.get("unconfirmed") is True:
+        actual = None
     mark = str(actual.get("mark") or "") if isinstance(actual, dict) else ""
     detail = str(actual.get("text") or "") if isinstance(actual, dict) else ""
     try:
