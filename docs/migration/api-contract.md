@@ -777,6 +777,18 @@ The athlete. `200` `{"id": "", "status": "accepted", "reason_code": "coach_main_
 
 The athlete. `200` `{"id": "", "status": "declined", "reason_code": "coach_main_race_declined", "goal_date": ""}`. `goal_date` is the goal that was already stored.
 
+### `GET /teams/{team_id}/athletes/{athlete_id}/days/{date}/allowed-workouts`
+
+Coach of that team. `date` is `YYYY-MM-DD`. `200` returns `date`, `phase`, `workouts` (template ids prescribe allows for that phase and weekday), `reason_code` `workout_allowed`, `reason_codes`, and `ontology_version`. Preferences are not applied. An athlete is `403`. A closed flag is `404`.
+
+### `POST /teams/{team_id}/athletes/{athlete_id}/days/{date}/session`
+
+Coach. Body is `template_id`. `200` `{"date": "", "template_id": "", "locked": true, "reason_code": "coach_session_locked", "target_outcome": "", "ontology_version": "", "paces": {}}`. Rio writes the hit line and the paces. A pace the coach sends is ignored. The mark is not written. A template that is not on that day's allowed list is `422` `workout_not_allowed` and the session stays. A watchless Done, or a time or distance the athlete saved on that template, is `409` `day_done`. A miss and a Strava row are not a done day. An athlete is `403`. A body with `score`, `probability`, or `readiness` is `400` and writes nothing.
+
+### `DELETE /teams/{team_id}/athletes/{athlete_id}/days/{date}/session`
+
+Coach. `200` `{"date": "", "template_id": "", "locked": false, "reason_code": "coach_session_unlocked", "target_outcome": "", "ontology_version": ""}`. The template and the hit line are the session rio had before the lock. The mark stays. An athlete is `403`.
+
 ## Support sessions
 
 Migration 027. The signed-in athlete only. A missing table reads as an empty list. A save while the table is missing is `503`. The web form is `web/components/SupportLog.tsx`. It posts one part at a time, with one result line per exercise.
