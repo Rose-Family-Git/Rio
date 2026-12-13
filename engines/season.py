@@ -12,6 +12,8 @@ and its day of the week. Week 1 is the Sunday–Saturday week that contains
 start_date, and days before start_date are left out. The last week is the
 Sunday–Saturday week that contains the goal date, and days after the goal
 date are left out. The 800 m race is the only session on the goal date.
+A smaller race replaces one other day. The season rules still measure the
+workout that day replaced, and adapt() leaves the race on that day.
 
 Quality days use the locked 800 m capacity weights. The phase menu is the
 allowed set. The six-day week places Tuesday and Thursday quality, one
@@ -299,7 +301,13 @@ _REASON_ORDER = (
     "race_on_goal_date",
     "race_adjusted_to_goal_date",
     "race_adjustment_bound",
+    "smaller_race",
 )
+
+# On the session a smaller race writes. The operation codes stay off this list.
+SMALLER_RACE = "smaller_race"
+_SMALLER_TEMPLATE = re.compile(r"^rr_(\d+)_r0_x1$")
+_RACE_SCORE = ("score", "probability", "readiness", "readiness_score")
 
 _SESSION_FIELDS = (
     "week_number",
@@ -899,6 +907,7 @@ def _replace_one_week(copied: dict, phases: list[int], changed: int, code: str, 
         updated["race_repaired_on"] = repaired_on.strip()
     keep_race_checklist(copied, updated)
     keep_replay_fields(copied, updated)
+    keep_races(copied, updated)
     _stamp_mark_ignored(updated, set(copy_ignored_weeks(updated)))
     return updated
 
@@ -1085,7 +1094,7 @@ def replay_stored_season(
 
     Weeks in `ignored` are not adapted. Their sessions include `mark_ignored`.
     The caller's plan is not edited. A collapsed season can be stamped once
-    with `collapse_replayed_on`.
+    with `collapse_replayed_on`. A smaller race stays on its day.
     """
     if not isinstance(source, dict) or type(today) is not date:
         raise ValueError("replay needs a stored season")
@@ -1131,6 +1140,8 @@ def replay_stored_season(
         repaired = source.get("race_repaired_on")
         if isinstance(repaired, str) and repaired.strip():
             plan["race_repaired_on"] = repaired.strip()
+    keep_races(source, plan)
+    _stamp_mark_ignored(plan, skipped)
     _check(plan, _menu())
     return plan
 
@@ -2439,9 +2450,10 @@ def _check(plan: dict, menu) -> None:
     if isinstance(weeks, bool) or not isinstance(weeks, int) or weeks < 0:
         raise ValueError("season_length_weeks is not a whole number")
     start = _as_date(plan.get("start_date"), "start_date")
-    sessions = plan["sessions"]
-    if not isinstance(sessions, list):
+    raw_sessions = plan["sessions"]
+    if not isinstance(raw_sessions, list):
         raise ValueError("sessions is not a list")
+    sessions = _training_sessions(plan)
     seen_weeks: list[int] = []
     seen_dates: set[str] = set()
     by_week: dict[int, list[dict]] = {}
@@ -2835,11 +2847,13 @@ def _phases_from(plan: dict) -> list[int]:
 
 
 def _weeks_of(plan: dict) -> list[list[str]]:
+    """Template ids by week. A smaller race contributes the workout it replaced."""
+    under = _replaced_templates(plan)
     weeks = []
     for number in range(1, plan["season_length_weeks"] + 1):
         weeks.append(
             [
-                session["template_id"]
+                under.get(session["date"], session["template_id"])
                 for session in plan["sessions"]
                 if session["week_number"] == number
             ]
@@ -2918,6 +2932,300 @@ def _checklist_scored(value: object) -> bool:
     return False
 
 
+def smaller_race_meters(template_id: object) -> int | None:
+    """Meters of a smaller-race id, from 1 through 799. The 800 is the goal race."""
+    if not isinstance(template_id, str):
+        return None
+    match = _SMALLER_TEMPLATE.fullmatch(template_id)
+    if match is None:
+        return None
+    meters = int(match.group(1))
+    if meters <= 0 or meters >= 800:
+        return None
+    return meters
+
+
+def smaller_race_outcome(meters: int) -> str:
+    """The hit line on the day a smaller race replaces."""
+    return f"Hit: race {meters} m."
+
+
+def smaller_race_session(source: dict, meters: int) -> dict:
+    """The one session a smaller race writes. Phase stays. The workout does not."""
+    codes = [code for code in source["reason_codes"] if _PHASE_CODE.fullmatch(code)]
+    codes.append(SMALLER_RACE)
+    return {
+        "week_number": source["week_number"],
+        "day_of_week": source["day_of_week"],
+        "date": source["date"],
+        "template_id": f"rr_{meters}_r0_x1",
+        "reason_codes": _ordered(codes),
+        "target_outcome": smaller_race_outcome(meters),
+    }
+
+
+def copy_session(session: dict) -> dict:
+    """The six season fields, in order. A new reason-code list."""
+    if tuple(session) != _SESSION_FIELDS:
+        raise ValueError("session fields are not the season fields")
+    return {
+        "week_number": session["week_number"],
+        "day_of_week": session["day_of_week"],
+        "date": session["date"],
+        "template_id": session["template_id"],
+        "reason_codes": list(session["reason_codes"]),
+        "target_outcome": session["target_outcome"],
+    }
+
+
+def check_season(plan: dict) -> None:
+    """Raise ValueError when the plan is not a season. The caller's plan is not edited."""
+    _check(plan, _menu())
+
+
+def _race_scored(value: object) -> bool:
+    """True when a race row carries a score. Strings are not scanned."""
+    if isinstance(value, dict):
+        if any(key in value for key in _RACE_SCORE):
+            return True
+        return any(_race_scored(item) for item in value.values())
+    if isinstance(value, list):
+        return any(_race_scored(item) for item in value)
+    return False
+
+
+def _copy_race_row(item: object) -> dict | None:
+    """One stored race, or None when the row is not a smaller race."""
+    if not isinstance(item, dict) or _race_scored(item):
+        return None
+    allowed = {"id", "date", "meters", "displaced", "name"}
+    if set(item) - allowed:
+        return None
+    race_id = item.get("id")
+    day = item.get("date")
+    meters = item.get("meters")
+    displaced = item.get("displaced")
+    if not isinstance(race_id, str) or not race_id.strip() or race_id != race_id.strip() or len(race_id) > 40:
+        return None
+    if not isinstance(day, str) or _ISO_DAY.fullmatch(day) is None:
+        return None
+    if isinstance(meters, bool) or not isinstance(meters, int) or not 1 <= meters < 800:
+        return None
+    if not isinstance(displaced, dict):
+        return None
+    try:
+        held = copy_session(displaced)
+    except (KeyError, TypeError, ValueError):
+        return None
+    if held["date"] != day:
+        return None
+    row = {
+        "id": race_id,
+        "date": day,
+        "meters": meters,
+        "displaced": held,
+    }
+    name = item.get("name")
+    if "name" in item:
+        if not isinstance(name, str):
+            return None
+        text = name.strip()
+        if not text or text != name or len(text) > 40:
+            return None
+        row["name"] = text
+    return row
+
+
+def _copy_race_rows(raw: object) -> list[dict] | None:
+    """None when `races` is missing. An empty list when it is empty or scored."""
+    if raw is None:
+        return None
+    if not isinstance(raw, list) or _race_scored(raw):
+        return [] if isinstance(raw, list) else None
+    found: list[dict] = []
+    seen_ids: set[str] = set()
+    seen_dates: set[str] = set()
+    for item in raw:
+        row = _copy_race_row(item)
+        if row is None or row["id"] in seen_ids or row["date"] in seen_dates:
+            return None
+        seen_ids.add(row["id"])
+        seen_dates.add(row["date"])
+        found.append(row)
+    return found
+
+
+def _session_is_smaller(session: dict, meters: object) -> bool:
+    """True when this session is the race row's day, and nothing else."""
+    if isinstance(meters, bool) or not isinstance(meters, int):
+        return False
+    if session.get("template_id") != f"rr_{meters}_r0_x1":
+        return False
+    codes = session.get("reason_codes")
+    if not isinstance(codes, list) or SMALLER_RACE not in codes:
+        return False
+    return session.get("target_outcome") == smaller_race_outcome(meters)
+
+
+def _replaced_templates(plan: dict) -> dict[str, str]:
+    """Date to the template the smaller race replaced. An empty map when there is none."""
+    found: dict[str, str] = {}
+    raw = plan.get("races") if isinstance(plan, dict) else None
+    if not isinstance(raw, list):
+        return found
+    for item in raw:
+        if not isinstance(item, dict):
+            continue
+        day = item.get("date")
+        displaced = item.get("displaced")
+        if not isinstance(day, str) or not isinstance(displaced, dict):
+            continue
+        template_id = displaced.get("template_id")
+        if isinstance(template_id, str) and template_id:
+            found[day] = template_id
+    return found
+
+
+def _training_sessions(plan: dict) -> list[dict]:
+    """Sessions the season rules measure. A smaller race measures the day it replaced."""
+    raw = plan.get("races", None)
+    sessions = plan["sessions"]
+    if raw is None:
+        for session in sessions:
+            if not isinstance(session, dict):
+                continue
+            codes = session.get("reason_codes")
+            marked = isinstance(codes, list) and SMALLER_RACE in codes
+            if marked or smaller_race_meters(session.get("template_id")) is not None:
+                raise ValueError("a smaller race is not on the plan")
+        return sessions
+    rows = _copy_race_rows(raw)
+    if rows is None:
+        raise ValueError("races is not a list")
+    by_date = {row["date"]: row for row in rows}
+    training: list[dict] = []
+    seen: set[str] = set()
+    for session in sessions:
+        if not isinstance(session, dict):
+            training.append(session)
+            continue
+        row = by_date.get(session.get("date"))
+        if row is None:
+            codes = session.get("reason_codes")
+            marked = isinstance(codes, list) and SMALLER_RACE in codes
+            if marked or smaller_race_meters(session.get("template_id")) is not None:
+                raise ValueError("a smaller race is not on the plan")
+            training.append(session)
+            continue
+        if tuple(session) != _SESSION_FIELDS:
+            raise ValueError("session fields are not the season fields")
+        if not _session_is_smaller(session, row["meters"]):
+            raise ValueError("a smaller race does not replace its day")
+        displaced = row["displaced"]
+        if displaced["day_of_week"] != session["day_of_week"] or displaced["week_number"] != session["week_number"]:
+            raise ValueError("a smaller race does not replace its day")
+        seen.add(session["date"])
+        training.append(displaced)
+    if seen != set(by_date):
+        raise ValueError("a smaller race is not on a plan day")
+    return training
+
+
+def _restore_races(plan: dict, only: set[str] | None = None) -> None:
+    """Put the replaced workout back on each selected race day."""
+    raw = plan.get("races")
+    if not isinstance(raw, list):
+        return
+    by_date: dict[str, dict] = {}
+    for item in raw:
+        if not isinstance(item, dict):
+            continue
+        if only is not None and item.get("id") not in only:
+            continue
+        day = item.get("date")
+        displaced = item.get("displaced")
+        if isinstance(day, str) and isinstance(displaced, dict):
+            by_date[day] = displaced
+    if not by_date:
+        return
+    sessions = []
+    for session in plan.get("sessions") or []:
+        if not isinstance(session, dict) or session.get("date") not in by_date:
+            sessions.append(session)
+            continue
+        codes = session.get("reason_codes")
+        marked = isinstance(codes, list) and SMALLER_RACE in codes
+        if not marked and smaller_race_meters(session.get("template_id")) is None:
+            sessions.append(session)
+            continue
+        try:
+            sessions.append(copy_session(by_date[session["date"]]))
+        except (KeyError, TypeError, ValueError):
+            sessions.append(session)
+    plan["sessions"] = sessions
+
+
+def _reseat_races(plan: dict) -> None:
+    """Put each smaller race back on its day. A rebuilt workout becomes the day underneath."""
+    rows = plan.get("races")
+    if not isinstance(rows, list) or not rows:
+        return
+    by_date = {row["date"]: row for row in rows if isinstance(row, dict) and isinstance(row.get("date"), str)}
+    sessions = []
+    for session in plan.get("sessions") or []:
+        if not isinstance(session, dict):
+            sessions.append(session)
+            continue
+        row = by_date.get(session.get("date"))
+        if row is None:
+            sessions.append(session)
+            continue
+        meters = row.get("meters")
+        if _session_is_smaller(session, meters):
+            sessions.append(session)
+            continue
+        try:
+            row["displaced"] = copy_session(session)
+            sessions.append(smaller_race_session(session, meters))
+        except (KeyError, TypeError, ValueError):
+            sessions.append(session)
+    plan["sessions"] = sessions
+
+
+def keep_races(source: dict, updated: dict) -> None:
+    """Copy `races` onto a rebuilt plan and put each smaller race back on its day.
+
+    The caller's plan is not edited. A missing list clears races on the rebuild
+    and restores those days. When the rebuild already seated the same race, its
+    replaced workout stays, so a slide keeps the race on top of the new week.
+    """
+    if not isinstance(updated, dict) or not isinstance(source, dict):
+        return
+    incoming = _copy_race_rows(source.get("races"))
+    if not incoming:
+        _restore_races(updated)
+        updated.pop("races", None)
+        return
+    current_rows = _copy_race_rows(updated.get("races")) or []
+    current = {row["id"]: row for row in current_rows}
+    restore_ids = set()
+    for row in current_rows:
+        kept = next((item for item in incoming if item["id"] == row["id"]), None)
+        if kept is None or kept["date"] != row["date"]:
+            restore_ids.add(row["id"])
+    if restore_ids:
+        _restore_races(updated, restore_ids)
+    merged = []
+    for row in incoming:
+        prior = current.get(row["id"])
+        if prior is not None and prior["date"] == row["date"] and prior["meters"] == row["meters"]:
+            row["displaced"] = prior["displaced"]
+        merged.append(row)
+    merged.sort(key=lambda row: (row["date"], row["id"]))
+    updated["races"] = merged
+    _reseat_races(updated)
+
+
 def keep_race_checklist(source: dict, updated: dict) -> None:
     """Copy `race_checklist` onto a rebuilt plan. The caller's plan is not edited.
 
@@ -2969,6 +3277,7 @@ def _copy_plan(plan: dict) -> dict:
     if log:
         copied["adapt_log"] = log
     keep_race_checklist(plan, copied)
+    keep_races(plan, copied)
     keep_replay_fields(plan, copied)
     return copied
 

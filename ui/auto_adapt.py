@@ -14,7 +14,7 @@ This file does not fetch activities. No model. No spend. No scores.
 
 from __future__ import annotations
 
-from engines.season import adapt, copy_adapt_log, keep_race_checklist, keep_replay_fields
+from engines.season import adapt, copy_adapt_log, keep_race_checklist, keep_races, keep_replay_fields
 from ui.last_session import fit_slots
 from ui.no_watch import timed_mark
 from ui.plan_store import MARKS
@@ -93,6 +93,7 @@ def auto_adapt(
         try:
             working = adapt(_strip(remembered[week]), week, outcome)
             keep_race_checklist(plan, working)
+            keep_races(plan, working)
         except ValueError:
             for item in ready:
                 working_actuals.pop(item["date"], None)
@@ -240,6 +241,9 @@ def _quality_day(session: dict) -> bool:
         return False
     if template_id == "rr_800_r0_x1":
         return False
+    codes = session.get("reason_codes")
+    if isinstance(codes, list) and "smaller_race" in codes:
+        return False
     return True
 
 
@@ -307,6 +311,7 @@ def _strip(plan: dict) -> dict:
     log = copy_adapt_log(plan)
     if log:
         copied["adapt_log"] = log
+    keep_races(plan, copied)
     keep_replay_fields(plan, copied)
     return copied
 

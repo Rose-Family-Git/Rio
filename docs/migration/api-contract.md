@@ -257,7 +257,7 @@ Admin cookie. Body: `{"reason_code": "fake", "confirm": true}`. `confirm` must b
 
 All of these need the cookie. Today follows the Settings time zone. Easy pace, pace units, and no-watch are not passed into `sequence()` or `adapt()`.
 
-A write may send `If-Match` with the `digest` from the season it loaded. Quotes around the digest are ignored. When the header is missing, the later write still wins. When it is present and it is not the current digest, the write is `412` `{"detail": "This season changed in another tab. Reload it and try again."}` and nothing is saved. This covers generate, results, Done, marks, the race-date repair, notes, clear, reset, Strava sync, and `POST /insights/digest`. Notes are not part of the digest. A stale tab is still refused before the note is saved.
+A write may send `If-Match` with the `digest` from the season it loaded. Quotes around the digest are ignored. When the header is missing, the later write still wins. When it is present and it is not the current digest, the write is `412` `{"detail": "This season changed in another tab. Reload it and try again."}` and nothing is saved. This covers generate, results, Done, marks, the race-date repair, the ignore replay, smaller-race add, move, and delete, notes, clear, reset, Strava sync, and `POST /insights/digest`. Notes are not part of the digest. A stale tab is still refused before the note is saved.
 
 ### `GET /seasons/current`
 
@@ -305,7 +305,19 @@ An open read (`GET /home`, `GET /seasons/current`, `GET /plan`) repairs a stored
 
 ### `POST /seasons/current/ignore`
 
-Body: `{"week": 1}`. `week` is the stored mark to leave out of the replay. `200` is `season` plus `committed`. The season is rebuilt from `sequence()` and the other stored marks. `ignored_weeks` on the plan lists that week. Sessions in that week include `mark_ignored`. The mark stays in `marks`. The plan names the judged week that moved a later week (`moved_by_week` on that later week's sessions). A week that is not a stored mark is `400` and the plan stays. Sending `choice` is `422`. A second ignore of the same week saves nothing. A stale `If-Match` is `412`. This route does not call the model.
+Body: `{"week": 1}`. `week` is the stored mark to leave out of the replay. `200` is `season` plus `committed`. The season is rebuilt from `sequence()` and the other stored marks. `ignored_weeks` on the plan lists that week. Sessions in that week include `mark_ignored`. The mark stays in `marks`. The plan names the judged week that moved a later week (`moved_by_week` on that later week's sessions). A week that is not a stored mark is `400` and the plan stays. Sending `choice` is `422`. A second ignore of the same week saves nothing. A stale `If-Match` is `412`. This route does not call the model. A smaller race on the plan stays on its day through this replay.
+
+### `POST /seasons/current/races`
+
+Body: `{"date": "2026-05-16", "meters": 400, "name": "Club 400"}`. `name` may be omitted. `200` is the season body plus `committed` and `reason_code` `smaller_race_added`. The plan stores `races`. That one day becomes `rr_400_r0_x1` with `smaller_race`. The workout that was on the day is stored on the race row. Every other day stays. A smaller race is under 800 m. The goal date stays the 800 and returns `400` `smaller_race_goal`. A day that is not in the season, a second race on the same day, and a score return `400` `smaller_race_refused` and the plan stays. `404` when there is no current season. A stale `If-Match` is `412` and the plan stays. This route does not call the model.
+
+### `PATCH /seasons/current/races/{id}`
+
+Body: `{"date": "2026-05-18"}`. `200` is the season body plus `committed` and `reason_code` `smaller_race_moved`. The old day is restored. The new day is replaced. Every other day stays. The same day returns `smaller_race_bound` and `committed` false, and the plan stays. An unknown id is `400` `smaller_race_unknown`. The goal date is `400` `smaller_race_goal`. A stale `If-Match` is `412`.
+
+### `DELETE /seasons/current/races/{id}`
+
+`200` is the season body plus `committed` and `reason_code` `smaller_race_deleted`. That day is restored. Every other day stays, including any other smaller race. An unknown id is `400` `smaller_race_unknown`. A stale `If-Match` is `412` and the plan stays.
 
 ### `POST /seasons/current/notes`
 

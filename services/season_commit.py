@@ -15,7 +15,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-from engines.season import adapt, copy_adapt_log, keep_race_checklist, keep_replay_fields
+from engines.season import adapt, copy_adapt_log, keep_race_checklist, keep_races, keep_replay_fields
 from ui.auto_adapt import auto_adapt
 from ui.no_watch import timed_mark
 from ui.plan_store import MARKS
@@ -57,6 +57,9 @@ class ActivityMarkOutcome:
 
 def quality_day(session: dict) -> bool:
     """Tuesday and Thursday work. Recovery, the long run, and the race stay closed."""
+    codes = session.get("reason_codes")
+    if isinstance(codes, list) and "smaller_race" in codes:
+        return False
     if str(session.get("day_of_week")) not in ("Tuesday", "Thursday"):
         return False
     template_id = str(session.get("template_id") or "")
@@ -93,6 +96,7 @@ def plan_for_adapt(plan: dict) -> dict:
     log = copy_adapt_log(plan)
     if log:
         copied["adapt_log"] = log
+    keep_races(plan, copied)
     keep_replay_fields(plan, copied)
     return copied
 
@@ -169,6 +173,7 @@ def adapt_from_result(plan: dict, week: int, outcome: str, bases: dict, actuals:
     # The base is the plan from before this week's results. Ticks made after
     # that snapshot stay on the plan the athlete has open.
     keep_race_checklist(plan, updated)
+    keep_races(plan, updated)
     attach_actuals(updated, actuals)
     return updated
 
