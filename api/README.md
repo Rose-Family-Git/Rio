@@ -56,7 +56,8 @@ All of these require the cookie.
 | `POST` | `/seasons/current/results` | One result. Calls `judge`, then `adapt`. |
 | `POST` | `/seasons/current/watchless` | A Done completion. Body is `date`, an optional `outcome` (ignored as a mark), and an optional `time`. A time is graded by the rules. Done with no time stores the completion and does not store a mark. |
 | `POST` | `/seasons/current/marks` | Not registered. The response is 404. |
-| `POST` | `/seasons/current/race-date` | Move the stored 800 onto the goal date. Body may include `goal_time`. A different goal time is refused. An open season with no marks is already repaired on read. |
+| `POST` | `/seasons/current/race-date` | Move the stored 800 onto the goal date. Body may include `goal_time`. A different goal time is refused. An open season with no marks is already repaired on read. The same tap replays a season that still has `moved_back_one_phase`. |
+| `POST` | `/seasons/current/ignore` | Body is `{week}`. Replays the season without that stored mark. The week is `ignored_weeks`. Those sessions include `mark_ignored`. A week with no mark is refused. `choice` is not accepted. |
 | `POST` | `/seasons/current/notes` | Save a note for a date. This does not call the model. |
 | `GET` | `/seasons/past` | Seasons whose goal date is before today. |
 | `POST` | `/seasons/reset` | Delete every stored season. `confirm` must be true. The account stays. |
@@ -206,6 +207,7 @@ The code PR emits these reason codes and no others for this rule. Grade and targ
 | `too_hard_bound` | Session. Too hard changed no template. |
 | `quick_check_today_only` | Session. Quick check recorded this day only. |
 | `quick_check_bound` | Session. Quick check changed nothing. |
+| `mark_ignored` | Session. This week's stored mark was left out of the replay. |
 
 Grading compares a logged rep with the per-rep time already shown for that family (`engines/pace.py`: scheduled 800, family fraction, shown window of half a percent and at least 0.2 seconds). A distance-only log uses the template meters and the existing 3 percent band. A `not_hitting` week slides later training one week, at most three distinct weeks in the season, and leaves the race on the goal date. `on_track` leaves later weeks. `smashing` stays the one-phase advance. Race adjustment, Too hard, and Quick check each stop at the bound in `docs/architecture.md`. No new model call, and no `score`, `probability`, or `readiness` field.
 

@@ -15,7 +15,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-from engines.season import adapt, copy_adapt_log, keep_race_checklist
+from engines.season import adapt, copy_adapt_log, keep_race_checklist, keep_replay_fields
 from ui.auto_adapt import auto_adapt
 from ui.no_watch import timed_mark
 from ui.plan_store import MARKS
@@ -93,6 +93,7 @@ def plan_for_adapt(plan: dict) -> dict:
     log = copy_adapt_log(plan)
     if log:
         copied["adapt_log"] = log
+    keep_replay_fields(plan, copied)
     return copied
 
 

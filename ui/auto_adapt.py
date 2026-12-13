@@ -14,7 +14,7 @@ This file does not fetch activities. No model. No spend. No scores.
 
 from __future__ import annotations
 
-from engines.season import adapt, copy_adapt_log, keep_race_checklist
+from engines.season import adapt, copy_adapt_log, keep_race_checklist, keep_replay_fields
 from ui.last_session import fit_slots
 from ui.no_watch import timed_mark
 from ui.plan_store import MARKS
@@ -307,6 +307,7 @@ def _strip(plan: dict) -> dict:
     log = copy_adapt_log(plan)
     if log:
         copied["adapt_log"] = log
+    keep_replay_fields(plan, copied)
     return copied
 
 

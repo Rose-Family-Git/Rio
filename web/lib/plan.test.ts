@@ -17,6 +17,8 @@ import {
   monthTitle,
   paceStatusLine,
   plainReason,
+  movingWeekLine,
+  movingWeekOf,
   goalLine,
   bikeLine,
   recapView,
@@ -198,6 +200,11 @@ test("reasons are plain words, and an unknown code keeps its words", () => {
   assert.equal(plainReason("weekly_aerobic_long_run"), "The weekly long run");
   assert.equal(plainReason("phase_3"), "Phase 3");
   assert.equal(plainReason("moved_back_one_week"), "Moved back one week");
+  assert.equal(plainReason("mark_ignored"), "This week's mark is ignored");
+  assert.equal(movingWeekLine(4), "Week 4 moved this week.");
+  assert.equal(movingWeekLine(0), "");
+  assert.equal(movingWeekOf([{ moved_by_week: 4 }, { moved_by_week: 9 }]), 4);
+  assert.equal(movingWeekOf([{}]), null);
   assert.equal(plainReason("skipped_ahead_one_week"), "Skipped ahead one week");
   assert.equal(plainReason("custom_code"), "custom code");
   assert.equal(statusLabel(["phase_4", "weekly_aerobic_long_run"]), "Long");

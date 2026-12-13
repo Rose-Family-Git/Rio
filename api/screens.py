@@ -14,6 +14,7 @@ from datetime import date, timedelta
 from api.errors import ApiError
 from api.identity import Principal
 from api.prefs import account_prefs, athlete_payload
+from engines.season import copy_ignored_weeks
 from engines.pace import (
     PACE_MILE,
     PaceLog,
@@ -36,6 +37,8 @@ from ui.settings import display_training, format_date
 from ui.workout_text import WORKOUT_TEXT
 from ui.insights import (
     FIX_RACE_LABEL,
+    fix_collapse_detail,
+    fix_race_and_collapse_detail,
     fix_race_detail,
     no_plan_copy,
     notes_for_session,
@@ -460,6 +463,11 @@ def _present_session(
     )
     shown["why_today"] = notes["why_today"]
     shown["pace_why"] = notes["pace_why"]
+    from engines.season import moving_week
+
+    mover = moving_week(getattr(season, "plan", None), session.get("week_number"))
+    if mover is not None:
+        shown["moved_by_week"] = mover
     basis = as_of if isinstance(as_of, date) else day
     if isinstance(basis, date):
         shown.update(_race_fields(season, session, basis))
@@ -591,7 +599,7 @@ def _race_date_payload(season, today: date) -> dict:
     }
     if season is None or not isinstance(getattr(season, "plan", None), dict):
         return empty
-    from api.season_service import needs_race_fix
+    from api.season_service import needs_collapse_fix, needs_race_fix
 
     goal = season.inputs[3]
     notice = repaired_date_notice(
@@ -599,13 +607,23 @@ def _race_date_payload(season, today: date) -> dict:
         repaired_on=season.plan.get("race_repaired_on"),
         today=today,
     )
-    fix = needs_race_fix(season)
+    race = needs_race_fix(season)
+    collapse = needs_collapse_fix(season)
+    fix = race or collapse
+    if race and collapse:
+        detail = fix_race_and_collapse_detail()
+    elif collapse:
+        detail = fix_collapse_detail()
+    elif race:
+        detail = fix_race_detail()
+    else:
+        detail = ""
     return {
         "notice": notice,
         "taper": taper_copy(goal) if notice else None,
         "fix": fix,
         "fix_label": FIX_RACE_LABEL if fix else "",
-        "fix_detail": fix_race_detail() if fix else "",
+        "fix_detail": detail,
     }
 
 
@@ -902,6 +920,7 @@ def plan_view(
         "calendar": json_ready(weeks),
         "weeks": json_ready(progress),
         "sessions": json_ready(presented),
+        "ignored_weeks": copy_ignored_weeks(season.plan if isinstance(season.plan, dict) else {}),
         "actuals": season.actuals if isinstance(season.actuals, dict) else {},
         "pace_status": _pace_status(season, today, easy_pace, easy_unit, logs),
     }
@@ -1139,6 +1158,7 @@ _REASON_PLAIN = {
     "extra_easy_week": "An easy week",
     "harder_template": "A harder session",
     "moved_back_one_week": "Moved back one week",
+    "mark_ignored": "This week's mark is ignored",
     "moved_back_one_phase": "Moved back one phase",
     "skipped_ahead_one_week": "Skipped ahead one week",
     "advanced_one_phase": "Advanced one phase",

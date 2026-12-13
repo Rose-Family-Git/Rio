@@ -32,6 +32,8 @@ import {
   lengthText,
   linkError,
   markLabel,
+  movingWeekLine,
+  movingWeekOf,
   monthKey,
   monthTitle,
   paceStatusLine,
@@ -226,6 +228,7 @@ function PlanBody() {
             onView={chooseView}
             onMonth={(month) => void load(month)}
             onWeek={setPicked}
+            onIgnored={() => setAttempt((value) => value + 1)}
           />
         ) : null}
         <Footer page="plan" />
@@ -244,6 +247,7 @@ function PlanReady({
   onView,
   onMonth,
   onWeek,
+  onIgnored,
 }: {
   plan: PlanResponse;
   season: CurrentSeason | null;
@@ -254,6 +258,7 @@ function PlanReady({
   onView: (view: PlanViewName) => void;
   onMonth: (month: string) => void;
   onWeek: (week: number) => void;
+  onIgnored: () => void;
 }) {
   const format = plan.prefs.date_format || "iso";
   const showIds = plan.prefs.show_ids === true;
@@ -408,6 +413,7 @@ function PlanReady({
               <div className="rio-progress-phase">
                 {phaseLine(row.phase) || `Phase ${row.phase}`}
                 <div className="rio-progress-volume">{volumeLabel(row.meters, row.volume, units)}</div>
+                <MovedWeek days={daysFor(plan, row.week)} />
               </div>
               <div className="rio-progress-status">{row.status || "—"}</div>
               <div className="rio-progress-days">{daysLabel(row.days_remaining)}</div>
@@ -436,10 +442,11 @@ function PlanReady({
             activityNote={activityNote}
             showIds={showIds}
             onWeek={onWeek}
+            onIgnored={onIgnored}
           />
         ) : null}
         {view === "Full season" ? (
-          <FullSeason plan={plan} format={format} showIds={showIds} />
+          <FullSeason plan={plan} format={format} showIds={showIds} onIgnored={onIgnored} />
         ) : null}
       </div>
       </div>
@@ -540,6 +547,7 @@ function ThisWeek({
   activityNote,
   showIds,
   onWeek,
+  onIgnored,
 }: {
   plan: PlanResponse;
   week: number;
@@ -553,6 +561,7 @@ function ThisWeek({
   activityNote: string;
   showIds: boolean;
   onWeek: (week: number) => void;
+  onIgnored: () => void;
 }) {
   const days = daysFor(plan, week);
   const phase = phaseOf(plan, week);
@@ -574,6 +583,7 @@ function ThisWeek({
           </p>
         ) : null}
         <p className="rio-range">{weekSpan(plan.inputs.start_date, week, format)}</p>
+        <MovedWeek days={days} />
       </header>
       <div className="rio-pick">
         <label htmlFor="plan-week">Week</label>
@@ -646,6 +656,7 @@ function ThisWeek({
         <div className="rio-week-mark">
           <p className="rio-mark-label">Mark</p>
           <p className="rio-week-meta">{markLabel(applied)}</p>
+          <IgnoreMark week={week} plan={plan} onIgnored={onIgnored} />
         </div>
       ) : null}
     </section>
@@ -656,10 +667,12 @@ function FullSeason({
   plan,
   format,
   showIds,
+  onIgnored,
 }: {
   plan: PlanResponse;
   format: string;
   showIds: boolean;
+  onIgnored: () => void;
 }) {
   return (
     <section>
@@ -675,6 +688,8 @@ function FullSeason({
                 <span className="rio-week-phase">{phaseLine(row.phase) || `Phase ${row.phase}`}</span>
               </h3>
               {applied ? <p className="rio-week-meta">{markLabel(applied)}</p> : null}
+              <MovedWeek days={days} />
+              {applied ? <IgnoreMark week={row.week} plan={plan} onIgnored={onIgnored} /> : null}
             </div>
             {days.length === 0 ? (
               <p className="rio-empty">—</p>
@@ -839,6 +854,52 @@ function ActivityNotice({ notice, fallback }: { notice: string | null | undefine
     );
   }
   return null;
+}
+
+function MovedWeek({ days }: { days: PlanSession[] }) {
+  const week = movingWeekOf(days);
+  if (week == null) return null;
+  return <p className="rio-week-meta">{movingWeekLine(week)}</p>;
+}
+
+function IgnoreMark({
+  week,
+  plan,
+  onIgnored,
+}: {
+  week: number;
+  plan: PlanResponse;
+  onIgnored: () => void;
+}) {
+  const [pending, setPending] = useState(false);
+  const [error, setError] = useState("");
+  if (previewing()) return null;
+  if ((plan.ignored_weeks || []).includes(week)) {
+    return <p className="rio-week-meta">This mark is ignored.</p>;
+  }
+  return (
+    <>
+      <button
+        type="button"
+        className="rio-secondary"
+        disabled={pending}
+        onClick={() => {
+          setPending(true);
+          setError("");
+          void api
+            .ignoreMark(week, plan.digest)
+            .then(() => onIgnored())
+            .catch((caught: unknown) => {
+              setPending(false);
+              setError(caught instanceof ApiError ? caught.message : "That mark could not be ignored.");
+            });
+        }}
+      >
+        Ignore this mark
+      </button>
+      {error ? <ErrorText>{error}</ErrorText> : null}
+    </>
+  );
 }
 
 function daysFor(plan: PlanResponse, week: number): PlanSession[] {

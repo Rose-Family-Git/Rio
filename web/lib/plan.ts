@@ -156,6 +156,7 @@ const REASON_PLAIN: Record<string, string> = {
   extra_easy_week: "An easy week",
   harder_template: "A harder session",
   moved_back_one_week: "Moved back one week",
+  mark_ignored: "This week's mark is ignored",
   moved_back_one_phase: "Moved back one phase",
   skipped_ahead_one_week: "Skipped ahead one week",
   advanced_one_phase: "Advanced one phase",
@@ -330,6 +331,19 @@ export function statusLabel(codes: string[] | undefined): string {
     return text.replaceAll("_", " ");
   }
   return "";
+}
+
+export function movingWeekLine(week: number): string {
+  if (!Number.isInteger(week) || week < 1) return "";
+  return `Week ${week} moved this week.`;
+}
+
+export function movingWeekOf(sessions: { moved_by_week?: number }[]): number | null {
+  for (const session of sessions) {
+    const week = session.moved_by_week;
+    if (typeof week === "number" && Number.isInteger(week) && week >= 1) return week;
+  }
+  return null;
 }
 
 export function plainReason(code: string): string {

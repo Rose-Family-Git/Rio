@@ -33,7 +33,7 @@ import json
 from copy import deepcopy
 from typing import Any
 
-from engines.season import sequence
+from engines.season import copy_ignored_weeks, sequence
 from services.season_commit import adapt_from_result
 from ui.accounts import write_record
 from ui.cloud_store import CloudAuthError, MemoryDirectory
@@ -159,6 +159,7 @@ def recompute_quality_bases(
     marks: dict,
     long_start_m: int | None = None,
     weekly_km: object = None,
+    ignored: object = None,
 ) -> dict[int, dict]:
     """Bases for the marks already stored, earliest week first.
 
@@ -166,12 +167,16 @@ def recompute_quality_bases(
     builds is not returned: the caller keeps the stored plan until the
     next adapt replaces it. long_start_m is the rung stored on that plan.
     weekly_km is the current weekly distance stored on that plan.
+    Weeks in `ignored` are left out, the same way a replay leaves them out.
     """
+    skip = set(copy_ignored_weeks({"ignored_weeks": ignored if isinstance(ignored, list) else []}))
     plan = sequence(*inputs, long_start_m=long_start_m, weekly_km=weekly_km)
     bases: dict[int, dict] = {}
     scratch: dict = {}
     weeks = sorted(week for week in marks if isinstance(week, int) and not isinstance(week, bool))
     for week in weeks:
+        if week in skip:
+            continue
         outcome = marks.get(week)
         if outcome not in MARKS:
             continue
@@ -185,18 +190,19 @@ def resolve_bases(
     stored: object,
     long_start_m: int | None = None,
     weekly_km: object = None,
+    ignored: object = None,
 ) -> tuple[dict, str]:
     """Stored bases, or a rebuild when the store has none.
 
     The source is "stored", "recomputed", or "empty". A rebuild uses the
     long-run rung and the current weekly distance stored on the season, so
-    a later usual does not rewrite it.
+    a later usual does not rewrite it. Ignored weeks are not adapted again.
     """
     bases = decode_bases(stored)
     if bases:
         return bases, "stored"
     if marks:
-        return recompute_quality_bases(inputs, marks, long_start_m, weekly_km), "recomputed"
+        return recompute_quality_bases(inputs, marks, long_start_m, weekly_km, ignored), "recomputed"
     return {}, "empty"
 
 

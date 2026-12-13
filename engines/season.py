@@ -124,6 +124,8 @@ _PHASE_8_WEEKS = 2
 SLIDE_CAP_WEEKS = 3
 MOVED_BACK_ONE_WEEK = "moved_back_one_week"
 SKIPPED_AHEAD_ONE_WEEK = "skipped_ahead_one_week"
+MARK_IGNORED = "mark_ignored"
+COLLAPSED_PHASE = "moved_back_one_phase"
 _SLIDE_CODES = (MOVED_BACK_ONE_WEEK, SKIPPED_AHEAD_ONE_WEEK)
 _TAPER_EASY_DAYS = ("Sunday", "Monday", "Wednesday", "Friday")
 
@@ -290,6 +292,7 @@ _REASON_ORDER = (
     "moved_back_one_week",
     "advanced_one_phase",
     "skipped_ahead_one_week",
+    "mark_ignored",
     "phase_8_freshness",
     "phase_8_no_hard_se_or_an",
     "taper_volume",
@@ -646,8 +649,88 @@ def copy_adapt_log(plan: object) -> list[dict]:
             continue
         if code not in _SLIDE_CODES:
             continue
-        found.append({"week": week, "code": code})
+        entry = {"week": week, "code": code}
+        moved = item.get("moved_week")
+        if isinstance(moved, int) and not isinstance(moved, bool) and moved >= 1:
+            entry["moved_week"] = moved
+        found.append(entry)
     return found
+
+
+def copy_ignored_weeks(plan: object) -> list[int]:
+    """Week numbers left out of a replay. A bad entry is left out.
+
+    The list is a new one. The caller's plan is not edited.
+    """
+    if not isinstance(plan, dict):
+        return []
+    raw = plan.get("ignored_weeks")
+    if not isinstance(raw, list):
+        return []
+    found: list[int] = []
+    seen: set[int] = set()
+    for item in raw:
+        if isinstance(item, bool) or not isinstance(item, int) or item < 1 or item in seen:
+            continue
+        seen.add(item)
+        found.append(item)
+    return found
+
+
+def season_collapsed(plan: object) -> bool:
+    """True when a stored season still has the old whole-phase shift."""
+    if not isinstance(plan, dict):
+        return False
+    sessions = plan.get("sessions")
+    if not isinstance(sessions, list):
+        return False
+    for session in sessions:
+        if not isinstance(session, dict):
+            continue
+        codes = session.get("reason_codes")
+        if isinstance(codes, list) and COLLAPSED_PHASE in codes:
+            return True
+    return False
+
+
+def collapse_already_replayed(plan: object) -> bool:
+    """True after the one-time rebuild of a collapsed season has been stored."""
+    if not isinstance(plan, dict):
+        return False
+    text = plan.get("collapse_replayed_on")
+    return isinstance(text, str) and bool(text.strip())
+
+
+def moving_week(plan: object, week_number: object) -> int | None:
+    """The judged week that moved `week_number`, or None when this week did not move."""
+    if isinstance(week_number, bool) or not isinstance(week_number, int) or week_number < 1:
+        return None
+    for item in copy_adapt_log(plan):
+        if item.get("moved_week") != week_number:
+            continue
+        judged = item.get("week")
+        if isinstance(judged, int) and not isinstance(judged, bool):
+            return judged
+    return None
+
+
+def keep_replay_fields(source: dict, updated: dict) -> None:
+    """Copy ignore and collapse stamps onto a rebuilt plan. The caller is not edited.
+
+    A missing key is left off the rebuild. `race_repaired_on` stays with the
+    athlete when later weeks change.
+    """
+    if not isinstance(updated, dict) or not isinstance(source, dict):
+        return
+    ignored = copy_ignored_weeks(source)
+    if ignored:
+        updated["ignored_weeks"] = ignored
+    replayed = source.get("collapse_replayed_on")
+    if isinstance(replayed, str) and replayed.strip():
+        updated["collapse_replayed_on"] = replayed.strip()
+    repaired = source.get("race_repaired_on")
+    if isinstance(repaired, str) and repaired.strip():
+        updated["race_repaired_on"] = repaired.strip()
 
 
 def _slide_plan(copied: dict, week_number: int, judgment: str, menu) -> dict | None:
@@ -682,7 +765,9 @@ def _slide_plan(copied: dict, week_number: int, judgment: str, menu) -> dict | N
         if session["week_number"] == changed + 1
     ):
         return None
-    updated["adapt_log"] = log + [{"week": week_number, "code": code}]
+    updated["adapt_log"] = log + [
+        {"week": week_number, "code": code, "moved_week": changed + 1}
+    ]
     return updated
 
 
@@ -813,6 +898,8 @@ def _replace_one_week(copied: dict, phases: list[int], changed: int, code: str, 
     if isinstance(repaired_on, str) and repaired_on.strip():
         updated["race_repaired_on"] = repaired_on.strip()
     keep_race_checklist(copied, updated)
+    keep_replay_fields(copied, updated)
+    _stamp_mark_ignored(updated, set(copy_ignored_weeks(updated)))
     return updated
 
 
@@ -959,6 +1046,93 @@ def _template_on(plan: dict, day: str) -> str:
         if isinstance(session, dict) and session.get("date") == day:
             return str(session.get("template_id") or "")
     raise ValueError("a repair added a session")
+
+
+def _race_iso(plan: dict) -> str:
+    sessions = plan.get("sessions")
+    if not isinstance(sessions, list):
+        return ""
+    for session in sessions:
+        if isinstance(session, dict) and session.get("template_id") == "rr_800_r0_x1":
+            text = session.get("date")
+            return text if isinstance(text, str) else ""
+    return ""
+
+
+def _stamp_mark_ignored(plan: dict, ignored: set[int]) -> None:
+    """Name the weeks left out of this replay. The session fields stay the six."""
+    if not ignored:
+        return
+    for session in plan["sessions"]:
+        if session.get("week_number") not in ignored:
+            continue
+        codes = list(session["reason_codes"])
+        if MARK_IGNORED in codes:
+            continue
+        session["reason_codes"] = _ordered(codes + [MARK_IGNORED])
+
+
+def replay_stored_season(
+    source: dict,
+    inputs: tuple,
+    marks: dict,
+    *,
+    ignored: list[int] | None,
+    today: date,
+    stamp_collapse: bool,
+) -> dict:
+    """Rebuild the season from the four inputs and the marks that still count.
+
+    Weeks in `ignored` are not adapted. Their sessions include `mark_ignored`.
+    The caller's plan is not edited. A collapsed season can be stamped once
+    with `collapse_replayed_on`.
+    """
+    if not isinstance(source, dict) or type(today) is not date:
+        raise ValueError("replay needs a stored season")
+    if not isinstance(inputs, tuple) or len(inputs) != 4:
+        raise ValueError("replay needs the four season inputs")
+    skip = copy_ignored_weeks({"ignored_weeks": list(ignored or [])})
+    skipped = set(skip)
+    long_start = source.get("long_run_start_m")
+    if isinstance(long_start, bool) or not isinstance(long_start, int):
+        long_start = None
+    plan = sequence(*inputs, long_start_m=long_start, weekly_km=source.get("weekly_km"))
+    active: list[tuple[int, str]] = []
+    if isinstance(marks, dict):
+        for key, outcome in marks.items():
+            if isinstance(key, bool) or not isinstance(key, int) or key < 1:
+                continue
+            if key in skipped or outcome not in ("on_track", "not_hitting", "smashing"):
+                continue
+            active.append((key, outcome))
+    for week, outcome in sorted(active):
+        plan = adapt(plan, week, outcome)
+    _stamp_mark_ignored(plan, skipped)
+    if skip:
+        plan["ignored_weeks"] = skip
+    if stamp_collapse:
+        plan["collapse_replayed_on"] = today.isoformat()
+    else:
+        replayed = source.get("collapse_replayed_on")
+        if isinstance(replayed, str) and replayed.strip():
+            plan["collapse_replayed_on"] = replayed.strip()
+    keep_race_checklist(source, plan)
+    old_race = _race_iso(source)
+    new_race = _race_iso(plan)
+    if old_race and new_race and old_race != new_race:
+        plan["race_repaired_on"] = today.isoformat()
+        for session in plan["sessions"]:
+            if session.get("template_id") != "rr_800_r0_x1":
+                continue
+            codes = list(session["reason_codes"])
+            if "race_adjusted_to_goal_date" not in codes:
+                session["reason_codes"] = _ordered(codes + ["race_on_goal_date", "race_adjusted_to_goal_date"])
+    else:
+        repaired = source.get("race_repaired_on")
+        if isinstance(repaired, str) and repaired.strip():
+            plan["race_repaired_on"] = repaired.strip()
+    _check(plan, _menu())
+    return plan
 
 
 def show_season(
@@ -2795,6 +2969,7 @@ def _copy_plan(plan: dict) -> dict:
     if log:
         copied["adapt_log"] = log
     keep_race_checklist(plan, copied)
+    keep_replay_fields(plan, copied)
     return copied
 
 
