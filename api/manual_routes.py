@@ -52,21 +52,23 @@ def write_manual(body: ManualBody, request: Request) -> dict:
             version = plan["ontology_version"]
     except ApiError:
         version = None
-    return _payload(
-        create_run(
-            who,
-            request.app.state.directory,
-            {
-                "day": body.date,
-                "distance_m": body.distance_m,
-                "elapsed_seconds": body.elapsed_seconds,
-                "average_hr": body.average_hr,
-                "rep_times": body.rep_times,
-                "sport_type": body.sport_type,
-                "ontology_version": version,
-            },
-        )
+    saved = create_run(
+        who,
+        request.app.state.directory,
+        {
+            "day": body.date,
+            "distance_m": body.distance_m,
+            "elapsed_seconds": body.elapsed_seconds,
+            "average_hr": body.average_hr,
+            "rep_times": body.rep_times,
+            "sport_type": body.sport_type,
+            "ontology_version": version,
+        },
     )
+    from api.strava_flow import commit_manual_marks
+
+    commit_manual_marks(request.app, who, request.app.state.directory, resolved["today"])
+    return _payload(saved)
 
 
 @router.delete("/{activity_id}")

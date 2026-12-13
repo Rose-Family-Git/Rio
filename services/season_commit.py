@@ -350,8 +350,96 @@ def commit_watchless_mark(
     )
 
 
-def _markable_activities(activities: object) -> tuple[list, bool]:
-    """Drop unconfirmed Strava rows. A confirmed row is a rio record."""
+def manual_rep_times(activity: object) -> list:
+    """Rep seconds the runner typed on a rio run.
+
+    A list already stored as reps keeps its gaps. Otherwise each lap contributes
+    its elapsed time, then its moving time.
+    """
+    if not isinstance(activity, dict):
+        return []
+    reps = activity.get("reps")
+    if isinstance(reps, list) and _has_time(reps):
+        return list(reps)
+    laps = activity.get("laps")
+    if not isinstance(laps, list):
+        return []
+    found = []
+    for lap in laps:
+        if isinstance(lap, dict):
+            seconds = lap.get("elapsed_seconds")
+            if seconds is None:
+                seconds = lap.get("moving_seconds")
+            if seconds is None:
+                seconds = lap.get("seconds")
+        else:
+            seconds = lap
+        number = _one_time(seconds)
+        if number is not None:
+            found.append(number)
+    return found
+
+
+def _one_time(value: object) -> int | float | None:
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        return None
+    number = float(value)
+    if number <= 0:
+        return None
+    if number == int(number):
+        return int(number)
+    return number
+
+
+def _has_time(values: list) -> bool:
+    return any(_one_time(item) is not None for item in values)
+
+
+def _manual_row(activity: dict) -> bool:
+    """A run rio stored because the runner logged it."""
+    if activity.get("source") == "rio":
+        return True
+    if activity.get("reason_code") == "activity_manual_run":
+        return True
+    codes = activity.get("reason_codes")
+    return isinstance(codes, list) and "activity_manual_run" in codes
+
+
+def _ready_manual(plan: dict, activity: dict) -> dict:
+    """Give a rio run its typed reps and the planned day on that date.
+
+    The caller's row is not changed. An unconfirmed Strava row never reaches here.
+    """
+    if not _manual_row(activity):
+        return activity
+    row = dict(activity)
+    reps = manual_rep_times(row)
+    if reps:
+        row["reps"] = reps
+    if row.get("matched") is True:
+        return row
+    day = row.get("date")
+    sessions = plan.get("sessions") if isinstance(plan, dict) else None
+    if not isinstance(day, str) or not isinstance(sessions, list):
+        return row
+    for session in sessions:
+        if not isinstance(session, dict) or session.get("date") != day:
+            continue
+        row["matched"] = True
+        named = row.get("template_id")
+        template = session.get("template_id")
+        if (not isinstance(named, str) or not named.strip()) and isinstance(template, str):
+            row["template_id"] = template
+        break
+    return row
+
+
+def _markable_activities(plan: dict, activities: object) -> tuple[list, bool]:
+    """Drop unconfirmed Strava rows. A confirmed row is a rio record.
+
+    A rio-owned manual run keeps its typed reps and matches the planned day
+    on that date, so judge() can mark a quality week.
+    """
     from engines.activity_source import rio_record, strava_derived
 
     counted = []
@@ -360,7 +448,10 @@ def _markable_activities(activities: object) -> tuple[list, bool]:
         if isinstance(activity, dict) and strava_derived(activity) and not rio_record(activity):
             skipped = True
             continue
-        counted.append(activity)
+        if isinstance(activity, dict):
+            counted.append(_ready_manual(plan, activity))
+        else:
+            counted.append(activity)
     return counted, skipped
 
 
@@ -385,10 +476,11 @@ def apply_activity_marks(
 
     Reps filled from Strava laps do not set a mark here. The runner confirms
     those reps, or logs them, and that save is what judge() marks. A row the
-    runner already confirmed still counts. Leaving an unconfirmed Strava row
-    out records activity_strava_excluded.
+    runner already confirmed still counts. A rio-owned manual run with rep
+    times is that log: the reps go through judge() and the week is marked.
+    Leaving an unconfirmed Strava row out records activity_strava_excluded.
     """
-    counted, skipped = _markable_activities(activities)
+    counted, skipped = _markable_activities(plan, activities)
     excluded = ["activity_strava_excluded"] if skipped else None
     try:
         updated, new_actuals, week_marks = auto_adapt(

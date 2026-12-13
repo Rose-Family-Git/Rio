@@ -424,12 +424,17 @@ def _clean_activity(value: object) -> dict | None:
     reps = _rep_list(value.get("reps"))
     if reps is not None:
         row["reps"] = reps
-    # Disconnect finds imported runs by this field. Other sources stay off the record.
+    # Disconnect finds an imported run by source strava. A rio manual run keeps source rio.
     if value.get("source") == "strava":
         row["source"] = "strava"
+    elif value.get("source") == "rio":
+        row["source"] = "rio"
     from ui.garmin_attribution import label_fields
 
     row.update(label_fields(value))
+    codes = value.get("reason_codes")
+    if isinstance(codes, list) and "activity_manual_run" in codes:
+        row["reason_codes"] = ["activity_manual_run"]
     return row
 
 
