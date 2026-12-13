@@ -74,6 +74,8 @@ The service role bypasses those policies. The app uses it only on the server, an
 
 `039_review_keep_scrub.sql` replaces `reviews_on_profile_delete`. A review that is not kept is still removed with the profile. A kept review still stays, and `user_id` is set null. This file also sets `pr_text` and `pr_label` null on that kept row, so the self-reported 800 is removed with the username. Running the file writes no rows. Row level security stays on. `anon` and `authenticated` stay revoked. Run it after 038. It is safe to run again. Until it has been run, a hosted keep still clears the 800 in the app before the profile goes, and the trigger from 029 still clears the account id. `004` stays unused. `025` and `026` stay reserved.
 
+`040_coach_session_pick.sql` lets a coach lock one day to a menu workout and unlock it. The function writes that session on the athlete's plan and stores rio's previous session under `rio_picks`. It does not write a mark. A finished day is refused. Row level security stays on. `anon` cannot execute the function. Run it after 039. It is safe to run again. Until it has been run, a hosted coach cannot save a picked workout. `004` stays unused. `025` and `026` stay reserved.
+
 After the SQL:
 
 1. Authentication, URL configuration. Site URL: `https://www.riorunning.com`. The live Render values of `RIO_FRONTEND_ORIGIN` and `RIO_CALLBACK_BASE_URL` are that origin, scheme and host, no path, no trailing slash. Strava's Authorization Callback Domain is `www.riorunning.com`.

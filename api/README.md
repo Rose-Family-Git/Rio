@@ -98,7 +98,7 @@ Run `supabase/migrations/010_strava_oauth.sql` before a hosted connect. The Stre
 
 ## Coach mode
 
-Membership, consent, coach reads, prescribed exercises, and races and events are registered. Coach-picked workouts stay for a later PR. The contract is in `docs/architecture.md` under "Coach mode impact note", and the Strava points are in `docs/strava-terms.md`. `docs/migration/api-contract.md` lists the routes.
+Membership, consent, coach reads, prescribed exercises, races and events, and coach-picked workouts are registered. The contract is in `docs/architecture.md` under "Coach mode impact note", and the Strava points are in `docs/strava-terms.md`. `docs/migration/api-contract.md` lists the routes.
 
 These routes require the same `rio_hosted` cookie. They also require `RIO_FEATURE_TEAMS` on this process. `NEXT_PUBLIC_RIO_TEAMS_ENABLED` gates the Next screens. If `RIO_FEATURE_TEAMS_USERS` is set, the account has to be on that list. A closed gate is a missing path, not a coach payload with empty fields. Every `/teams` response sends `Cache-Control: no-store`. The store uses the user token. The service role is not used.
 
@@ -129,6 +129,9 @@ The caller is a coach only when `profiles.role` is `coach`. `api/identity.py` re
 | `DELETE` | `/teams/{team_id}/events/{event_id}` | Cancel it. |
 | `POST` | `/teams/mine/events/{event_id}/accept` | The athlete accepts a pending main race. The stored goal and taper dates move. |
 | `POST` | `/teams/mine/events/{event_id}/decline` | The athlete declines. The stored goal stays. |
+| `GET` | `/teams/{team_id}/athletes/{athlete_id}/days/{date}/allowed-workouts` | Workouts prescribe allows for that phase and day. Coach only. |
+| `POST` | `/teams/{team_id}/athletes/{athlete_id}/days/{date}/session` | Lock that day to one allowed template. Rio sets the pace. A template outside the list is `422` `workout_not_allowed`. A done day is `409` `day_done`. An athlete is `403`. |
+| `DELETE` | `/teams/{team_id}/athletes/{athlete_id}/days/{date}/session` | Unlock. Rio's session returns. |
 
 Join codes: an expired code is `410`, a wrong code is `400`, and the 6th attempt in an hour is `429`. `adult: false` is `422` and writes nothing. A second active join is `409`. `plan: false` is `422` while the athlete is a member, and the share stays as it was. Health defaults off. A body with `score`, `probability`, or `readiness` is `400`.
 
@@ -136,7 +139,7 @@ A team link requires both accounts to be 18 or older, with that confirmation sto
 
 A coach read for a linked athlete returns the display name, the plan sessions, a result the athlete typed, the rules mark on that day, week marks from those results or from the week buttons, and the exercises, races, events, and workouts this coach wrote. A main-race change is a proposal until the athlete accepts it.
 
-A coach write places a prescribed exercise, places a race or event, or removes the athlete from the team. A coach-picked workout stays for a later PR. Removing the athlete drops the link and leaves the account, the plan, and the Strava rows in place. None of these calls `judge()`, `adapt()`, or a model, and none of them writes a mark.
+A coach write places a prescribed exercise, places a race or event, locks a day to an allowed workout, or removes the athlete from the team. Removing the athlete drops the link and leaves the account, the plan, and the Strava rows in place. None of these calls `judge()`, `adapt()`, or a model, and none of them writes a mark. Rio sets the pace on a locked day. Unlock restores rio's session.
 
 Migration `024_coach_writes.sql` stores the write rows. Each function records the row before and after on `coach_edit_log`. The read routes return exercises, events, and workouts already stored. They do not call the write functions. `033_coach_read_runs.sql` returns a linked athlete's rio-owned manual runs when results are shared. Until that function is applied, a hosted roster leaves those runs empty. Migration `034_coach_write_routes.sql` adds the patch, delete, decline, team-wide place, and notice functions. A main race stays pending until the athlete accepts. Accept moves the stored goal date and the dates of taper sessions and the race. It does not rebuild the season. Decline leaves that goal where it is. A smaller race or a calendar event is stored immediately and a `coach_athlete_notified` row is written for the athlete.
 
@@ -146,7 +149,7 @@ Every coach response omits Strava. That includes `strava_tokens`, `strava_oauth`
 
 Marks on a coach response come from `judge`: `on_track`, `not_hitting`, or `smashing`. The 3.0 percent line stays on track. A body or response with `score`, `probability`, or `readiness` is rejected. `reject_score` stays that check.
 
-`adapt()` keeps rebuilding weeks after the judged week. Inside those weeks it will leave a locked day, a race day, and a day with a typed result as written, and it will store a reason code for the check that held. A Strava import is not a typed result. That skip is not in `engines/season.py` yet.
+`adapt()` keeps rebuilding weeks after the judged week. Inside the week it rebuilds, a locked day, a race day, and a day with a typed result stay as written. The kept session carries `adapt_locked_day`, `adapt_race_day`, or `adapt_typed_result`. A Strava import is not a typed result. A watchless Done is not a typed result. Unlocked days in that week still update.
 
 ## Reviews and usernames
 

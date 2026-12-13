@@ -6,6 +6,8 @@ A closed flag, or an allowlist that leaves this account out, is a missing
 path. Responses send Cache-Control: no-store from the app middleware.
 Coach reads are the roster and one athlete. Strava stays off those payloads.
 Coach writes place exercises and events. The athlete logs an exercise.
+A coach can list the workouts prescribe allows for one day, lock that
+day to one of them, or unlock it so rio's session returns.
 """
 
 from __future__ import annotations
@@ -32,9 +34,12 @@ from api.team_store import (
     leave_team,
     mine,
     patch_share,
+    allowed_for_day,
+    pick_session,
     place_event,
     place_exercises,
     remove_athlete,
+    unlock_session,
     update_event,
     update_exercise,
 )
@@ -95,6 +100,12 @@ class EventPatch(BaseModel):
 
     event_on: str | None = None
     name: str | None = None
+
+
+class SessionBody(BaseModel):
+    model_config = ConfigDict(extra="allow")
+
+    template_id: str = ""
 
 
 class WriteBody(BaseModel):
@@ -245,3 +256,21 @@ def patch_event(team_id: str, event_id: str, body: EventPatch, request: Request)
 def delete_event(team_id: str, event_id: str, request: Request) -> dict:
     who = _open(request)
     return cancel_event(who, request.app.state.directory, team_id, event_id)
+
+
+@router.get("/{team_id}/athletes/{athlete_id}/days/{day}/allowed-workouts")
+def get_allowed_workouts(team_id: str, athlete_id: str, day: str, request: Request) -> dict:
+    who = _open(request)
+    return allowed_for_day(who, request.app.state.directory, team_id, athlete_id, day)
+
+
+@router.post("/{team_id}/athletes/{athlete_id}/days/{day}/session")
+def post_session(team_id: str, athlete_id: str, day: str, body: SessionBody, request: Request) -> dict:
+    who = _open(request)
+    return pick_session(who, request.app.state.directory, team_id, athlete_id, day, _incoming(body))
+
+
+@router.delete("/{team_id}/athletes/{athlete_id}/days/{day}/session")
+def delete_session(team_id: str, athlete_id: str, day: str, request: Request) -> dict:
+    who = _open(request)
+    return unlock_session(who, request.app.state.directory, team_id, athlete_id, day)
