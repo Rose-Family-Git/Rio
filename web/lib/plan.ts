@@ -197,6 +197,8 @@ export type ActualRow = {
   numbers?: unknown[];
   slots?: unknown[];
   mark?: string;
+  source?: string;
+  confirmed?: boolean;
 };
 
 export function isPlanView(value: string | null): value is PlanViewName {
@@ -399,13 +401,19 @@ function weekMark(marks: Record<string, string> | null | undefined, week: number
   return null;
 }
 
+function unconfirmedStravaFill(row: ActualRow): boolean {
+  return row.source === "strava" && row.confirmed !== true;
+}
+
 function savedActual(session: { date?: string; template_id?: string }, actuals: Record<string, ActualRow>): ActualRow | null {
   const row = actuals[String(session.date || "")];
   if (!row || row.template_id !== session.template_id) return null;
+  if (unconfirmedStravaFill(row)) return null;
   return row;
 }
 
 function isCompleted(row: ActualRow): boolean {
+  if (unconfirmedStravaFill(row)) return false;
   if (row.missed === true && row.completed !== true) return false;
   if (row.completed === true) return true;
   if (Array.isArray(row.numbers) && row.numbers.some((item) => typeof item !== "boolean")) return true;

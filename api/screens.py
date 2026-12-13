@@ -172,7 +172,7 @@ def _pace_logs(season, easy_pace: str = "", easy_unit: str = "mi") -> list[PaceL
     """
     actuals = season.actuals if isinstance(season.actuals, dict) else {}
     activities = season.activities if isinstance(season.activities, list) else []
-    from engines.activity_source import counts_toward_number
+    from engines.activity_source import counts_toward_number, unconfirmed_strava_result
 
     by_day: dict[str, dict] = {}
     for row in activities:
@@ -195,6 +195,8 @@ def _pace_logs(season, easy_pace: str = "", easy_unit: str = "mi") -> list[PaceL
             continue
         numbers: list[float] = []
         saved = actuals.get(text)
+        if unconfirmed_strava_result(saved):
+            continue
         if isinstance(saved, dict) and saved.get("template_id") == template:
             numbers = _positive(saved.get("numbers")) or _positive(saved.get("slots"))
         if not numbers:
@@ -786,9 +788,16 @@ def home_view(
     body["next_session"] = body["season"]["next_session"]
     day = body["season"]["next"].get("date") if isinstance(body["season"].get("next"), dict) else None
     actuals = season.actuals if isinstance(season.actuals, dict) else {}
+    from engines.activity_source import unconfirmed_strava_result
+
     actual = actuals.get(day) if isinstance(day, str) else None
     template = body["season"]["next"].get("template_id") if isinstance(body["season"].get("next"), dict) else None
-    if isinstance(actual, dict) and actual.get("template_id") == template and isinstance(body["season"].get("next"), dict):
+    if (
+        isinstance(actual, dict)
+        and not unconfirmed_strava_result(actual)
+        and actual.get("template_id") == template
+        and isinstance(body["season"].get("next"), dict)
+    ):
         body["season"]["next"]["actual"] = actual
     from ui.race_week import race_week_view
 
@@ -1483,13 +1492,19 @@ def session_view(
     hard = quality_day(found)
     logging = "done" if prefs.get("no_watch") is True else "times"
     count = result_box_count(template) if hard and logging == "times" else 0
+    from engines.activity_source import rio_record, strava_derived, unconfirmed_strava_result
+
     seed = _seed_slots(same, count) if count else []
-    seed_from_strava = False
-    if count and same is None and isinstance(match, dict) and not any(slot is not None for slot in seed):
+    seed_from_strava = bool(count) and unconfirmed_strava_result(same)
+    if (
+        count
+        and not seed_from_strava
+        and same is None
+        and isinstance(match, dict)
+        and not any(slot is not None for slot in seed)
+    ):
         fitted = fit_slots(match.get("reps"), count)
         if any(slot is not None for slot in fitted):
-            from engines.activity_source import rio_record, strava_derived
-
             seed = fitted
             seed_from_strava = strava_derived(match) and not rio_record(match)
     extra_hr = ""

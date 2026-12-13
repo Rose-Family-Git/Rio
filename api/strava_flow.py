@@ -663,6 +663,8 @@ def sync(app, principal, directory, today, season, scope: str) -> dict:
         if outcome.notice:
             notice = outcome.notice
         changed = _keep(season, outcome)
+        if not changed and isinstance(outcome.actuals, dict):
+            season.actuals = outcome.actuals
         _save_season(principal, directory, season)
     payload = {
         "synced": imported,

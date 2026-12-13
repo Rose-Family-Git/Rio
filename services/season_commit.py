@@ -117,6 +117,8 @@ def intervals_ref(value: object) -> str | None:
 
 def attach_actuals(plan: dict, actuals: dict) -> None:
     """Write stored numbers onto sessions that still use that template."""
+    from engines.activity_source import unconfirmed_strava_result
+
     by_date = {session["date"]: session for session in plan["sessions"]}
     for day in list(actuals):
         saved = actuals[day]
@@ -127,6 +129,8 @@ def attach_actuals(plan: dict, actuals: dict) -> None:
             or session.get("template_id") != saved.get("template_id")
         ):
             actuals.pop(day, None)
+            continue
+        if unconfirmed_strava_result(saved):
             continue
         numbers = saved.get("numbers")
         if isinstance(numbers, list) and numbers:
@@ -350,6 +354,17 @@ def commit_watchless_mark(
     )
 
 
+def _held_fills(actuals: object) -> dict | None:
+    """Actuals to keep when the only new rows are unconfirmed Strava fills."""
+    from engines.activity_source import unconfirmed_strava_result
+
+    if not isinstance(actuals, dict):
+        return None
+    if any(unconfirmed_strava_result(row) for row in actuals.values()):
+        return actuals
+    return None
+
+
 def _markable_activities(activities: object) -> tuple[list, bool]:
     """Drop unconfirmed Strava rows. A confirmed row is a rio record."""
     from engines.activity_source import rio_record, strava_derived
@@ -383,17 +398,17 @@ def apply_activity_marks(
     A day that already has a mark is left as stored. Nothing is sent to a model.
     The day's targets are the shown family times for that session.
 
-    Reps filled from Strava laps do not set a mark here. The runner confirms
-    those reps, or logs them, and that save is what judge() marks. A row the
-    runner already confirmed still counts. Leaving an unconfirmed Strava row
-    out records activity_strava_excluded.
+    Reps filled from Strava laps are stored without a mark. They count only
+    after the athlete confirms them, which writes the same result as a typed
+    time. A row the runner already confirmed still counts. Leaving an
+    unconfirmed Strava row out of the mark records activity_strava_excluded.
     """
-    counted, skipped = _markable_activities(activities)
+    _counted, skipped = _markable_activities(activities)
     excluded = ["activity_strava_excluded"] if skipped else None
     try:
         updated, new_actuals, week_marks = auto_adapt(
             plan,
-            counted,
+            activities,
             actuals,
             goal_seconds,
             bases,
@@ -406,7 +421,7 @@ def apply_activity_marks(
     except ValueError as exc:
         return ActivityMarkOutcome(notice=str(exc), reason_codes=excluded)
     if not week_marks:
-        return ActivityMarkOutcome(reason_codes=excluded)
+        return ActivityMarkOutcome(actuals=_held_fills(new_actuals), reason_codes=excluded)
     stored = _marks_copy(marks)
     stored.update(week_marks)
     return ActivityMarkOutcome(

@@ -156,7 +156,12 @@ def timed_mark(row: object) -> str | None:
 
     Done without a time keeps the choice on the session and does not
     move last timed effort. A positive number is the typed clock time.
+    A Strava fill the athlete has not confirmed is not a mark.
     """
+    from engines.activity_source import unconfirmed_strava_result
+
+    if unconfirmed_strava_result(row):
+        return None
     if not isinstance(row, dict):
         return None
     mark = row.get("mark")
@@ -181,8 +186,12 @@ def session_completed(session: object, actuals: object) -> bool:
     """
     if not isinstance(session, dict) or not isinstance(actuals, dict):
         return False
+    from engines.activity_source import unconfirmed_strava_result
+
     row = actuals.get(session.get("date"))
     if not isinstance(row, dict) or row.get("template_id") != session.get("template_id"):
+        return False
+    if unconfirmed_strava_result(row):
         return False
     if row.get("missed") is True and row.get("completed") is not True:
         return False

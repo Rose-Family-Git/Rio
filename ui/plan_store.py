@@ -248,6 +248,8 @@ def _clean_actual(value: object) -> dict | None:
         return None
     if value.get("completed") is True or value.get("missed") is True:
         return _clean_logged(value, template_id)
+    if value.get("source") == "strava" and value.get("confirmed") is not True:
+        return _clean_unconfirmed(value, template_id)
     mark = value.get("mark")
     if mark not in MARKS:
         return None
@@ -272,6 +274,33 @@ def _clean_actual(value: object) -> dict | None:
     reasons = _actual_reasons(value.get("reason_codes"))
     if reasons:
         row["reason_codes"] = reasons
+    return row
+
+
+def _clean_unconfirmed(value: dict, template_id: str) -> dict | None:
+    """Strava lap times waiting for Confirm. The mark stays off the record."""
+    numbers = _number_list(value.get("numbers"))
+    if not numbers:
+        return None
+    text = value.get("text")
+    if not isinstance(text, str):
+        text = ""
+    row: dict = {
+        "numbers": numbers,
+        "template_id": template_id,
+        "text": text.strip()[:_TEXT_LIMIT],
+        "source": "strava",
+        "confirmed": False,
+    }
+    slots = _slots(value.get("slots"))
+    if slots is not None:
+        row["slots"] = slots
+    intervals = _intervals_ref(value.get("intervals"))
+    if intervals is not None:
+        row["intervals"] = intervals
+    reasons = value.get("reason_codes")
+    if isinstance(reasons, list) and "activity_strava_excluded" in reasons:
+        row["reason_codes"] = ["activity_strava_excluded"]
     return row
 
 

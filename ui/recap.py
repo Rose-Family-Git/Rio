@@ -80,10 +80,14 @@ def _week_mark(marks: dict | None, week: int) -> str | None:
 
 
 def _saved(session: dict, actuals: dict) -> dict | None:
+    from ui.counting import unconfirmed_strava_result
+
     row = actuals.get(session.get("date"))
     if not isinstance(row, dict):
         return None
     if row.get("template_id") != session.get("template_id"):
+        return None
+    if unconfirmed_strava_result(row):
         return None
     return row
 

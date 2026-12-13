@@ -2959,9 +2959,9 @@ def _render_result(plan: dict, session: dict, generation: int) -> None:
         seed_key = f"{stem}-activity-seed"
         actual_seed = f"{stem}-actual-seed"
         match = matched_on(_stored_activities(), day)
-        from engines.activity_source import rio_record, strava_derived
+        from engines.activity_source import rio_record, strava_derived, unconfirmed_strava_result
 
-        strava_seed = (
+        strava_seed = unconfirmed_strava_result(saved) or (
             saved is None
             and isinstance(match, dict)
             and strava_derived(match)
@@ -3274,6 +3274,8 @@ def _apply_activity_marks(plan: dict) -> None:
         st.session_state["activities_notice"] = outcome.notice
         return
     if not outcome.applied or outcome.plan is None or outcome.marks is None:
+        if isinstance(outcome.actuals, dict):
+            st.session_state["season_actuals"] = outcome.actuals
         return
     st.session_state["season_actuals"] = outcome.actuals
     st.session_state["season_marks"] = outcome.marks
@@ -3643,7 +3645,12 @@ def _positive_numbers(values: object) -> list[float]:
 
 
 def _pace_logs(sessions: list) -> list[PaceLog]:
-    """Logged race and workout times. A stored result wins over a matched file."""
+    """Logged race and workout times. A stored result wins over a matched file.
+
+    A Strava fill the athlete has not confirmed does not move the target.
+    """
+    from engines.activity_source import counts_toward_number, unconfirmed_strava_result
+
     actuals = _actuals()
     activities = _stored_activities()
     logs = []
@@ -3660,13 +3667,15 @@ def _pace_logs(sessions: list) -> list[PaceLog]:
             continue
         numbers: list[float] = []
         saved = actuals.get(text) if isinstance(actuals, dict) else None
+        if unconfirmed_strava_result(saved):
+            continue
         if isinstance(saved, dict) and saved.get("template_id") == template:
             numbers = _positive_numbers(saved.get("numbers"))
             if not numbers:
                 numbers = _positive_numbers(saved.get("slots"))
         if not numbers:
             match = matched_on(activities, text)
-            if isinstance(match, dict):
+            if isinstance(match, dict) and counts_toward_number(match):
                 numbers = _positive_numbers(match.get("reps"))
         if not numbers:
             continue

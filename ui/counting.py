@@ -13,6 +13,7 @@ from engines.activity_source import (
     stamp_reason,
     strava_derived,
     strava_left_out,
+    unconfirmed_strava_result,
 )
 
 __all__ = [
@@ -22,4 +23,5 @@ __all__ = [
     "stamp_reason",
     "strava_derived",
     "strava_left_out",
+    "unconfirmed_strava_result",
 ]

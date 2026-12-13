@@ -313,6 +313,8 @@ export type CurrentSeason = {
       numbers?: unknown[];
       slots?: unknown[];
       mark?: string;
+      source?: string;
+      confirmed?: boolean;
     }
   >;
 };

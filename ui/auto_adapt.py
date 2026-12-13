@@ -9,11 +9,16 @@ runs for that week, and only later weeks change. A day that already
 has a mark is left as stored. Recovery days, long runs, and extra
 activities are skipped. Empty and missing rep times are ignored.
 
+A row filled from Strava laps is stored without a mark. It counts
+only after the athlete confirms it, which stores the same result a
+typed time would.
+
 This file does not fetch activities. No model. No spend. No scores.
 """
 
 from __future__ import annotations
 
+from engines.activity_source import strava_derived, unconfirmed_strava_result
 from engines.season import adapt, copy_adapt_log, keep_race_checklist
 from ui.last_session import fit_slots
 from ui.no_watch import timed_mark
@@ -83,7 +88,8 @@ def auto_adapt(
         outcome = _week_outcome(working, working_actuals, week)
         if outcome is None:
             for item in ready:
-                working_actuals.pop(item["date"], None)
+                if not unconfirmed_strava_result(item["row"]):
+                    working_actuals.pop(item["date"], None)
             continue
         if week not in remembered:
             remembered[week] = _strip(working)
@@ -99,6 +105,8 @@ def auto_adapt(
             raise
         applied[week] = outcome
     if not applied:
+        if _kept_fill(working_actuals):
+            return plan, working_actuals, {}
         return plan, stored, {}
     return working, working_actuals, applied
 
@@ -215,6 +223,20 @@ def _result_row(
     numbers = judged.get("numbers")
     if not isinstance(numbers, list) or not numbers:
         return None
+    ref = _ref(activity.get("id"))
+    if strava_derived(activity):
+        row = {
+            "text": text,
+            "numbers": list(numbers),
+            "template_id": template_id,
+            "slots": list(slots),
+            "source": "strava",
+            "confirmed": False,
+            "reason_codes": ["activity_strava_excluded"],
+        }
+        if ref is not None:
+            row["intervals"] = ref
+        return row
     row = {
         "text": text,
         "numbers": list(numbers),
@@ -225,10 +247,14 @@ def _result_row(
     reasons = judged.get("reason_codes")
     if isinstance(reasons, list) and reasons:
         row["reason_codes"] = list(reasons)
-    ref = _ref(activity.get("id"))
     if ref is not None:
         row["intervals"] = ref
     return row
+
+
+def _kept_fill(actuals: dict) -> bool:
+    """True when this pass stored a Strava fill the athlete has not confirmed."""
+    return any(unconfirmed_strava_result(row) for row in actuals.values())
 
 
 def _quality_day(session: dict) -> bool:

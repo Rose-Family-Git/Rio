@@ -38,6 +38,20 @@ def strava_activity(row: object) -> bool:
     return isinstance(ident, str) and ident.startswith("strava-")
 
 
+def unconfirmed_strava_result(row: object) -> bool:
+    """A session result filled from Strava laps that the athlete has not confirmed.
+
+    The row is stored so the athlete can tap Confirm. Until then it sets no
+    mark, completion, count, recap line, chart point, or pace target.
+    Confirming writes a rio result, the same shape as a typed one.
+    """
+    if not isinstance(row, dict) or row.get("confirmed") is True:
+        return False
+    if row.get("source") in ("rio", "confirmed", "runner_confirmed"):
+        return False
+    return row.get("source") == "strava"
+
+
 def strava_derived(row: object) -> bool:
     """Distance, time, pace, heart rate, laps, streams, or zone seconds from Strava.
 

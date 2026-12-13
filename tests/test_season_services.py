@@ -182,11 +182,19 @@ def test_unconfirmed_strava_reps_do_not_set_a_mark() -> None:
         "reps": [20],
         "template_id": session["template_id"],
     }
+    before = _ids(plan, 1)
     skipped = apply_activity_marks(plan, [activity], {}, goal_seconds("1:55.0"), bases, {})
-    if skipped.applied or skipped.marks or skipped.actuals:
+    if skipped.applied or skipped.marks:
         raise AssertionError(skipped)
     if skipped.reason_codes != ["activity_strava_excluded"]:
         raise AssertionError(skipped.reason_codes)
+    held = (skipped.actuals or {}).get(session["date"])
+    if not isinstance(held, dict) or held.get("mark") or held.get("confirmed") is not False:
+        raise AssertionError(held)
+    if held.get("source") != "strava" or held.get("numbers") != [20]:
+        raise AssertionError(held)
+    if _ids(plan, 1) != before:
+        raise AssertionError("storing the fill changed the plan")
     confirmed = dict(activity)
     confirmed["id"] = "strava-1"
     confirmed["source"] = "confirmed"
