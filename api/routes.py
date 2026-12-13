@@ -24,6 +24,7 @@ from api.identity import (
 )
 from api.prefs import athlete_payload
 from api.season_service import (
+    apply_smaller_race,
     clear_current,
     commit_done,
     commit_text,
@@ -106,6 +107,38 @@ class RaceChecklistBody(BaseModel):
     id: str | None = None
     ticked: bool | None = None
     start_time: str | None = None
+
+
+class RaceBody(BaseModel):
+    """One smaller race: the day, the distance in meters, and an optional name."""
+
+    model_config = ConfigDict(extra="allow")
+    date: str | None = None
+    meters: int | None = None
+    name: str | None = None
+
+
+class MoveRaceBody(BaseModel):
+    """The day a smaller race moves onto."""
+
+    model_config = ConfigDict(extra="allow")
+    date: str | None = None
+
+
+def _race_payload(body: BaseModel) -> dict:
+    payload = body.model_dump(exclude_unset=True)
+    extra = body.__pydantic_extra__
+    if isinstance(extra, dict):
+        payload.update(extra)
+    return payload
+
+
+def _race_response(request: Request, who, resolved: dict, saved: dict) -> dict:
+    payload = _body(request, who, resolved, saved["season"], committed=saved["changed"])
+    payload["reason_code"] = saved["reason_code"]
+    if saved.get("race") is not None:
+        payload["race"] = saved["race"]
+    return payload
 
 
 def _principal(request: Request):
@@ -369,6 +402,59 @@ def post_race_checklist(body: RaceChecklistBody, request: Request) -> dict:
     if isinstance(extra, dict):
         payload.update(extra)
     return tick_race_checklist(who, request.app.state.directory, resolved["today"], payload)
+
+
+@season_router.post("/current/races")
+def post_race(body: RaceBody, request: Request) -> dict:
+    """Replace one day with a smaller race. The other days stay."""
+    who, resolved = _resolved(request)
+    season = _current(request, who, resolved["today"])
+    if season is None:
+        raise ApiError(404, "No current season.")
+    saved = apply_smaller_race(
+        who,
+        request.app.state.directory,
+        season,
+        "add",
+        _race_payload(body),
+    )
+    return _race_response(request, who, resolved, saved)
+
+
+@season_router.patch("/current/races/{race_id}")
+def patch_race(race_id: str, body: MoveRaceBody, request: Request) -> dict:
+    """Move one smaller race onto another day. The old day is restored."""
+    who, resolved = _resolved(request)
+    season = _current(request, who, resolved["today"])
+    if season is None:
+        raise ApiError(404, "No current season.")
+    saved = apply_smaller_race(
+        who,
+        request.app.state.directory,
+        season,
+        "move",
+        _race_payload(body),
+        race_id,
+    )
+    return _race_response(request, who, resolved, saved)
+
+
+@season_router.delete("/current/races/{race_id}")
+def delete_race_route(race_id: str, request: Request) -> dict:
+    """Delete one smaller race and restore that day."""
+    who, resolved = _resolved(request)
+    season = _current(request, who, resolved["today"])
+    if season is None:
+        raise ApiError(404, "No current season.")
+    saved = apply_smaller_race(
+        who,
+        request.app.state.directory,
+        season,
+        "delete",
+        {},
+        race_id,
+    )
+    return _race_response(request, who, resolved, saved)
 
 
 @season_router.post("/current/notes")

@@ -732,6 +732,16 @@ Reason codes: `race_checklist_goal`, `race_checklist_window`, `race_checklist_be
 
 Does not call a model. Does not change a template, a constraint, or a weight, so the ontology version stays. Does not add a migration. `POST /seasons/current/race-checklist` is the tick route.
 
+### `ui/races.py`
+
+Smaller races on the stored plan.
+
+Reads the plan and one day. Writes `races` and replaces that day's session. `add_race` stores the workout that was on the day and writes one race row. `delete_race` puts that workout back. `move_race` restores the old day and replaces the new day. Every other day stays. A smaller race is under 800 m. The goal date stays the 800. The race session is `rr_{meters}_r0_x1`, with reason code `smaller_race` and target `Hit: race {meters} m.` The season rules still measure the workout that day replaced, so the distance caps and the phase menu see that workout. `adapt()` leaves the race on its day. A score, a probability, or a readiness value is refused and is not stored.
+
+Reason codes: `smaller_race`, `smaller_race_added`, `smaller_race_moved`, `smaller_race_deleted`, `smaller_race_bound`, `smaller_race_refused`, `smaller_race_unknown`, `smaller_race_goal`.
+
+Does not call a model. Does not change a template, a constraint, or a weight, so the ontology version stays. Does not add a migration. `POST /seasons/current/races`, `PATCH /seasons/current/races/{id}`, and `DELETE /seasons/current/races/{id}` are the routes.
+
 ### `ui/calendar.py`
 
 One month of the stored plan.

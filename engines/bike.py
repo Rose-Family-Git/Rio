@@ -96,9 +96,9 @@ def day_kind(session: object) -> str:
     template = str(session.get("template_id") or "").strip()
     if not template:
         return "rest"
-    if template == RACE_ID:
-        return "race"
     codes = session.get("reason_codes") if isinstance(session.get("reason_codes"), list) else []
+    if template == RACE_ID or "smaller_race" in codes:
+        return "race"
     dow = str(session.get("day_of_week") or "").strip()
     # The taper's short weekend run is easy running, not the long-run day.
     if "taper_volume" in codes and template.startswith("aer_"):

@@ -291,6 +291,7 @@ def _race_fields(season, session: dict, as_of: date) -> dict:
     `race` multiplies the season goal. `race_today` multiplies today's 800
     on `as_of`. A named 800 is the goal rule, so both rows carry
     `pace_race_split_goal`. The field name says which 800 was split.
+    A smaller race has no goal, so both rows use today's 800.
     """
     from engines.bike import day_kind
 
@@ -299,6 +300,24 @@ def _race_fields(season, session: dict, as_of: date) -> dict:
     inputs = getattr(season, "inputs", None)
     if not isinstance(inputs, (tuple, list)) or len(inputs) < 4:
         return {}
+    codes = session.get("reason_codes") if isinstance(session.get("reason_codes"), list) else []
+    if "smaller_race" in codes:
+        from engines.season import smaller_race_meters
+
+        meters = smaller_race_meters(session.get("template_id"))
+        if meters is None:
+            return {}
+        smaller = race_splits(
+            None,
+            meters=meters,
+            current_mark=inputs[0],
+            season_goal=inputs[2],
+            start=date.fromisoformat(str(inputs[1])),
+            goal_date=date.fromisoformat(str(inputs[3])),
+            on=as_of,
+        )
+        public = _public_splits(smaller)
+        return {"race": public, "race_today": public}
     scheduled = today_800(
         inputs[0],
         inputs[2],
@@ -369,6 +388,13 @@ def _present_session(
     label = display_training(raw, units) if raw else "—"
     if not label:
         label = "—"
+    codes = session.get("reason_codes")
+    if isinstance(codes, list) and "smaller_race" in codes:
+        from engines.season import smaller_race_meters
+
+        meters = smaller_race_meters(template)
+        if meters is not None:
+            label = f"{meters} m race"
     facts = session_facts(template, raw or "")
     recipe = workout_recipe(template)
     continuous = bool(recipe and recipe.get("continuous"))

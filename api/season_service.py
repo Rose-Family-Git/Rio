@@ -632,6 +632,38 @@ def tick_race_checklist(principal: Principal, directory, today: date, payload: d
     return view
 
 
+def apply_smaller_race(
+    principal: Principal,
+    directory,
+    season: OpenSeason,
+    action: str,
+    payload: dict,
+    race_id: str | None = None,
+) -> dict:
+    """Add, move, or delete one smaller race. The stored plan changes only when the rule does."""
+    from ui.races import add_race, delete_race, move_race, public_race
+
+    if action == "add":
+        result = add_race(season.plan, payload)
+    elif action == "move":
+        result = move_race(season.plan, race_id, payload)
+    else:
+        result = delete_race(season.plan, race_id)
+    if not result["ok"]:
+        raise ApiError(400, result["detail"], reason_code=result["reason_code"])
+    if result["changed"]:
+        previous = season.digest
+        season.plan = result["plan"]
+        _refresh_digest(season)
+        _save(principal, directory, season, previous)
+    return {
+        "reason_code": result["reason_code"],
+        "changed": result["changed"],
+        "race": public_race(result.get("race")),
+        "season": season,
+    }
+
+
 def generate(principal: Principal, directory, today: date, payload: dict) -> OpenSeason:
     inputs = parse_inputs(payload)
     from api.screens import usual_for_generate
