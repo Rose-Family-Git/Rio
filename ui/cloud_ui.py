@@ -283,16 +283,34 @@ def persist_cloud_season() -> None:
         st.session_state["rio_cloud_saved_hash"] = digest
 
 
-def delete_signed_in_account() -> None:
+def delete_signed_in_account(keep_review: bool = False) -> None:
     token = st.session_state.get("rio_cloud_access")
     directory = current_directory()
     settings = cloud_settings() or {}
     if directory is None or not isinstance(token, str):
         raise CloudAuthError("Sign in again.")
+    from api.errors import ApiError
+    from ui.reviews_store import (
+        begin_account_delete_review,
+        finish_account_delete_review,
+        undo_account_delete_review,
+    )
     from ui.strava_ui import revoke_before_account_delete
 
+    user_id = st.session_state.get("rio_cloud_user_id")
+    if not isinstance(user_id, str):
+        user_id = ""
+    try:
+        restore = begin_account_delete_review(directory, user_id, keep=keep_review is True)
+    except ApiError as exc:
+        raise CloudAuthError(str(exc)) from exc
     revoke_before_account_delete()
-    directory.delete_user(token, settings.get("service_key") or "")
+    try:
+        directory.delete_user(token, settings.get("service_key") or "")
+    except CloudAuthError:
+        undo_account_delete_review(directory, user_id, restore)
+        raise
+    finish_account_delete_review(directory, user_id, keep=keep_review is True)
 
 
 def admin_account_rows() -> list[dict] | None:

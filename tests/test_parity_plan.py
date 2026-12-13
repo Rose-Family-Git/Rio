@@ -330,7 +330,8 @@ def test_locked_settings_sentences_match_streamlit() -> None:
     app = (ROOT / "ui" / "streamlit_app.py").read_text(encoding="utf-8")
     view = (ROOT / "web" / "components" / "SettingsView.tsx").read_text(encoding="utf-8")
     helper = (ROOT / "web" / "lib" / "settings.ts").read_text(encoding="utf-8")
-    web = view + "\n" + helper
+    web = view + "\n" + helper + "\n" + (ROOT / "web" / "lib" / "review-privacy.ts").read_text(encoding="utf-8")
+    app = app + "\n" + (ROOT / "ui" / "reviews.py").read_text(encoding="utf-8")
     sentences = (
         "First name is enough. Saved on this machine.",
         "First name is enough. Saved to your RIO account.",
@@ -355,6 +356,8 @@ def test_locked_settings_sentences_match_streamlit() -> None:
         "Change password",
         "Change email",
         "Delete my account",
+        "Keep my review",
+        "Leave this unchecked and your review is deleted with the account.",
         "Clear local data",
         "Confirm clear",
         "Confirm reset",

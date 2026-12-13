@@ -72,6 +72,13 @@ test("the privacy draft matches the account, cookie, and Strava read", () => {
     "Those activities and that token stay until you disconnect Intervals.icu or delete the account",
     "A run from a Garmin device is shown as Garmin",
     "device model when the model is known",
+    "Public username",
+    "A public username is separate from the name on the account",
+    "Keep my review",
+    "The box starts unchecked",
+    "Your username and self-reported 800 are removed",
+    "the review leaves the public page",
+    "one review (the text and an optional self-reported 800)",
   ]) {
     assert.match(text, new RegExp(phrase.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")));
   }
@@ -171,6 +178,9 @@ test("teams paragraphs name the 18+ link, the coach role, and the read limit", (
 test("the terms draft does not invent a contract", () => {
   const text = legalPlainText(TERMS);
   assert.match(text, /does not make it a contract/);
+  assert.match(text, /one public review/);
+  assert.match(text, /Keep my review/);
+  assert.match(text, /self-reported/);
   assert.match(text, /activity:read_all/);
   assert.match(text, new RegExp(INTERVALS_SCOPE));
   assert.match(text, /ACTIVITY:READ/);

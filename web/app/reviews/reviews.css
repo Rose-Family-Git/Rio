@@ -186,6 +186,38 @@
   color: var(--ink-2);
 }
 
+.rio-reviews-how {
+  margin-top: 22.4px;
+  max-width: 40rem;
+}
+
+.rio-reviews-how h2 {
+  margin: 0;
+  font-family: var(--display);
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  font-size: 1.45rem;
+}
+
+.rio-reviews-how ul {
+  margin: 12px 0 0;
+  padding-left: 1.15rem;
+  color: var(--ink-2);
+  line-height: 1.5;
+}
+
+.rio-reviews-how li + li {
+  margin-top: 0.45rem;
+}
+
+.rio-reviews-how a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  margin-top: 8px;
+  font-weight: 700;
+}
+
 /* Below the first screen. Hidden until 5 published reviews, so this rule paints nothing then. */
 .rio-reviews-landing {
   border-top: 1px solid var(--line);

@@ -26,6 +26,7 @@ import {
   zoneOptions,
 } from "@/lib/settings";
 import type { Athlete } from "@/lib/types";
+import { KEEP_REVIEW_LABEL, KEEP_REVIEW_NOTE } from "@/lib/review-privacy";
 import { USERNAME_HINT, usernameProblem } from "@/lib/username";
 import { ErrorText } from "./ErrorText";
 import { YourTeam } from "./YourTeam";
@@ -146,6 +147,7 @@ function SettingsBody({ teams }: { teams: boolean }) {
   const [clearMarksOk, setClearMarksOk] = useState(false);
   const [resetOk, setResetOk] = useState(false);
   const [deleteOk, setDeleteOk] = useState(false);
+  const [keepReview, setKeepReview] = useState(false);
   const [deleteEmail, setDeleteEmail] = useState("");
   const [deletePassword, setDeletePassword] = useState("");
   const [clearOk, setClearOk] = useState(false);
@@ -554,7 +556,9 @@ function SettingsBody({ teams }: { teams: boolean }) {
     setProblem("");
     try {
       await api.deleteAccount(
-        hosted ? { confirm: true } : { confirm: true, email: deleteEmail.trim(), password: deletePassword },
+        hosted
+          ? { confirm: true, keep_review: keepReview }
+          : { confirm: true, email: deleteEmail.trim(), password: deletePassword },
       );
       await signOut();
       router.replace("/sign-in");
@@ -889,6 +893,15 @@ function SettingsBody({ teams }: { teams: boolean }) {
             <input type="checkbox" checked={deleteOk} onChange={(event) => setDeleteOk(event.target.checked)} />
             I understand this permanently deletes my season and runs
           </label>
+          {hosted ? (
+            <>
+              <label className="rio-check">
+                <input type="checkbox" checked={keepReview} onChange={(event) => setKeepReview(event.target.checked)} />
+                {KEEP_REVIEW_LABEL}
+              </label>
+              <p className="rio-settings-note">{KEEP_REVIEW_NOTE}</p>
+            </>
+          ) : null}
           <button type="button" className="rio-danger-button" disabled={busy} onClick={() => void deleteAccount()}>
             Delete my account
           </button>

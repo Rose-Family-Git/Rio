@@ -6273,6 +6273,15 @@ def page_settings() -> None:
                 "I understand this permanently deletes my season and runs",
                 key="settings-delete-cloud-ok",
             )
+            keep_review = False
+            if st.session_state.get("rio_cloud_user_id"):
+                from ui.reviews import KEEP_REVIEW_LABEL, KEEP_REVIEW_NOTE
+
+                keep_review = st.checkbox(KEEP_REVIEW_LABEL, key="settings-keep-review") is True
+                st.markdown(
+                    f'<p class="rio-settings-note">{_esc(KEEP_REVIEW_NOTE)}</p>',
+                    unsafe_allow_html=True,
+                )
             if st.button("Delete my account", key="settings-delete-cloud"):
                 if st.session_state.get("settings-delete-cloud-ok") is not True:
                     st.session_state["rio_settings_error"] = "Confirm to delete this account."
@@ -6281,7 +6290,7 @@ def page_settings() -> None:
                     from ui.cloud_ui import CloudAuthError, delete_signed_in_account
 
                     try:
-                        delete_signed_in_account()
+                        delete_signed_in_account(keep_review=keep_review)
                     except CloudAuthError as exc:
                         st.session_state["rio_settings_error"] = str(exc)
                         st.rerun()

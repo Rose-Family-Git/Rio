@@ -402,23 +402,46 @@ def _rewrite_hosted_email(directory, sid: str, email: str) -> None:
         return
 
 
-def delete_account_for(directory, principal: Principal, *, email: str, password: str, app=None) -> None:
+def delete_account_for(
+    directory,
+    principal: Principal,
+    *,
+    email: str,
+    password: str,
+    app=None,
+    keep_review: bool = False,
+) -> None:
     """Remove the account. Hosted deletes use the signed-in client, then the service role.
 
     The local form also requires the typed email and the password. The hosted
     form in Streamlit only requires the confirm checkbox, which the route checks.
     Strava is deauthorized only after those checks pass, and before the rows go.
+
+    keep_review starts false. False removes the review with the profile.
+    True keeps the review text, clears the username and the self-reported 800,
+    and leaves that review off the public page. A local file has no public review.
     """
     if principal.kind == "hosted":
         if directory is None or not isinstance(principal.token, str):
             raise ApiError(401, "Sign in again.")
+        from ui.reviews_store import (
+            begin_account_delete_review,
+            finish_account_delete_review,
+            undo_account_delete_review,
+        )
+
+        restore = begin_account_delete_review(directory, principal.user_id, keep=keep_review is True)
         _release_strava(app, principal)
         key = service_key_for(directory)
         try:
             directory.delete_user(principal.token, key)
         except CloudAuthError as exc:
+            undo_account_delete_review(directory, principal.user_id, restore)
             raise_auth(exc)
+        finish_account_delete_review(directory, principal.user_id, keep=keep_review is True)
         return
+    if keep_review:
+        raise ApiError(400, "A local account has no public review to keep.")
     typed = email.strip().casefold() if isinstance(email, str) else ""
     if typed != principal.email.strip().casefold():
         raise ApiError(400, "Confirm with your email to delete this account.")

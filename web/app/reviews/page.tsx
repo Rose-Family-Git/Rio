@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Footer } from "@/components/Footer";
+import { HowReviewsWork } from "@/components/HowReviewsWork";
 import { JsonLd } from "@/components/JsonLd";
 import { Nav } from "@/components/Nav";
 import { ReviewCard } from "@/components/ReviewCard";
@@ -44,6 +45,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rev
       <main>
         <h1>Reviews</h1>
         <p className="rio-reviews-lede">One review from each runner. The 800 time is self-reported.</p>
+        <HowReviewsWork />
         <ReviewSummary total={loaded.unavailable ? null : loaded.total} sort={sort} />
         {loaded.unavailable ? <p className="rio-reviews-empty">{REVIEWS_UNAVAILABLE}</p> : null}
         {empty ? <p className="rio-reviews-empty">{EMPTY_REVIEWS}</p> : null}
