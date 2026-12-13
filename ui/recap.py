@@ -85,6 +85,8 @@ def _saved(session: dict, actuals: dict) -> dict | None:
         return None
     if row.get("template_id") != session.get("template_id"):
         return None
+    if row.get("unconfirmed") is True:
+        return None
     return row
 
 

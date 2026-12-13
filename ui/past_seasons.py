@@ -278,7 +278,7 @@ def _workout_counts(actuals: dict) -> tuple[int, int, bool]:
     completed = 0
     saw_completed = False
     for value in actuals.values():
-        if not isinstance(value, dict):
+        if not isinstance(value, dict) or value.get("unconfirmed") is True:
             continue
         logged += 1
         if "completed" in value:
@@ -319,7 +319,7 @@ def _timed_800(actuals: dict | None) -> list[tuple[str, str]]:
         return []
     efforts: list[tuple[str, float, str]] = []
     for day, value in actuals.items():
-        if not isinstance(day, str) or not isinstance(value, dict):
+        if not isinstance(day, str) or not isinstance(value, dict) or value.get("unconfirmed") is True:
             continue
         template = value.get("template_id")
         if not isinstance(template, str) or _SINGLE_800.search(template) is None:

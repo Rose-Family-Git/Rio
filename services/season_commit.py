@@ -16,7 +16,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 from engines.season import adapt, copy_adapt_log, keep_race_checklist, keep_replay_fields
-from ui.auto_adapt import auto_adapt
+from ui.auto_adapt import auto_adapt, unconfirmed_fills
 from ui.no_watch import timed_mark
 from ui.plan_store import MARKS
 from ui.result import day_targets, judge
@@ -129,6 +129,8 @@ def attach_actuals(plan: dict, actuals: dict) -> None:
         ):
             actuals.pop(day, None)
             continue
+        if saved.get("unconfirmed") is True:
+            continue
         numbers = saved.get("numbers")
         if isinstance(numbers, list) and numbers:
             session["actual"] = list(numbers)
@@ -171,6 +173,12 @@ def adapt_from_result(plan: dict, week: int, outcome: str, bases: dict, actuals:
     keep_race_checklist(plan, updated)
     attach_actuals(updated, actuals)
     return updated
+
+
+def _has_unconfirmed(actuals: object) -> bool:
+    if not isinstance(actuals, dict):
+        return False
+    return any(isinstance(row, dict) and row.get("unconfirmed") is True for row in actuals.values())
 
 
 def _marks_copy(marks: object) -> dict:
@@ -475,19 +483,32 @@ def apply_activity_marks(
     A day that already has a mark is left as stored. Nothing is sent to a model.
     The day's targets are the shown family times for that session.
 
-    Reps filled from Strava laps do not set a mark here. The runner confirms
-    those reps, or logs them, and that save is what judge() marks. A row the
-    runner already confirmed still counts. A rio-owned manual run with rep
-    times is that log: the reps go through judge() and the week is marked.
-    Leaving an unconfirmed Strava row out records activity_strava_excluded.
+    Reps filled from Strava laps are stored unconfirmed and do not set a mark
+    here. The runner confirms those reps, or logs them, and that save is what
+    judge() marks. A row the runner already confirmed still counts. A
+    rio-owned manual run with rep times is that log: the reps go through
+    judge() and the week is marked. Leaving an unconfirmed Strava row out of
+    the mark records activity_strava_excluded.
     """
     counted, skipped = _markable_activities(plan, activities)
     excluded = ["activity_strava_excluded"] if skipped else None
+    base = actuals if isinstance(actuals, dict) else {}
+    filled = unconfirmed_fills(
+        plan,
+        activities,
+        base,
+        goal_seconds,
+        current=current,
+        goal_mark=goal_mark,
+        logs=logs,
+        easy_pace=easy_pace,
+        easy_unit=easy_unit,
+    )
     try:
         updated, new_actuals, week_marks = auto_adapt(
             plan,
             counted,
-            actuals,
+            filled,
             goal_seconds,
             bases,
             current=current,
@@ -499,6 +520,8 @@ def apply_activity_marks(
     except ValueError as exc:
         return ActivityMarkOutcome(notice=str(exc), reason_codes=excluded)
     if not week_marks:
+        if new_actuals is not base and _has_unconfirmed(new_actuals):
+            return ActivityMarkOutcome(applied=False, actuals=new_actuals, reason_codes=excluded)
         return ActivityMarkOutcome(reason_codes=excluded)
     stored = _marks_copy(marks)
     stored.update(week_marks)

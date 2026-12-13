@@ -157,7 +157,7 @@ def timed_mark(row: object) -> str | None:
     Done without a time keeps the choice on the session and does not
     move last timed effort. A positive number is the typed clock time.
     """
-    if not isinstance(row, dict):
+    if not isinstance(row, dict) or row.get("unconfirmed") is True:
         return None
     mark = row.get("mark")
     if mark not in MARKS:
@@ -183,6 +183,8 @@ def session_completed(session: object, actuals: object) -> bool:
         return False
     row = actuals.get(session.get("date"))
     if not isinstance(row, dict) or row.get("template_id") != session.get("template_id"):
+        return False
+    if row.get("unconfirmed") is True:
         return False
     if row.get("missed") is True and row.get("completed") is not True:
         return False

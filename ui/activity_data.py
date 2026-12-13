@@ -318,6 +318,8 @@ def file_heart_rates(
     for day, row in actuals.items():
         if not isinstance(day, str) or not isinstance(row, dict):
             continue
+        if row.get("unconfirmed") is True:
+            continue
         if templates.get(day) != row.get("template_id"):
             continue
         text = _ref_text(row.get("intervals"))

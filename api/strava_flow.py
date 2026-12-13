@@ -592,8 +592,9 @@ def commit_manual_marks(app, principal, directory, today) -> None:
             return
         raise
     attach_activities(app, principal, season)
+    before = season.actuals
     outcome = _apply(season, season.activities)
-    if _keep(season, outcome):
+    if _keep(season, outcome) or season.actuals is not before:
         _save_season(principal, directory, season)
 
 
@@ -614,6 +615,12 @@ def _apply(season, activities: list):
 
 
 def _keep(season, outcome) -> bool:
+    """Store a mark when one was applied. An unconfirmed fill is stored either way.
+
+    True only when the plan changed. A fill alone leaves committed false.
+    """
+    if not outcome.applied:
+        _remember_unconfirmed(season, outcome)
     if outcome.notice or not outcome.applied or outcome.plan is None or outcome.marks is None:
         return False
     season.plan = outcome.plan
@@ -621,6 +628,16 @@ def _keep(season, outcome) -> bool:
     if isinstance(outcome.actuals, dict):
         season.actuals = outcome.actuals
     return True
+
+
+def _remember_unconfirmed(season, outcome) -> None:
+    """Keep Strava-filled rows that are waiting on Confirm. The plan stays."""
+    rows = getattr(outcome, "actuals", None)
+    if not isinstance(rows, dict):
+        return
+    if not any(isinstance(row, dict) and row.get("unconfirmed") is True for row in rows.values()):
+        return
+    season.actuals = rows
 
 
 def _save_season(principal, directory, season) -> None:

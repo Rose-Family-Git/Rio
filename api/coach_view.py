@@ -438,6 +438,8 @@ def _strava_ids(rows: object) -> set[str]:
 def _is_strava_actual(row: object, strava_ids: set[str]) -> bool:
     if not isinstance(row, dict):
         return False
+    if row.get("unconfirmed") is True:
+        return True
     if str(row.get("source") or "") == "strava":
         return True
     if _strava_token(row.get("strava_id")):

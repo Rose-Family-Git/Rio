@@ -635,7 +635,7 @@ def _replace_bases(season: OpenSeason) -> None:
 def _graded_now(season: OpenSeason, session: dict) -> bool:
     day = str(session.get("date") or "") if isinstance(session, dict) else ""
     row = season.actuals.get(day) if isinstance(season.actuals, dict) else None
-    return isinstance(row, dict) and row.get("mark") in MARKS
+    return isinstance(row, dict) and row.get("unconfirmed") is not True and row.get("mark") in MARKS
 
 
 def _release_week(season: OpenSeason, session: dict) -> None:
