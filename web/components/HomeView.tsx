@@ -32,6 +32,7 @@ import { ErrorText, LoadError } from "./ErrorText";
 import { PurposeTag } from "./PurposeTag";
 import { WhyLines } from "./WhyLines";
 import { RaceWeekCard } from "./RaceWeekCard";
+import { SessionAdjust } from "./MissedSessionCard";
 
 const MARKS: Record<string, string> = {
   on_track: "On track",
@@ -460,6 +461,16 @@ function HomeMain({
                 onSaved={reload}
               />
             ) : null}
+            <SessionAdjust
+              date={season.next.date || ""}
+              templateId={season.next.template_id}
+              quality={isHard(season.next)}
+              actual={season.next.actual}
+              reasonCodes={season.next.reason_codes}
+              undo={season.undo}
+              readOnly={readOnly}
+              onSaved={reload}
+            />
           </>
         ) : (
           <p className="rio-empty">No workout left in this plan.</p>

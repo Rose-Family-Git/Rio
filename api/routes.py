@@ -85,6 +85,13 @@ class EaseBody(BaseModel):
     date: str
 
 
+class AdjustBody(BaseModel):
+    """Too hard, move, skip, or undo. Extra keys are checked for a score."""
+
+    model_config = ConfigDict(extra="allow")
+    date: str | None = None
+
+
 class NoteBody(BaseModel):
     date: str
     note: dict
@@ -434,6 +441,63 @@ def post_ease(body: EaseBody, request: Request) -> dict:
     payload = _body(request, who, resolved, saved["season"], committed=saved["changed"])
     payload["reason_code"] = saved["reason_code"]
     return payload
+
+
+def _adjust_day(body: AdjustBody) -> str:
+    text = body.date.strip() if isinstance(body.date, str) else ""
+    if not text:
+        raise ApiError(400, "That day is not in this season.")
+    return text
+
+
+def _post_adjust(request: Request, body: AdjustBody, action: str) -> dict:
+    """Too hard, move, skip, or undo. A score on the body is refused."""
+    from api.season_service import apply_move, apply_skip, apply_too_hard, apply_undo
+
+    _refuse_score(_race_payload(body))
+    who, resolved = _resolved(request)
+    season = _current(request, who, resolved["today"])
+    if season is None:
+        raise ApiError(404, "No current season.")
+    today = resolved["today"]
+    directory = request.app.state.directory
+    if action == "undo":
+        saved = apply_undo(who, directory, season, today)
+    else:
+        day = _adjust_day(body)
+        if action == "too-hard":
+            saved = apply_too_hard(who, directory, season, today, day)
+        elif action == "move":
+            saved = apply_move(who, directory, season, today, day)
+        else:
+            saved = apply_skip(who, directory, season, today, day)
+    payload = _body(request, who, resolved, saved["season"], committed=saved["changed"])
+    payload["reason_code"] = saved["reason_code"]
+    return payload
+
+
+@season_router.post("/current/too-hard")
+def post_too_hard(body: AdjustBody, request: Request) -> dict:
+    """Too hard. The next same-family session steps one rung."""
+    return _post_adjust(request, body, "too-hard")
+
+
+@season_router.post("/current/move")
+def post_move(body: AdjustBody, request: Request) -> dict:
+    """Move a missed quality day once inside its week."""
+    return _post_adjust(request, body, "move")
+
+
+@season_router.post("/current/skip")
+def post_skip(body: AdjustBody, request: Request) -> dict:
+    """Skip the day. No mark is written."""
+    return _post_adjust(request, body, "skip")
+
+
+@season_router.post("/current/undo")
+def post_undo(body: AdjustBody, request: Request) -> dict:
+    """Same-day undo. A later day is refused."""
+    return _post_adjust(request, body, "undo")
 
 
 @season_router.post("/current/main-race")

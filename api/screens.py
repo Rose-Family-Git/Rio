@@ -835,6 +835,7 @@ def home_view(
         "activities": json_ready(_labeled_activities(season.activities)),
         "logging": "done" if prefs["prefs"].get("no_watch") is True else "times",
         "next_session": next_session_day(sessions, today),
+        "undo": _undo_flag(season.plan, today),
     }
     body["season"].update(race_day_fields(season, today))
     stamp_reason(body, strava_left_out(season.activities if isinstance(season.activities, list) else []))
@@ -1471,6 +1472,12 @@ def _rest_payload(season, day: str, date_format: str) -> dict | None:
     }
 
 
+def _undo_flag(plan: object, today: object) -> bool:
+    from api.season_service import undo_ready
+
+    return undo_ready(plan, today)
+
+
 def session_view(
     season,
     day: str,
@@ -1615,6 +1622,7 @@ def session_view(
         "activity_id": str(match.get("id") or "") if isinstance(match, dict) else "",
         "targets": _rep_targets(clock, count),
         "rest": False,
+        "undo": _undo_flag(season.plan, as_of),
     }
     if "race" in presented and "race_today" in presented:
         payload["race"] = presented["race"]

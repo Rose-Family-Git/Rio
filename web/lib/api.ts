@@ -265,6 +265,8 @@ export function confirmOnce(link: ConfirmLink) {
 
 export type SessionProbe = Athlete & { signed_in?: boolean };
 
+export type AdjustResult = { reason_code?: string; committed?: boolean };
+
 export function signedOutProbe(body: unknown): boolean {
   return Boolean(
     body &&
@@ -510,6 +512,17 @@ export const api = {
 
   watchless: (body: { date: string; outcome?: string; time?: string; missed?: boolean }) =>
     request("/seasons/current/watchless", { method: "POST", body: JSON.stringify(body) }),
+
+  tooHard: (body: { date: string }) =>
+    request<AdjustResult>("/seasons/current/too-hard", { method: "POST", body: JSON.stringify(body) }),
+
+  moveDay: (body: { date: string }) =>
+    request<AdjustResult>("/seasons/current/move", { method: "POST", body: JSON.stringify(body) }),
+
+  skipDay: (body: { date: string }) =>
+    request<AdjustResult>("/seasons/current/skip", { method: "POST", body: JSON.stringify(body) }),
+
+  undoDay: () => request<AdjustResult>("/seasons/current/undo", { method: "POST", body: JSON.stringify({}) }),
 
   plan: (
     month?: string,

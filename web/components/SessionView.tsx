@@ -48,6 +48,7 @@ import { PurposeTag } from "./PurposeTag";
 import { WhyLines } from "./WhyLines";
 import { ErrorText, LoadError } from "./ErrorText";
 import { LogRun } from "./LogRun";
+import { SessionAdjust } from "./MissedSessionCard";
 import { ChunkList } from "./present/ChunkList";
 import { SaveFlash } from "./present/SaveLabel";
 import { ResultNumber } from "./ResultNumber";
@@ -311,6 +312,17 @@ function Workout({
     ) : !hideRun && session.boxes > 0 ? (
       <ResultForm key={`${session.digest}:${session.summary}`} session={session} onSaved={onSaved} />
     ) : null;
+  const adjust = hideRun ? null : (
+    <SessionAdjust
+      date={session.date}
+      templateId={session.session.template_id}
+      quality={session.quality}
+      actual={session.actual}
+      reasonCodes={session.session.reason_codes}
+      undo={session.undo}
+      onSaved={onSaved}
+    />
+  );
 
   const blocks = prepFor(session.session);
   const before = blocks.filter((block) => block.title !== "Cool-down" && block.title !== "Core");
@@ -357,6 +369,7 @@ function Workout({
             </Disclosure>
           ) : null}
           {log}
+          {adjust}
           <LogRun date={session.date} lockDate showReps={session.quality} />
           {session.heart_rate ? <Field label="Avg HR" value={session.heart_rate} /> : null}
           <ZoneTime zones={session.zones} />
