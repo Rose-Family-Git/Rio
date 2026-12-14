@@ -761,3 +761,33 @@ export type ReviewMine = {
   reason_code?: string;
   detail?: string;
 };
+
+/** GET /pace-charts. `targets` is present when the flag is `all`. */
+export type PacePoint = {
+  date?: string;
+  seconds?: number;
+  week?: number;
+  template_id?: string;
+  mark?: string;
+};
+
+export type PaceWeek = {
+  week?: number;
+  mark?: string;
+};
+
+export type PaceTarget = {
+  date?: string;
+  seconds?: number;
+  week?: number;
+  template_id?: string;
+};
+
+export type PaceCharts = {
+  mode?: string;
+  ontology_version?: string;
+  points?: PacePoint[];
+  weeks?: PaceWeek[];
+  targets?: PaceTarget[];
+  reason_codes?: string[];
+};

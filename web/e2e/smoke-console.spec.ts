@@ -34,6 +34,8 @@ function ignored(text: string, path: string): boolean {
   if (text.includes("favicon")) return true;
   if (text.includes("/_next/")) return true;
   if (path === "/this-route-is-not-in-rio" && text.includes("404")) return true;
+  // Pace charts stay off until RIO_PACE_CHARTS is set. That read is a missing path.
+  if (text.includes("/pace-charts") && text.includes("404")) return true;
   return false;
 }
 
