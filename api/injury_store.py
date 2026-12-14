@@ -268,20 +268,34 @@ def select_area(principal: Principal, directory, today: date, area_id: object) -
     if not isinstance(area_id, str) or area_id not in AREAS:
         raise ApiError(400, "That area is not in the library.")
     anchor = today.isoformat()
+    added = False
 
     def change(state):
+        nonlocal added
         if state is None:
             current = _hosted_state(directory, principal.token)
             if _find_area(current, area_id) is None:
                 _save_hosted_area(directory, principal.token, {"anchor_on": anchor, "level": 0}, area_id)
+                added = True
             return
         if _find_area(state, area_id) is not None:
             return
         rows = [row for row in state.get("areas") or [] if isinstance(row, dict)]
         rows.append({"area_id": area_id, "anchor_on": anchor, "level": 0})
         state["areas"] = rows
+        added = True
 
-    return _mutate(principal, directory, today, change)
+    result = _mutate(principal, directory, today, change)
+    if added:
+        from api.notices import notify_coach
+
+        notify_coach(
+            directory,
+            principal.token if isinstance(principal.token, str) else None,
+            principal.user_id,
+            "coach_note_added",
+        )
+    return result
 
 
 def clear_area(principal: Principal, directory, today: date, area_id: object) -> dict:

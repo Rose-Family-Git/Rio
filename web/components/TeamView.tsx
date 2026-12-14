@@ -63,6 +63,7 @@ function TeamHome() {
   const [opening, setOpening] = useState(false);
   const [dialog, setDialog] = useState<OpenDialog>(null);
   const [note, setNote] = useState("");
+  const [notes, setNotes] = useState<{ id: string; body: string }[]>([]);
 
   useEffect(() => {
     let live = true;
@@ -71,6 +72,7 @@ function TeamHome() {
       .then((body) => {
         if (!live) return;
         const mine = withoutScores(body);
+        setNotes(Array.isArray(mine.notices) ? mine.notices.filter((item) => item.id && item.body) : []);
         const id = mine.teams.find((team) => team.team_id)?.team_id || "";
         if (!id) {
           setMode("empty");
@@ -152,6 +154,13 @@ function TeamHome() {
       setNote(message);
       setProblem("");
       setDialog(null);
+      void api
+        .teamMine()
+        .then((body) => {
+          const mine = withoutScores(body);
+          setNotes(Array.isArray(mine.notices) ? mine.notices.filter((item) => item.id && item.body) : []);
+        })
+        .catch(() => undefined);
       if (!teamId || !selected) return;
       void api
         .teamAthlete(teamId, selected)
@@ -231,6 +240,21 @@ function TeamHome() {
                 </ul>
               ) : null}
               {problem && mode === "ready" ? <ErrorText>{problem}</ErrorText> : null}
+              {mode === "ready" ? (
+                <div data-testid="team-notes">
+                  <h2>Notes</h2>
+                  {notes.length === 0 ? <p className="rio-empty">No notes yet.</p> : null}
+                  {notes.length > 0 ? (
+                    <ul className="rio-team-list">
+                      {notes.map((item) => (
+                        <li key={item.id}>
+                          <p>{item.body}</p>
+                        </li>
+                      ))}
+                    </ul>
+                  ) : null}
+                </div>
+              ) : null}
             </aside>
             <TeamAthlete
               athlete={row}

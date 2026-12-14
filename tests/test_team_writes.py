@@ -165,6 +165,10 @@ def _notices(directory, athlete_id: str) -> list:
     return [row for row in _bag(directory)["notices"] if row.get("athlete_id") == athlete_id]
 
 
+def _event_notices(directory, athlete_id: str) -> list:
+    return [row for row in _notices(directory, athlete_id) if row.get("reason_code") == "coach_athlete_notified"]
+
+
 def _no_private(payload) -> None:
     text = json.dumps(payload)
     for key in ("score", "probability", "readiness", "strava", "heart_rate", "injury", "sore_spot", "@example.com"):
@@ -350,8 +354,13 @@ def test_pending_main_race_holds_the_taper_until_accept_and_decline_keeps_the_go
             raise AssertionError("a pending goal race changed the taper")
         if directory.goals[athlete_id]["goal_date"] != GOAL:
             raise AssertionError(directory.goals[athlete_id])
-        if _notices(directory, athlete_id):
+        proposal_notes = [row for row in _notices(directory, athlete_id) if row.get("reason_code") == "coach_proposal_opened"]
+        if any(row.get("reason_code") == "coach_athlete_notified" for row in _notices(directory, athlete_id)):
             raise AssertionError("a pending main race notified the athlete")
+        if len(proposal_notes) != 1 or proposal_notes[0].get("recipient_id") != athlete_id:
+            raise AssertionError(proposal_notes)
+        if proposal_notes[0].get("body") != "Your coach proposed a main race.":
+            raise AssertionError(proposal_notes)
         proposed_edit = _edits(directory, "coach_main_race_proposed")
         if len(proposed_edit) != 1 or proposed_edit[0]["before_row"] is not None:
             raise AssertionError(proposed_edit)
@@ -505,7 +514,7 @@ def test_smaller_races_apply_at_once_and_removal_uses_delete() -> None:
             raise AssertionError(race.text)
         if _plan(directory, athlete_id) != before:
             raise AssertionError("a smaller race changed the taper")
-        if len(_notices(directory, athlete_id)) != 1 or _notices(directory, athlete_id)[0]["reason_code"] != "coach_athlete_notified":
+        if len(_event_notices(directory, athlete_id)) != 1 or _event_notices(directory, athlete_id)[0]["reason_code"] != "coach_athlete_notified":
             raise AssertionError(_bag(directory)["notices"])
         if len(_edits(directory, "coach_event_placed")) != 1:
             raise AssertionError(_bag(directory)["edits"])
@@ -521,13 +530,13 @@ def test_smaller_races_apply_at_once_and_removal_uses_delete() -> None:
         )
         if calendar.status_code != 200 or calendar.json().get("reason_code") != "coach_event_placed":
             raise AssertionError(calendar.text)
-        if len(_notices(directory, athlete_id)) != 2:
+        if len(_event_notices(directory, athlete_id)) != 2:
             raise AssertionError(_bag(directory)["notices"])
         event_id = calendar.json()["event"]["id"]
         renamed = coach.patch(f"/teams/{team_id}/events/{event_id}", json={"name": "Relay"})
         if renamed.status_code != 200 or renamed.json()["event"]["notified"] is not True:
             raise AssertionError(renamed.text)
-        if len(_notices(directory, athlete_id)) != 3 or len(_edits(directory, "coach_event_updated")) != 1:
+        if len(_event_notices(directory, athlete_id)) != 3 or len(_edits(directory, "coach_event_updated")) != 1:
             raise AssertionError(_bag(directory)["notices"])
         cancelled = coach.delete(f"/teams/{team_id}/events/{event_id}")
         if cancelled.status_code != 200 or cancelled.json().get("reason_code") != "coach_event_cancelled":
@@ -535,7 +544,7 @@ def test_smaller_races_apply_at_once_and_removal_uses_delete() -> None:
         cancelled_edit = _edits(directory, "coach_event_cancelled")
         if len(cancelled_edit) != 1 or cancelled_edit[0]["after_row"] is not None:
             raise AssertionError(cancelled_edit)
-        if len(_notices(directory, athlete_id)) != 4:
+        if len(_event_notices(directory, athlete_id)) != 4:
             raise AssertionError(_bag(directory)["notices"])
         if _plan(directory, athlete_id) != before:
             raise AssertionError("cancelling an event changed the goal")

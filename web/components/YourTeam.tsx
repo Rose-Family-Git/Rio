@@ -118,6 +118,17 @@ export function YourTeam({ framed = true, teams = false }: { framed?: boolean; t
       {!loading && member ? (
         <>
           <p className="rio-settings-note">Coach: {coach}</p>
+          <h2>Notes</h2>
+          {(home?.notices ?? []).length === 0 ? <p className="rio-settings-note">No notes yet.</p> : null}
+          {(home?.notices ?? []).length > 0 ? (
+            <ul className="rio-team-list">
+              {(home?.notices ?? []).map((item) => (
+                <li key={item.id}>
+                  <p>{item.body}</p>
+                </li>
+              ))}
+            </ul>
+          ) : null}
           <fieldset className="rio-choice-set">
             <legend>What your coach can see</legend>
             <label className="rio-toggle" htmlFor="team-share-plan">

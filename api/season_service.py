@@ -955,6 +955,7 @@ def commit_missed(principal: Principal, directory, today: date, day: str) -> tup
 
     A quality day moves once inside its week. The miss is not a mark.
     """
+    from api.notices import note_hard_miss
     from services.missed import move_missed
     from ui.no_watch import missed_session
 
@@ -968,13 +969,21 @@ def commit_missed(principal: Principal, directory, today: date, day: str) -> tup
     if "mark" in row:
         row = dict(row)
         row.pop("mark", None)
-    moved = move_missed(season.plan, day)
+    original = season.plan
+    moved = move_missed(original, day)
     previous = season.digest
     if moved.get("changed") and isinstance(moved.get("plan"), dict):
         season.plan = moved["plan"]
     season.actuals[str(session.get("date"))] = row
     _refresh_digest(season)
     _save(principal, directory, season, previous)
+    note_hard_miss(
+        directory,
+        principal.token if isinstance(principal.token, str) else None,
+        principal.user_id,
+        original,
+        day,
+    )
     return season, True, None
 
 

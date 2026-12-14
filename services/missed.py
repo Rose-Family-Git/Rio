@@ -84,6 +84,17 @@ def move_missed(plan: object, on: object) -> dict:
     return _done(True, MOVED, updated, _text(_day(on)), found["to"], row)
 
 
+def hard_day(plan: object, on: object) -> bool:
+    """Whether this day is a quality day the miss rule treats as hard.
+
+    Read only. ``landing_day`` and ``move_missed`` are unchanged.
+    """
+    session = _on(plan, _day(on))
+    if not isinstance(session, dict):
+        return False
+    return _quality(session)
+
+
 def _answer(reason: str, to: str | None, weekday: str | None = None) -> dict:
     return {"reason_code": reason, "to": to, "day_of_week": weekday}
 
