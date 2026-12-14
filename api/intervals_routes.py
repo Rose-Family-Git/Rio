@@ -1,18 +1,22 @@
-# intervals_routes.py — /intervals/* stays missing in this phase.
+# intervals_routes.py — Intervals.icu routes, behind the same guard.
 
 """A closed flag or a blank credential is a missing path.
 
-This phase has no handler, so a configured process is a missing path too.
-A later handler belongs above the catch-all. The first match wins.
-Nothing here calls the network or stores a credential.
+The handlers above the catch-all run only when configured() is true.
+They call the flow. This file does not call the network.
+A path with no handler is missing when the flag is on, too.
 """
 
 from __future__ import annotations
 
-from fastapi import APIRouter
+import json
+
+from fastapi import APIRouter, Request
 
 from api.errors import ApiError
 from api.intervals_config import configured
+from api.intervals_flow import callback, connect, disconnect, reconnect, status
+from api.routes import _resolved
 
 router = APIRouter(prefix="/intervals", tags=["intervals"])
 
@@ -23,6 +27,48 @@ def _missing() -> None:
     if not configured():
         raise ApiError(404, "Not Found")
     raise ApiError(404, "Not Found")
+
+
+def _open(request: Request):
+    if not configured():
+        raise ApiError(404, "Not Found")
+    who, _view = _resolved(request)
+    return who
+
+
+@router.get("/connect", include_in_schema=False)
+def intervals_connect(request: Request) -> dict:
+    who = _open(request)
+    return connect(request.app, who.user_id)
+
+
+@router.get("/reconnect", include_in_schema=False)
+def intervals_reconnect(request: Request) -> dict:
+    who = _open(request)
+    return reconnect(request.app, who.user_id)
+
+
+@router.get("/callback", include_in_schema=False)
+def intervals_callback(
+    request: Request,
+    code: str = "",
+    state: str = "",
+    error: str = "",
+) -> dict:
+    who = _open(request)
+    return callback(request.app, who.user_id, code, state, error, dict(request.query_params))
+
+
+@router.get("/status", include_in_schema=False)
+def intervals_status(request: Request) -> dict:
+    who = _open(request)
+    return status(request.app, who.user_id)
+
+
+@router.post("/disconnect", include_in_schema=False)
+async def intervals_disconnect(request: Request) -> dict:
+    who = _open(request)
+    return disconnect(request.app, who.user_id, await _payload(request))
 
 
 @router.api_route("", methods=_METHODS, include_in_schema=False)
@@ -39,3 +85,13 @@ def intervals_slash() -> None:
 def intervals_rest(rest: str) -> None:
     del rest
     _missing()
+
+
+async def _payload(request: Request) -> object:
+    raw = await request.body()
+    if not raw or not raw.strip():
+        return {}
+    try:
+        return json.loads(raw)
+    except Exception:
+        return None

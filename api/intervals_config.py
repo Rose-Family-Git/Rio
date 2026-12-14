@@ -45,3 +45,13 @@ def configured() -> bool:
     if not flag_on():
         return False
     return all(_nonempty(name) for name in CREDENTIAL_NAMES)
+
+
+def credential(name: str) -> str:
+    """The stripped value for one of the four names. Empty when unset or unknown."""
+    if name not in CREDENTIAL_NAMES:
+        return ""
+    raw = os.environ.get(name, "")
+    if not isinstance(raw, str):
+        return ""
+    return raw.strip()
