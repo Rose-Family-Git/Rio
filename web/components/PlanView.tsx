@@ -9,6 +9,7 @@ import { HeartPace } from "./HeartPace";
 import { Footer, PhotoCredit } from "./Footer";
 import { Nav } from "./Nav";
 import { PreviewBanner } from "./PreviewBanner";
+import { RecapLines, recapPhase } from "./RecapLines";
 import { RecapMore } from "./RecapMore";
 import { StretchLink } from "./StretchLink";
 import { SkeletonBlocks } from "./PageSkeleton";
@@ -87,6 +88,19 @@ import {
 
 const VIEW_KEY = "rio_plan_last";
 
+function sameSeason(
+  open: CurrentSeason["inputs"] | undefined,
+  shown: CurrentSeason["inputs"],
+): boolean {
+  if (!open) return false;
+  return (
+    open.current_time === shown.current_time &&
+    open.start_date === shown.start_date &&
+    open.goal_time === shown.goal_time &&
+    open.goal_date === shown.goal_date
+  );
+}
+
 function namedSeason(params: URLSearchParams) {
   const current_time = params.get("current_time") || "";
   const start_date = params.get("start_date") || "";
@@ -124,6 +138,7 @@ function PlanBody() {
   const [rise, setRise] = useState(false);
   const [picked, setPicked] = useState<number | null>(null);
   const [attempt, setAttempt] = useState(0);
+  const [recapOn, setRecapOn] = useState(false);
   const team = useAthleteTeam(mode === "ready");
   const expire = useCallback(() => {
     setProblem("Plan could not be loaded.");
@@ -168,6 +183,7 @@ function PlanBody() {
       );
       setActivities(activityBody);
       setPace(planBody.pace_status || "No runs yet");
+      setRecapOn(sameSeason(seasonBody?.inputs, planBody.inputs));
       setProblem(link);
       setMode("ready");
     } catch (caught) {
@@ -267,6 +283,7 @@ function PlanBody() {
             activityNote={activityNote}
             view={view}
             picked={picked}
+            recapOn={recapOn}
             onView={chooseView}
             onMonth={(month) => load(month)}
             onWeek={setPicked}
@@ -288,6 +305,7 @@ function PlanReady({
   activityNote,
   view,
   picked,
+  recapOn,
   onView,
   onMonth,
   onWeek,
@@ -299,6 +317,7 @@ function PlanReady({
   activityNote: string;
   view: PlanViewName;
   picked: number | null;
+  recapOn: boolean;
   onView: (view: PlanViewName) => void;
   onMonth: (month: string) => void | Promise<void>;
   onWeek: (week: number) => void;
@@ -535,6 +554,7 @@ function PlanReady({
             </ul>
           </div>
         ) : null}
+        {recapOn ? <RecapLines part="block" phase={recapPhase(openSpan?.phase ?? current?.phase)} /> : null}
       </section>
       <div className="rio-plan-main">
       {showTime && raceDate ? (
@@ -639,7 +659,10 @@ function PlanReady({
           />
         ) : null}
         {view === "Full season" ? (
-          <FullSeason plan={plan} format={format} showIds={showIds} onIgnored={onIgnored} />
+          <>
+            {recapOn ? <RecapLines part="season" /> : null}
+            <FullSeason plan={plan} format={format} showIds={showIds} onIgnored={onIgnored} />
+          </>
         ) : null}
       </div>
       {adding ? (

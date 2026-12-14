@@ -964,3 +964,9 @@ export function afterSignIn(athlete: Athlete | null): string | null {
   if (athlete == null) return SESSION_STUCK;
   return null;
 }
+
+/** GET /seasons/current/recap. A phase from 1 to 8 selects the block. Omitted uses the server's phase. */
+export function seasonRecap(phase?: number) {
+  const query = typeof phase === "number" && phase >= 1 && phase <= 8 ? `?phase=${phase}` : "";
+  return request<import("./types").RecapReport>(`/seasons/current/recap${query}`);
+}

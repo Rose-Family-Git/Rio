@@ -4525,3 +4525,21 @@ button.rio-text-link:disabled {
 @media (max-width: 480px) {
   .rio-race-splits { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
+
+.rio-block-recap,
+.rio-season-recap {
+  margin: var(--space-3) 0 0;
+  max-width: 100%;
+  min-width: 0;
+}
+.rio-block-recap ul,
+.rio-season-recap ul {
+  margin: 0;
+  padding-left: var(--space-4);
+  max-width: 100%;
+}
+.rio-block-recap li,
+.rio-season-recap li {
+  margin: var(--space-1) 0;
+  overflow-wrap: anywhere;
+}
