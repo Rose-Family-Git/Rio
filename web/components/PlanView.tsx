@@ -44,6 +44,7 @@ import {
   plainReasonLines,
   seasonWeekLabel,
   recapView,
+  reviewLine,
   statusLabel,
   volumeLabel,
   weekContaining,
@@ -534,6 +535,29 @@ function CalCell({ cell }: { cell: PlanDay }) {
   );
 }
 
+function WeekReviewLines({ plan, week }: { plan: PlanResponse; week: number }) {
+  const review = plan.week_reviews?.[String(week)];
+  const wentWell = reviewLine(review, "went_well");
+  const toWatch = reviewLine(review, "to_watch");
+  if (wentWell == null && toWatch == null) return null;
+  return (
+    <>
+      {wentWell != null ? (
+        <div className="rio-field">
+          <dt>Went well</dt>
+          <dd>{wentWell}</dd>
+        </div>
+      ) : null}
+      {toWatch != null ? (
+        <div className="rio-field">
+          <dt>To watch</dt>
+          <dd>{toWatch}</dd>
+        </div>
+      ) : null}
+    </>
+  );
+}
+
 function ThisWeek({
   plan,
   week,
@@ -607,6 +631,7 @@ function ThisWeek({
             <dt>Marks</dt>
             <dd>{recap.marks}</dd>
           </div>
+          <WeekReviewLines plan={plan} week={week} />
           <div className="rio-field">
             <dt>Distance</dt>
             <dd>{displayDistance(recap.volume, units)}</dd>

@@ -373,6 +373,17 @@ export type PlanResponse = {
   ignored_weeks?: number[];
   actuals?: CurrentSeason["actuals"];
   pace_status?: string;
+  /** Went well / to watch for each plan week. Absent on an older response. */
+  week_reviews?: Record<
+    string,
+    {
+      shown: boolean;
+      went_well: string[];
+      to_watch: string[];
+      unknown: boolean;
+      reason_codes?: string[];
+    }
+  >;
   /** Seconds in each heart-rate zone for a plan week. Absent when no stream was saved. */
   zone_weeks?: Record<string, { zone: number; name: string; seconds: number }[]>;
   preview?: TestPreview;

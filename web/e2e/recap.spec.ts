@@ -53,6 +53,14 @@ function plan(withZones: boolean) {
     ],
     actuals: { [today]: { template_id: "se_400_r90_x6", completed: true } },
     pace_status: "No runs yet",
+    week_reviews: {
+      "1": {
+        shown: true,
+        unknown: false,
+        went_well: ["Tuesday splits were within 2%."],
+        to_watch: ["Thursday splits were more than 5% off."],
+      },
+    },
     zone_weeks: withZones
       ? {
           "1": [
@@ -101,6 +109,10 @@ test("the weekly recap shows distance, sessions, zones, tracked work, and the go
   const recap = page.locator(".rio-recap");
   await expect(recap.getByText("Sessions done")).toBeVisible();
   await expect(recap.getByText("1 of 2")).toBeVisible();
+  await expect(recap.getByText("Went well")).toBeVisible();
+  await expect(recap.getByText("Tuesday splits were within 2%.")).toBeVisible();
+  await expect(recap.getByText("To watch")).toBeVisible();
+  await expect(recap.getByText("Thursday splits were more than 5% off.")).toBeVisible();
   await expect(recap.getByText("Distance")).toBeVisible();
   await expect(recap.getByText("Time in zone")).toBeVisible();
   await expect(recap.getByText("Zone 2 Easy / long · 10m")).toBeVisible();

@@ -194,18 +194,6 @@ def plan(
             heart.get("zones"),
             resolved.get("easy_pace_unit") or "mi",
         )
-    body = plan_view(
-        season,
-        resolved["today"],
-        prefs_payload(resolved),
-        month,
-        heart=heart,
-        learned=learned,
-    )
-    zones = _zone_weeks(season, streams, heart)
-    zones = _add_bike_zones(zones, who, request.app.state.directory, season)
-    if zones:
-        body["zone_weeks"] = zones
     from api.bike_store import load_rows
 
     bike_rows: list = []
@@ -213,6 +201,19 @@ def plan(
         bike_rows = load_rows(who, request.app.state.directory)
     except Exception:
         bike_rows = []
+    body = plan_view(
+        season,
+        resolved["today"],
+        prefs_payload(resolved),
+        month,
+        heart=heart,
+        learned=learned,
+        bikes=bike_rows,
+    )
+    zones = _zone_weeks(season, streams, heart)
+    zones = _add_bike_zones(zones, who, request.app.state.directory, season)
+    if zones:
+        body["zone_weeks"] = zones
     activities = season.activities if isinstance(getattr(season, "activities", None), list) else []
     return stamp_reason(body, strava_left_out(activities) or strava_left_out(bike_rows))
 

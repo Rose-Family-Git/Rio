@@ -507,6 +507,12 @@ def _present_session(
     _zone, codes = zone_assignment(template)
     if codes:
         shown["heart_zone_reasons"] = list(codes)
+    from ui.week_review import rep_seconds
+
+    if isinstance(found, dict) and found.get("easy_unset") is not True:
+        shown["_rep_seconds"] = rep_seconds(found)
+    else:
+        shown["_rep_seconds"] = []
     return shown
 
 
@@ -863,6 +869,7 @@ def plan_view(
     month: str | None,
     heart: dict | None = None,
     learned: dict | None = None,
+    bikes: list | None = None,
 ) -> dict:
     sessions = season.plan.get("sessions") if isinstance(season.plan, dict) else []
     if not isinstance(sessions, list):
@@ -912,6 +919,7 @@ def plan_view(
 
     logs = training_logs(_pace_logs(season, easy_pace, easy_unit), heart)
     presented = []
+    targets: dict[str, list] = {}
     for session in sessions:
         if not isinstance(session, dict):
             continue
@@ -927,8 +935,12 @@ def plan_view(
             learned=learned,
             as_of=today,
         )
-        for key in ("probability", "readiness", "readiness_score"):
+        for key in ("probability", "readiness", "readiness_score", "score", "grade"):
             ready.pop(key, None)
+        seconds = ready.pop("_rep_seconds", None)
+        day_key = ready.get("date")
+        if isinstance(day_key, str) and isinstance(seconds, list):
+            targets[day_key] = seconds
         raw_target = session.get("target_outcome")
         target = display_training(raw_target, units) if isinstance(raw_target, str) else ""
         ready["target"] = target or "—"
@@ -940,6 +952,21 @@ def plan_view(
             prescription["block"] = ""
             ready["prescription"] = prescription
         presented.append(ready)
+    from ui.week_review import reviews_by_week
+
+    reviewed = reviews_by_week(
+        length=length,
+        sessions=sessions,
+        actuals=season.actuals if isinstance(season.actuals, dict) else {},
+        activities=activities,
+        bikes=bikes if isinstance(bikes, list) else [],
+        targets=targets,
+        today=today,
+        start=start,
+    )
+    for review in reviewed.values():
+        for key in ("probability", "readiness", "readiness_score", "score", "grade"):
+            review.pop(key, None)
     return {
         "inputs": {
             "current_time": season.inputs[0],
@@ -959,6 +986,7 @@ def plan_view(
         "ignored_weeks": copy_ignored_weeks(season.plan if isinstance(season.plan, dict) else {}),
         "actuals": season.actuals if isinstance(season.actuals, dict) else {},
         "pace_status": _pace_status(season, today, easy_pace, easy_unit, logs),
+        "week_reviews": reviewed,
     }
 
 

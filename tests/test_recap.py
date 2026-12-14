@@ -3,15 +3,19 @@
 from __future__ import annotations
 
 import sys
-from datetime import date
+from datetime import date, timedelta
 from pathlib import Path
+from types import SimpleNamespace
 
 ROOT = Path(__file__).resolve().parent.parent
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
+from api.screens import plan_view
 from engines.season import adapt, sequence
+from ui.progress import week_sunday
 from ui.recap import recap_view
+from ui.week_review import week_review
 
 START = date(2026, 4, 19)
 GOAL_DAY = date(2027, 3, 19)
@@ -241,6 +245,347 @@ def test_the_last_week_has_nothing_after_it() -> None:
         raise AssertionError(f"week 1 volume was {first['volume']}")
 
 
+def _sunday() -> date:
+    return week_sunday(START, 1)
+
+
+def _session(day: date, name: str, template: str = "se_400_r90_x6") -> dict:
+    return {
+        "date": day.isoformat(),
+        "week_number": 1,
+        "day_of_week": name,
+        "template_id": template,
+    }
+
+
+def _lines(view: dict) -> tuple:
+    return (view["went_well"], view["to_watch"], view["unknown"], view["shown"])
+
+
+def _banned(view: dict) -> None:
+    for key in ("score", "grade", "probability", "readiness", "readiness_score"):
+        if key in view:
+            raise AssertionError(f"a {key} key was added")
+    for value in view.values():
+        if isinstance(value, str) and ("probability" in value.lower() or "readiness" in value.lower()):
+            raise AssertionError(value)
+
+
+def test_a_review_stays_closed_until_after_thursday() -> None:
+    """Finished weeks are open. The current week opens on Friday."""
+    sunday = _sunday()
+    tuesday = sunday + timedelta(days=2)
+    thursday = sunday + timedelta(days=4)
+    friday = sunday + timedelta(days=5)
+    sessions = [_session(tuesday, "Tuesday")]
+    early = week_review(week=1, sessions=sessions, today=thursday, start=START)
+    _banned(early)
+    if early["shown"] is not False or early["went_well"] or early["to_watch"]:
+        raise AssertionError(early)
+    if early["reason_codes"] != ["week_review_closed"]:
+        raise AssertionError(early["reason_codes"])
+    opened = week_review(week=1, sessions=sessions, today=friday, start=START)
+    if opened["shown"] is not True or opened["went_well"] != ["Unknown"]:
+        raise AssertionError(opened)
+    finished = week_review(
+        week=1,
+        sessions=sessions,
+        today=sunday + timedelta(days=7),
+        start=START,
+    )
+    if finished["shown"] is not True or finished["unknown"] is not True:
+        raise AssertionError(finished)
+
+
+def test_split_thresholds_are_two_and_five_percent() -> None:
+    """Within 2% went well. More than 5% is to watch. The 5% line is neither."""
+    sunday = _sunday()
+    tuesday = sunday + timedelta(days=2)
+    thursday = sunday + timedelta(days=4)
+    today = sunday + timedelta(days=7)
+    sessions = [_session(tuesday, "Tuesday"), _session(thursday, "Thursday")]
+    held = week_review(
+        week=1,
+        sessions=sessions,
+        actuals={
+            tuesday.isoformat(): {"template_id": "se_400_r90_x6", "numbers": [102], "mark": "on_track"},
+            thursday.isoformat(): {"template_id": "se_400_r90_x6", "numbers": [100], "mark": "on_track"},
+        },
+        targets={tuesday.isoformat(): [100], thursday.isoformat(): [100]},
+        today=today,
+        start=START,
+    )
+    _banned(held)
+    if held["went_well"] != ["Tuesday splits were within 2%.", "Thursday splits were within 2%."]:
+        raise AssertionError(held)
+    if held["to_watch"] or held["unknown"] is not False:
+        raise AssertionError(held)
+    off = week_review(
+        week=1,
+        sessions=sessions,
+        actuals={
+            tuesday.isoformat(): {"template_id": "se_400_r90_x6", "numbers": [106], "mark": "not_hitting"},
+            thursday.isoformat(): {"template_id": "se_400_r90_x6", "numbers": [94], "mark": "smashing"},
+        },
+        targets={tuesday.isoformat(): [100], thursday.isoformat(): [100]},
+        today=today,
+        start=START,
+    )
+    if off["to_watch"] != [
+        "Tuesday splits were more than 5% off.",
+        "Thursday splits were more than 5% off.",
+    ]:
+        raise AssertionError(off)
+    if off["went_well"]:
+        raise AssertionError(off)
+    edge = week_review(
+        week=1,
+        sessions=[_session(tuesday, "Tuesday")],
+        actuals={tuesday.isoformat(): {"template_id": "se_400_r90_x6", "numbers": [105], "mark": "not_hitting"}},
+        targets={tuesday.isoformat(): [100]},
+        today=today,
+        start=START,
+    )
+    if edge["went_well"] or edge["to_watch"] or edge["unknown"] is not False:
+        raise AssertionError(edge)
+    if "week_review_between" not in edge["reason_codes"]:
+        raise AssertionError(edge["reason_codes"])
+    again = week_review(
+        week=1,
+        sessions=sessions,
+        actuals={
+            tuesday.isoformat(): {"template_id": "se_400_r90_x6", "numbers": [102], "mark": "on_track"},
+            thursday.isoformat(): {"template_id": "se_400_r90_x6", "numbers": [100], "mark": "on_track"},
+        },
+        targets={tuesday.isoformat(): [100], thursday.isoformat(): [100]},
+        today=today,
+        start=START,
+    )
+    if again != held:
+        raise AssertionError("the same inputs changed the lines")
+
+
+def test_strava_rows_and_an_unconfirmed_fill_do_not_change_a_line() -> None:
+    """Strict Q3. A matched Strava run and an unconfirmed fill add nothing."""
+    sunday = _sunday()
+    tuesday = sunday + timedelta(days=2)
+    thursday = sunday + timedelta(days=4)
+    today = sunday + timedelta(days=7)
+    sessions = [_session(tuesday, "Tuesday"), _session(thursday, "Thursday", "aer_5000_r0_x1")]
+    actuals = {
+        tuesday.isoformat(): {"template_id": "se_400_r90_x6", "numbers": [100], "mark": "on_track"},
+    }
+    targets = {tuesday.isoformat(): [100]}
+    clean = week_review(
+        week=1,
+        sessions=sessions,
+        actuals=actuals,
+        activities=[],
+        bikes=[],
+        targets=targets,
+        today=today,
+        start=START,
+    )
+    strava_run = {
+        "id": "strava-1",
+        "source": "strava",
+        "date": thursday.isoformat(),
+        "matched": True,
+        "reps": [1],
+        "work_m": 99999,
+    }
+    strava_bike = {"date": thursday.isoformat(), "minutes": 50, "strava_id": "strava-bike"}
+    with_strava = week_review(
+        week=1,
+        sessions=sessions,
+        actuals=actuals,
+        activities=[strava_run],
+        bikes=[strava_bike],
+        targets=targets,
+        today=today,
+        start=START,
+    )
+    if _lines(clean) != _lines(with_strava):
+        raise AssertionError((clean, with_strava))
+    filled = dict(actuals)
+    filled[thursday.isoformat()] = {
+        "template_id": "aer_5000_r0_x1",
+        "numbers": [1],
+        "mark": "smashing",
+        "unconfirmed": True,
+    }
+    waiting = week_review(
+        week=1,
+        sessions=sessions,
+        actuals=filled,
+        activities=[strava_run],
+        bikes=[strava_bike],
+        targets={**targets, thursday.isoformat(): [100]},
+        today=today,
+        start=START,
+    )
+    if _lines(waiting) != _lines(clean):
+        raise AssertionError(waiting)
+    confirmed = dict(filled)
+    confirmed[thursday.isoformat()] = {
+        "template_id": "aer_5000_r0_x1",
+        "numbers": [106],
+        "mark": "not_hitting",
+        "source": "strava",
+        "confirmed": True,
+    }
+    kept = week_review(
+        week=1,
+        sessions=sessions,
+        actuals=confirmed,
+        targets={**targets, thursday.isoformat(): [100]},
+        today=today,
+        start=START,
+    )
+    if "Thursday splits were more than 5% off." not in kept["to_watch"]:
+        raise AssertionError(kept)
+
+
+def test_done_manual_and_bike_count_and_missing_data_is_unknown() -> None:
+    """A Done tap, a rio manual run, and a bike swap can each supply a line."""
+    sunday = _sunday()
+    monday = sunday + timedelta(days=1)
+    tuesday = sunday + timedelta(days=2)
+    thursday = sunday + timedelta(days=4)
+    today = sunday + timedelta(days=7)
+    sessions = [
+        _session(monday, "Monday", "aer_5000_r0_x1"),
+        _session(tuesday, "Tuesday"),
+        _session(thursday, "Thursday"),
+    ]
+    done = week_review(
+        week=1,
+        sessions=sessions,
+        actuals={tuesday.isoformat(): {"template_id": "se_400_r90_x6", "completed": True, "numbers": []}},
+        today=today,
+        start=START,
+    )
+    if done["went_well"] != ["Tuesday was done."] or done["unknown"] is not False:
+        raise AssertionError(done)
+    manual = week_review(
+        week=1,
+        sessions=sessions,
+        activities=[
+            {
+                "id": "rio-1",
+                "source": "rio",
+                "date": tuesday.isoformat(),
+                "reason_code": "activity_manual_run",
+                "reps": [100],
+            }
+        ],
+        targets={tuesday.isoformat(): [100]},
+        today=today,
+        start=START,
+    )
+    if manual["went_well"] != ["Tuesday splits were within 2%."]:
+        raise AssertionError(manual)
+    logged = week_review(
+        week=1,
+        sessions=sessions,
+        activities=[{"id": "rio-2", "source": "rio", "date": tuesday.isoformat(), "reps": []}],
+        today=today,
+        start=START,
+    )
+    if logged["went_well"] != ["Tuesday was logged."]:
+        raise AssertionError(logged)
+    bike = week_review(
+        week=1,
+        sessions=sessions,
+        bikes=[{"date": monday.isoformat(), "minutes": 40, "strava_id": None}],
+        today=today,
+        start=START,
+    )
+    if bike["went_well"] != ["Monday was a bike."]:
+        raise AssertionError(bike)
+    missing = week_review(week=1, sessions=sessions, today=today, start=START)
+    if missing["went_well"] != ["Unknown"] or missing["to_watch"] != ["Unknown"] or missing["unknown"] is not True:
+        raise AssertionError(missing)
+    no_target = week_review(
+        week=1,
+        sessions=sessions,
+        actuals={tuesday.isoformat(): {"template_id": "se_400_r90_x6", "numbers": [90], "mark": "on_track"}},
+        today=today,
+        start=START,
+    )
+    if no_target["unknown"] is not True or "Unknown" not in no_target["went_well"]:
+        raise AssertionError(no_target)
+    if week_review(week=1, sessions=sessions, today=None, start=START)["unknown"] is not True:
+        raise AssertionError("a missing date invented a line")
+
+
+def test_plan_view_review_ignores_strava_and_keeps_reject_score() -> None:
+    """The plan payload carries the same lines, and reject_score stays."""
+    plan = _plan()
+    season = SimpleNamespace(
+        inputs=("2:02.9", START.isoformat(), "1:55.0", GOAL_DAY.isoformat()),
+        plan=plan,
+        marks={},
+        actuals={},
+        activities=[],
+        notes={},
+        digest="digest",
+    )
+    sunday = _sunday()
+    friday = sunday + timedelta(days=5)
+    monday = sunday + timedelta(days=1)
+    clean = plan_view(season, friday, {}, None)
+    season.activities = [
+        {
+            "id": "strava-9",
+            "source": "strava",
+            "date": monday.isoformat(),
+            "matched": True,
+            "reps": [1],
+            "work_m": 50000,
+        }
+    ]
+    season.actuals = {
+        monday.isoformat(): {
+            "template_id": "aer_5000_r0_x1",
+            "numbers": [1],
+            "mark": "smashing",
+            "unconfirmed": True,
+        }
+    }
+    dirty = plan_view(
+        season,
+        friday,
+        {},
+        None,
+        bikes=[{"date": monday.isoformat(), "minutes": 40, "strava_id": "strava-9"}],
+    )
+    if clean["week_reviews"] != dirty["week_reviews"]:
+        raise AssertionError("a Strava row changed a review line")
+    review = clean["week_reviews"]["1"]
+    _banned(review)
+    if review["shown"] is not True or review["went_well"] != ["Unknown"]:
+        raise AssertionError(review)
+    for session in clean["sessions"]:
+        if "_rep_seconds" in session:
+            raise AssertionError("rep seconds leaked onto the session")
+    source = (ROOT / "api" / "insight_flow.py").read_text(encoding="utf-8")
+    if "def reject_score(" not in source:
+        raise AssertionError("reject_score was removed")
+    thursday = plan_view(season, sunday + timedelta(days=4), {}, None)
+    if thursday["week_reviews"]["1"]["shown"] is not False:
+        raise AssertionError(thursday["week_reviews"]["1"])
+    ridden = plan_view(
+        season,
+        sunday + timedelta(days=7),
+        {},
+        None,
+        bikes=[{"date": monday.isoformat(), "minutes": 40, "strava_id": None}],
+    )
+    if "Monday was a bike." not in ridden["week_reviews"]["1"]["went_well"]:
+        raise AssertionError(ridden["week_reviews"]["1"])
+
+
 def main() -> None:
     test_an_unmarked_week_is_a_blank_recap()
     test_results_and_a_week_mark()
@@ -248,6 +593,11 @@ def main() -> None:
     test_a_partial_load_counts_only_loaded_days()
     test_weekly_page_reads_loaded_files()
     test_the_last_week_has_nothing_after_it()
+    test_a_review_stays_closed_until_after_thursday()
+    test_split_thresholds_are_two_and_five_percent()
+    test_strava_rows_and_an_unconfirmed_fill_do_not_change_a_line()
+    test_done_manual_and_bike_count_and_missing_data_is_unknown()
+    test_plan_view_review_ignores_strava_and_keeps_reject_score()
     print("recap ok")
 
 
