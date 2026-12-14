@@ -17,6 +17,7 @@ from datetime import date
 
 from ui.plan_store import MARKS
 from ui.result import parse_result
+from ui.week_review import is_race_day
 
 # The words on the buttons, and the mark a quality result already stores.
 CHOICES = (
@@ -45,7 +46,7 @@ def quality_day(session: object) -> bool:
     The same rule as the session page. An easy run on those days is not hard.
     A race on Tuesday or Thursday is the race, not a quality day.
     """
-    if not isinstance(session, dict):
+    if not isinstance(session, dict) or is_race_day(session):
         return False
     codes = session.get("reason_codes")
     if isinstance(codes, list) and "smaller_race" in codes:

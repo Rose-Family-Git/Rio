@@ -320,6 +320,13 @@ _HOLD_REASONS = (ADAPT_LOCKED_DAY, ADAPT_RACE_DAY, ADAPT_TYPED_RESULT)
 
 # On the session a smaller race writes. The operation codes stay off this list.
 SMALLER_RACE = "smaller_race"
+# A new main race inside this many days is the taper, and it is refused.
+# Day 15 is the first day that can hold a new 800. The race day counts as day 0.
+MAIN_RACE_TAPER_DAYS = 15
+MAIN_RACE_REBUILT = "main_race_rebuilt"
+MAIN_RACE_BLOCKED = "main_race_inside_taper"
+MAIN_RACE_BOUND = "main_race_bound"
+MAIN_RACE_REFUSED = "main_race_refused"
 _SMALLER_TEMPLATE = re.compile(r"^rr_(\d+)_r0_x1$")
 _RACE_SCORE = ("score", "probability", "readiness", "readiness_score")
 _RACE_DAY = "rr_800_r0_x1"
@@ -1147,6 +1154,208 @@ def _template_on(plan: dict, day: str) -> str:
         if isinstance(session, dict) and session.get("date") == day:
             return str(session.get("template_id") or "")
     raise ValueError("a repair added a session")
+
+
+def _main_result(
+    reason_code: str,
+    detail: str,
+    plan: dict,
+    *,
+    ok: bool,
+    changed: bool,
+    kept_through_week: int = 0,
+) -> dict:
+    return {
+        "ok": ok,
+        "changed": changed,
+        "reason_code": reason_code,
+        "detail": detail,
+        "plan": plan,
+        "kept_through_week": kept_through_week,
+    }
+
+
+def rebuild_main_race(plan: dict, goal_date, *, today: date) -> dict:
+    """Move the taper and the 800 onto a new goal date. Past weeks stay.
+
+    F2 is the taper placement: phase 8 is built from the weeks already
+    stored, through the same cut `_assemble` uses. F3 seats `rr_800_r0_x1`
+    on the new goal date. Weeks before the week that contains `today` are
+    copied as stored. The caller's plan is not edited.
+
+    A goal fewer than 15 days after today is inside the taper and is
+    refused. The same goal date changes nothing.
+    """
+    if not isinstance(plan, dict) or not isinstance(plan.get("sessions"), list):
+        return _main_result(MAIN_RACE_REFUSED, "Enter the race date.", plan if isinstance(plan, dict) else {}, ok=False, changed=False)
+    if any(key in plan for key in _RACE_SCORE):
+        return _main_result(MAIN_RACE_REFUSED, "A plan with a score is rejected.", plan, ok=False, changed=False)
+    if type(today) is not date:
+        return _main_result(MAIN_RACE_REFUSED, "Enter the race date.", plan, ok=False, changed=False)
+    try:
+        start = _as_date(plan.get("start_date"), "start_date")
+        goal_day = _as_date(goal_date, "goal_date")
+    except ValueError:
+        return _main_result(MAIN_RACE_REFUSED, "Enter the race date.", plan, ok=False, changed=False)
+    if goal_day < start:
+        return _main_result(MAIN_RACE_REFUSED, "Enter the race date.", plan, ok=False, changed=False)
+    current = _race_iso(plan)
+    if current == goal_day.isoformat():
+        return _main_result(MAIN_RACE_BOUND, "That date is already the 800.", plan, ok=True, changed=False)
+    if (goal_day - today).days < MAIN_RACE_TAPER_DAYS:
+        return _main_result(
+            MAIN_RACE_BLOCKED,
+            "A main race inside the 15-day taper stays off the plan.",
+            plan,
+            ok=False,
+            changed=False,
+        )
+    races = [
+        session
+        for session in plan["sessions"]
+        if isinstance(session, dict) and session.get("template_id") == _RACE_DAY
+    ]
+    if len(races) != 1:
+        return _main_result(MAIN_RACE_REFUSED, "That date could not move the taper.", plan, ok=False, changed=False)
+    try:
+        race_on = date.fromisoformat(str(races[0].get("date")))
+    except ValueError:
+        return _main_result(MAIN_RACE_REFUSED, "That date could not move the taper.", plan, ok=False, changed=False)
+    if race_on < today:
+        return _main_result(MAIN_RACE_REFUSED, "That race has already been run.", plan, ok=False, changed=False)
+    cutoff = 1 if today < start else _week_number_of(start, today)
+    try:
+        weeks = season_length_weeks(start, goal_day)
+        if weeks < cutoff - 1:
+            raise ValueError("season is shorter than the weeks already run")
+        goal_text = _goal_from(plan)
+        menu = _menu()
+        phases = _expand(phase_lengths(weeks))
+        # F2. Past weeks stay locked so the new taper is cut from them.
+        locked = _weeks_of(plan)[: cutoff - 1]
+        built = _assemble(
+            phases,
+            menu,
+            locked=locked,
+            long_start_m=plan.get("long_run_start_m"),
+            weekly_km_m=weekly_km_meters(plan.get("weekly_km")),
+        )
+        future = _sessions(built[cutoff - 1 :], goal_text, menu, start, first_week=cutoff)
+        past = [
+            copy_session(session)
+            for session in plan["sessions"]
+            if isinstance(session, dict)
+            and session.get("week_number") < cutoff
+            and session.get("template_id") != _RACE_DAY
+        ]
+        # F3. One race on the new goal date. Days after that date are left out.
+        seated = _seat_race(past + future, start, goal_day)
+    except (ValueError, KeyError, TypeError):
+        return _main_result(MAIN_RACE_REFUSED, "That date could not move the taper.", plan, ok=False, changed=False)
+    for session in seated:
+        if session.get("template_id") != _RACE_DAY:
+            continue
+        codes = list(session["reason_codes"])
+        if "race_adjusted_to_goal_date" not in codes:
+            session["reason_codes"] = _ordered(codes + ["race_adjusted_to_goal_date"])
+    goal_iso = goal_day.isoformat()
+    dates = {session["date"] for session in seated if isinstance(session, dict)}
+    kept_rows = []
+    for item in plan.get("races") or []:
+        if not isinstance(item, dict):
+            continue
+        day = item.get("date")
+        if not isinstance(day, str) or day == goal_iso or day not in dates:
+            continue
+        kept_rows.append(copy.deepcopy(item))
+    numbers = [
+        session["week_number"]
+        for session in seated
+        if isinstance(session.get("week_number"), int) and not isinstance(session.get("week_number"), bool)
+    ]
+    updated = {
+        "ontology_version": SEASON_ONTOLOGY,
+        "season_length_weeks": max(numbers) if numbers else weeks,
+        "start_date": start.isoformat(),
+        "goal_date": goal_iso,
+        "sessions": seated,
+    }
+    rung = plan.get("long_run_start_m")
+    if isinstance(rung, int) and not isinstance(rung, bool):
+        updated["long_run_start_m"] = rung
+    if "weekly_km" in plan:
+        km = coerce_weekly_km(plan.get("weekly_km"))
+        if km is not None:
+            updated["weekly_km"] = km
+    if kept_rows:
+        updated["races"] = kept_rows
+        _reseat_races(updated)
+    before = {
+        session["date"]: session
+        for session in updated["sessions"]
+        if isinstance(session, dict) and isinstance(session.get("date"), str)
+    }
+    keep_replay_fields(plan, updated)
+    _restore_taper_and_race(before, updated)
+    for number in sorted({session.get("week_number") for session in updated["sessions"]}):
+        if isinstance(number, int) and not isinstance(number, bool) and number >= cutoff:
+            _prefer_race_over_lock(plan.get("sessions") or [], updated, number)
+    keep_race_checklist(plan, updated)
+    log = [item for item in copy_adapt_log(plan) if item["week"] < cutoff]
+    if log:
+        updated["adapt_log"] = log
+    try:
+        _check(updated, _menu())
+    except (ValueError, KeyError, TypeError):
+        return _main_result(MAIN_RACE_REFUSED, "That date could not move the taper.", plan, ok=False, changed=False)
+    return _main_result(
+        MAIN_RACE_REBUILT,
+        "",
+        updated,
+        ok=True,
+        changed=True,
+        kept_through_week=cutoff - 1,
+    )
+
+
+def _restore_taper_and_race(before: dict, updated: dict) -> None:
+    """Put the new taper and the 800 back if a lock wrote over them.
+
+    A lock on the race day stays named, and the reason is adapt_race_day.
+    A lock on a taper day does not replace the taper session.
+    """
+    sessions = updated.get("sessions")
+    if not isinstance(sessions, list):
+        return
+    restored = []
+    for session in sessions:
+        if not isinstance(session, dict):
+            restored.append(session)
+            continue
+        prior = before.get(session.get("date"))
+        if not isinstance(prior, dict):
+            restored.append(session)
+            continue
+        prior_codes = prior.get("reason_codes") or []
+        if prior.get("template_id") != _RACE_DAY and "taper_volume" not in prior_codes:
+            restored.append(session)
+            continue
+        try:
+            kept = copy_session(prior)
+        except (KeyError, TypeError, ValueError):
+            restored.append(session)
+            continue
+        if prior.get("template_id") == _RACE_DAY:
+            live = session.get("reason_codes") or []
+            if LOCK_REASON in live or LOCK_REASON in prior_codes:
+                merged = list(kept["reason_codes"])
+                if LOCK_REASON not in merged:
+                    merged.append(LOCK_REASON)
+                if ADAPT_RACE_DAY not in merged:
+                    merged.append(ADAPT_RACE_DAY)
+                kept["reason_codes"] = _ordered(merged)
+        restored.append(kept)
+    updated["sessions"] = restored
 
 
 def _race_iso(plan: dict) -> str:

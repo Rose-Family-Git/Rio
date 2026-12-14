@@ -25,6 +25,7 @@ from engines.season import (
 from ui.last_session import fit_slots
 from ui.no_watch import timed_mark
 from ui.plan_store import MARKS
+from ui.week_review import is_race_day, race_dates_of
 from ui.result import day_targets, filled_times, goal_seconds, judge, result_box_count
 
 _PLAN_KEYS = (
@@ -362,10 +363,17 @@ def _quality_day(session: dict) -> bool:
 
 
 def _week_outcome(plan: dict, actuals: dict, week: int) -> str | None:
-    """not_hitting wins, then smashing. Same order adapt() uses for a list."""
+    """not_hitting wins, then smashing. Same order adapt() uses for a list.
+
+    A race day is skipped, including a coach race date. An unconfirmed
+    fill has no timed mark, so it does not change the week.
+    """
+    dates = race_dates_of(plan)
     found = []
     for session in plan["sessions"]:
-        if session.get("week_number") != week or not _quality_day(session):
+        if session.get("week_number") != week or is_race_day(session, dates):
+            continue
+        if not _quality_day(session):
             continue
         saved = actuals.get(session.get("date"))
         if not isinstance(saved, dict) or saved.get("template_id") != session.get("template_id"):

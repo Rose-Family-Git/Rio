@@ -28,6 +28,7 @@ from ui.auto_adapt import auto_adapt, unconfirmed_fills
 from ui.no_watch import timed_mark
 from ui.plan_store import MARKS
 from ui.result import day_targets, judge
+from ui.week_review import is_race_day, race_dates_of
 
 PLAN_KEYS = (
     "week_number",
@@ -151,11 +152,16 @@ def attach_actuals(plan: dict, actuals: dict) -> None:
 def week_mark(plan: dict, week: int, actuals: dict) -> str | None:
     """not_hitting wins, then smashing. Same order adapt() uses for a list.
 
-    A Done choice with no clock time is not a timed effort.
+    A Done choice with no clock time is not a timed effort. A race day
+    is not a quality day, including a coach race date that still shows
+    a workout. An unconfirmed fill is not a mark.
     """
+    dates = race_dates_of(plan)
     found = []
     for session in plan["sessions"]:
-        if session.get("week_number") != week or not quality_day(session):
+        if session.get("week_number") != week or is_race_day(session, dates):
+            continue
+        if not quality_day(session):
             continue
         saved = actuals.get(session.get("date"))
         if not isinstance(saved, dict) or saved.get("template_id") != session.get("template_id"):
@@ -554,4 +560,102 @@ def apply_activity_marks(
         marks=stored,
         actuals=new_actuals,
         reason_codes=excluded,
+    )
+
+
+@dataclass
+class RaceTimeOutcome:
+    """A committed 800, the pace log it feeds, and whether it is a PB."""
+
+    ok: bool = False
+    reason_code: str = ""
+    reason_codes: list | None = None
+    detail: str = ""
+    row: dict | None = None
+    pace_log: object = None
+    effort: object = None
+    pb: bool = False
+
+
+def commit_race_time(session: object, text: object, efforts: object = None) -> RaceTimeOutcome:
+    """Store one 800 race time. It feeds a pace log and a committed anchor.
+
+    The pace log spends the 1% weekly log cap when a later day reads it.
+    The anchor spends that same share, in `engines/progress.py`. A shorter
+    race is not a personal best and is not stored. A Strava time is not
+    read here. Nothing here writes a score, a probability, or a readiness.
+    """
+    from datetime import date
+    from decimal import Decimal
+
+    from engines.pace import PaceLog, parse_mark
+    from engines.progress import Effort, personal_bests
+    from engines.season import smaller_race_meters
+
+    if not isinstance(session, dict):
+        return RaceTimeOutcome(reason_code="race_time_refused", detail="That day is not the 800.")
+    template_id = session.get("template_id")
+    codes = session.get("reason_codes")
+    smaller = smaller_race_meters(template_id) is not None or (
+        isinstance(codes, list) and "smaller_race" in codes
+    )
+    if smaller:
+        return RaceTimeOutcome(
+            reason_code="race_pb_800_only",
+            detail="A personal best counts from an 800 only.",
+            reason_codes=["race_pb_800_only"],
+        )
+    if template_id != "rr_800_r0_x1":
+        return RaceTimeOutcome(reason_code="race_time_refused", detail="That day is not the 800.")
+    day_text = session.get("date")
+    try:
+        day = date.fromisoformat(day_text) if isinstance(day_text, str) else None
+    except ValueError:
+        day = None
+    if day is None:
+        return RaceTimeOutcome(reason_code="race_time_refused", detail="That day is not the 800.")
+    if not isinstance(text, str) or not text.strip():
+        return RaceTimeOutcome(
+            reason_code="race_time_refused",
+            detail="Enter one race time, like 2:05.0.",
+        )
+    try:
+        seconds = parse_mark(text.strip())
+    except ValueError as exc:
+        message = str(exc)
+        if not message.startswith("An 800 is between"):
+            message = "Enter one race time, like 2:05.0."
+        return RaceTimeOutcome(reason_code="race_time_refused", detail=message)
+    earlier = personal_bests(efforts if isinstance(efforts, (list, tuple)) else [])
+    best = None
+    for item in earlier:
+        if item.get("on", "") >= day.isoformat():
+            continue
+        number = item.get("seconds")
+        if isinstance(number, Decimal) and (best is None or number < best):
+            best = number
+    pb = best is None or seconds < best
+    reason_codes = ["race_time_logged"]
+    if pb:
+        reason_codes.append("race_pb_800")
+    shown = text.strip()
+    number = float(seconds)
+    row = {
+        "template_id": "rr_800_r0_x1",
+        "text": shown,
+        "numbers": [int(number) if number == int(number) else number],
+        "kind": "race",
+        "source": "rio",
+        "meters": 800,
+        "committed": True,
+        "reason_codes": list(reason_codes),
+    }
+    return RaceTimeOutcome(
+        ok=True,
+        reason_code="race_time_logged",
+        reason_codes=reason_codes,
+        row=row,
+        pace_log=PaceLog(day, number, "rr_800_r0_x1"),
+        effort=Effort(day, seconds, "race", "rio", 800, committed=True),
+        pb=pb,
     )

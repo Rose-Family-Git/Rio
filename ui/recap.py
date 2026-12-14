@@ -19,6 +19,7 @@ still builds the four recap lines.
 from __future__ import annotations
 
 from ui.progress import MARKS, week_volume
+from ui.week_review import is_race_day
 
 # Adapt codes, in the order they are stored. The first one present is the sentence.
 _CHANGE = (
@@ -117,6 +118,8 @@ def _marks_text(rows: list[dict], actuals: dict, week_mark: str | None) -> str:
     found: list[str] = []
     seen: list[str] = []
     for session in rows:
+        if is_race_day(session):
+            continue
         saved = _saved(session, actuals)
         if saved is None:
             continue

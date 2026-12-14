@@ -98,9 +98,10 @@ Athlete easy pace
 Reference 800
     reference_800(athlete, on) is the 800 the shared bands multiply.
     It is the fastest rio-owned time trial in the anchor window, else
-    the Profile mark. A Strava-derived time, a typed rep, and a race
-    are not proof. The goal time is not a mark. A support session
-    does not supply the anchor.
+    the Profile mark. A Strava-derived time, a typed rep, and an
+    uncommitted race are not proof. A committed 800 can move the anchor
+    by at most 1% in a week. The goal time is not a mark. A support
+    session does not supply the anchor.
 
 Race splits
     RACE_SPLIT_SHARE is 0.229, 0.483, and 0.742. Those are the
@@ -260,8 +261,9 @@ def parse_mark(mark: object) -> Decimal:
     return require_800(mark, invalid_message="800 time is not a mark").total
 
 
-# Same proof rule as engines/progress.py. A time trial counts. A race does
-# not, until NF-14. A typed rep does not. A Strava row does not.
+# Same proof rule as engines/progress.py. A time trial counts. An
+# uncommitted race does not. A committed 800 can move the anchor by at
+# most the 1% weekly log share. A typed rep does not. A Strava row does not.
 _RIO_SOURCES = frozenset({"rio", "runner_confirmed"})
 _STRAVA_SOURCES = frozenset({"strava", "strava_derived"})
 _ANCHOR_RIO = "pace_anchor_rio_800"
@@ -276,8 +278,9 @@ def reference_800(athlete: object, on: object) -> dict:
 
     The fastest rio-owned time trial in the anchor window, else the Profile
     mark. The window is that day and the days before it in rio/v0.3/pace.yml.
-    A Strava-derived time, a typed rep, and a race are not proof. Race
-    re-anchoring stays off. A longer run is not an 800. A support session
+    A Strava-derived time, a typed rep, and an uncommitted race are not
+    proof. A committed 800 can make that anchor at most 1% faster in each
+    ISO week that has one. A longer run is not an 800. A support session
     does not supply an anchor. The goal time is not read.
 
     The same athlete and date always return the same seconds. The result
@@ -293,6 +296,7 @@ def reference_800(athlete: object, on: object) -> dict:
     strava: list[Decimal] = []
     typed: list[Decimal] = []
     races: list[Decimal] = []
+    committed: list[tuple[date, Decimal]] = []
     for effort in _reference_efforts(athlete):
         if effort["on"] < first or effort["on"] > day:
             continue
@@ -300,6 +304,8 @@ def reference_800(athlete: object, on: object) -> dict:
             continue
         if effort["proof"]:
             qualifying.append((effort["seconds"], effort["on"]))
+        elif effort["committed"]:
+            committed.append((effort["on"], effort["seconds"]))
         elif effort["strava"]:
             strava.append(effort["seconds"])
         elif effort["typed_rep"]:
@@ -315,6 +321,16 @@ def reference_800(athlete: object, on: object) -> dict:
         seconds = _profile_mark_seconds(athlete)
         effort_on = None
         codes = [_ANCHOR_PROFILE]
+    if committed:
+        from engines.progress import cap_race_anchor
+
+        capped, proof_on, was_capped = cap_race_anchor(seconds, committed)
+        if proof_on is not None and capped < seconds:
+            seconds = capped
+            effort_on = proof_on
+            codes = [_ANCHOR_RIO]
+        if was_capped:
+            codes.append("race_anchor_1pct")
     if any(faster < seconds for faster in strava):
         codes.append(_STRAVA_EXCLUDED)
     if any(faster < seconds for faster in typed):
@@ -353,6 +369,7 @@ def _reference_efforts(athlete: object) -> list[dict]:
                 "strava": _effort_is_strava(kind, source),
                 "typed_rep": kind == "typed_rep" and source in _RIO_SOURCES,
                 "race": kind == "race" and source in _RIO_SOURCES,
+                "committed": item.get("committed") is True and kind == "race" and source in _RIO_SOURCES,
                 "support": _effort_is_support(item, kind),
             }
         )

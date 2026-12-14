@@ -24,9 +24,11 @@ from api.identity import (
 )
 from api.prefs import athlete_payload
 from api.season_service import (
+    apply_main_race,
     apply_smaller_race,
     clear_current,
     commit_done,
+    commit_stored_race_time,
     commit_text,
     delete_past,
     fix_race_date,
@@ -107,6 +109,21 @@ class RaceDateBody(BaseModel):
     goal_time: str | None = None
 
 
+class MainRaceBody(BaseModel):
+    """A new goal date for the 800. Extra keys are checked for a score."""
+
+    model_config = ConfigDict(extra="allow")
+    goal_date: str | None = None
+
+
+class RaceTimeBody(BaseModel):
+    """One 800 race time. A shorter race is not a personal best."""
+
+    model_config = ConfigDict(extra="allow")
+    date: str | None = None
+    time: str | None = None
+
+
 class IgnoreWeekBody(BaseModel):
     """Leave one stored mark out of the replay. `choice` is not a field."""
 
@@ -137,6 +154,25 @@ class MoveRaceBody(BaseModel):
 
     model_config = ConfigDict(extra="allow")
     date: str | None = None
+
+
+def _refuse_score(payload: object) -> None:
+    """Refuse a score, a probability, or a readiness value on these writes."""
+    from api.insight_flow import reject_score
+
+    reject_score(payload)
+    if _has_score_key(payload):
+        raise ApiError(400, "A plan with a score is rejected.")
+
+
+def _has_score_key(value: object) -> bool:
+    if isinstance(value, dict):
+        if "score" in value:
+            return True
+        return any(_has_score_key(item) for item in value.values())
+    if isinstance(value, list):
+        return any(_has_score_key(item) for item in value)
+    return False
 
 
 def _race_payload(body: BaseModel) -> dict:
@@ -398,6 +434,41 @@ def post_ease(body: EaseBody, request: Request) -> dict:
     payload = _body(request, who, resolved, saved["season"], committed=saved["changed"])
     payload["reason_code"] = saved["reason_code"]
     return payload
+
+
+@season_router.post("/current/main-race")
+def post_main_race(body: MainRaceBody, request: Request) -> dict:
+    """Move the taper and the 800. A date inside the 15-day taper is refused."""
+    who, resolved = _resolved(request)
+    payload = _race_payload(body)
+    _refuse_score(payload)
+    season = _current(request, who, resolved["today"])
+    if season is None:
+        raise ApiError(404, "No current season.")
+    saved = apply_main_race(who, request.app.state.directory, season, resolved["today"], payload.get("goal_date"))
+    body_out = _body(request, who, resolved, saved["season"], committed=saved["changed"])
+    body_out["reason_code"] = saved["reason_code"]
+    return body_out
+
+
+@season_router.post("/current/race-time")
+def post_race_time(body: RaceTimeBody, request: Request) -> dict:
+    """Save an 800 race time. It feeds pace and does not mark the week."""
+    who, resolved = _resolved(request)
+    payload = _race_payload(body)
+    _refuse_score(payload)
+    season = _current(request, who, resolved["today"])
+    if season is None:
+        raise ApiError(404, "No current season.")
+    day = payload.get("date")
+    if not isinstance(day, str):
+        raise ApiError(400, "That day is not the 800.", reason_code="race_time_refused")
+    saved = commit_stored_race_time(who, request.app.state.directory, season, day, payload.get("time"))
+    body_out = _body(request, who, resolved, saved["season"], committed=True)
+    body_out["reason_code"] = saved["reason_code"]
+    body_out["reason_codes"] = saved["reason_codes"]
+    body_out["pb"] = saved["pb"]
+    return body_out
 
 
 @season_router.post("/current/race-date")
