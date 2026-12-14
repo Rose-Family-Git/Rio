@@ -1,5 +1,7 @@
 /** Display rules for Plan. The pace clock stays on GET /plan. This file does not invent a pace. */
 
+import { GOAL_RACE, storedRaceTime } from "./calendar-race.ts";
+
 /** Names match ui/insights.py PHASES. Display only. */
 export const PHASE_NAMES: Record<string, string> = {
   "1": "Base + spark",
@@ -198,6 +200,10 @@ export type ActualRow = {
   numbers?: unknown[];
   slots?: unknown[];
   mark?: string;
+  text?: string;
+  kind?: string;
+  source?: string;
+  committed?: boolean;
   /** Strava lap fill waiting on Confirm. It does not count. */
   unconfirmed?: boolean;
 };
@@ -521,7 +527,7 @@ export function recapView(input: {
   distances: Record<string, number>;
   /** Easy days logged as a bike count as done. Their distance stays off the run total. */
   bikeDates?: readonly string[];
-}): { completed: string; marks: string; volume: string; next: string } {
+}): { completed: string; marks: string; volume: string; next: string; raceTime: string | null } {
   const rows = weekRows(input.sessions, input.week);
   const previous = weekRows(input.sessions, input.week - 1);
   const following = weekRows(input.sessions, input.week + 1);
@@ -570,7 +576,16 @@ export function recapView(input: {
       }
     }
   }
-  return { completed, marks, volume, next };
+  let raceTime: string | null = null;
+  for (const session of rows) {
+    if (session.template_id !== GOAL_RACE || !session.date) continue;
+    const text = storedRaceTime(input.actuals, session.date);
+    if (text) {
+      raceTime = text;
+      break;
+    }
+  }
+  return { completed, marks, volume, next, raceTime };
 }
 
 export type WeekReview = {

@@ -202,6 +202,56 @@ test("a week with no logged work does not invent meters", () => {
   });
   assert.equal(confirmed.completed, "1 of 1");
   assert.equal(confirmed.marks, "Tuesday Smashing");
+  assert.equal(confirmed.raceTime, null);
+  const raced = recapView({
+    week: 1,
+    sessions: [
+      {
+        date: "2026-11-14",
+        week_number: 1,
+        day_of_week: "Saturday",
+        template_id: "rr_800_r0_x1",
+        reason_codes: ["phase_8"],
+      },
+    ],
+    actuals: {
+      "2026-11-14": {
+        template_id: "rr_800_r0_x1",
+        text: "2:01.40",
+        kind: "race",
+        source: "rio",
+        committed: true,
+        numbers: [121.4],
+      },
+    },
+    marks: {},
+    distances: {},
+  });
+  assert.equal(raced.raceTime, "2:01.40");
+  const filled = recapView({
+    week: 1,
+    sessions: [
+      {
+        date: "2026-11-14",
+        week_number: 1,
+        day_of_week: "Saturday",
+        template_id: "rr_800_r0_x1",
+        reason_codes: ["phase_8"],
+      },
+    ],
+    actuals: {
+      "2026-11-14": {
+        template_id: "rr_800_r0_x1",
+        text: "2:01.40",
+        kind: "race",
+        source: "strava",
+        numbers: [121.4],
+      },
+    },
+    marks: {},
+    distances: {},
+  });
+  assert.equal(filled.raceTime, null);
   assert.equal(reviewLine(undefined, "went_well"), null);
   assert.equal(reviewLine({ shown: false, went_well: ["Tuesday splits were within 2%."] }, "went_well"), null);
   assert.equal(

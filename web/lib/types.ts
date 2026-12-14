@@ -302,6 +302,7 @@ export type CurrentSeason = {
       template_id?: string;
       reason_codes?: string[];
     }[];
+    races?: { id?: string; date?: string; meters?: number; name?: string }[];
   };
   digest?: string;
   race?: RaceSplits;
@@ -316,6 +317,11 @@ export type CurrentSeason = {
       numbers?: unknown[];
       slots?: unknown[];
       mark?: string;
+      text?: string;
+      kind?: string;
+      source?: string;
+      committed?: boolean;
+      unconfirmed?: boolean;
     }
   >;
 };
