@@ -819,3 +819,36 @@ export type RaceAdjustment = SeasonWrite & {
   actuals?: CurrentSeason["actuals"];
   plan?: CurrentSeason["plan"];
 };
+
+/** GET /seasons/current/recap. The screen shows `lines` as returned. */
+export type RecapPart = {
+  phase?: number | null;
+  week_numbers?: number[];
+  lines?: string[];
+  went_well?: string[];
+  to_watch?: string[];
+  entries?: {
+    week?: number;
+    recap?: { completed?: string; marks?: string; volume?: string; next?: string };
+    review?: {
+      shown?: boolean;
+      went_well?: string[];
+      to_watch?: string[];
+      unknown?: boolean;
+      reason_codes?: string[];
+    };
+  }[];
+  numbers?: {
+    sessions_done?: number;
+    sessions?: number;
+    volume_m?: number;
+    weeks_marked?: number;
+  };
+  reason_codes?: string[];
+};
+
+export type RecapReport = {
+  block?: RecapPart;
+  season?: RecapPart;
+  reason_codes?: string[];
+};
