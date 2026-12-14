@@ -4433,6 +4433,44 @@ button.rio-text-link:disabled {
   .page-team .rio-hero h1 { font-size: var(--fs-hero-phone); }
 }
 
+.page-activity .rio-pace { margin: 17.6px 0 0; }
+.page-activity .rio-pace > .rio-mark-label { margin: 0 0 8px; }
+.page-activity .rio-pace-chart {
+  background: var(--surface);
+  border: var(--hairline);
+  border-radius: var(--radius-card);
+  box-shadow: none;
+  padding: 15.2px 18.4px 8.8px;
+  margin: 0 0 var(--space-4);
+}
+.page-activity .rio-pace-line {
+  display: block;
+  width: 100%;
+  height: auto;
+  color: var(--ink-2);
+}
+.page-activity .rio-pace-line text { fill: currentColor; font-size: var(--fs-floor); }
+.page-activity .rio-pace-axis { stroke: currentColor; fill: none; }
+.page-activity .rio-pace-guide { stroke: var(--line); fill: none; }
+.page-activity .rio-pace-actual { stroke: var(--accent); fill: none; }
+.page-activity .rio-pace-actual-dot { fill: var(--accent); stroke: none; }
+.page-activity .rio-pace-target { stroke: var(--ink-2); fill: none; }
+.page-activity .rio-pace-target-dot { fill: var(--surface); stroke: var(--ink-2); }
+.page-activity .rio-pace-mark-on_track { fill: var(--accent); }
+.page-activity .rio-pace-mark-smashing { fill: var(--success); }
+.page-activity .rio-pace-mark-not_hitting { fill: var(--danger); }
+.page-activity .rio-pace-key {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin: 4px 0 0;
+  color: var(--ink-2);
+  font-size: var(--fs-floor);
+}
+.page-activity .rio-pace-key-actual { color: var(--accent); }
+.page-activity .rio-pace-key-target { color: var(--ink-2); }
+.page-activity.is-compact .rio-pace-chart { padding: 11.2px 15.2px 6.4px; margin-bottom: 11.2px; }
+
 .rio-race-time .rio-stack { display: flex; flex-direction: column; gap: 0.3rem; margin-top: var(--space-3); }
 .rio-race-time input {
   display: block;

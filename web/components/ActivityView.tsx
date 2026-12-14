@@ -27,6 +27,7 @@ import { activityNotice, displayDistance, formatDate } from "@/lib/plan";
 import type { ActivitiesResponse, RunCard, StravaStatus } from "@/lib/types";
 import { ErrorText } from "./ErrorText";
 import { LogRun } from "./LogRun";
+import { PaceSection } from "./PaceSection";
 
 type Mode = "loading" | "missing" | "bad" | "ready" | "error";
 
@@ -229,6 +230,7 @@ function ActivityBody() {
             ) : null}
             {stravaProblem ? <ErrorText>{stravaProblem}</ErrorText> : null}
             <LogRun date={athlete?.today || ""} showReps />
+            <PaceSection />
             {body.preview?.status ? <p className="rio-note">{body.preview.status}</p> : null}
             {cards.length ? (
               <>
