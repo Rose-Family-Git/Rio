@@ -352,6 +352,54 @@ def current_season(request: Request) -> dict:
     return _body(request, who, resolved, season)
 
 
+@season_router.get("/current/recap")
+def current_recap(request: Request, phase: int | None = None) -> dict:
+    """Block recap and season recap for the open season. This read does not write."""
+    if phase is not None and (phase < 1 or phase > 8):
+        raise ApiError(400, "That phase is not in this season.", reason_code="recap_phase_refused")
+    who, resolved = _resolved(request)
+    season = open_season(who, request.app.state.directory, resolved["today"], repair=False)
+    from api.strava_flow import attach_activities
+
+    attach_activities(request.app, who, season)
+    bikes: list = []
+    try:
+        from api.bike_store import load_rows
+
+        bikes = load_rows(who, request.app.state.directory)
+    except ApiError:
+        # A missing bike table is an empty set on this read, the same as Plan.
+        bikes = []
+    plan = season.plan if isinstance(season.plan, dict) else {}
+    sessions = plan.get("sessions") if isinstance(plan.get("sessions"), list) else []
+    from datetime import date as date_cls
+
+    try:
+        start = date_cls.fromisoformat(str(plan.get("start_date") or season.inputs[1]))
+        goal = date_cls.fromisoformat(str(season.inputs[3]))
+    except ValueError as exc:
+        raise ApiError(400, "This season has no dates.") from exc
+    length = plan.get("season_length_weeks")
+    from ui.recap_block import recap_report
+    from ui.week_review import race_dates_of
+
+    return recap_report(
+        sessions=sessions,
+        actuals=season.actuals if isinstance(season.actuals, dict) else {},
+        marks=season.marks if isinstance(season.marks, dict) else {},
+        activities=season.activities if isinstance(season.activities, list) else [],
+        bikes=bikes if isinstance(bikes, list) else [],
+        today=resolved.get("today") if isinstance(resolved.get("today"), date_cls) else None,
+        start=start,
+        goal=goal,
+        length=length if isinstance(length, int) and not isinstance(length, bool) else None,
+        phase=phase,
+        race_dates=race_dates_of(plan),
+        current_time=season.inputs[0],
+        goal_time=season.inputs[2],
+    )
+
+
 @season_router.post("")
 def create_season(body: GenerateBody, request: Request) -> dict:
     who, resolved = _resolved(request)
