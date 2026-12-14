@@ -18,6 +18,7 @@ from engines.season import (
     adapt,
     copy_adapt_log,
     keep_race_checklist,
+    keep_races,
     keep_replay_fields,
     typed_result_dates,
 )
@@ -106,6 +107,7 @@ def auto_adapt(
             )
             keep_race_checklist(plan, working)
             keep_replay_fields(plan, working)
+            keep_races(plan, working)
         except ValueError:
             for item in ready:
                 working_actuals.pop(item["date"], None)
@@ -346,6 +348,9 @@ def _pending_strava(activity: object) -> bool:
 
 def _quality_day(session: dict) -> bool:
     """Tuesday and Thursday work. Recovery, the long run, and the race stay closed."""
+    codes = session.get("reason_codes")
+    if isinstance(codes, list) and "smaller_race" in codes:
+        return False
     if str(session.get("day_of_week")) not in ("Tuesday", "Thursday"):
         return False
     template_id = session.get("template_id")
@@ -421,6 +426,7 @@ def _strip(plan: dict) -> dict:
     if log:
         copied["adapt_log"] = log
     keep_replay_fields(plan, copied)
+    keep_races(plan, copied)
     return copied
 
 

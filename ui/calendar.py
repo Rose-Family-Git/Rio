@@ -2,7 +2,8 @@
 
 """A Sunday–Saturday month. A day with a session gets a short label.
 
-Race is only the 800 race. Other race-readiness days stay race readiness.
+Race is the 800, and a smaller race day that carries smaller_race.
+Other race-readiness days stay race readiness.
 The Saturday long run is Long. The easy aerobic days are Easy. Short fast
 work is Speed. The other quality days keep their own short name.
 
@@ -13,7 +14,7 @@ from __future__ import annotations
 
 from datetime import date, timedelta
 
-# The words on a day. Race is the one race template, not every rr_ day.
+# The words on a day. Race is the 800, and a smaller race. Other rr_ days stay readiness.
 RACE_ID = "rr_800_r0_x1"
 # Saturday long-run ids. 10 km stays Easy unless the week marks it as the
 # long run, because that id is also an easy hold.
@@ -58,17 +59,19 @@ def month_title(day: date) -> str:
 def session_label(template_id: object, reason_codes: object = None) -> str:
     """The short word for one stored session. Blank when the id is blank.
 
-    Race is only rr_800_r0_x1. A long-run id, or the weekly long-run code,
-    is Long even when the id also starts with aer_. Other aerobic ids are Easy.
+    Race is the 800, and a day whose reason codes include smaller_race.
+    A race-readiness id without that code stays Race readiness. A long-run
+    id, or the weekly long-run code, is Long even when the id also starts
+    with aer_. Other aerobic ids are Easy.
     """
     template = str(template_id or "").strip()
     if not template:
         return ""
-    if template == RACE_ID:
+    codes = reason_codes if isinstance(reason_codes, list) else []
+    if template == RACE_ID or "smaller_race" in codes:
         return "Race"
     if template.startswith("rr_"):
         return "Race readiness"
-    codes = reason_codes if isinstance(reason_codes, list) else []
     # A taper Saturday is a short weekend run, not the weekly long run.
     if "taper_volume" in codes and template.startswith("aer_"):
         return "Easy"

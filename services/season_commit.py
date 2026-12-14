@@ -20,6 +20,7 @@ from engines.season import (
     carry_session_locks,
     copy_adapt_log,
     keep_race_checklist,
+    keep_races,
     keep_replay_fields,
     typed_result_dates,
 )
@@ -64,6 +65,9 @@ class ActivityMarkOutcome:
 
 def quality_day(session: dict) -> bool:
     """Tuesday and Thursday work. Recovery, the long run, and the race stay closed."""
+    codes = session.get("reason_codes")
+    if isinstance(codes, list) and "smaller_race" in codes:
+        return False
     if str(session.get("day_of_week")) not in ("Tuesday", "Thursday"):
         return False
     template_id = str(session.get("template_id") or "")
@@ -101,6 +105,7 @@ def plan_for_adapt(plan: dict) -> dict:
     if log:
         copied["adapt_log"] = log
     keep_replay_fields(plan, copied)
+    keep_races(plan, copied)
     return copied
 
 
@@ -188,6 +193,7 @@ def adapt_from_result(plan: dict, week: int, outcome: str, bases: dict, actuals:
     # after that snapshot stays too.
     keep_race_checklist(plan, updated)
     keep_replay_fields(plan, updated)
+    keep_races(plan, updated)
     attach_actuals(updated, actuals)
     return updated
 
