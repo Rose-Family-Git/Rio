@@ -27,6 +27,7 @@ from api.heart_rate_routes import router as heart_rate_router
 from api.injury_routes import router as injury_router
 from api.insight_routes import router as insight_router
 from api.intervals_routes import router as intervals_router
+from api.reminders import router as reminder_router
 from api.manual_routes import router as manual_router
 from api.pace_charts import router as pace_charts_router
 from api.quick_check_routes import router as quick_check_router
@@ -145,6 +146,7 @@ def create_app(
     app.include_router(email_router)
     app.include_router(intervals_router)
     app.include_router(quick_check_router)
+    app.include_router(reminder_router)
 
     @app.exception_handler(ApiError)
     def _api_error(_request: Request, exc: ApiError) -> JSONResponse:
