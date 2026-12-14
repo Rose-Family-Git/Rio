@@ -951,7 +951,11 @@ def commit_text(
 
 
 def commit_missed(principal: Principal, directory, today: date, day: str) -> tuple[OpenSeason, bool, bool | None]:
-    """Couldn't finish. No time, no mark, and later weeks stay put."""
+    """Couldn't finish. No time, no mark, and later weeks stay put.
+
+    A quality day moves once inside its week. The miss is not a mark.
+    """
+    from services.missed import move_missed
     from ui.no_watch import missed_session
 
     season = open_season(principal, directory, today)
@@ -961,11 +965,37 @@ def commit_missed(principal: Principal, directory, today: date, day: str) -> tup
     row = missed_session(session)
     if row is None:
         raise ApiError(400, "That workout is not in this plan.")
+    if "mark" in row:
+        row = dict(row)
+        row.pop("mark", None)
+    moved = move_missed(season.plan, day)
     previous = season.digest
+    if moved.get("changed") and isinstance(moved.get("plan"), dict):
+        season.plan = moved["plan"]
     season.actuals[str(session.get("date"))] = row
     _refresh_digest(season)
     _save(principal, directory, season, previous)
     return season, True, None
+
+
+def apply_ease(principal: Principal, directory, season: OpenSeason, day: str) -> dict:
+    """One tap. The next same-family session steps once, or the plan stays."""
+    from engines.season import typed_result_dates
+    from ui.ease import ease_next
+
+    if _session_on(season.plan, day) is None:
+        raise ApiError(400, "That day is not in this season.", reason_code="ease_bound")
+    result = ease_next(season.plan, day, typed_dates=typed_result_dates(season.actuals))
+    if result.get("changed") and isinstance(result.get("plan"), dict):
+        previous = season.digest
+        season.plan = result["plan"]
+        _refresh_digest(season)
+        _save(principal, directory, season, previous)
+    return {
+        "reason_code": result.get("reason_code") or "ease_bound",
+        "changed": result.get("changed") is True,
+        "season": season,
+    }
 
 
 def commit_done(

@@ -604,6 +604,7 @@ def workout_times(
     easy_pace: object = None,
     easy_unit: object = None,
     anchor_seconds: object = None,
+    ease: object = None,
 ) -> dict | None:
     """The line, the tolerance, and the block for one prescribed workout.
 
@@ -617,8 +618,18 @@ def workout_times(
 
     anchor_seconds is the anchor the race-rep floor multiplies. Omitted,
     that anchor is the 800 the rep is scaled from.
+
+    ease, when true, clocks the fixed easier step of this template.
+    A reason list that already names that step clocks this template and
+    keeps the step, so a stored ease is not applied twice.
     """
-    parsed = _parse_id(template_id)
+    clock_id = template_id
+    ease_read = False
+    if ease not in (None, False):
+        from ui.ease import read_ease
+
+        clock_id, ease_read = read_ease(template_id, ease)
+    parsed = _parse_id(clock_id)
     if parsed is None:
         return None
     current = parse_mark(current_mark)
@@ -640,7 +651,7 @@ def workout_times(
     effective = scheduled * factor
     anchor = None if anchor_seconds is None else _as_anchor(anchor_seconds, scheduled)
     family, shape, first, last, rest, reps = parsed
-    token = template_id.strip()
+    token = clock_id.strip()
     grouped = broken_800(token)
     pace_family = grouped["pace_family"] if grouped else family
     distances = _distances(shape, first, last, reps, token)
@@ -696,6 +707,8 @@ def workout_times(
     elif unset:
         result["easy_unset"] = True
         result["line"] = ""
+    if ease_read:
+        result["reason_codes"] = list(result["reason_codes"]) + ["eased_one_step"]
     return result
 
 

@@ -306,6 +306,8 @@ _REASON_ORDER = (
     "adapt_locked_day",
     "adapt_race_day",
     "adapt_typed_result",
+    "eased_one_step",
+    "missed_moved",
 )
 
 # A coach pick stores coach_session_locked on that session. adapt() then
@@ -2332,6 +2334,9 @@ def _allowed(template_id: str, phase: int, codes: list[str]) -> bool:
         return True
     if "extra_easy_week" in codes and template_id in _HARDER:
         return True
+    # One tap eases the next same-family session by this one rung.
+    if "eased_one_step" in codes and template_id in _HARDER:
+        return True
     # The hard-distance cap may place a shorter described session than the
     # phase menu's pair. The race and easy runs are not that substitution.
     if (
@@ -2814,6 +2819,64 @@ def _opener_fragment(number: int, phase: int, rows: list[dict], start: date) -> 
     return True
 
 
+def _moved_quality_ok(number: int, rows: list[dict], phase: int, menu, start: date) -> bool:
+    """A missed quality day may sit on the week's empty day.
+
+    Exactly one session carries missed_moved. It leaves one quality day
+    and lands on a day the six-day week does not already use. Easy days
+    stay easy. Saturday stays the long run. The other quality day stays.
+    """
+    if phase >= 8:
+        return False
+    moved = [
+        row
+        for row in rows
+        if isinstance(row.get("reason_codes"), list) and "missed_moved" in row["reason_codes"]
+    ]
+    if len(moved) != 1:
+        return False
+    landing = moved[0]
+    land_day = landing.get("day_of_week")
+    if land_day not in _WEEK_DAYS or land_day in _STANDARD_DAYS:
+        return False
+    days = [row["day_of_week"] for row in rows]
+    if len(days) != len(set(days)):
+        return False
+    by_day = {row["day_of_week"]: row for row in rows}
+    if _LONG_DAY not in by_day or by_day[_LONG_DAY]["template_id"] not in _LONG_RUNS:
+        return False
+    for day in _EASY_DAYS:
+        if day not in by_day:
+            continue
+        if by_day[day]["template_id"] != _RECOVERY_ID:
+            return False
+    missing = [day for day in _QUALITY_DAYS if day not in by_day]
+    if len(missing) != 1:
+        return False
+    kept = next(day for day in _QUALITY_DAYS if day in by_day)
+    kept_id = by_day[kept]["template_id"]
+    land_id = landing.get("template_id")
+    if not isinstance(land_id, str) or not isinstance(kept_id, str):
+        return False
+    if smaller_race_meters(land_id) is not None or smaller_race_meters(kept_id) is not None:
+        return False
+    if land_id == _RACE_DAY or kept_id == _RACE_DAY:
+        return False
+    codes = landing.get("reason_codes")
+    if isinstance(codes, list) and SMALLER_RACE in codes:
+        return False
+    if _family(kept_id, menu) == "aerobic" or kept_id in _LONG_RUNS:
+        return False
+    if _family(land_id, menu) == "aerobic" or land_id in _LONG_RUNS:
+        return False
+    expected = [day for day in _STANDARD_DAYS if day != missing[0]]
+    expected.append(land_day)
+    expected.sort(key=_WEEK_DAYS.index)
+    if days == expected:
+        return True
+    return _tail_matches_start(number, days, expected, start)
+
+
 def _check_shape(number: int, rows: list[dict], phase: int, menu, start: date) -> None:
     """Phases 1–7 are the six-day week. Phase 8 keeps easy days.
 
@@ -2870,6 +2933,8 @@ def _check_shape(number: int, rows: list[dict], phase: int, menu, start: date) -
         return
     expected = list(_STANDARD_DAYS)
     if days != expected and not _tail_matches_start(number, days, expected, start):
+        if _moved_quality_ok(number, rows, phase, menu, start):
+            return
         raise ValueError(f"week {number} days are {days}")
     by_day = {row["day_of_week"]: row["template_id"] for row in rows}
     for day in _EASY_DAYS:
