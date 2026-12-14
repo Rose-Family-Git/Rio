@@ -791,3 +791,20 @@ export type PaceCharts = {
   targets?: PaceTarget[];
   reason_codes?: string[];
 };
+
+export type QuickCheckOffer = {
+  reason_code?: string;
+  to?: string;
+  day_of_week?: string;
+};
+
+export type QuickCheckResult = {
+  ok?: boolean;
+  changed?: boolean;
+  reason_code?: string;
+  date?: string | null;
+  template_id?: string | null;
+  from_template?: string | null;
+  offer?: QuickCheckOffer | null;
+  pace_line?: string | null;
+};
