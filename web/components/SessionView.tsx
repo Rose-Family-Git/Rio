@@ -44,9 +44,18 @@ import {
   watchlessSummary,
   type PrepBlock,
 } from "@/lib/session";
-import type { BikeOffer, LoggedActivity, SessionResponse } from "@/lib/types";
+import type { BikeOffer, CurrentSeason, LoggedActivity, SessionResponse } from "@/lib/types";
 import { PurposeTag } from "./PurposeTag";
 import { WhyLines } from "./WhyLines";
+import {
+  AthleteCoachProvider,
+  CoachDayLabels,
+  CoachFrom,
+  CoachNotice,
+  ShareFooter,
+  coachValue,
+  useAthleteTeam,
+} from "./AthleteCoach";
 import { ErrorText, LoadError } from "./ErrorText";
 import { LogRun } from "./LogRun";
 import { RaceCard } from "./RaceCard";
@@ -83,6 +92,8 @@ function SessionBody({ initialDate }: { initialDate: string }) {
   const [attempt, setAttempt] = useState(0);
   const [rise, setRise] = useState(false);
   const [easeLine, setEaseLine] = useState<string | null>(null);
+  const [season, setSeason] = useState<CurrentSeason | null>(null);
+  const team = useAthleteTeam(mode === "ready" || mode === "rest");
 
   async function load() {
     if (activity) {
@@ -121,8 +132,12 @@ function SessionBody({ initialDate }: { initialDate: string }) {
       return;
     }
     try {
-      const body = await api.session(date);
+      const [body, seasonBody] = await Promise.all([
+        api.session(date),
+        previewing() ? Promise.resolve(null) : api.currentSeason().catch(() => null),
+      ]);
       setSession(body);
+      setSeason(seasonBody);
       const template = (body.session?.template_id || "").trim();
       setMode(body.rest === true || !template ? "rest" : "ready");
     } catch (caught) {
@@ -170,7 +185,20 @@ function SessionBody({ initialDate }: { initialDate: string }) {
           : urlHeading.range;
 
   const compact = athlete?.prefs.compact === true;
+  const coach = coachValue(
+    team.team,
+    season?.plan?.races,
+    athlete?.today || "",
+    team.logged,
+    team.busy,
+    team.note,
+    team.problem,
+    team.accept,
+    team.keep,
+    team.complete,
+  );
   return (
+    <AthleteCoachProvider value={coach}>
     <div className={compact ? "page-session rio-v3 is-compact" : "page-session rio-v3"}>
       <Nav />
       <main className={rise ? "rio-stagger" : undefined}>
@@ -188,6 +216,11 @@ function SessionBody({ initialDate }: { initialDate: string }) {
           {mode === "ready" && session ? (
             <>
               {session.label ? <h2 className="rio-range">{session.label}</h2> : null}
+              <CoachDayLabels
+                templateId={session.session.template_id}
+                date={session.date}
+                codes={session.session.reason_codes}
+              />
               {session.prescription?.line ? <p className="rio-hero-chip">{session.prescription.line}</p> : null}
               {session.prescription?.tolerance ? (
                 <p className="rio-range">Target range {session.prescription.tolerance}</p>
@@ -212,6 +245,9 @@ function SessionBody({ initialDate }: { initialDate: string }) {
             {session ? (
               <WhyLines why={session.why_today} pace={session.pace_why} codes={session.session.reason_codes} />
             ) : null}
+            {session ? (
+              <CoachDayLabels templateId={session.session.template_id} date={session.date} codes={session.session.reason_codes} />
+            ) : null}
             {session ? <LogRun date={session.date} lockDate /> : null}
           </>
         ) : null}
@@ -226,9 +262,13 @@ function SessionBody({ initialDate }: { initialDate: string }) {
             onSaved={() => void load()}
           />
         ) : null}
+        <CoachNotice />
+        {session && (mode === "ready" || mode === "rest") ? <CoachFrom dates={[session.date]} /> : null}
+        <ShareFooter />
         <Footer page="session" />
       </main>
     </div>
+    </AthleteCoachProvider>
   );
 }
 
