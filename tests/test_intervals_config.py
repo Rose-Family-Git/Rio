@@ -222,8 +222,11 @@ def test_modules_do_not_call_out_or_store_a_credential() -> None:
     if "def reject_score(" not in flow:
         raise AssertionError("reject_score was removed")
     migrations = ROOT / "supabase" / "migrations"
-    named = [path.name for path in migrations.iterdir() if "interval" in path.name.casefold()]
-    if named:
+    named = sorted(
+        path.name for path in migrations.iterdir() if "interval" in path.name.casefold()
+    )
+    # INT-01 still stores no credential. 043 is the service-role store from INT-02.
+    if named != ["043_intervals.sql"]:
         raise AssertionError(named)
 
 

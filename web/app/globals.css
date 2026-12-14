@@ -4470,3 +4470,8 @@ button.rio-text-link:disabled {
 .page-activity .rio-pace-key-actual { color: var(--accent); }
 .page-activity .rio-pace-key-target { color: var(--ink-2); }
 .page-activity.is-compact .rio-pace-chart { padding: 11.2px 15.2px 6.4px; margin-bottom: 11.2px; }
+
+.rio-quick-check { margin-top: 12.8px; }
+.rio-quick-check h2 { margin: 0 0 4px; font-size: 1rem; }
+.rio-quick-check .rio-note { margin: 0; }
+.rio-quick-check .rio-medical { margin-top: 8.8px; }
