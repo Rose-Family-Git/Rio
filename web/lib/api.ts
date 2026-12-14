@@ -462,6 +462,33 @@ export const api = {
       headers: digest ? { "If-Match": digest } : {},
     }),
 
+  addRace: (body: { date: string; meters: number; name?: string }, digest: string) =>
+    request<SeasonWrite>("/seasons/current/races", {
+      method: "POST",
+      body: JSON.stringify(body),
+      headers: digest ? { "If-Match": digest } : {},
+    }),
+
+  moveRace: (raceId: string, date: string, digest: string) =>
+    request<SeasonWrite>(`/seasons/current/races/${encodeURIComponent(raceId)}`, {
+      method: "PATCH",
+      body: JSON.stringify({ date }),
+      headers: digest ? { "If-Match": digest } : {},
+    }),
+
+  deleteRace: (raceId: string, digest: string) =>
+    request<SeasonWrite>(`/seasons/current/races/${encodeURIComponent(raceId)}`, {
+      method: "DELETE",
+      headers: digest ? { "If-Match": digest } : {},
+    }),
+
+  saveRaceTime: (body: { date: string; time: string }, digest: string) =>
+    request<SeasonWrite>("/seasons/current/race-time", {
+      method: "POST",
+      body: JSON.stringify(body),
+      headers: digest ? { "If-Match": digest } : {},
+    }),
+
   ignoreMark: (week: number, digest: string) =>
     request<SeasonWrite>("/seasons/current/ignore", {
       method: "POST",

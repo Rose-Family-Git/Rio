@@ -2,7 +2,9 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { AddRaceDialog } from "./AddEvent";
 import { Expander } from "./Expander";
+import { RaceTimeForm } from "./RaceTimeForm";
 import { HeartPace } from "./HeartPace";
 import { Footer, PhotoCredit } from "./Footer";
 import { Nav } from "./Nav";
@@ -13,6 +15,17 @@ import { SkeletonBlocks } from "./PageSkeleton";
 import { RequireUser } from "./RequireUser";
 import { ApiError, api, isSignedOut, previewing } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
+import {
+  canAddRace,
+  canPlaceRace,
+  goalRaceDate,
+  raceBody,
+  raceOnDate,
+  raceTimeOpen,
+  readRaces,
+  storedRaceTime,
+  type StoredRace,
+} from "@/lib/calendar-race";
 import { PHASE_PLAIN } from "@/lib/glossary";
 import { useLoadDeadline } from "@/lib/skeleton";
 import {
@@ -135,6 +148,7 @@ function PlanBody() {
               actuals: planBody.actuals ?? seasonBody?.actuals,
               marks: planBody.marks,
               digest: planBody.digest,
+              plan: seasonBody?.plan,
             }
           : null,
       );
@@ -227,7 +241,7 @@ function PlanBody() {
             view={view}
             picked={picked}
             onView={chooseView}
-            onMonth={(month) => void load(month)}
+            onMonth={(month) => load(month)}
             onWeek={setPicked}
             onIgnored={() => setAttempt((value) => value + 1)}
           />
@@ -257,7 +271,7 @@ function PlanReady({
   view: PlanViewName;
   picked: number | null;
   onView: (view: PlanViewName) => void;
-  onMonth: (month: string) => void;
+  onMonth: (month: string) => void | Promise<void>;
   onWeek: (week: number) => void;
   onIgnored: () => void;
 }) {
@@ -280,6 +294,16 @@ function PlanReady({
   const sunday = weekSunday(plan.inputs.start_date, selected);
   const saturday = addDays(sunday, 6);
   const [bike, setBike] = useState<BikeWeek | null>(null);
+  const [adding, setAdding] = useState<string | null>(null);
+  const [movingId, setMovingId] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [raceProblem, setRaceProblem] = useState("");
+  const [timeProblem, setTimeProblem] = useState("");
+  const races = readRaces(season?.plan?.races);
+  const writable = !previewing() && plan.preview?.active !== true;
+  const raceDate = goalRaceDate(plan.sessions, plan.inputs.goal_date);
+  const showTime = writable && raceDate != null && raceTimeOpen(today, raceDate);
+  const savedTime = raceDate ? storedRaceTime(season?.actuals, raceDate) || "" : "";
   useEffect(() => {
     let live = true;
     api
@@ -312,6 +336,73 @@ function PlanReady({
           units,
         })
       : null;
+
+  async function reload() {
+    await onMonth(plan.month);
+  }
+
+  async function saveRace(meters: number, name: string) {
+    if (!adding) return;
+    const body = raceBody(meters, name);
+    if ("error" in body) {
+      setRaceProblem(body.error);
+      return;
+    }
+    setBusy(true);
+    setRaceProblem("");
+    try {
+      await api.addRace({ date: adding, ...body }, plan.digest);
+      setAdding(null);
+      await reload();
+    } catch (caught) {
+      setRaceProblem(caught instanceof ApiError ? caught.message : "Something went wrong. Try again.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function placeRace(date: string) {
+    if (!movingId) return;
+    setBusy(true);
+    setRaceProblem("");
+    try {
+      await api.moveRace(movingId, date, plan.digest);
+      setMovingId(null);
+      await reload();
+    } catch (caught) {
+      setRaceProblem(caught instanceof ApiError ? caught.message : "Something went wrong. Try again.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function removeRace(id: string) {
+    setBusy(true);
+    setRaceProblem("");
+    try {
+      await api.deleteRace(id, plan.digest);
+      setMovingId(null);
+      await reload();
+    } catch (caught) {
+      setRaceProblem(caught instanceof ApiError ? caught.message : "Something went wrong. Try again.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function saveTime(time: string) {
+    if (!raceDate) return;
+    setBusy(true);
+    setTimeProblem("");
+    try {
+      await api.saveRaceTime({ date: raceDate, time }, plan.digest);
+      await reload();
+    } catch (caught) {
+      setTimeProblem(caught instanceof ApiError ? caught.message : "Something went wrong. Try again.");
+    } finally {
+      setBusy(false);
+    }
+  }
 
   return (
     <>
@@ -392,6 +483,16 @@ function PlanReady({
         ) : null}
       </section>
       <div className="rio-plan-main">
+      {showTime && raceDate ? (
+        <RaceTimeForm
+          key={`${raceDate}:${savedTime}`}
+          date={raceDate}
+          stored={savedTime}
+          busy={busy}
+          problem={timeProblem}
+          onSave={(time) => void saveTime(time)}
+        />
+      ) : null}
       <fieldset className="rio-segments">
         <legend className="rio-sr">Plan view</legend>
         {PLAN_VIEWS.map((name) => (
@@ -423,7 +524,30 @@ function PlanReady({
         </div>
       </Expander>
       <div key={view} className="rio-plan-view">
-        {view === "Calendar" ? <Calendar plan={plan} onMonth={onMonth} /> : null}
+        {view === "Calendar" ? (
+          <Calendar
+            plan={plan}
+            onMonth={onMonth}
+            races={races}
+            writable={writable}
+            movingId={movingId}
+            busy={busy}
+            problem={adding ? "" : raceProblem}
+            onAdd={(date) => {
+              setRaceProblem("");
+              setMovingId(null);
+              setAdding(date);
+            }}
+            onMove={(id) => {
+              setRaceProblem("");
+              setAdding(null);
+              setMovingId(id);
+            }}
+            onDelete={(id) => void removeRace(id)}
+            onPlace={(date) => void placeRace(date)}
+            onCancelMove={() => setMovingId(null)}
+          />
+        ) : null}
         {view === "This week" ? (
           <ThisWeek
             plan={plan}
@@ -450,12 +574,50 @@ function PlanReady({
           <FullSeason plan={plan} format={format} showIds={showIds} onIgnored={onIgnored} />
         ) : null}
       </div>
+      {adding ? (
+        <AddRaceDialog
+          date={adding}
+          busy={busy}
+          problem={raceProblem}
+          onClose={() => {
+            setAdding(null);
+            setRaceProblem("");
+          }}
+          onSave={(meters, name) => void saveRace(meters, name)}
+        />
+      ) : null}
       </div>
     </>
   );
 }
 
-function Calendar({ plan, onMonth }: { plan: PlanResponse; onMonth: (month: string) => void }) {
+function Calendar({
+  plan,
+  onMonth,
+  races,
+  writable,
+  movingId,
+  busy,
+  problem,
+  onAdd,
+  onMove,
+  onDelete,
+  onPlace,
+  onCancelMove,
+}: {
+  plan: PlanResponse;
+  onMonth: (month: string) => void;
+  races: StoredRace[];
+  writable: boolean;
+  movingId: string | null;
+  busy: boolean;
+  problem: string;
+  onAdd: (date: string) => void;
+  onMove: (id: string) => void;
+  onDelete: (id: string) => void;
+  onPlace: (date: string) => void;
+  onCancelMove: () => void;
+}) {
   const sectionRef = useRef<HTMLElement>(null);
   return (
     <section ref={sectionRef}>
@@ -482,6 +644,15 @@ function Calendar({ plan, onMonth }: { plan: PlanResponse; onMonth: (month: stri
           ))}
         </select>
       </div>
+      {movingId ? (
+        <p className="rio-note">
+          Pick another day for this race.{" "}
+          <button type="button" className="rio-secondary" onClick={onCancelMove}>
+            Cancel
+          </button>
+        </p>
+      ) : null}
+      <ErrorText>{problem}</ErrorText>
       <div className="rio-cal">
         {CAL_DOW.map((name) => (
           <div key={name} className="rio-cal-dow">
@@ -489,14 +660,48 @@ function Calendar({ plan, onMonth }: { plan: PlanResponse; onMonth: (month: stri
           </div>
         ))}
         {plan.calendar.flat().map((cell) => (
-          <CalCell key={cell.date} cell={cell} />
+          <CalCell
+            key={`${cell.date}:${cell.in_month ? "in" : "out"}`}
+            cell={cell}
+            races={races}
+            goalDate={plan.inputs.goal_date}
+            writable={writable}
+            movingId={movingId}
+            busy={busy}
+            onAdd={onAdd}
+            onMove={onMove}
+            onDelete={onDelete}
+            onPlace={onPlace}
+          />
         ))}
       </div>
     </section>
   );
 }
 
-function CalCell({ cell }: { cell: PlanDay }) {
+function CalCell({
+  cell,
+  races,
+  goalDate,
+  writable,
+  movingId,
+  busy,
+  onAdd,
+  onMove,
+  onDelete,
+  onPlace,
+}: {
+  cell: PlanDay;
+  races: StoredRace[];
+  goalDate: string;
+  writable: boolean;
+  movingId: string | null;
+  busy: boolean;
+  onAdd: (date: string) => void;
+  onMove: (id: string) => void;
+  onDelete: (id: string) => void;
+  onPlace: (date: string) => void;
+}) {
   const classes = ["rio-cal-day"];
   if (!cell.in_month) classes.push("rio-cal-out");
   else if (cell.template_id) classes.push("rio-cal-session");
@@ -522,7 +727,7 @@ function CalCell({ cell }: { cell: PlanDay }) {
     );
   }
   const name = cell.template_id ? `${cell.day}${label ? ` ${label}` : ""}, ${cell.date}` : `${cell.day} Rest day, ${cell.date}`;
-  return (
+  const link = (
     <Link
       className={classes.join(" ")}
       href={`/session?date=${cell.date}`}
@@ -533,6 +738,98 @@ function CalCell({ cell }: { cell: PlanDay }) {
       {body}
     </Link>
   );
+  const actions = cellActions({
+    date: cell.date,
+    templateId: cell.template_id || "",
+    races,
+    goalDate,
+    writable,
+    movingId,
+    busy,
+    onAdd,
+    onMove,
+    onDelete,
+    onPlace,
+  });
+  if (!actions) return link;
+  return (
+    <div className="rio-cal-slot">
+      {link}
+      <div className="rio-cal-actions">{actions}</div>
+    </div>
+  );
+}
+
+function cellActions({
+  date,
+  templateId,
+  races,
+  goalDate,
+  writable,
+  movingId,
+  busy,
+  onAdd,
+  onMove,
+  onDelete,
+  onPlace,
+}: {
+  date: string;
+  templateId: string;
+  races: StoredRace[];
+  goalDate: string;
+  writable: boolean;
+  movingId: string | null;
+  busy: boolean;
+  onAdd: (date: string) => void;
+  onMove: (id: string) => void;
+  onDelete: (id: string) => void;
+  onPlace: (date: string) => void;
+}) {
+  if (!writable) return null;
+  const day = { date, inMonth: true, templateId };
+  const stored = raceOnDate(races, date);
+  const moving = movingId ? races.find((race) => race.id === movingId) || null : null;
+  if (moving && canPlaceRace(day, races, goalDate, moving.date)) {
+    return (
+      <button type="button" className="rio-cal-action" aria-label={`Place race on ${date}`} disabled={busy} onClick={() => onPlace(date)}>
+        Place race
+      </button>
+    );
+  }
+  if (stored && (!moving || moving.id === stored.id)) {
+    return (
+      <>
+        {moving ? null : (
+          <button
+            type="button"
+            className="rio-cal-action"
+            aria-label={`Move race on ${date}`}
+            disabled={busy}
+            onClick={() => onMove(stored.id)}
+          >
+            Move race
+          </button>
+        )}
+        <button
+          type="button"
+          className="rio-cal-action"
+          aria-label={`Delete race on ${date}`}
+          disabled={busy}
+          onClick={() => onDelete(stored.id)}
+        >
+          Delete race
+        </button>
+      </>
+    );
+  }
+  if (!moving && canAddRace(day, races, goalDate)) {
+    return (
+      <button type="button" className="rio-cal-action" aria-label={`Add race on ${date}`} disabled={busy} onClick={() => onAdd(date)}>
+        Add race
+      </button>
+    );
+  }
+  return null;
 }
 
 function WeekReviewLines({ plan, week }: { plan: PlanResponse; week: number }) {
@@ -576,7 +873,7 @@ function ThisWeek({
   plan: PlanResponse;
   week: number;
   format: string;
-  recap: { completed: string; marks: string; volume: string; next: string };
+  recap: { completed: string; marks: string; volume: string; next: string; raceTime: string | null };
   bikeText: string | null;
   goal: string;
   zones: { zone: number; name?: string; seconds: number }[] | null;
@@ -627,6 +924,12 @@ function ThisWeek({
             <dt>Sessions done</dt>
             <dd>{recap.completed}</dd>
           </div>
+          {recap.raceTime ? (
+            <div className="rio-field">
+              <dt>Race time</dt>
+              <dd data-testid="recap-race-time">{recap.raceTime}</dd>
+            </div>
+          ) : null}
           <div className="rio-field">
             <dt>Marks</dt>
             <dd>{recap.marks}</dd>

@@ -4,6 +4,7 @@ import { useState } from "react";
 import { CoachDialog } from "./CoachDialog";
 import { ErrorText } from "./ErrorText";
 import { ApiError, api } from "@/lib/api";
+import { raceBody } from "@/lib/calendar-race";
 import { COPY, calendarDay, eventBody, writeProblem } from "@/lib/coach-dialogs";
 
 type Athlete = { id: string; name: string };
@@ -153,6 +154,102 @@ export function AddEvent({
           </button>
           <button type="submit" className="rio-primary" disabled={busy || (teamWide && athletes.length === 0)}>
             Place
+          </button>
+        </div>
+      </form>
+    </CoachDialog>
+  );
+}
+
+const RACE_DISTANCES = [200, 400, 600] as const;
+
+/** A smaller race on one calendar day. The day is the cell the runner tapped. */
+export function AddRaceDialog({
+  date,
+  busy,
+  problem,
+  onClose,
+  onSave,
+}: {
+  date: string;
+  busy: boolean;
+  problem: string;
+  onClose: () => void;
+  onSave: (meters: number, name: string) => void;
+}) {
+  const [choice, setChoice] = useState<number | "other">(400);
+  const [other, setOther] = useState("");
+  const [name, setName] = useState("");
+  const [local, setLocal] = useState("");
+
+  const save = () => {
+    const meters = choice === "other" ? Number(other) : choice;
+    const body = raceBody(Number.isFinite(meters) ? meters : 0, name);
+    if ("error" in body) {
+      setLocal(body.error);
+      return;
+    }
+    setLocal("");
+    onSave(body.meters, body.name || "");
+  };
+
+  return (
+    <CoachDialog title="Add a race" testId="add-race" onClose={onClose}>
+      <form
+        onSubmit={(event) => {
+          event.preventDefault();
+          save();
+        }}
+      >
+        <p className="rio-note">{date}</p>
+        <fieldset className="rio-choice-set">
+          <legend>Distance</legend>
+          {RACE_DISTANCES.map((meters) => (
+            <label key={meters} className="rio-check" htmlFor={`add-race-${meters}`}>
+              <input
+                id={`add-race-${meters}`}
+                type="radio"
+                name="race-meters"
+                checked={choice === meters}
+                onChange={() => setChoice(meters)}
+              />
+              {meters} m
+            </label>
+          ))}
+          <label className="rio-check" htmlFor="add-race-other">
+            <input
+              id="add-race-other"
+              type="radio"
+              name="race-meters"
+              checked={choice === "other"}
+              onChange={() => setChoice("other")}
+            />
+            Other
+          </label>
+        </fieldset>
+        {choice === "other" ? (
+          <label className="rio-stack" htmlFor="add-race-meters">
+            Meters
+            <input
+              id="add-race-meters"
+              inputMode="numeric"
+              value={other}
+              onChange={(event) => setOther(event.target.value.replace(/\D/g, "").slice(0, 3))}
+            />
+          </label>
+        ) : null}
+        <label className="rio-stack" htmlFor="add-race-name">
+          Name
+          <input id="add-race-name" value={name} maxLength={40} onChange={(event) => setName(event.target.value)} />
+        </label>
+        <p className="rio-note">Optional. Up to 40 characters.</p>
+        <ErrorText>{local || problem}</ErrorText>
+        <div className="rio-invite-actions">
+          <button type="button" className="rio-secondary" onClick={onClose}>
+            {COPY.close}
+          </button>
+          <button type="submit" className="rio-primary" disabled={busy}>
+            Save
           </button>
         </div>
       </form>
