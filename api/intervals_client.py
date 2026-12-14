@@ -1,0 +1,411 @@
+# intervals_client.py — Intervals.icu HTTP client. Rate gate and backoff.
+
+"""Injected transport, clock, and sleep. This module does not open a socket.
+
+The access token is read only through server_tokens. It is not logged,
+returned, or placed on an exception. There is no second grant.
+No route is registered here. The daily count and the rate window live
+on the injected MemoryBudget, in this process only.
+"""
+
+from __future__ import annotations
+
+import json
+import math
+from datetime import datetime, timedelta, timezone
+from email.utils import parsedate_to_datetime
+
+from api.errors import ApiError
+from api.insight_flow import reject_score
+from api.intervals_config import ENV_CLIENT_SECRET, configured, credential
+from ui.intervals_store import server_tokens
+
+PER_SECOND = 5
+DAILY_BUDGET = 1000
+BACKOFF_STEPS = (1, 2, 4)
+RETRY_CAP_SECONDS = 8
+MAX_ATTEMPTS = 4
+LOW_PAUSE_CAP = 60
+_SECRET_SCAN = 8
+_METHODS = frozenset({"GET", "POST", "PUT", "DELETE"})
+_BLOCKED = ("oauth", "token", "refresh")
+_SCORE_WORDS = ("score", "probability", "readiness")
+
+API_ROOT = "https://intervals.icu"
+HEADER_LIMIT = "X-RateLimit-Limit"
+HEADER_REMAINING = "X-RateLimit-Remaining"
+HEADER_RESET = "X-RateLimit-Reset"
+HEADER_RETRY = "Retry-After"
+
+MSG_SPENT = "Intervals.icu daily budget is spent."
+MSG_BUSY = "Intervals.icu is busy."
+MSG_DOWN = "Intervals.icu could not be reached."
+MSG_NOT = "Intervals.icu is not connected."
+MSG_OFF = "Intervals.icu is off."
+MSG_REFUSED = "Intervals.icu could not be called."
+MSG_SCORE = "A plan with a score is rejected."
+
+
+class IntervalsClientError(Exception):
+    """A fixed sentence. It is never built from a token or a hub body."""
+
+    def __init__(self, message: str) -> None:
+        super().__init__(message)
+
+
+class MemoryBudget:
+    """In-memory daily count and rate window. Nothing is written to disk.
+
+    One caller at a time. A new UTC date drops the count. Two clients
+    share a budget only when they are given the same object.
+    """
+
+    def __init__(self) -> None:
+        self.day = ""
+        self.count = 0
+        self.sent: list[datetime] = []
+        self.pause_until: datetime | None = None
+
+    def available(self, now: datetime) -> bool:
+        self._roll(now)
+        return self.count < DAILY_BUDGET
+
+    def reserve(self, now: datetime) -> bool:
+        """Count one call. False when today's budget is already spent."""
+        self._roll(now)
+        if self.count >= DAILY_BUDGET:
+            return False
+        self.count += 1
+        self.sent.append(now)
+        return True
+
+    def _roll(self, now: datetime) -> None:
+        day = now.astimezone(timezone.utc).strftime("%Y-%m-%d")
+        if day != self.day:
+            self.day = day
+            self.count = 0
+
+
+class IntervalsClient:
+    """One hub call at a time, behind the rate gate.
+
+    transport(method, url, headers) returns (status, headers, body).
+    clock() returns an aware datetime. sleep(seconds) must let that
+    clock move forward by the same amount. Tests supply all three.
+    """
+
+    def __init__(self, transport, clock, sleep, budget: MemoryBudget | None = None) -> None:
+        if not callable(transport) or not callable(clock) or not callable(sleep):
+            raise IntervalsClientError(MSG_DOWN)
+        if budget is None:
+            budget = MemoryBudget()
+        if not isinstance(budget, MemoryBudget):
+            raise IntervalsClientError(MSG_DOWN)
+        self.transport = transport
+        self.clock = clock
+        self.sleep = sleep
+        self.budget = budget
+
+    def call(self, store, user_id: str, method: str, path: str) -> dict:
+        """One hub call, or the fixed daily refusal when the budget is spent."""
+        if not configured():
+            raise IntervalsClientError(MSG_OFF)
+        verb = _method(method)
+        url = _url(path)
+        if verb is None or url is None:
+            raise IntervalsClientError(MSG_REFUSED)
+        if not self.budget.available(self._now()):
+            return _spent()
+        token = _open_token(store, user_id)
+        secret = credential(ENV_CLIENT_SECRET)
+        if _text_has(url, token) or _text_has(url, secret):
+            raise IntervalsClientError(MSG_REFUSED)
+        attempts = 0
+        while attempts < MAX_ATTEMPTS:
+            self._pace()
+            headers = _request_headers(token)
+            if _headers_leak(headers, secret):
+                raise IntervalsClientError(MSG_REFUSED)
+            if not self.budget.reserve(self._now()):
+                return _spent()
+            status, response_headers, body = self._send(verb, url, headers)
+            self._note(response_headers)
+            attempts += 1
+            if status != 429:
+                return self._finish(status, body, token, secret)
+            if attempts >= MAX_ATTEMPTS:
+                return {"ok": False, "status": 429, "detail": MSG_BUSY}
+            self._backoff(response_headers, attempts)
+        return {"ok": False, "status": 429, "detail": MSG_BUSY}
+
+    def _pace(self) -> None:
+        for _ in range(8):
+            now = self._now()
+            wait = self._wait(now)
+            if wait <= 0:
+                return
+            if wait > LOW_PAUSE_CAP:
+                wait = float(LOW_PAUSE_CAP)
+            self._sleep_for(wait)
+        if self._wait(self._now()) > 0:
+            raise IntervalsClientError(MSG_BUSY)
+
+    def _wait(self, now: datetime) -> float:
+        pause = 0.0
+        until = self.budget.pause_until
+        if isinstance(until, datetime):
+            if until.tzinfo is None:
+                until = until.replace(tzinfo=timezone.utc)
+            gap = (until.astimezone(timezone.utc) - now).total_seconds()
+            if gap > 0:
+                pause = gap
+        recent = [stamp for stamp in self.budget.sent if (now - stamp).total_seconds() < 1]
+        self.budget.sent = recent
+        rate = 0.0
+        if len(recent) >= PER_SECOND:
+            rate = 1 - (now - recent[0]).total_seconds()
+            if rate < 0:
+                rate = 0.0
+        return pause if pause > rate else rate
+
+    def _note(self, headers: dict) -> None:
+        seconds = _low_pause_seconds(headers)
+        if seconds is None:
+            return
+        moment = self._now() + timedelta(seconds=seconds)
+        current = self.budget.pause_until
+        if current is None or moment > current:
+            self.budget.pause_until = moment
+
+    def _backoff(self, headers: dict, attempts: int) -> None:
+        parsed = _retry_after(_header(headers, HEADER_RETRY), self._now())
+        if parsed is None:
+            parsed = float(BACKOFF_STEPS[attempts - 1])
+        if parsed > RETRY_CAP_SECONDS:
+            parsed = float(RETRY_CAP_SECONDS)
+        self._sleep_for(parsed)
+
+    def _sleep_for(self, seconds: float) -> None:
+        amount = _amount(seconds)
+        if not amount:
+            return
+        before = self._now()
+        failed = False
+        try:
+            self.sleep(amount)
+        except Exception:
+            failed = True
+        if failed or self._now() <= before:
+            raise IntervalsClientError(MSG_BUSY)
+
+    def _send(self, method: str, url: str, headers: dict):
+        failed = False
+        result = None
+        try:
+            result = self.transport(method, url, headers)
+        except Exception:
+            failed = True
+        if failed or not isinstance(result, tuple) or len(result) != 3:
+            raise IntervalsClientError(MSG_DOWN)
+        status, response_headers, body = result
+        if isinstance(status, bool) or not isinstance(status, int):
+            raise IntervalsClientError(MSG_DOWN)
+        if not isinstance(response_headers, dict):
+            response_headers = {}
+        return status, response_headers, body
+
+    def _finish(self, status: int, body: object, token: str, secret: str) -> dict:
+        if status < 200 or status >= 300:
+            return {"ok": False, "status": status, "detail": MSG_DOWN}
+        if body is None:
+            body = {}
+        if not isinstance(body, (dict, list)):
+            raise IntervalsClientError(MSG_DOWN)
+        reject_score(body)
+        if _score_word(body):
+            raise ApiError(400, MSG_SCORE)
+        if _leaks(body, token, secret):
+            raise IntervalsClientError(MSG_DOWN)
+        return {"ok": True, "status": status, "body": body}
+
+    def _now(self) -> datetime:
+        failed = False
+        moment = None
+        try:
+            moment = self.clock()
+        except Exception:
+            failed = True
+        if failed or not isinstance(moment, datetime):
+            raise IntervalsClientError(MSG_DOWN)
+        if moment.tzinfo is None:
+            moment = moment.replace(tzinfo=timezone.utc)
+        return moment.astimezone(timezone.utc)
+
+
+def _spent() -> dict:
+    return {"ok": False, "refused": True, "detail": MSG_SPENT}
+
+
+def _open_token(store, user_id: str) -> str:
+    failed = False
+    opened = None
+    try:
+        opened = server_tokens(store, user_id)
+    except Exception:
+        failed = True
+    token = opened.get("access_token") if isinstance(opened, dict) else None
+    if failed or not isinstance(token, str) or not _token_ok(token):
+        raise IntervalsClientError(MSG_NOT)
+    return token
+
+
+def _request_headers(token: str) -> dict:
+    return {"Accept": "application/json", "Authorization": "Bearer " + token}
+
+
+def _method(method: object) -> str | None:
+    if not isinstance(method, str):
+        return None
+    verb = method.strip().upper()
+    if verb not in _METHODS:
+        return None
+    return verb
+
+
+def _url(path: object) -> str | None:
+    if not isinstance(path, str) or not path.startswith("/api/v1/"):
+        return None
+    if path != path.strip() or ".." in path or "\\" in path or "?" in path or "#" in path:
+        return None
+    folded = path.casefold()
+    if any(part in folded for part in _BLOCKED):
+        return None
+    if any(char.isspace() or ord(char) < 33 or ord(char) == 127 for char in path):
+        return None
+    return API_ROOT + path
+
+
+def _token_ok(token: object) -> bool:
+    if not isinstance(token, str) or not token or len(token) > 4000 or token.startswith("f2."):
+        return False
+    return not any(char.isspace() or ord(char) < 33 or ord(char) == 127 for char in token)
+
+
+def _header(headers: dict, name: str) -> str:
+    folded = name.casefold()
+    for key, value in headers.items():
+        if not isinstance(key, str) or key.casefold() != folded:
+            continue
+        if isinstance(value, bool):
+            return ""
+        if isinstance(value, int):
+            return str(value)
+        if isinstance(value, str):
+            return value.strip()
+        return ""
+    return ""
+
+
+def _whole(raw: str) -> int | None:
+    if not raw or len(raw) > 9 or not raw.isdigit():
+        return None
+    return int(raw)
+
+
+def _low_pause_seconds(headers: dict) -> int | None:
+    """Seconds to wait when remaining is under 10% of limit. None means no pause."""
+    limit = _whole(_header(headers, HEADER_LIMIT))
+    remaining = _whole(_header(headers, HEADER_REMAINING))
+    if limit is None or remaining is None or limit <= 0:
+        return None
+    if remaining * 10 >= limit:
+        return None
+    reset = _whole(_header(headers, HEADER_RESET))
+    if reset is not None and 1 <= reset <= LOW_PAUSE_CAP:
+        return reset
+    return 1
+
+
+def _retry_after(raw: str, now: datetime) -> float | None:
+    """Seconds from Retry-After. None means the header was missing or unusable."""
+    if not raw:
+        return None
+    number = _delta_seconds(raw)
+    if number is not None:
+        return number
+    parsed = _http_date(raw)
+    if parsed is None:
+        return None
+    delta = (parsed - now).total_seconds()
+    if delta <= 0:
+        return None
+    return delta
+
+
+def _delta_seconds(raw: str) -> float | None:
+    try:
+        number = float(raw)
+    except ValueError:
+        return None
+    if not math.isfinite(number) or number <= 0:
+        return None
+    return number
+
+
+def _http_date(raw: str) -> datetime | None:
+    try:
+        parsed = parsedate_to_datetime(raw)
+    except (TypeError, ValueError, IndexError, OverflowError):
+        return None
+    if not isinstance(parsed, datetime):
+        return None
+    if parsed.tzinfo is None:
+        parsed = parsed.replace(tzinfo=timezone.utc)
+    return parsed.astimezone(timezone.utc)
+
+
+def _amount(seconds: float) -> int | float:
+    ms = int(round(seconds * 1000))
+    if ms <= 0:
+        return 0
+    if ms % 1000 == 0:
+        return ms // 1000
+    return ms / 1000
+
+
+def _text_has(text: str, secret: str) -> bool:
+    return bool(secret) and secret in text
+
+
+def _headers_leak(headers: dict, secret: str) -> bool:
+    if len(secret) < _SECRET_SCAN:
+        return False
+    return any(isinstance(value, str) and secret in value for value in headers.values())
+
+
+def _leaks(value: object, token: str, secret: str) -> bool:
+    failed = False
+    try:
+        raw = json.dumps(value)
+    except Exception:
+        failed = True
+        raw = ""
+    if failed:
+        return True
+    return _text_has(raw, token) or (len(secret) >= _SECRET_SCAN and secret in raw)
+
+
+def _score_word(value: object) -> bool:
+    if isinstance(value, dict):
+        for key, item in value.items():
+            if not isinstance(key, str):
+                return True
+            folded = key.casefold().replace("-", "_")
+            if any(word in folded for word in _SCORE_WORDS):
+                return True
+            if _score_word(item):
+                return True
+        return False
+    if isinstance(value, list):
+        return any(_score_word(item) for item in value)
+    return False
