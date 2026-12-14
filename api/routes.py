@@ -77,6 +77,12 @@ class WatchlessBody(BaseModel):
     missed: bool = False
 
 
+class EaseBody(BaseModel):
+    """The day the athlete tapped. The next same-family session is the one that eases."""
+
+    date: str
+
+
 class NoteBody(BaseModel):
     date: str
     note: dict
@@ -376,6 +382,21 @@ def post_watchless(body: WatchlessBody, request: Request, background: Background
         payload["insight"] = _queue_insight(background, request, who, resolved, season, body.date, body.time)
     else:
         payload["insight"] = {"status": "skipped", "date": body.date, "id": ""}
+    return payload
+
+
+@season_router.post("/current/ease")
+def post_ease(body: EaseBody, request: Request) -> dict:
+    """One tap eases the next same-family session within 21 days by one rung."""
+    from api.season_service import apply_ease
+
+    who, resolved = _resolved(request)
+    season = _current(request, who, resolved["today"])
+    if season is None:
+        raise ApiError(404, "No current season.")
+    saved = apply_ease(who, request.app.state.directory, season, body.date)
+    payload = _body(request, who, resolved, saved["season"], committed=saved["changed"])
+    payload["reason_code"] = saved["reason_code"]
     return payload
 
 

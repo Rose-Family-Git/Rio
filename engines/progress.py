@@ -152,6 +152,29 @@ def phase_for_week(start, goal_date, week: int) -> int | None:
     return None
 
 
+def counted_weeks(start, goal_date, missed=None) -> list[int]:
+    """Plan weeks that count toward the path, before phase 7.
+
+    Week 1 through the week before phase 7 count. A week listed in
+    `missed` does not. Listing a week does not store a mark. The phase-7
+    week and every later week are off this list. A season with no phase 7,
+    or with phase 7 in week 1, has no path weeks. A missed quality day
+    that moved inside its week is still that week: the caller leaves the
+    week out only when the week itself did not count.
+    """
+    opening = phase_7_week(start, goal_date)
+    if opening is None or opening <= 1:
+        return []
+    skipped: set[int] = set()
+    if isinstance(missed, bool) or isinstance(missed, int):
+        missed = (missed,)
+    for item in missed or []:
+        if isinstance(item, bool) or not isinstance(item, int) or item < 1:
+            continue
+        skipped.add(item)
+    return [week for week in range(1, opening) if week not in skipped]
+
+
 def phase_7_week(start, goal_date) -> int | None:
     """First plan week of phase 7, or None when the season has no phase 7."""
     weeks = season_length_weeks(start, goal_date)

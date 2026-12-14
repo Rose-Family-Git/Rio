@@ -442,6 +442,7 @@ def _present_session(
                 logs=logs,
                 easy_pace=easy_pace,
                 easy_unit=easy_unit,
+                ease=session.get("reason_codes"),
             )
         except ValueError:
             found = None
@@ -1523,6 +1524,7 @@ def session_view(
                     logs=logs,
                     easy_pace=easy_pace,
                     easy_unit=easy_unit,
+                    ease=found.get("reason_codes"),
                 )
             except ValueError:
                 clock = None
