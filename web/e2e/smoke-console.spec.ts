@@ -36,6 +36,8 @@ function ignored(text: string, path: string): boolean {
   if (path === "/this-route-is-not-in-rio" && text.includes("404")) return true;
   // Pace charts stay off until RIO_PACE_CHARTS is set. That read is a missing path.
   if (text.includes("/pace-charts") && text.includes("404")) return true;
+  // Team membership is a missing path unless the server teams flag is on.
+  if (text.includes("/teams/mine") && text.includes("404")) return true;
   return false;
 }
 

@@ -69,9 +69,21 @@ import {
   type PlanViewName,
 } from "@/lib/plan";
 import type { ActivitiesResponse, BikeWeek, CurrentSeason, PlanDay, PlanResponse, PlanSession } from "@/lib/types";
+import { weekDates } from "@/lib/athlete-coach";
 import { ErrorText, LoadError } from "./ErrorText";
 import { PurposeTag } from "./PurposeTag";
 import { WhyLines } from "./WhyLines";
+import {
+  AthleteCoachProvider,
+  CoachDayLabels,
+  CoachFrom,
+  CoachNotice,
+  MainRaceProposal,
+  ShareFooter,
+  WeekStrip,
+  coachValue,
+  useAthleteTeam,
+} from "./AthleteCoach";
 
 const VIEW_KEY = "rio_plan_last";
 
@@ -112,6 +124,7 @@ function PlanBody() {
   const [rise, setRise] = useState(false);
   const [picked, setPicked] = useState<number | null>(null);
   const [attempt, setAttempt] = useState(0);
+  const team = useAthleteTeam(mode === "ready");
   const expire = useCallback(() => {
     setProblem("Plan could not be loaded.");
     setMode("error");
@@ -200,7 +213,20 @@ function PlanBody() {
       : "";
 
   const compact = plan?.prefs.compact === true;
+  const coach = coachValue(
+    team.team,
+    season?.plan?.races,
+    plan?.prefs.today || season?.today || "",
+    team.logged,
+    team.busy,
+    team.note,
+    team.problem,
+    team.accept,
+    team.keep,
+    team.complete,
+  );
   return (
+    <AthleteCoachProvider value={coach}>
     <div className={compact ? "page-plan rio-v3 is-compact" : "page-plan rio-v3"}>
       <Nav active="Plan" />
       <main className={rise ? "rio-stagger" : undefined}>
@@ -247,9 +273,11 @@ function PlanBody() {
             onIgnored={() => setAttempt((value) => value + 1)}
           />
         ) : null}
+        <ShareFooter />
         <Footer page="plan" />
       </main>
     </div>
+    </AthleteCoachProvider>
   );
 }
 
@@ -552,6 +580,17 @@ function PlanReady({
           ))}
         </div>
       </Expander>
+      <CoachNotice />
+      <MainRaceProposal onReload={onIgnored} />
+      <CoachFrom
+        dates={
+          view === "Full season"
+            ? null
+            : view === "This week"
+              ? weekDates(weekSunday(plan.inputs.start_date, selected))
+              : plan.calendar.flat().filter((cell) => cell.in_month).map((cell) => cell.date)
+        }
+      />
       <div key={view} className="rio-plan-view">
         {view === "Calendar" ? (
           <Calendar
@@ -935,6 +974,7 @@ function ThisWeek({
         <p className="rio-range">{weekSpan(plan.inputs.start_date, week, format)}</p>
         <MovedWeek days={days} />
       </header>
+      <WeekStrip start={plan.inputs.start_date} week={week} sessions={plan.sessions} />
       <div className="rio-pick">
         <label htmlFor="plan-week">Week</label>
         <select id="plan-week" value={String(week)} onChange={(event) => onWeek(Number(event.target.value))}>
@@ -1095,6 +1135,7 @@ function DayCard({ session, detail, showIds }: { session: PlanSession; detail: s
       <div className="rio-daycard-date">{session.shown_date || session.date}</div>
       <PurposeTag purpose={session.purpose} />
       <WhyLines why={session.why_today} pace={session.pace_why} codes={session.reason_codes} />
+      <CoachDayLabels templateId={session.template_id} date={session.date} codes={session.reason_codes} />
       <div className="rio-daycard-work">{work}</div>
       {showIds && templateId ? <div className="rio-template-id rio-daycard-id">{templateId}</div> : null}
       <PaceLines session={session} />
@@ -1134,6 +1175,7 @@ function DayRow({
       <div className="rio-work">
         <PurposeTag purpose={session.purpose} />
         <WhyLines why={session.why_today} pace={session.pace_why} codes={session.reason_codes} />
+        <CoachDayLabels templateId={session.template_id} date={session.date} codes={session.reason_codes} />
         <div className="rio-name">{work}</div>
         {showIds && templateId ? <div className="rio-template-id">{templateId}</div> : null}
         <PaceLines session={session} />
