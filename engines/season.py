@@ -301,6 +301,7 @@ _REASON_ORDER = (
     "race_on_goal_date",
     "race_adjusted_to_goal_date",
     "race_adjustment_bound",
+    "race_adjust_swapped",
     "smaller_race",
     "coach_session_locked",
     "adapt_locked_day",

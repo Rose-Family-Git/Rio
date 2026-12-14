@@ -27,6 +27,8 @@ from api.season_service import (
     apply_main_race,
     apply_smaller_race,
     clear_current,
+    apply_race_adjust_keep,
+    apply_race_adjustment,
     commit_done,
     commit_stored_race_time,
     commit_text,
@@ -129,6 +131,15 @@ class RaceTimeBody(BaseModel):
     model_config = ConfigDict(extra="allow")
     date: str | None = None
     time: str | None = None
+
+
+class RaceAdjustBody(BaseModel):
+    """A race result, or Keep my plan. Extra keys are checked for a score."""
+
+    model_config = ConfigDict(extra="allow")
+    date: str | None = None
+    time: str | None = None
+    keep: str | bool | None = None
 
 
 class IgnoreWeekBody(BaseModel):
@@ -581,6 +592,54 @@ def post_race_time(body: RaceTimeBody, request: Request) -> dict:
     body_out["reason_codes"] = saved["reason_codes"]
     body_out["pb"] = saved["pb"]
     return body_out
+
+
+@season_router.post("/current/race-adjustment")
+def post_race_adjustment(body: RaceAdjustBody, request: Request) -> dict:
+    """Two non-taper weeks after a race, or Keep my plan the same day."""
+    from ui.race_adjust import KEEP
+
+    payload = _race_payload(body)
+    _refuse_score(payload)
+    if _has_score_key(payload) or _has_mark(payload):
+        raise ApiError(400, "A plan with a score is rejected.", reason_code="race_adjust_refused")
+    who, resolved = _resolved(request)
+    season = _current(request, who, resolved["today"])
+    if season is None:
+        raise ApiError(404, "No current season.")
+    directory = request.app.state.directory
+    today = resolved["today"]
+    if payload.get("keep") in (True, KEEP):
+        saved = apply_race_adjust_keep(who, directory, season, today)
+    else:
+        day = payload.get("date")
+        if not isinstance(day, str) or not day.strip():
+            raise ApiError(400, "That day is not a race.", reason_code="race_adjust_refused")
+        saved = apply_race_adjustment(
+            who,
+            directory,
+            season,
+            today,
+            day.strip(),
+            payload.get("time"),
+            payload.get("splits"),
+        )
+    body_out = _body(request, who, resolved, saved["season"], committed=saved["changed"])
+    body_out["reason_code"] = saved["reason_code"]
+    body_out["reason_codes"] = saved["reason_codes"]
+    if saved.get("keep"):
+        body_out["keep"] = saved["keep"]
+    return body_out
+
+
+def _has_mark(value: object) -> bool:
+    if isinstance(value, dict):
+        if "mark" in value:
+            return True
+        return any(_has_mark(item) for item in value.values())
+    if isinstance(value, list):
+        return any(_has_mark(item) for item in value)
+    return False
 
 
 @season_router.post("/current/race-date")
