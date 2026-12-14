@@ -72,7 +72,9 @@ _DROP = ("probability", "readiness", "readiness_score")
 # part of the plan the athlete sees, and they are not a mark.
 _UNDO = "session_undo"
 _NOTED = "hard_day_noted"
-_PRIVATE = (_UNDO, _NOTED)
+# Race-adjustment undo. Separate from the missed-session snapshot above.
+_RACE_UNDO = "race_adjust_undo"
+_PRIVATE = (_UNDO, _NOTED, _RACE_UNDO)
 _SCORE_KEYS = ("score", "probability", "readiness", "readiness_score")
 
 
@@ -890,6 +892,182 @@ def commit_stored_race_time(
         "reason_codes": reason_codes,
         "changed": True,
         "pb": outcome.pb is True,
+        "season": season,
+    }
+
+
+def _race_undo_record(plan: object) -> dict | None:
+    if not isinstance(plan, dict):
+        return None
+    raw = plan.get(_RACE_UNDO)
+    if not isinstance(raw, dict):
+        return None
+    if not isinstance(raw.get("on"), str) or not isinstance(raw.get("plan"), dict):
+        return None
+    if not isinstance(raw.get("race_date"), str):
+        return None
+    return raw
+
+
+def race_adjust_ready(plan: object, today: object) -> bool:
+    """True when Keep my plan can restore today's race adjustment."""
+    if type(today) is not date:
+        return False
+    record = _race_undo_record(plan)
+    return record is not None and record.get("on") == today.isoformat()
+
+
+def _race_snapshot(plan: dict) -> dict:
+    """The plan to restore. The race-adjustment snapshot is not nested."""
+    copied = deepcopy(plan)
+    copied.pop(_RACE_UNDO, None)
+    return copied
+
+
+def _is_goal_race(session: dict | None) -> bool:
+    return isinstance(session, dict) and session.get("template_id") == "rr_800_r0_x1"
+
+
+def _is_race_day(plan: dict, session: dict | None, day: str) -> bool:
+    if not isinstance(session, dict):
+        return False
+    from engines.season import SMALLER_RACE, smaller_race_meters
+
+    template_id = session.get("template_id")
+    codes = session.get("reason_codes")
+    if template_id == "rr_800_r0_x1" or smaller_race_meters(template_id) is not None:
+        return True
+    if isinstance(codes, list) and SMALLER_RACE in codes:
+        return True
+    races = plan.get("races")
+    if isinstance(races, list):
+        for item in races:
+            if isinstance(item, dict) and item.get("date") == day:
+                return True
+    coach = plan.get("coach_race_dates")
+    if isinstance(coach, (list, tuple, set)) and day in coach:
+        return True
+    return False
+
+
+def apply_race_adjustment(
+    principal: Principal,
+    directory,
+    season: OpenSeason,
+    today: date,
+    day: str,
+    time: object,
+    splits: object,
+) -> dict:
+    """After a race, swap at most two non-taper weeks, or re-anchor the 800.
+
+    No splits stores the 800 through commit_race_time and leaves templates
+    alone. Keep my plan is a separate snapshot from the missed-session undo.
+    This does not write a mark or a coach note.
+    """
+    from ui.race_adjust import BOUND, KEEP, TIME_ONLY, apply_race_adjustment as adjust
+
+    if type(today) is not date:
+        raise ApiError(400, "That day is not a race.", reason_code="race_adjust_refused")
+    if not isinstance(season.plan, dict):
+        raise ApiError(400, "That day is not a race.", reason_code="race_adjust_refused")
+    if _tree_scored(season.plan) or _tree_scored(season.actuals) or _tree_scored(splits):
+        raise ApiError(400, "A plan with a score is rejected.", reason_code="race_adjust_refused")
+    session = _session_on(season.plan, day)
+    if not _is_race_day(season.plan, session, day):
+        raise ApiError(400, "That day is not a race.", reason_code="race_adjust_refused")
+    record = _race_undo_record(season.plan)
+    if record is not None and record.get("on") == today.isoformat() and record.get("race_date") == day:
+        return {
+            "reason_code": BOUND,
+            "reason_codes": [BOUND],
+            "changed": False,
+            "keep": KEEP,
+            "season": season,
+        }
+    text = time.strip() if isinstance(time, str) else ""
+    goal = season.inputs[2]
+    preview = adjust(season.plan, day, goal, splits, season.actuals, today)
+    store_time = _is_goal_race(session) and (preview["reason_code"] == TIME_ONLY or bool(text))
+    time_codes: list[str] = []
+    actuals_changed = False
+    if store_time:
+        efforts = _committed_efforts(season.actuals)
+        outcome = commit_race_time(session, text, efforts)
+        if not outcome.ok or not isinstance(outcome.row, dict):
+            raise ApiError(400, outcome.detail, reason_code=outcome.reason_code)
+        previous_row = season.actuals.get(day) if isinstance(season.actuals, dict) else None
+        actuals_changed = previous_row != outcome.row
+        season.actuals[day] = outcome.row
+        time_codes = list(outcome.reason_codes or [])
+        for code in _race_pace_codes(season, day, outcome.effort):
+            if code not in time_codes and code in ("race_anchor_1pct", "pace_anchor_rio_800", "pace_ceiling_0_5pct"):
+                time_codes.append(code)
+    prior = _race_snapshot(season.plan)
+    result = preview
+    plan_changed = bool(result.get("changed") and isinstance(result.get("plan"), dict))
+    if plan_changed:
+        season.plan = result["plan"]
+        if _tree_scored(season.plan):
+            season.plan = prior
+            raise ApiError(400, "A plan with a score is rejected.", reason_code="race_adjust_refused")
+        season.plan[_RACE_UNDO] = {
+            "on": today.isoformat(),
+            "race_date": day,
+            "plan": prior,
+        }
+    reason = result.get("reason_code") or BOUND
+    if reason == TIME_ONLY and not _is_goal_race(session):
+        reason = BOUND
+    reason_codes = [reason]
+    for code in time_codes:
+        if code not in reason_codes:
+            reason_codes.append(code)
+    if plan_changed or actuals_changed:
+        previous = season.digest
+        _refresh_digest(season)
+        _save(principal, directory, season, previous)
+    return {
+        "reason_code": reason,
+        "reason_codes": reason_codes,
+        "changed": plan_changed or actuals_changed,
+        "keep": KEEP if race_adjust_ready(season.plan, today) else None,
+        "season": season,
+    }
+
+
+def apply_race_adjust_keep(principal: Principal, directory, season: OpenSeason, today: date) -> dict:
+    """Keep my plan. The same day restores the plan from before the swaps.
+
+    A later day is refused. The committed 800 stays. This does not write a
+    mark or a coach note, and it does not touch the missed-session undo.
+    """
+    if type(today) is not date:
+        raise ApiError(
+            400,
+            "Keep my plan is only available the same day.",
+            reason_code="race_adjust_undo_refused",
+        )
+    record = _race_undo_record(season.plan)
+    if record is None or record.get("on") != today.isoformat():
+        raise ApiError(
+            400,
+            "Keep my plan is only available the same day.",
+            reason_code="race_adjust_undo_refused",
+        )
+    restored = deepcopy(record["plan"])
+    restored.pop(_RACE_UNDO, None)
+    if _tree_scored(restored):
+        raise ApiError(400, "A plan with a score is rejected.", reason_code="race_adjust_undo_refused")
+    season.plan = restored
+    previous = season.digest
+    _refresh_digest(season)
+    _save(principal, directory, season, previous)
+    return {
+        "reason_code": "race_adjust_kept",
+        "reason_codes": ["race_adjust_kept"],
+        "changed": True,
+        "keep": None,
         "season": season,
     }
 
