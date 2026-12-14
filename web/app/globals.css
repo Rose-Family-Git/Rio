@@ -4481,6 +4481,15 @@ button.rio-text-link:disabled {
 .page-activity .rio-pace-key-target { color: var(--ink-2); }
 .page-activity.is-compact .rio-pace-chart { padding: 11.2px 15.2px 6.4px; margin-bottom: 11.2px; }
 
+.rio-coach-label { margin: 4px 0 0; color: var(--ink-2); font-size: var(--fs-sm); }
+.rio-coach-share { margin: 16px 0 0; color: var(--ink-2); font-size: var(--fs-sm); }
+.rio-coach-from { margin: 16px 0; }
+.rio-coach-proposal { margin: 16px 0; }
+.rio-coach-proposal .rio-primary,
+.rio-coach-proposal .rio-secondary { margin: 8px 8px 0 0; }
+.rio-plan-strip { width: 100%; max-width: 100%; min-width: 0; margin: 12px 0; }
+.rio-race-chip { display: block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
 .rio-quick-check { margin-top: 12.8px; }
 .rio-quick-check h2 { margin: 0 0 4px; font-size: 1rem; }
 .rio-quick-check .rio-note { margin: 0; }

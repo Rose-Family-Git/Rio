@@ -855,6 +855,12 @@ export const api = {
       { method: "POST", body: JSON.stringify({}) },
     ),
 
+  completeExercise: (id: string) =>
+    request<{ id: string; assignment_id: string; reason_code: string }>(
+      `/teams/mine/exercises/${encodeURIComponent(id)}/complete`,
+      { method: "POST", body: JSON.stringify({}) },
+    ),
+
   placeExercises: (teamId: string, body: ExerciseWrite) =>
     request<{ exercises: unknown[]; reason_code: string }>(`/teams/${encodeURIComponent(teamId)}/exercises`, {
       method: "POST",
