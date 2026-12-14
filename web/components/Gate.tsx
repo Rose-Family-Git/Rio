@@ -9,7 +9,7 @@ import { destinationAfterSignIn } from "@/lib/enter";
 import { splashMotion } from "@/lib/motion";
 import { OPENING_LABEL, LOAD_TOO_LONG, gateCover, type GateVisit } from "@/lib/sign-in-loading";
 import { useLoadDeadline } from "@/lib/skeleton";
-import { ErrorText, LoadError } from "./ErrorText";
+import { ErrorText } from "./ErrorText";
 
 const SPLASH_KEY = "rio_startup_seen";
 
@@ -105,7 +105,11 @@ export function Gate({ children }: { children: ReactNode }) {
 
   let cover: ReactNode = null;
   if (routed === "wake") {
-    cover = <LoadingScreen label="Starting the server" onRetry={() => void refresh()} />;
+    cover = (
+      <div className="rio-gate-wake">
+        <LoadingScreen label="Starting the server" onRetry={() => void refresh()} />
+      </div>
+    );
   } else if (routed === "season") {
     cover = (
       <div className="rio-gate-retry">
@@ -125,14 +129,18 @@ export function Gate({ children }: { children: ReactNode }) {
   } else if (routed === "retry") {
     cover = (
       <div className="rio-gate-retry">
-        <LoadError
-          message={LOAD_TOO_LONG}
-          onRetry={() => {
+        <ErrorText>{LOAD_TOO_LONG}</ErrorText>
+        <button
+          type="button"
+          className="rio-primary"
+          onClick={() => {
             setTimedOut(false);
             if (status === "in") setAttempt((current) => current + 1);
             else void refresh();
           }}
-        />
+        >
+          Try again
+        </button>
       </div>
     );
   }

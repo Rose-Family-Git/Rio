@@ -8,6 +8,7 @@ import { Footer, PhotoCredit } from "./Footer";
 import { ApiError, afterSignIn, api, confirmOnce } from "@/lib/api";
 import { signInNotice } from "@/lib/sign-in-notes";
 import { UNCONFIRMED } from "@/lib/auth-copy";
+import { authField } from "@/lib/auth-field";
 import { confirmFromLocation, confirmRead } from "@/lib/confirm-link";
 import { destinationAfterSignIn, warmDestinationReads } from "@/lib/enter";
 import type { Athlete } from "@/lib/types";
@@ -24,7 +25,7 @@ import {
 import { passwordResetEnabled, showForgotPassword } from "@/lib/password-reset";
 import { recoveryReady, type RecoveryLink } from "@/lib/reset-link";
 import { useAuth } from "@/lib/auth";
-import { ErrorText, LoadError } from "./ErrorText";
+import { ErrorText } from "./ErrorText";
 import {
   LOAD_TOO_LONG,
   OPENING_LABEL,
@@ -63,7 +64,7 @@ function PasswordField({
         name={name}
         type={shown ? "text" : "password"}
         autoComplete={autoComplete}
-        aria-describedby={describedBy}
+        aria-describedby={[describedBy, invalid ? `${id}-error` : ""].filter(Boolean).join(" ") || undefined}
         aria-invalid={invalid || undefined}
         value={value}
         onChange={(event) => onChange(event.target.value)}
@@ -95,7 +96,33 @@ function Eye({ open }: { open: boolean }) {
   );
 }
 
-function ResendConfirmation({ email }: { email: string }) {
+function FieldError({ id, message }: { id: string; message: string }) {
+  if (!message) return null;
+  return (
+    <div id={id} className="rio-auth-field-error">
+      <ErrorText>{message}</ErrorText>
+    </div>
+  );
+}
+
+function TryAgain({ onRetry }: { onRetry: () => void }) {
+  return (
+    <div className="rio-load-error">
+      <ErrorText>{LOAD_TOO_LONG}</ErrorText>
+      <button type="button" className="rio-primary" onClick={onRetry}>
+        Try again
+      </button>
+    </div>
+  );
+}
+
+function ResendConfirmation({
+  email,
+  onEmailProblem,
+}: {
+  email: string;
+  onEmailProblem?: (message: string) => void;
+}) {
   const [note, setNote] = useState("");
   const [problem, setProblem] = useState("");
   const [busy, setBusy] = useState(false);
@@ -103,7 +130,8 @@ function ResendConfirmation({ email }: { email: string }) {
   async function send() {
     const mail = emailProblem(email);
     if (mail) {
-      setProblem(mail);
+      if (onEmailProblem) onEmailProblem(mail);
+      else setProblem(mail);
       return;
     }
     setBusy(true);
@@ -426,12 +454,16 @@ export function SignInScreen() {
 
   const opening = phase === "opening";
   const title = phase === "form" && !opening ? "Log in" : SIGNING_IN_LABEL;
+  const placed = authField(error);
+  const emailError = placed === "email" ? error : "";
+  const passwordError = placed === "password" ? error : "";
+  const banner = placed ? "" : error;
 
   return (
     <AuthFrame
       title={title}
       subtitle={opening || phase !== "form" ? undefined : googleAuthEnabled() ? "Use Google, or your email and password." : "Use your email and password."}
-      error={opening || phase === "stuck" ? "" : error}
+      error={opening || phase === "stuck" ? "" : banner}
       notice={notice}
       cardRef={card}
       cardClass={mismatch ? "is-mismatch" : undefined}
@@ -443,32 +475,38 @@ export function SignInScreen() {
         </div>
       ) : null}
       {phase === "stuck" ? (
-        <LoadError message={LOAD_TOO_LONG} onRetry={retry} />
+        <TryAgain onRetry={retry} />
       ) : opening ? (
         <OpeningLine />
       ) : (
       <>
       <GoogleContinue onError={onAuthError} onPhase={setPhase} />
       <form onSubmit={onSubmit} noValidate>
-        <label htmlFor="email">Email</label>
-        <input
-          id="email"
-          name="email"
-          type="email"
-          autoComplete="email"
-          aria-invalid={mismatch || undefined}
-          value={email}
-          onChange={(event) => setEmail(event.target.value)}
-        />
-        <label htmlFor="password">Password</label>
-        <PasswordField
-          id="password"
-          name="password"
-          autoComplete="current-password"
-          value={password}
-          onChange={setPassword}
-          invalid={mismatch}
-        />
+        <div className="rio-auth-field">
+          <label htmlFor="email">Email</label>
+          <input
+            id="email"
+            name="email"
+            type="email" autoComplete="email"
+            aria-invalid={mismatch || Boolean(emailError) || undefined}
+            aria-describedby={emailError ? "email-error" : undefined}
+            value={email}
+            onChange={(event) => setEmail(event.target.value)}
+          />
+          <FieldError id="email-error" message={emailError} />
+        </div>
+        <div className="rio-auth-field">
+          <label htmlFor="password">Password</label>
+          <PasswordField
+            id="password"
+            name="password"
+            autoComplete="current-password"
+            value={password}
+            onChange={setPassword}
+            invalid={mismatch || Boolean(passwordError)}
+          />
+          <FieldError id="password-error" message={passwordError} />
+        </div>
         <button className="rio-primary" type="submit" disabled={phase === "submitting"} aria-busy={phase === "submitting"}>
           {phase === "submitting" ? (
             <>
@@ -485,7 +523,15 @@ export function SignInScreen() {
           Forgot password?
         </Link>
       ) : null}
-      {error === UNCONFIRMED ? <ResendConfirmation email={email} /> : null}
+      {error === UNCONFIRMED ? (
+        <ResendConfirmation
+          email={email}
+          onEmailProblem={(message) => {
+            setError(message);
+            setMismatch(false);
+          }}
+        />
+      ) : null}
       <Link className="rio-secondary" href="/create-account">
         Create account
       </Link>
@@ -580,17 +626,23 @@ export function CreateAccountScreen({ teams = false }: { teams?: boolean }) {
     router.replace(path);
   }
 
+  const placed = phase === "form" ? authField(error) : "";
+  const nameError = placed === "name" ? error : "";
+  const emailError = placed === "email" ? error : "";
+  const passwordError = placed === "password" ? error : "";
+  const usernameError = placed === "username" ? error : "";
+  const banner = placed ? "" : phase === "form" ? error : "";
+
   return (
     <AuthFrame
       title={phase === "form" ? "Create account" : phase === "team" ? "Join a team" : SIGNING_IN_LABEL}
       subtitle={phase === "team" ? "You can also do this later in Settings." : undefined}
-      error={phase === "form" ? error : ""}
+      error={banner}
     >
       {phase === "team" ? (
         <JoinTeam onJoined={() => void continueAfterTeam()} onSkip={() => void continueAfterTeam()} />
       ) : phase === "stuck" ? (
-        <LoadError
-          message={LOAD_TOO_LONG}
+        <TryAgain
           onRetry={() => {
             epoch.current += 1;
             setPhase("form");
@@ -612,29 +664,60 @@ export function CreateAccountScreen({ teams = false }: { teams?: boolean }) {
             onPhase={setPhase}
           />
           <form onSubmit={onSubmit} noValidate>
-            <label htmlFor="name">Name</label>
-            <input id="name" name="name" autoComplete="name" value={name} onChange={(event) => setName(event.target.value)} />
-            <label htmlFor="email">Email</label>
-            <input id="email" name="email" type="email" autoComplete="email" value={email} onChange={(event) => setEmail(event.target.value)} />
-            <label htmlFor="password">Password</label>
-            <PasswordField
-              id="password"
-              name="password"
-              autoComplete="new-password"
-              describedBy="password-hint"
-              value={password}
-              onChange={setPassword}
-            />
-            <p className="rio-field-hint" id="password-hint">At least 8 characters.</p>
-            <label htmlFor="username">Username</label>
-            <input
-              id="username"
-              name="username"
-              autoComplete="username"
-              value={username}
-              onChange={(event) => setUsername(event.target.value)}
-            />
-            <p className="rio-field-hint">{USERNAME_HINT}</p>
+            <div className="rio-auth-field">
+              <label htmlFor="name">Name</label>
+              <input
+                id="name"
+                name="name"
+                autoComplete="name"
+                aria-invalid={Boolean(nameError) || undefined}
+                aria-describedby={nameError ? "name-error" : undefined}
+                value={name}
+                onChange={(event) => setName(event.target.value)}
+              />
+              <FieldError id="name-error" message={nameError} />
+            </div>
+            <div className="rio-auth-field">
+              <label htmlFor="email">Email</label>
+              <input
+                id="email"
+                name="email"
+                type="email" autoComplete="email"
+                aria-invalid={Boolean(emailError) || undefined}
+                aria-describedby={emailError ? "email-error" : undefined}
+                value={email}
+                onChange={(event) => setEmail(event.target.value)}
+              />
+              <FieldError id="email-error" message={emailError} />
+            </div>
+            <div className="rio-auth-field">
+              <label htmlFor="password">Password</label>
+              <PasswordField
+                id="password"
+                name="password"
+                autoComplete="new-password"
+                describedBy="password-hint"
+                value={password}
+                onChange={setPassword}
+                invalid={Boolean(passwordError)}
+              />
+              <FieldError id="password-error" message={passwordError} />
+              <p className="rio-field-hint" id="password-hint">At least 8 characters.</p>
+            </div>
+            <div className="rio-auth-field">
+              <label htmlFor="username">Username</label>
+              <input
+                id="username"
+                name="username"
+                autoComplete="username"
+                aria-invalid={Boolean(usernameError) || undefined}
+                aria-describedby={usernameError ? "username-error username-hint" : "username-hint"}
+                value={username}
+                onChange={(event) => setUsername(event.target.value)}
+              />
+              <FieldError id="username-error" message={usernameError} />
+              <p className="rio-field-hint" id="username-hint">{USERNAME_HINT}</p>
+            </div>
             <button className="rio-primary" type="submit" disabled={phase === "submitting"} aria-busy={phase === "submitting"}>
               {phase === "submitting" ? (
                 <>
@@ -676,7 +759,7 @@ export function ThanksScreen({ teams = false }: { teams?: boolean }) {
       {teams ? (
         <p className="rio-settings-note">After you log in, you can join a team from Settings.</p>
       ) : null}
-      <Link className="rio-secondary" href="/sign-in">
+      <Link className="rio-primary" href="/sign-in">
         Back to log in
       </Link>
     </AuthFrame>
@@ -709,7 +792,7 @@ export function ForgotScreen() {
     };
   }, [router]);
 
-  if (!ready) return <p className="rio-wait">Loading</p>;
+  if (!ready) return <p className="rio-wait rio-auth-wait">Loading</p>;
 
   async function onSubmit(event: React.FormEvent) {
     event.preventDefault();
@@ -732,17 +815,39 @@ export function ForgotScreen() {
     }
   }
 
+  const emailError = authField(error) === "email" ? error : "";
+  const banner = emailError ? "" : error;
+
   return (
-    <AuthFrame title="Forgot password" subtitle="We will email you a reset link." error={error}>
+    <AuthFrame title="Forgot password" subtitle="We will email you a reset link." error={banner}>
       {note ? <p className="rio-settings-note">{note}</p> : null}
       <form onSubmit={onSubmit} noValidate>
-        <label htmlFor="email">Email</label>
-        <input id="email" name="email" type="email" autoComplete="email" value={email} onChange={(event) => setEmail(event.target.value)} />
+        <div className="rio-auth-field">
+          <label htmlFor="email">Email</label>
+          <input
+            id="email"
+            name="email"
+            type="email" autoComplete="email"
+            aria-invalid={Boolean(emailError) || undefined}
+            aria-describedby={emailError ? "email-error" : undefined}
+            value={email}
+            onChange={(event) => setEmail(event.target.value)}
+          />
+          <FieldError id="email-error" message={emailError} />
+        </div>
         <button className="rio-primary" type="submit" disabled={busy}>
           Send reset email
         </button>
       </form>
-      {error === UNCONFIRMED ? <ResendConfirmation email={email} /> : null}
+      {error === UNCONFIRMED ? (
+        <ResendConfirmation
+          email={email}
+          onEmailProblem={(message) => {
+            setError(message);
+            setNote("");
+          }}
+        />
+      ) : null}
       <Link className="rio-secondary" href="/sign-in">
         Back to log in
       </Link>
@@ -770,7 +875,7 @@ export function ResetScreen({ link }: { link: RecoveryLink }) {
     setBusy(true);
     setError("");
     try {
-      const saved = await api.reset({
+      await api.reset({
         token: link.token,
         password,
         access_token: link.token ? "" : link.accessToken,
@@ -785,17 +890,24 @@ export function ResetScreen({ link }: { link: RecoveryLink }) {
     }
   }
 
+  const passwordError = authField(error) === "password" ? error : "";
+  const banner = passwordError ? "" : error || (ready ? "" : RESET_INVALID);
+
   return (
-    <AuthFrame title="New password" error={error || (ready ? "" : RESET_INVALID)}>
+    <AuthFrame title="New password" error={banner}>
       <form onSubmit={onSubmit} noValidate>
-        <label htmlFor="password">New password</label>
-        <PasswordField
-          id="password"
-          name="password"
-          autoComplete="new-password"
-          value={password}
-          onChange={setPassword}
-        />
+        <div className="rio-auth-field">
+          <label htmlFor="password">New password</label>
+          <PasswordField
+            id="password"
+            name="password"
+            autoComplete="new-password"
+            value={password}
+            onChange={setPassword}
+            invalid={Boolean(passwordError)}
+          />
+          <FieldError id="password-error" message={passwordError} />
+        </div>
         <button className="rio-primary" type="submit" disabled={busy || !ready}>
           Save password
         </button>
@@ -895,7 +1007,7 @@ export function ConfirmScreen() {
     };
   }, []);
 
-  if (!view) return <p className="rio-wait">Loading</p>;
+  if (!view) return <p className="rio-wait rio-auth-wait">Loading</p>;
   return (
     <AuthFrame title="Confirm email" error={view.error ? view.body : ""} notice={view.error ? "" : view.body}>
       {view.refreshed ? (
@@ -903,7 +1015,7 @@ export function ConfirmScreen() {
           Back to Settings
         </Link>
       ) : null}
-      <Link className="rio-secondary" href="/sign-in">
+      <Link className="rio-primary" href="/sign-in">
         Log in
       </Link>
     </AuthFrame>
