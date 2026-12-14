@@ -190,6 +190,18 @@ The message lists the username, the reason, the time, `days_left`, the self-repo
 
 The job's outcome codes are `digest_sent`, `digest_quiet`, `digest_wait`, `digest_off`, `digest_unconfigured`, and `digest_unsent`. They are not stored on the review row. The job calls no model and does not write `score`, `probability`, or `readiness`.
 
+### Weekly digest
+
+`scripts/weekly_digest.py` builds one message per opted-in athlete. `RIO_WEEKLY_DIGEST` unset means the job sends nothing. `1`, `true`, or `on` allows a send. `RIO_WEEKLY_DIGEST_DAY` is the UTC weekday. Unset uses Sunday. `RIO_WEEKLY_DIGEST_KEY` is the sending key. While it is empty the message waits. The key stays out of git.
+
+The job reads `profiles.weekly_email`. Only a true value is included. Each message uses that account's own plan, typed results, rio runs, and bike rows. Another athlete's rows are not added. A coach who is opted in gets their own week, not an athlete's week.
+
+The lines are the week review for the latest open week: went well, to watch, and the easy-days line. A coach pick on a day in that week is one fact line. A race day in that week is one fact line. A Strava row does not change a line. The same inputs return the same message. The message does not carry a grade, a score, a probability, or a readiness value. `reject_score` stays.
+
+The opt-out line uses the signed weekly email link (`RIO_WEEKLY_EMAIL_SECRET`). The template is `docs/email/weekly.html`. `supabase/migrations/042_weekly_digest_sends.sql` stores the account and the week key after a send, so a second run in that week does not send again. The cron snippet in `docs/email/weekly-cron.md` is not in `render.yaml`. Adding it does not send while the flag is unset.
+
+The job calls no model.
+
 These rules call no model. A review body or response that carries `score`, `probability`, or `readiness` is rejected. `reject_score` stays the check on the insight routes. This note changes no template, constraint, or weight, so the ontology version stays `v0.1`. A review row does not store `ontology_version`.
 
 ### Review prompt
