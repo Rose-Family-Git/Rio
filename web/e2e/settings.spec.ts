@@ -45,7 +45,14 @@ async function json(route: Route, body: unknown, status = 200) {
 
 async function install(
   page: Page,
-  options: { empty?: boolean; admin?: boolean; hosted?: boolean; strava?: "off" | "on" | "missing"; failOpen?: string } = {},
+  options: {
+    empty?: boolean;
+    admin?: boolean;
+    hosted?: boolean;
+    strava?: "off" | "on" | "missing";
+    failOpen?: string;
+    intervals?: "off" | "open" | "connected";
+  } = {},
 ) {
   const user = structuredClone(athlete);
   if (options.admin) user.role = "admin";
@@ -53,6 +60,7 @@ async function install(
   const patches: Record<string, unknown>[] = [];
   const posts: { path: string; body: unknown }[] = [];
   let connected = options.strava === "on";
+  let intervalsConnected = options.intervals === "connected";
   await page.route("**/*", async (route) => {
     const url = new URL(route.request().url());
     if (url.port !== "8000") {
@@ -145,6 +153,28 @@ async function install(
       posts.push({ path, body });
       return json(route, { synced: true, notice: null, count: 2, scope: body.scope || "all" });
     }
+    if (path === "/intervals/status") {
+      if (options.intervals === "open" || options.intervals === "connected") {
+        return json(route, {
+          connected: intervalsConnected,
+          athlete_id: intervalsConnected ? "athlete-1" : "",
+          scope: intervalsConnected ? "ACTIVITY:READ" : "",
+          status: intervalsConnected ? "connected" : "disconnected",
+          access_token: "must-not-render",
+          refresh_token: "must-not-render",
+        });
+      }
+      return json(route, { detail: "Not Found" }, 404);
+    }
+    if (path === "/intervals/connect") {
+      posts.push({ path, body: null });
+      return json(route, { url: "https://intervals.icu/oauth/authorize?state=test-state" });
+    }
+    if (path === "/intervals/disconnect" && method === "POST") {
+      posts.push({ path, body: route.request().postDataJSON() });
+      intervalsConnected = false;
+      return json(route, { connected: false, athlete_id: "", scope: "", status: "disconnected" });
+    }
     return json(route, { detail: "Not mocked." }, 404);
   });
   return { user, patches, posts };
@@ -169,7 +199,6 @@ test("settings shows every section, and the hidden leftovers stay hidden", async
     "Privacy",
     "About",
     "Strava",
-    "Intervals.icu",
     "Danger zone",
   ]);
   await expect(page.getByRole("heading", { name: "Settings" })).toBeVisible();
@@ -327,14 +356,84 @@ test("hosted email success can ask for a confirmation mail", async ({ page }) =>
 test("about is the version, and strava shows connect or disconnect", async ({ page }) => {
   await install(page, { strava: "missing" });
   await openSettings(page);
-  await page.locator("summary", { hasText: "Intervals.icu" }).click();
-  await expect(page.getByText("RIO asks only for ACTIVITY:READ")).toBeVisible();
-  await expect(page.getByRole("button", { name: /Connect Intervals/ })).toHaveCount(0);
-  await expect(page.getByRole("link", { name: "Privacy policy" })).toHaveAttribute("href", "/privacy#intervals");
+  await expect(page.getByText("Intervals.icu")).toHaveCount(0);
+  await expect(page.getByText("ACTIVITY:READ")).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Connect Intervals.icu" })).toHaveCount(0);
   await page.locator("summary", { hasText: "About" }).click();
   await expect(page.getByText("RIO 0.1")).toBeVisible();
   await page.locator("summary", { hasText: "Strava" }).click();
   await expect(page.getByText("Strava is not set up on this server yet.")).toBeVisible();
+});
+
+test("a closed Intervals guard keeps Strava as the connect option", async ({ page }) => {
+  await install(page, { strava: "off", intervals: "off" });
+  await openSettings(page);
+  await expect(page.getByText("Intervals.icu")).toHaveCount(0);
+  await expect(page.getByText("ACTIVITY:READ")).toHaveCount(0);
+  const summaries = page.locator(".page-settings summary");
+  await expect(summaries).toHaveText([
+    "Account",
+    "Logging",
+    "Heart rate",
+    "Preferences",
+    "Data",
+    "Email",
+    "Privacy",
+    "About",
+    "Strava",
+    "Danger zone",
+  ]);
+  await page.locator("summary", { hasText: "Strava" }).click();
+  await expect(page.getByRole("button", { name: "Connect with Strava" })).toBeVisible();
+  await expect(page.getByText("Strava data is only visible to you.")).toBeVisible();
+});
+
+test("an open Intervals guard sits above Strava and does not offer Strava", async ({ page }) => {
+  const state = await install(page, { strava: "off", intervals: "open" });
+  await page.route("https://intervals.icu/**", async (route) => {
+    await route.fulfill({ status: 200, contentType: "text/html", body: "<title>Intervals</title><p>Authorize</p>" });
+  });
+  await openSettings(page);
+  const summaries = page.locator(".page-settings summary");
+  await expect(summaries.filter({ hasText: "Intervals.icu" })).toBeVisible();
+  const names = await summaries.allTextContents();
+  const intervalsAt = names.indexOf("Intervals.icu");
+  const stravaAt = names.indexOf("Strava");
+  expect(intervalsAt).toBeGreaterThan(-1);
+  expect(stravaAt).toBe(intervalsAt + 1);
+  await page.locator("summary", { hasText: "Intervals.icu" }).click();
+  await expect(page.getByText("RIO asks only for ACTIVITY:READ")).toBeVisible();
+  await expect(page.getByRole("link", { name: "Privacy policy" })).toHaveAttribute("href", "/privacy#intervals");
+  await expect(page.getByText("must-not-render")).toHaveCount(0);
+  await expect(page.getByText("access_token")).toHaveCount(0);
+  await expect(page.getByText("athlete-1")).toHaveCount(0);
+  await page.locator("summary", { hasText: "Strava" }).click();
+  await expect(page.getByRole("button", { name: "Connect with Strava" })).toHaveCount(0);
+  await expect(page.getByText("Strava data is only visible to you.")).toBeVisible();
+  await page.getByRole("button", { name: "Connect Intervals.icu" }).click();
+  await page.waitForURL(/intervals\.icu\/oauth\/authorize/);
+  expect(page.url()).toContain("state=test-state");
+  expect(page.url()).not.toContain("access_token");
+  expect(state.posts.some((post) => post.path === "/intervals/connect")).toBeTruthy();
+});
+
+test("a connected Intervals account can disconnect without showing a token", async ({ page }) => {
+  const state = await install(page, { strava: "on", intervals: "connected" });
+  await openSettings(page);
+  await page.locator("summary", { hasText: "Intervals.icu" }).click();
+  await expect(page.getByText("Connected.", { exact: true })).toBeVisible();
+  await expect(page.getByText("must-not-render")).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Connect Intervals.icu" })).toHaveCount(0);
+  await page.locator("summary", { hasText: "Strava" }).click();
+  await expect(page.getByText("Connected as Ada Run.")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Import full history" })).toBeVisible();
+  const intervals = page.locator("details", { has: page.locator("summary", { hasText: "Intervals.icu" }) });
+  await intervals.getByRole("button", { name: "Disconnect" }).click();
+  await expect(page.getByRole("button", { name: "Connect Intervals.icu" })).toBeVisible();
+  await expect(page.getByText("must-not-render")).toHaveCount(0);
+  expect(state.posts.some((post) => post.path === "/intervals/disconnect")).toBeTruthy();
+  const body = state.posts.find((post) => post.path === "/intervals/disconnect")?.body;
+  expect(JSON.stringify(body)).not.toContain("token");
 });
 
 test("a configured strava account can disconnect", async ({ page }) => {

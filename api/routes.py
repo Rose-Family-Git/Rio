@@ -422,14 +422,16 @@ def create_season(body: GenerateBody, request: Request) -> dict:
         body.model_dump(exclude_unset=True),
     )
     payload = _body(request, who, resolved, season, committed=True)
+    from api.activity_sources import strava_offer_for
+    from api.intervals_config import configured as intervals_configured
     from api.strava_flow import status as strava_status
-    from ui.plan_strava import should_offer_strava
 
     connected = strava_status(request.app, who)["connected"]
-    payload["strava_offer"] = should_offer_strava(
+    payload["strava_offer"] = strava_offer_for(
         just_generated=True,
         connected=connected,
         dismissed=resolved.get("strava_prompt_seen") is True,
+        intervals_configured=intervals_configured(),
     )
     return payload
 

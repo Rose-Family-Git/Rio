@@ -9,8 +9,11 @@ import { Footer } from "./Footer";
 import { Nav } from "./Nav";
 import { RequireUser } from "./RequireUser";
 import { HeartRateSettings } from "./HeartRateForm";
+import { IntervalsPanel } from "./IntervalsPanel";
 import { StravaPanel } from "./StravaSettings";
-import { INTERVALS_DISCONNECT, INTERVALS_NOT_OFFERED, INTERVALS_PERMISSION } from "@/lib/intervals-permission";
+import { INTERVALS_DISCONNECT, INTERVALS_PERMISSION } from "@/lib/intervals-permission";
+import type { IntervalsProbe } from "@/lib/activity-source";
+import { intervalsProbe } from "@/lib/intervals-client";
 import { ApiError, api, isSignedOut } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { STAGGER_HOLD_MS } from "@/lib/motion";
@@ -45,16 +48,15 @@ const SETTINGS_SECTIONS = [
   ["toc-privacy", "Privacy"],
   ["toc-about", "About"],
   ["toc-strava", "Strava"],
-  ["toc-intervals", "Intervals.icu"],
   ["toc-danger-zone", "Danger zone"],
 ] as const;
 
-function settingsSections(teams: boolean): readonly (readonly [string, string])[] {
-  if (!teams) return SETTINGS_SECTIONS;
+function settingsSections(teams: boolean, intervals: boolean): readonly (readonly [string, string])[] {
   const next: (readonly [string, string])[] = [];
   for (const item of SETTINGS_SECTIONS) {
+    if (intervals && item[0] === "toc-strava") next.push(["toc-intervals", "Intervals.icu"]);
     next.push(item);
-    if (item[0] === "toc-account") next.push(["toc-team", "Your team"]);
+    if (teams && item[0] === "toc-account") next.push(["toc-team", "Your team"]);
   }
   return next;
 }
@@ -154,8 +156,11 @@ function SettingsBody({ teams }: { teams: boolean }) {
   const [hasSeason, setHasSeason] = useState<boolean | null>(null);
   const [busy, setBusy] = useState(false);
   const [choiceSaved, setChoiceSaved] = useState(false);
+  const [hub, setHub] = useState<IntervalsProbe | null>(null);
   const choiceTimer = useRef(0);
-  const sections = useMemo(() => settingsSections(teams), [teams]);
+  const showIntervals = hub?.configured === true;
+  const offerStravaConnect = hub?.configured === false;
+  const sections = useMemo(() => settingsSections(teams, showIntervals), [teams, showIntervals]);
 
   function flashChoice() {
     setChoiceSaved(true);
@@ -164,6 +169,20 @@ function SettingsBody({ teams }: { teams: boolean }) {
   }
 
   useEffect(() => () => window.clearTimeout(choiceTimer.current), []);
+
+  useEffect(() => {
+    let live = true;
+    intervalsProbe()
+      .then((probe) => {
+        if (live) setHub(probe);
+      })
+      .catch(() => {
+        if (live) setHub({ configured: false });
+      });
+    return () => {
+      live = false;
+    };
+  }, []);
 
   useEffect(() => {
     const key = "rio-motion-page";
@@ -830,17 +849,23 @@ function SettingsBody({ teams }: { teams: boolean }) {
           <p className="rio-settings-note">RIO {APP_VERSION}</p>
         </Expander>
 
-        <Expander id="toc-strava" title="Strava" {...(flag ? { open: true } : {})}>
-          <StravaPanel flag={flag} />
-        </Expander>
+        {showIntervals && hub?.configured ? (
+          <Expander id="toc-intervals" title="Intervals.icu">
+            <p className="rio-settings-note">{INTERVALS_PERMISSION}</p>
+            <p className="rio-settings-note">{INTERVALS_DISCONNECT}</p>
+            <IntervalsPanel
+              connected={hub.connected}
+              problem={hub.problem}
+              onConnected={(connected) => setHub({ configured: true, connected, problem: "" })}
+            />
+            <p className="rio-settings-note">
+              <Link href="/privacy#intervals">Privacy policy</Link>
+            </p>
+          </Expander>
+        ) : null}
 
-        <Expander id="toc-intervals" title="Intervals.icu">
-          <p className="rio-settings-note">{INTERVALS_PERMISSION}</p>
-          <p className="rio-settings-note">{INTERVALS_NOT_OFFERED}</p>
-          <p className="rio-settings-note">{INTERVALS_DISCONNECT}</p>
-          <p className="rio-settings-note">
-            <Link href="/privacy#intervals">Privacy policy</Link>
-          </p>
+        <Expander id="toc-strava" title="Strava" {...(flag ? { open: true } : {})}>
+          <StravaPanel flag={flag} offerConnect={offerStravaConnect} />
         </Expander>
 
         <p className="rio-danger-kicker">Danger zone</p>

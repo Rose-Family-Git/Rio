@@ -23,6 +23,8 @@ import {
 } from "@/lib/activity";
 import { useAuth } from "@/lib/auth";
 import { chartAttribution } from "@/lib/garmin-chart";
+import { INTERVALS_EMPTY, STRAVA_EMPTY, activitySource } from "@/lib/activity-source";
+import { intervalsProbe } from "@/lib/intervals-client";
 import { activityNotice, displayDistance, formatDate } from "@/lib/plan";
 import type { ActivitiesResponse, RunCard, StravaStatus } from "@/lib/types";
 import { ErrorText } from "./ErrorText";
@@ -52,6 +54,7 @@ function ActivityBody() {
   const [busy, setBusy] = useState(false);
   const [syncing, setSyncing] = useState(false);
   const [rise, setRise] = useState(false);
+  const [showIntervals, setShowIntervals] = useState(false);
 
   async function load(scope: "recent" | "read", options: { force?: boolean } = {}) {
     if (typeof window !== "undefined" && new URLSearchParams(window.location.search).get("preview") === "test") {
@@ -87,6 +90,8 @@ function ActivityBody() {
       setMode("bad");
       return;
     }
+    const probe = await intervalsProbe();
+    setShowIntervals(activitySource(probe).showIntervals);
     // Stored runs go on screen before the Strava pull. The pull still runs and then refreshes them.
     if (first) {
       setBody(first);
@@ -209,13 +214,27 @@ function ActivityBody() {
               </section>
             ) : (
               <section className="rio-refresh">
-                <p className="rio-mark-label">Strava isn&apos;t connected</p>
-                <p className="rio-note">
-                  <strong>No runs yet.</strong> Connect Strava and your runs will show up here, matched to your plan.
-                </p>
-                <p className="rio-strava-settings">
-                  <Link href="/settings">Connect Strava in Settings</Link>
-                </p>
+                {showIntervals ? (
+                  <>
+                    <p className="rio-mark-label">{INTERVALS_EMPTY.label}</p>
+                    <p className="rio-note">
+                      <strong>{INTERVALS_EMPTY.lead}</strong> {INTERVALS_EMPTY.rest}
+                    </p>
+                    <p className="rio-strava-settings">
+                      <Link href="/settings">{INTERVALS_EMPTY.link}</Link>
+                    </p>
+                  </>
+                ) : (
+                  <>
+                    <p className="rio-mark-label">{STRAVA_EMPTY.label}</p>
+                    <p className="rio-note">
+                      <strong>{STRAVA_EMPTY.lead}</strong> {STRAVA_EMPTY.rest}
+                    </p>
+                    <p className="rio-strava-settings">
+                      <Link href="/settings">{STRAVA_EMPTY.link}</Link>
+                    </p>
+                  </>
+                )}
                 <div className="rio-activity-preview" aria-hidden="true">
                   <span />
                   <span />

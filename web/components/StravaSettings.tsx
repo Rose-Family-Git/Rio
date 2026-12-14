@@ -5,7 +5,7 @@ import { ApiError, api } from "@/lib/api";
 import type { StravaStatus } from "@/lib/types";
 import { ErrorText } from "./ErrorText";
 
-export function StravaPanel({ flag }: { flag: string }) {
+export function StravaPanel({ flag, offerConnect = true }: { flag: string; offerConnect?: boolean }) {
   const [status, setStatus] = useState<StravaStatus | null>(null);
   const [problem, setProblem] = useState(flag === "error" ? "Strava could not be connected." : "");
   const [flash, setFlash] = useState("");
@@ -95,11 +95,11 @@ export function StravaPanel({ flag }: { flag: string }) {
                 Disconnect
               </button>
             </>
-          ) : (
+          ) : offerConnect ? (
             <button type="button" className="rio-primary rio-strava-connect" disabled={busy} onClick={() => void connect()}>
               Connect with Strava
             </button>
-          )}
+          ) : null}
         </>
       ) : null}
       {flash ? <p className="rio-settings-flash">{flash}</p> : null}
