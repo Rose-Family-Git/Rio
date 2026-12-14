@@ -158,6 +158,20 @@ Type values only in the Vercel and Render dashboards. The repo keeps the names.
 | `RIO_SUPABASE_SERVICE_ROLE_KEY` | Same service role key as the web service. Server only. |
 | `RIO_FRONTEND_ORIGIN` | `https://www.riorunning.com`, so the message can link to `/admin/reviews`. |
 
+### Weekly digest cron
+
+`render.yaml` does not define a weekly digest cron. The commented snippet in `docs/email/weekly-cron.md` stays disabled. `scripts/weekly_digest.py` sends nothing while `RIO_WEEKLY_DIGEST` is unset. Do not paste a key into git. Run `supabase/migrations/042_weekly_digest_sends.sql` before turning the flag on.
+
+| Name | Where the value comes from |
+| --- | --- |
+| `RIO_WEEKLY_DIGEST` | Unset means no sends. `1`, `true`, or `on` allows a send on the send day. Not a secret. |
+| `RIO_WEEKLY_DIGEST_DAY` | UTC weekday name. Not a secret. Unset uses Sunday. |
+| `RIO_WEEKLY_DIGEST_KEY` | Sending key for the weekly message. Server only. Leave unset until a send should go out. |
+| `RIO_WEEKLY_EMAIL_SECRET` | Signs the opt-out link. Same value as the web service. Leave unset and the message points at Settings. |
+| `RIO_SUPABASE_URL` | Same project URL as the web service. |
+| `RIO_SUPABASE_SERVICE_ROLE_KEY` | Same service role key as the web service. Server only. |
+| `RIO_FRONTEND_ORIGIN` | `https://www.riorunning.com`, so the opt-out link can open `/unsubscribe`. |
+
 ### Leave unset on Render
 
 These have a file or a test default. Setting them on the Render service either pins a file that disappears on restart or points the test site at the wrong host.
