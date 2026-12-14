@@ -1,0 +1,475 @@
+# intervals_store.py — Intervals.icu rows. Tokens are sealed before they are written.
+
+"""Service-role store. The client is injected. This module does not call the network.
+
+PREFS_KEYS are the only connection fields a response may carry.
+RIO_INTERVALS_TOKEN_KEY seals access and refresh tokens with Fernet
+(cryptography, already pinned in requirements.txt). A missing key stores nothing.
+Strava tables are not read or written. No route is registered here.
+"""
+
+from __future__ import annotations
+
+import base64
+import hashlib
+import os
+from datetime import datetime, timezone
+
+from ui.intervals_permission import INTERVALS_SCOPE
+
+ENV_TOKEN_KEY = "RIO_INTERVALS_TOKEN_KEY"
+TABLE_OAUTH = "intervals_oauth"
+TABLE_CONNECTIONS = "connections"
+TABLE_ACTIVITIES = "intervals_activities"
+
+# Outward connection fields. Tokens are not among them.
+PREFS_KEYS = ("connected", "athlete_id", "scope", "status")
+
+REASON_HUB = "activity_intervals_hub"
+REASON_CONFIRMED = "activity_runner_confirmed"
+REASON_FLAG_OFF = "activity_intervals_flag_off"
+REASON_STRAVA = "activity_strava_excluded"
+REASON_CODES = (REASON_HUB, REASON_CONFIRMED, REASON_FLAG_OFF, REASON_STRAVA)
+ONTOLOGY_VERSIONS = ("v0.1", "rio/v0.3")
+SOURCE = "intervals"
+
+_TOKEN_KEYS = ("access_token", "refresh_token")
+_SCORE_KEYS = ("score", "probability", "readiness", "readiness_score")
+_OAUTH_KEYS = ("nonce", "state", "redirect_uri", "expires_at")
+_ACTIVITY_KEYS = (
+    "activity_id",
+    "name",
+    "sport_type",
+    "start_local",
+    "distance_m",
+    "moving_seconds",
+    "elapsed_seconds",
+    "confirmed",
+    "reason_code",
+    "ontology_version",
+)
+_ERRORS = {
+    "key": "intervals token key is not set",
+    "seal": "intervals token could not be sealed",
+    "open": "intervals token could not be opened",
+    "scope": "intervals scope was refused",
+    "user": "intervals user id was refused",
+    "athlete": "intervals athlete id was refused",
+    "oauth": "intervals oauth was refused",
+    "activity": "intervals activity was refused",
+    "token": "intervals token was refused",
+    "score": "a score was refused",
+    "io": "intervals store could not finish",
+}
+_TOKEN_LIMIT = 4000
+
+
+class IntervalsStoreError(Exception):
+    """Fixed sentences. The message is never built from a token or a row."""
+
+    def __init__(self, code: str) -> None:
+        super().__init__(_ERRORS[code])
+        self.code = code
+
+
+def token_key() -> str:
+    """The app key. Empty when RIO_INTERVALS_TOKEN_KEY is unset or blank."""
+    raw = os.environ.get(ENV_TOKEN_KEY, "")
+    if not isinstance(raw, str):
+        return ""
+    return raw.strip()
+
+
+def seal_secret(plaintext: str, key: str | None = None) -> str:
+    """Seal one token. The result starts with f2. The plaintext is not returned."""
+    app_key = token_key() if key is None else key
+    if not isinstance(plaintext, str) or not plaintext or len(plaintext) > _TOKEN_LIMIT:
+        raise IntervalsStoreError("token")
+    if plaintext.startswith("f2."):
+        raise IntervalsStoreError("token")
+    if not isinstance(app_key, str) or not app_key.strip():
+        raise IntervalsStoreError("key")
+    box = _box(app_key.strip())
+    try:
+        sealed = box.encrypt(plaintext.encode("utf-8"))
+        text = "f2." + sealed.decode("ascii")
+    except Exception:
+        raise IntervalsStoreError("seal") from None
+    if not text.startswith("f2."):
+        raise IntervalsStoreError("seal")
+    return text
+
+
+def open_secret(sealed: str, key: str | None = None) -> str:
+    """Open one sealed token on the server. Callers must not put it on a response."""
+    app_key = token_key() if key is None else key
+    if not isinstance(sealed, str) or not sealed.startswith("f2."):
+        raise IntervalsStoreError("open")
+    if not isinstance(app_key, str) or not app_key.strip():
+        raise IntervalsStoreError("key")
+    box = _box(app_key.strip())
+    try:
+        raw = box.decrypt(sealed[3:].encode("ascii"))
+        opened = raw.decode("utf-8")
+    except Exception:
+        raise IntervalsStoreError("open") from None
+    if not opened:
+        raise IntervalsStoreError("open")
+    return opened
+
+
+def put_oauth(client, user_id: str, fields: dict) -> None:
+    """Store the oauth nonce. A token key on the dict is refused. Nothing is returned."""
+    _refuse_score(fields)
+    _refuse_token_keys(fields)
+    if not isinstance(fields, dict):
+        raise IntervalsStoreError("oauth")
+    unknown = [key for key in fields if key not in _OAUTH_KEYS]
+    if unknown:
+        raise IntervalsStoreError("oauth")
+    owner = _plain(user_id, 80, required=True, code="user")
+    nonce = _plain(fields.get("nonce"), 128, required=True, code="oauth")
+    state = _plain(fields.get("state"), 128, required=True, code="oauth")
+    redirect_uri = _plain(fields.get("redirect_uri"), 300, required=False, code="oauth")
+    expires_at = _plain(fields.get("expires_at"), 40, required=True, code="oauth")
+    _write(
+        client,
+        TABLE_OAUTH,
+        {
+            "user_id": owner,
+            "nonce": nonce,
+            "state": state,
+            "redirect_uri": redirect_uri,
+            "expires_at": expires_at,
+            "updated_at": _now(),
+        },
+    )
+
+
+def get_oauth(client, user_id: str) -> dict | None:
+    """Nonce, state, redirect, and expiry. Token columns are not copied."""
+    owner = _plain(user_id, 80, required=True, code="user")
+    rows = _read(client, TABLE_OAUTH, [("user_id", owner)])
+    if not rows:
+        return None
+    row = rows[0]
+    return {
+        "user_id": owner,
+        "nonce": _public_text(row.get("nonce"), 128),
+        "state": _public_text(row.get("state"), 128),
+        "redirect_uri": _public_text(row.get("redirect_uri"), 300),
+        "expires_at": _public_text(row.get("expires_at"), 40),
+    }
+
+
+def put_connection(
+    client,
+    user_id: str,
+    *,
+    access_token: str,
+    athlete_id: str,
+    scope: str,
+    refresh_token: str = "",
+    expires_at: str | None = None,
+) -> None:
+    """Seal the tokens, then write the connection. Returns nothing."""
+    owner = _plain(user_id, 80, required=True, code="user")
+    if scope != INTERVALS_SCOPE:
+        raise IntervalsStoreError("scope")
+    athlete = _plain(athlete_id, 80, required=True, code="athlete")
+    _refuse_equal(athlete, (access_token, refresh_token), "athlete")
+    sealed_access = seal_secret(access_token)
+    sealed_refresh = ""
+    if refresh_token:
+        sealed_refresh = seal_secret(refresh_token)
+    elif not isinstance(refresh_token, str):
+        raise IntervalsStoreError("token")
+    expiry = None
+    if expires_at is not None and expires_at != "":
+        expiry = _plain(expires_at, 40, required=True, code="oauth")
+        _refuse_equal(expiry, (access_token, refresh_token), "oauth")
+    _write(
+        client,
+        TABLE_CONNECTIONS,
+        {
+            "user_id": owner,
+            "athlete_id": athlete,
+            "scope": INTERVALS_SCOPE,
+            "status": "connected",
+            "access_token": sealed_access,
+            "refresh_token": sealed_refresh,
+            "expires_at": expiry,
+            "updated_at": _now(),
+        },
+    )
+
+
+def connection_prefs(client, user_id: str) -> dict:
+    """The prefs keys only. A token is not a value and not a key."""
+    owner = _plain(user_id, 80, required=True, code="user")
+    rows = _read(client, TABLE_CONNECTIONS, [("user_id", owner)])
+    if not rows:
+        return _disconnected()
+    row = rows[0]
+    access = row.get("access_token")
+    sealed = isinstance(access, str) and access.startswith("f2.") and access != ""
+    status = row.get("status")
+    scope = row.get("scope")
+    if not sealed or status != "connected" or scope != INTERVALS_SCOPE:
+        return _disconnected()
+    athlete = _public_text(row.get("athlete_id"), 80)
+    if not athlete:
+        return _disconnected()
+    prefs = {
+        "connected": True,
+        "athlete_id": athlete,
+        "scope": INTERVALS_SCOPE,
+        "status": "connected",
+    }
+    if tuple(prefs) != PREFS_KEYS:
+        raise IntervalsStoreError("io")
+    return prefs
+
+
+def server_tokens(client, user_id: str) -> dict | None:
+    """Plaintext tokens for a server caller. Do not place this dict on a response."""
+    owner = _plain(user_id, 80, required=True, code="user")
+    rows = _read(client, TABLE_CONNECTIONS, [("user_id", owner)])
+    if not rows:
+        return None
+    row = rows[0]
+    access = row.get("access_token")
+    refresh = row.get("refresh_token")
+    if not isinstance(access, str) or not access.startswith("f2."):
+        raise IntervalsStoreError("open")
+    opened = {"access_token": open_secret(access)}
+    if refresh in ("", None):
+        opened["refresh_token"] = ""
+    elif isinstance(refresh, str) and refresh.startswith("f2."):
+        opened["refresh_token"] = open_secret(refresh)
+    else:
+        raise IntervalsStoreError("open")
+    return opened
+
+
+def put_activities(client, user_id: str, rows: list) -> None:
+    """Store hub activities. Unknown, token, and score keys are refused. No mark is written."""
+    owner = _plain(user_id, 80, required=True, code="user")
+    if not isinstance(rows, list):
+        raise IntervalsStoreError("activity")
+    payload = [_activity_row(owner, row) for row in rows]
+    for row in payload:
+        _write(client, TABLE_ACTIVITIES, row)
+
+
+def list_activities(client, user_id: str) -> list:
+    """Stored activities for one account. Token keys are not copied. Order is activity_id."""
+    owner = _plain(user_id, 80, required=True, code="user")
+    rows = _read(client, TABLE_ACTIVITIES, [("user_id", owner)])
+    shown = []
+    for row in rows:
+        _refuse_score(row)
+        item = {key: row.get(key) for key in _ACTIVITY_KEYS}
+        item["user_id"] = owner
+        item["source"] = SOURCE
+        shown.append(item)
+    shown.sort(key=lambda item: str(item.get("activity_id") or ""))
+    return shown
+
+
+def activity_counts(row: object) -> bool:
+    """True only after the runner confirms. A hub row, a flag-off row, and a Strava row do not."""
+    if not isinstance(row, dict):
+        return False
+    return row.get("confirmed") is True and row.get("reason_code") == REASON_CONFIRMED
+
+
+def disconnect(client, user_id: str) -> None:
+    """Delete the oauth nonce, the sealed tokens, and the stored activities."""
+    owner = _plain(user_id, 80, required=True, code="user")
+    _delete(client, TABLE_OAUTH, [("user_id", owner)])
+    _delete(client, TABLE_CONNECTIONS, [("user_id", owner)])
+    _delete(client, TABLE_ACTIVITIES, [("user_id", owner)])
+
+
+def _disconnected() -> dict:
+    return {
+        "connected": False,
+        "athlete_id": "",
+        "scope": "",
+        "status": "disconnected",
+    }
+
+
+def _activity_row(owner: str, row: object) -> dict:
+    _refuse_score(row)
+    _refuse_token_keys(row)
+    if not isinstance(row, dict):
+        raise IntervalsStoreError("activity")
+    unknown = [key for key in row if key not in _ACTIVITY_KEYS]
+    if unknown:
+        raise IntervalsStoreError("activity")
+    activity_id = _plain(row.get("activity_id"), 80, required=True, code="activity")
+    name = _plain(row.get("name"), 80, required=False, code="activity")
+    sport = _plain(row.get("sport_type"), 40, required=False, code="activity")
+    start_local = _plain(row.get("start_local"), 40, required=False, code="activity")
+    confirmed = row.get("confirmed", False)
+    if not isinstance(confirmed, bool):
+        raise IntervalsStoreError("activity")
+    reason = row.get("reason_code", REASON_HUB if not confirmed else REASON_CONFIRMED)
+    if reason not in REASON_CODES:
+        raise IntervalsStoreError("activity")
+    if confirmed and reason != REASON_CONFIRMED:
+        raise IntervalsStoreError("activity")
+    if not confirmed and reason == REASON_CONFIRMED:
+        raise IntervalsStoreError("activity")
+    ontology = row.get("ontology_version", "")
+    if ontology is None:
+        ontology = ""
+    if not isinstance(ontology, str) or ontology not in ("", *ONTOLOGY_VERSIONS):
+        raise IntervalsStoreError("activity")
+    if confirmed and ontology not in ONTOLOGY_VERSIONS:
+        raise IntervalsStoreError("activity")
+    return {
+        "user_id": owner,
+        "activity_id": activity_id,
+        "name": name,
+        "sport_type": sport,
+        "start_local": start_local,
+        "distance_m": _measure(row.get("distance_m"), whole=False),
+        "moving_seconds": _measure(row.get("moving_seconds"), whole=True),
+        "elapsed_seconds": _measure(row.get("elapsed_seconds"), whole=True),
+        "confirmed": confirmed,
+        "reason_code": reason,
+        "ontology_version": ontology,
+        "source": SOURCE,
+    }
+
+
+def _measure(value: object, *, whole: bool) -> int | float | None:
+    if value is None or value == "":
+        return None
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        raise IntervalsStoreError("activity")
+    if whole and not isinstance(value, int):
+        raise IntervalsStoreError("activity")
+    if value != value or value <= 0:
+        raise IntervalsStoreError("activity")
+    return value
+
+
+def _refuse_score(value: object) -> None:
+    if isinstance(value, dict):
+        for key in value:
+            if key in _SCORE_KEYS:
+                raise IntervalsStoreError("score")
+        for item in value.values():
+            _refuse_score(item)
+        return
+    if isinstance(value, list):
+        for item in value:
+            _refuse_score(item)
+
+
+def _refuse_token_keys(value: object) -> None:
+    if isinstance(value, dict):
+        for key in value:
+            if key in _TOKEN_KEYS:
+                raise IntervalsStoreError("token")
+        for item in value.values():
+            _refuse_token_keys(item)
+        return
+    if isinstance(value, list):
+        for item in value:
+            _refuse_token_keys(item)
+
+
+def _refuse_equal(text: str, secrets: tuple, code: str) -> None:
+    for secret in secrets:
+        if isinstance(secret, str) and secret and secret == text:
+            raise IntervalsStoreError(code)
+
+
+def _plain(value: object, limit: int, *, required: bool, code: str) -> str:
+    if value is None:
+        value = ""
+    if not isinstance(value, str):
+        raise IntervalsStoreError(code)
+    text = value.strip()
+    if required and not text:
+        raise IntervalsStoreError(code)
+    if len(text) > limit:
+        raise IntervalsStoreError(code)
+    if any(ord(char) < 32 or ord(char) == 127 for char in text):
+        raise IntervalsStoreError(code)
+    if text.startswith("f2."):
+        raise IntervalsStoreError(code)
+    return text
+
+
+def _public_text(value: object, limit: int) -> str:
+    if not isinstance(value, str):
+        return ""
+    text = value.strip()
+    if not text or len(text) > limit or text.startswith("f2."):
+        return ""
+    if any(ord(char) < 32 or ord(char) == 127 for char in text):
+        return ""
+    return text
+
+
+def _box(key: str):
+    from cryptography.fernet import Fernet
+
+    digest = hashlib.sha256(key.encode("utf-8")).digest()
+    return Fernet(base64.urlsafe_b64encode(digest))
+
+
+def _now() -> str:
+    return datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
+def _write(client, table: str, row: dict) -> None:
+    try:
+        client.table(table).upsert(row).execute()
+    except IntervalsStoreError:
+        raise
+    except Exception:
+        raise IntervalsStoreError("io") from None
+
+
+def _read(client, table: str, filters: list[tuple[str, str]]) -> list:
+    try:
+        query = client.table(table).select("*")
+        for key, value in filters:
+            query = query.eq(key, value)
+        response = query.execute()
+    except IntervalsStoreError:
+        raise
+    except Exception:
+        raise IntervalsStoreError("io") from None
+    data = getattr(response, "data", None)
+    if data is None and isinstance(response, dict):
+        data = response.get("data")
+    if data is None:
+        return []
+    if not isinstance(data, list):
+        raise IntervalsStoreError("io")
+    rows = []
+    for row in data:
+        if not isinstance(row, dict):
+            raise IntervalsStoreError("io")
+        rows.append(row)
+    return rows
+
+
+def _delete(client, table: str, filters: list[tuple[str, str]]) -> None:
+    try:
+        query = client.table(table).delete()
+        for key, value in filters:
+            query = query.eq(key, value)
+        query.execute()
+    except IntervalsStoreError:
+        raise
+    except Exception:
+        raise IntervalsStoreError("io") from None
