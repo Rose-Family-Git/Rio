@@ -76,6 +76,19 @@ test("the token guard runs in CI", () => {
   assert.match(ci, /npm run test:tokens/);
 });
 
+function channel(hex: string, shift: number): number {
+  const value = parseInt(hex.slice(1), 16);
+  const raw = ((value >> shift) & 255) / 255;
+  return raw <= 0.04045 ? raw / 12.92 : ((raw + 0.055) / 1.055) ** 2.4;
+}
+
+function contrast(ink: string, background: string): number {
+  const luminance = (hex: string) => 0.2126 * channel(hex, 16) + 0.7152 * channel(hex, 8) + 0.0722 * channel(hex, 0);
+  const hi = Math.max(luminance(ink), luminance(background));
+  const lo = Math.min(luminance(ink), luminance(background));
+  return (hi + 0.05) / (lo + 0.05);
+}
+
 test("the token contract matches the light token table", () => {
   for (const [name, value] of Object.entries(agreed)) {
     assert.equal(light[name], value, name);
@@ -83,6 +96,17 @@ test("the token contract matches the light token table", () => {
   for (const name of ["color", "type", "space", "radius", "elevation", "pattern"]) {
     assert.match(css, new RegExp(`/\\* token table: ${name}`));
   }
+});
+
+test("race gold keeps ink at 8.20:1", () => {
+  assert.equal(light["--race"], "#d9a21b");
+  assert.equal(light["--on-race"], "#121110");
+  assert.equal(contrast(light["--on-race"], light["--race"]).toFixed(2), "8.20");
+  const dark = vars(block(css, /:root\[data-theme="dark"\]\s*\{/));
+  assert.equal(dark["--race"], undefined);
+  assert.equal(dark["--on-race"], undefined);
+  assert.match(enhance, /\.rio-race-button\s*\{[^}]*background:\s*var\(--race\)/);
+  assert.match(enhance, /\.rio-race-button\s*\{[^}]*color:\s*var\(--on-race\)/);
 });
 
 test("D3 grain stays on paper and the countdown number is oversized", () => {

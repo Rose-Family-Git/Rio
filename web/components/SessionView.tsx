@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { BikeCard } from "./BikeSwap";
 import { CoreDay } from "./CoreDay";
 import { Disclosure } from "./Disclosure";
@@ -38,6 +38,7 @@ import {
   filledTimes,
   prepFor,
   sessionDateHeading,
+  sessionKind,
   slotsFrom,
   timeFormatLine,
   watchlessSummary,
@@ -57,6 +58,7 @@ import {
 } from "./AthleteCoach";
 import { ErrorText, LoadError } from "./ErrorText";
 import { LogRun } from "./LogRun";
+import { RaceCard } from "./RaceCard";
 import { SessionAdjust } from "./MissedSessionCard";
 import { QuickCheck, paceAfterCheck } from "./QuickCheck";
 import { ChunkList } from "./present/ChunkList";
@@ -204,7 +206,11 @@ function SessionBody({ initialDate }: { initialDate: string }) {
           <h1>{heading}</h1>
           {mode === "ready" && session ? <PurposeTag purpose={session.purpose} /> : null}
           {mode === "ready" && session ? (
-            <WhyLines why={session.why_today} pace={paceAfterCheck(session.pace_why, easeLine)} />
+            <WhyLines
+              why={session.why_today}
+              pace={paceAfterCheck(session.pace_why, easeLine)}
+              codes={session.session.reason_codes}
+            />
           ) : null}
           {range ? <p className="rio-range">{range}</p> : null}
           {mode === "ready" && session ? (
@@ -236,7 +242,9 @@ function SessionBody({ initialDate }: { initialDate: string }) {
         {mode === "rest" ? (
           <>
             <p className="rio-empty">Rest day</p>
-            {session ? <WhyLines why={session.why_today} pace={session.pace_why} /> : null}
+            {session ? (
+              <WhyLines why={session.why_today} pace={session.pace_why} codes={session.session.reason_codes} />
+            ) : null}
             {session ? (
               <CoachDayLabels templateId={session.session.template_id} date={session.date} codes={session.session.reason_codes} />
             ) : null}
@@ -340,8 +348,10 @@ function Workout({
   const active = offer != null && (offer.offer || offer.swapped);
   const hideRun = offer?.swapped === true;
   const card = active && offer ? <BikeCard offer={offer} units={units} onOffer={setOffer} /> : null;
+  const race = sessionKind(session.session) === "race";
 
   useEffect(() => {
+    if (race) return;
     let live = true;
     api
       .bike(session.date)
@@ -355,14 +365,20 @@ function Workout({
     return () => {
       live = false;
     };
-  }, [session.date]);
+  }, [session.date, race]);
 
   const log =
-    !hideRun && session.logging === "done" ? (
-      <Watchless session={session} onSaved={onSaved} />
-    ) : !hideRun && session.boxes > 0 ? (
-      <ResultForm key={`${session.digest}:${session.summary}`} session={session} onSaved={onSaved} />
-    ) : null;
+    race || hideRun
+      ? null
+      : session.logging === "done"
+        ? (
+          <Watchless session={session} onSaved={onSaved} />
+        )
+        : session.boxes > 0
+          ? (
+            <ResultForm key={`${session.digest}:${session.summary}`} session={session} onSaved={onSaved} />
+          )
+          : null;
   const adjust = hideRun ? null : (
     <SessionAdjust
       date={session.date}
@@ -376,6 +392,19 @@ function Workout({
   );
 
   const blocks = prepFor(session.session);
+  if (race) {
+    // The 800 time form lives on the Plan page. This page does not add a second one.
+    return (
+      <RaceSession
+        session={session}
+        blocks={blocks}
+        today={today}
+        adjust={adjust}
+        onPace={onPace}
+        onSaved={onSaved}
+      />
+    );
+  }
   const before = blocks.filter((block) => block.title !== "Cool-down" && block.title !== "Core");
   const cooldown = blocks.find((block) => block.title === "Cool-down");
   const corePrep = blocks.find((block) => block.title === "Core");
@@ -469,6 +498,89 @@ function Workout({
         </Disclosure>
       </section>
       {note?.headline && note.body ? <Insight session={session} note={note} onSaved={onSaved} /> : null}
+    </div>
+  );
+}
+
+function RaceSession({
+  session,
+  blocks,
+  today,
+  adjust,
+  onPace,
+  onSaved,
+}: {
+  session: SessionResponse;
+  blocks: PrepBlock[];
+  today: string;
+  adjust: ReactNode;
+  onPace: (line: string | null) => void;
+  onSaved: () => void;
+}) {
+  const before = blocks.filter((block) => block.title !== "Cool-down");
+  const cooldown = blocks.find((block) => block.title === "Cool-down");
+  const note = session.note && session.viewed !== true ? session.note : null;
+  return (
+    <div className="rio-session-stack rio-race-day">
+      <section className="rio-session-group" aria-label="Before the race">
+        <p className="rio-eyebrow">Before the race</p>
+        {before.map((block) => (
+          <Disclosure className="rio-session-box" title={block.title} key={block.title}>
+            <PrepBody block={block} />
+          </Disclosure>
+        ))}
+      </section>
+      <section className="rio-session-group" aria-label="Race splits and cues">
+        <p className="rio-eyebrow">Race splits and cues</p>
+        <section className="rio-card rio-session-box rio-race-card" aria-label="Race card">
+          <QuickCheck
+            date={session.date}
+            today={today}
+            quality={session.quality}
+            templateId={session.session.template_id}
+            reasonCodes={session.session.reason_codes}
+            race={session.race != null || session.race_today != null}
+            onPace={onPace}
+          />
+          <RaceCard goal={session.race} today={session.race_today} />
+          <Disclosure title="Details">
+            <Field label="Structure" value={session.structure || "—"} />
+            <Field label="Target outcome" value={session.target || "—"} />
+          </Disclosure>
+          {adjust}
+          <section className="rio-session-section">
+            <p className="rio-mark-label">Reasons</p>
+            {session.reasons.length ? (
+              session.reasons.map((line) => (
+                <p className="rio-reason" key={line}>
+                  {line}
+                </p>
+              ))
+            ) : (
+              <p className="rio-empty">—</p>
+            )}
+          </section>
+        </section>
+      </section>
+      <section className="rio-session-group" aria-label="Notes">
+        <p className="rio-eyebrow">Notes</p>
+        {note?.headline && note.body ? (
+          <Insight session={session} note={note} onSaved={onSaved} />
+        ) : (
+          <section className="rio-card rio-session-box">
+            <p className="rio-note">—</p>
+          </section>
+        )}
+      </section>
+      <section className="rio-session-group" aria-label="After the race">
+        <p className="rio-eyebrow">After the race</p>
+        {cooldown ? (
+          <Disclosure className="rio-session-box" title={cooldown.title}>
+            <PrepBody block={cooldown} />
+          </Disclosure>
+        ) : null}
+        <LogRun date={session.date} lockDate />
+      </section>
     </div>
   );
 }
