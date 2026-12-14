@@ -26,6 +26,7 @@ import {
   storedRaceTime,
   type StoredRace,
 } from "@/lib/calendar-race";
+import { gapLineFromAdjustment, keepBody, keepOffered, raceAdjustBody } from "@/lib/race-vs-plan";
 import { PHASE_PLAIN } from "@/lib/glossary";
 import { useLoadDeadline } from "@/lib/skeleton";
 import {
@@ -299,6 +300,8 @@ function PlanReady({
   const [busy, setBusy] = useState(false);
   const [raceProblem, setRaceProblem] = useState("");
   const [timeProblem, setTimeProblem] = useState("");
+  const [gap, setGap] = useState("");
+  const [keep, setKeep] = useState(false);
   const races = readRaces(season?.plan?.races);
   const writable = !previewing() && plan.preview?.active !== true;
   const raceDate = goalRaceDate(plan.sessions, plan.inputs.goal_date);
@@ -390,12 +393,35 @@ function PlanReady({
     }
   }
 
-  async function saveTime(time: string) {
+  async function saveTime(time: string, splits: string[] | null) {
     if (!raceDate) return;
     setBusy(true);
     setTimeProblem("");
     try {
-      await api.saveRaceTime({ date: raceDate, time }, plan.digest);
+      if (splits) {
+        const saved = await api.saveRaceAdjustment(raceAdjustBody(raceDate, time, splits), plan.digest);
+        setGap(gapLineFromAdjustment(saved));
+        setKeep(keepOffered(saved));
+      } else {
+        await api.saveRaceTime({ date: raceDate, time }, plan.digest);
+        setGap("");
+        setKeep(false);
+      }
+      await reload();
+    } catch (caught) {
+      setTimeProblem(caught instanceof ApiError ? caught.message : "Something went wrong. Try again.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function keepPlan() {
+    setBusy(true);
+    setTimeProblem("");
+    try {
+      const saved = await api.saveRaceAdjustment(keepBody(), plan.digest);
+      setGap(gapLineFromAdjustment(saved));
+      setKeep(keepOffered(saved));
       await reload();
     } catch (caught) {
       setTimeProblem(caught instanceof ApiError ? caught.message : "Something went wrong. Try again.");
@@ -490,7 +516,10 @@ function PlanReady({
           stored={savedTime}
           busy={busy}
           problem={timeProblem}
-          onSave={(time) => void saveTime(time)}
+          gap={gap}
+          keep={keep}
+          onSave={(time, splits) => void saveTime(time, splits)}
+          onKeep={() => void keepPlan()}
         />
       ) : null}
       <fieldset className="rio-segments">
@@ -1065,7 +1094,7 @@ function DayCard({ session, detail, showIds }: { session: PlanSession; detail: s
       <div className="rio-daycard-dow">{session.day_of_week}</div>
       <div className="rio-daycard-date">{session.shown_date || session.date}</div>
       <PurposeTag purpose={session.purpose} />
-      <WhyLines why={session.why_today} pace={session.pace_why} />
+      <WhyLines why={session.why_today} pace={session.pace_why} codes={session.reason_codes} />
       <div className="rio-daycard-work">{work}</div>
       {showIds && templateId ? <div className="rio-template-id rio-daycard-id">{templateId}</div> : null}
       <PaceLines session={session} />
@@ -1104,7 +1133,7 @@ function DayRow({
       </div>
       <div className="rio-work">
         <PurposeTag purpose={session.purpose} />
-        <WhyLines why={session.why_today} pace={session.pace_why} />
+        <WhyLines why={session.why_today} pace={session.pace_why} codes={session.reason_codes} />
         <div className="rio-name">{work}</div>
         {showIds && templateId ? <div className="rio-template-id">{templateId}</div> : null}
         <PaceLines session={session} />

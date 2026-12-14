@@ -761,3 +761,14 @@ export type ReviewMine = {
   reason_code?: string;
   detail?: string;
 };
+
+/** POST /seasons/current/race-adjustment. gaps and gap_line are read when present. */
+export type RaceAdjustment = SeasonWrite & {
+  reason_code?: string;
+  reason_codes?: string[];
+  keep?: string | null;
+  gap_line?: string;
+  gaps?: { meters?: number; typed_clock?: string; model_clock?: string }[];
+  actuals?: CurrentSeason["actuals"];
+  plan?: CurrentSeason["plan"];
+};
