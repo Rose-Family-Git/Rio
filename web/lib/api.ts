@@ -875,6 +875,18 @@ export const api = {
       `/strava/callback?code=${encodeURIComponent(code)}&state=${encodeURIComponent(state)}`,
       { headers: { "X-RIO-Response": "json" } },
     ),
+
+  quickCheck: (answer: "legs" | "sleep" | "sick" | "fine") =>
+    request<{
+      ok?: boolean;
+      changed?: boolean;
+      reason_code?: string;
+      date?: string | null;
+      template_id?: string | null;
+      from_template?: string | null;
+      offer?: { reason_code?: string; to?: string; day_of_week?: string } | null;
+      pace_line?: string | null;
+    }>("/quick-check", { method: "POST", body: JSON.stringify({ answer }) }),
 };
 
 export const SESSION_STUCK =

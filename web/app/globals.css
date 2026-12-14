@@ -4432,3 +4432,7 @@ button.rio-text-link:disabled {
   .rio-team-layout { grid-template-columns: minmax(0, 1fr); }
   .page-team .rio-hero h1 { font-size: var(--fs-hero-phone); }
 }
+.rio-quick-check { margin-top: 12.8px; }
+.rio-quick-check h2 { margin: 0 0 4px; font-size: 1rem; }
+.rio-quick-check .rio-note { margin: 0; }
+.rio-quick-check .rio-medical { margin-top: 8.8px; }
