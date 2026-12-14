@@ -63,6 +63,7 @@ function TeamHome() {
   const [opening, setOpening] = useState(false);
   const [dialog, setDialog] = useState<OpenDialog>(null);
   const [note, setNote] = useState("");
+  const [notes, setNotes] = useState<{ id: string; body: string }[]>([]);
 
   useEffect(() => {
     let live = true;
@@ -71,6 +72,8 @@ function TeamHome() {
       .then((body) => {
         if (!live) return;
         const mine = withoutScores(body);
+        const listed = Array.isArray(mine.notices) ? mine.notices : [];
+        setNotes(listed.filter((item) => typeof item.id === "string" && typeof item.body === "string"));
         const id = mine.teams.find((team) => team.team_id)?.team_id || "";
         if (!id) {
           setMode("empty");
@@ -202,6 +205,17 @@ function TeamHome() {
               <p className="rio-note" data-testid="team-strava-note">
                 {stravaNote}
               </p>
+              <h2>Notes</h2>
+              {notes.length === 0 ? <p className="rio-empty">No notes yet.</p> : null}
+              {notes.length > 0 ? (
+                <ul className="rio-team-list" aria-label="Notes">
+                  {notes.map((item) => (
+                    <li key={item.id}>
+                      <p>{item.body}</p>
+                    </li>
+                  ))}
+                </ul>
+              ) : null}
               {mode === "empty" ? (
                 <form
                   className="rio-team-open"

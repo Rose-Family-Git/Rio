@@ -1134,7 +1134,7 @@ def commit_missed(principal: Principal, directory, today: date, day: str) -> tup
 
     A quality day moves once inside its week. The miss is not a mark.
     """
-    from services.missed import move_missed
+    from services.missed import hard_day, move_missed
     from ui.no_watch import missed_session
 
     season = open_season(principal, directory, today)
@@ -1147,6 +1147,8 @@ def commit_missed(principal: Principal, directory, today: date, day: str) -> tup
     if "mark" in row:
         row = dict(row)
         row.pop("mark", None)
+    # The move rules stay in services.missed. This only asks whether the day is hard.
+    missed_hard = hard_day(season.plan, day)
     moved = move_missed(season.plan, day)
     previous = season.digest
     if moved.get("changed") and isinstance(moved.get("plan"), dict):
@@ -1154,6 +1156,10 @@ def commit_missed(principal: Principal, directory, today: date, day: str) -> tup
     season.actuals[str(session.get("date"))] = row
     _refresh_digest(season)
     _save(principal, directory, season, previous)
+    if missed_hard:
+        from api.team_store import remember_notice
+
+        remember_notice(principal, directory, "coach_hard_day_missed")
     return season, True, None
 
 

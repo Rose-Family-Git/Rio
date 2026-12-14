@@ -41,6 +41,8 @@ test("the join form and Your team section are behind the teams flag", () => {
   assert.match(join, /withHealth/);
   assert.match(yours, /Leave team/);
   assert.match(yours, /Pending proposals/);
+  assert.match(yours, /Notes/);
+  assert.match(yours, /item\.body/);
   assert.match(yours, /coachChangeHeading/);
   assert.match(yours, /teams/);
   assert.match(settings, /teams/);

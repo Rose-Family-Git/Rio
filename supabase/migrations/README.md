@@ -76,6 +76,8 @@ The service role bypasses those policies. The app uses it only on the server, an
 
 `040_coach_session_pick.sql` lets a coach lock one day to a workout on that day's phase menu, and unlock it. `coach_apply_session` derives the hit line from the stored goal. It does not take a pace from the caller. `coach_team_for` requires `auth.uid()` to be a coach on that athlete's team. The function writes that session on the athlete's plan and stores rio's previous session under `rio_picks`. It does not write a mark. A finished day is refused. Row level security stays on. `anon` cannot execute the function. Run it after 039. It is safe to run again. Until it has been run, a hosted coach cannot save a picked workout. `004` stays unused. `025` and `026` stay reserved.
 
+`041_team_notices.sql` keeps the race and event note and adds the other in-app coach-mode notes. The sentence is chosen from the reason. The caller does not send text. Mail is not sent. Athletes read rows addressed to them. Coaches read rows addressed to them. Row level security stays on. `anon` is revoked. There is no client write policy. The backfill sets `rio.coach_write` before it updates existing rows, because the guard trigger blocks that update. Run it after 040. It is safe to run again. Until it has been run, a hosted account still stores the race and event note from 034 and does not store the other notes. `004` stays unused. `025` and `026` stay reserved.
+
 After the SQL:
 
 1. Authentication, URL configuration. Site URL: `https://www.riorunning.com`. The live Render values of `RIO_FRONTEND_ORIGIN` and `RIO_CALLBACK_BASE_URL` are that origin, scheme and host, no path, no trailing slash. Strava's Authorization Callback Domain is `www.riorunning.com`.
