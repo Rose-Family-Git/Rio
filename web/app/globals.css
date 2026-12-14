@@ -170,6 +170,10 @@
   --rio-scale-from: 0;
   --rio-scale-to: 1;
 
+  /* Race day. --on-race on --race is 8.20:1. The dark theme inherits both. */
+  --race: #d9a21b;
+  --on-race: #121110;
+
   color-scheme: light;
 }
 
