@@ -7,6 +7,7 @@ import { WakeHint } from "./LoadingScreen";
 import { api, stopPreview } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { teamsEnabled } from "@/lib/flags";
+import { useReviewsEnabled } from "@/lib/reviews-flag";
 import { forgetLanding, landingPath, rememberedLanding, rememberLanding } from "@/lib/landing";
 import { PHONE_HEADER_QUERY, stepHeaderScroll } from "@/lib/header-scroll";
 import { navShouldArm } from "@/lib/motion";
@@ -44,6 +45,8 @@ export function Nav({ active, pending = false }: { active?: string; pending?: bo
   const path = usePathname();
   const router = useRouter();
   const { status, athlete, signOut } = useAuth();
+  const reviewsOn = useReviewsEnabled();
+  const moreLinks = reviewsOn ? MORE : MORE.filter((item) => !item.href.startsWith("/review"));
   const [arm, setArm] = useState(false);
   const [away, setAway] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
@@ -144,7 +147,7 @@ export function Nav({ active, pending = false }: { active?: string; pending?: bo
     place();
     window.addEventListener("resize", place);
     return () => window.removeEventListener("resize", place);
-  }, [path, trainingOpen, moreOpen, menuOpen, showApp, coach]);
+  }, [path, trainingOpen, moreOpen, menuOpen, showApp, coach, reviewsOn]);
 
   useEffect(() => {
     if (!menuOpen) return;
@@ -316,7 +319,7 @@ export function Nav({ active, pending = false }: { active?: string; pending?: bo
       {moreOpen ? (
         <nav className="rio-subnav" aria-label="More">
           <span className="rio-nav-indicator" aria-hidden="true" />
-          {MORE.map((item) => {
+          {moreLinks.map((item) => {
             const on = path === item.href;
             return (
               <Link key={item.href} href={item.href} className={on ? "is-active" : undefined} aria-current={on ? "page" : undefined}>

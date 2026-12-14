@@ -9,17 +9,21 @@ import { RequireUser } from "./RequireUser";
 import { useAuth } from "@/lib/auth";
 import { STAGGER_HOLD_MS } from "@/lib/motion";
 import { MORE_LINKS } from "@/lib/profile";
+import { useReviewsEnabled } from "@/lib/reviews-flag";
 
-export function MoreView() {
+export function MoreView({ reviewsOn = true }: { reviewsOn?: boolean }) {
   return (
     <RequireUser title="More" pageClass="page-more">
-      <MoreBody />
+      <MoreBody reviewsOn={reviewsOn} />
     </RequireUser>
   );
 }
 
-function MoreBody() {
+function MoreBody({ reviewsOn }: { reviewsOn: boolean }) {
   const { athlete } = useAuth();
+  const layoutReviews = useReviewsEnabled();
+  const showReviews = reviewsOn && layoutReviews;
+  const links = showReviews ? MORE_LINKS : MORE_LINKS.filter((item) => !item.href.startsWith("/review"));
   const [arm, setArm] = useState(false);
   const [rise, setRise] = useState(false);
   const compact = athlete?.prefs.compact === true;
@@ -51,7 +55,7 @@ function MoreBody() {
           <p className="rio-range">Past seasons, your profile, settings, and help.</p>
         </header>
         <div className="rio-more-list">
-          {MORE_LINKS.map((item) => (
+          {links.map((item) => (
             <Link
               key={item.href}
               href={item.href}
