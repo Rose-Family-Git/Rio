@@ -133,9 +133,11 @@ export type WorkoutCard = {
     template_id?: string;
     completed?: boolean;
     missed?: boolean;
+    skipped?: boolean;
     mark?: string;
     text?: string;
   } | null;
+  reason_codes?: string[];
 };
 
 export type PhaseDay = {
@@ -189,6 +191,7 @@ export type HomeSeason = {
   }[];
   logging?: string;
   next_session?: string | null;
+  undo?: boolean;
   race?: RaceSplits;
   race_today?: RaceSplits;
 };
@@ -602,6 +605,7 @@ export type SessionResponse = {
     template_id?: string;
     completed?: boolean;
     missed?: boolean;
+    skipped?: boolean;
     mark?: string;
     text?: string;
     numbers?: unknown[];
@@ -631,6 +635,7 @@ export type SessionResponse = {
   match: { reps: string; work: string; heart_rate: string } | null;
   heart_rate: string;
   activity_id?: string;
+  undo?: boolean;
   rest?: boolean;
   targets?: string[];
   race?: RaceSplits;

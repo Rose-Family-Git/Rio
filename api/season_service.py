@@ -68,6 +68,12 @@ from ui.settings import format_date
 
 _LOG = logging.getLogger("rio.api")
 _DROP = ("probability", "readiness", "readiness_score")
+# Kept on the stored plan so same-day undo can restore it. They are not
+# part of the plan the athlete sees, and they are not a mark.
+_UNDO = "session_undo"
+_NOTED = "hard_day_noted"
+_PRIVATE = (_UNDO, _NOTED)
+_SCORE_KEYS = ("score", "probability", "readiness", "readiness_score")
 
 
 @dataclass
@@ -86,7 +92,7 @@ class OpenSeason:
 
 
 def _public_plan(plan: dict) -> dict:
-    cleaned = {key: value for key, value in plan.items() if key not in _DROP}
+    cleaned = {key: value for key, value in plan.items() if key not in _DROP and key not in _PRIVATE}
     sessions = cleaned.get("sessions")
     if isinstance(sessions, list):
         cleaned["sessions"] = [
@@ -1129,38 +1135,248 @@ def commit_text(
     return season, changed, note_saved
 
 
+def _tree_scored(value: object) -> bool:
+    if isinstance(value, dict):
+        if any(key in value for key in _SCORE_KEYS):
+            return True
+        return any(_tree_scored(item) for item in value.values())
+    if isinstance(value, list):
+        return any(_tree_scored(item) for item in value)
+    return False
+
+
+def _copy_plan(plan: object) -> dict:
+    """The plan without the undo snapshot. The caller's plan is not edited."""
+    copied = deepcopy(plan) if isinstance(plan, dict) else {}
+    copied.pop(_UNDO, None)
+    return copied
+
+
+def _noted_days(plan: object) -> list[str]:
+    if not isinstance(plan, dict):
+        return []
+    raw = plan.get(_NOTED)
+    if not isinstance(raw, list):
+        return []
+    return [item for item in raw if isinstance(item, str)]
+
+
+def _undo_record(plan: object) -> dict | None:
+    if not isinstance(plan, dict):
+        return None
+    raw = plan.get(_UNDO)
+    if not isinstance(raw, dict):
+        return None
+    if not isinstance(raw.get("on"), str) or not isinstance(raw.get("plan"), dict):
+        return None
+    if not isinstance(raw.get("actuals"), dict):
+        return None
+    return raw
+
+
+def undo_ready(plan: object, today: object) -> bool:
+    """True when a same-day undo is stored for this calendar day."""
+    if type(today) is not date:
+        return False
+    record = _undo_record(plan)
+    return record is not None and record.get("on") == today.isoformat()
+
+
+def _note_hard_once(principal: Principal, directory, plan: dict, prior: dict, day: str, hard: bool) -> None:
+    """One coach note for this hard day. Undo and a repeat tap do not write another."""
+    noted = _noted_days(plan) or _noted_days(prior)
+    noted = list(noted)
+    if hard and day not in noted:
+        from api.team_store import remember_notice
+
+        remember_notice(principal, directory, "coach_hard_day_missed")
+        noted.append(day)
+    if noted:
+        plan[_NOTED] = list(noted)
+        prior[_NOTED] = list(noted)
+
+
+def _stamp_undo(plan: dict, prior: dict, actuals: dict, today: date) -> None:
+    plan[_UNDO] = {
+        "on": today.isoformat(),
+        "plan": prior,
+        "actuals": deepcopy(actuals),
+    }
+
+
+def _commit_adjust(
+    principal: Principal,
+    directory,
+    season: OpenSeason,
+    prior: dict,
+    prior_actuals: dict,
+    today: date,
+    day: str,
+    hard: bool,
+) -> None:
+    if not isinstance(season.plan, dict):
+        raise ApiError(400, "That day is not in this season.")
+    if _tree_scored(season.plan) or _tree_scored(season.actuals):
+        raise ApiError(400, "A plan with a score is rejected.")
+    _note_hard_once(principal, directory, season.plan, prior, day, hard)
+    _stamp_undo(season.plan, prior, prior_actuals, today)
+    previous = season.digest
+    _refresh_digest(season)
+    _save(principal, directory, season, previous)
+
+
+def _miss_row(session: dict) -> dict:
+    from ui.no_watch import missed_session
+
+    row = missed_session(session)
+    if not isinstance(row, dict):
+        raise ApiError(400, "That workout is not in this plan.")
+    if "mark" in row:
+        row = {key: value for key, value in row.items() if key != "mark"}
+    return row
+
+
 def commit_missed(principal: Principal, directory, today: date, day: str) -> tuple[OpenSeason, bool, bool | None]:
     """Couldn't finish. No time, no mark, and later weeks stay put.
 
     A quality day moves once inside its week. The miss is not a mark.
+    A repeat tap does not write a second coach note.
     """
     from services.missed import hard_day, move_missed
-    from ui.no_watch import missed_session
 
     season = open_season(principal, directory, today)
     session = _session_on(season.plan, day)
     if session is None:
         raise ApiError(400, "That day is not in this season.")
-    row = missed_session(session)
-    if row is None:
-        raise ApiError(400, "That workout is not in this plan.")
-    if "mark" in row:
-        row = dict(row)
-        row.pop("mark", None)
+    row = _miss_row(session)
     # The move rules stay in services.missed. This only asks whether the day is hard.
     missed_hard = hard_day(season.plan, day)
-    moved = move_missed(season.plan, day)
-    previous = season.digest
-    if moved.get("changed") and isinstance(moved.get("plan"), dict):
+    prior = _copy_plan(season.plan)
+    prior_actuals = deepcopy(season.actuals) if isinstance(season.actuals, dict) else {}
+    moved = move_missed(_copy_plan(season.plan), day)
+    day_key = str(session.get("date") or day)
+    existing = season.actuals.get(day_key) if isinstance(season.actuals, dict) else None
+    plan_changed = bool(moved.get("changed") and isinstance(moved.get("plan"), dict))
+    actual_changed = existing != row
+    if not plan_changed and not actual_changed:
+        return season, True, None
+    if plan_changed:
         season.plan = moved["plan"]
-    season.actuals[str(session.get("date"))] = row
+    if actual_changed:
+        season.actuals[day_key] = row
+    if type(today) is date:
+        _commit_adjust(principal, directory, season, prior, prior_actuals, today, day_key, missed_hard)
+    else:
+        previous = season.digest
+        _refresh_digest(season)
+        _save(principal, directory, season, previous)
+    return season, True, None
+
+
+def apply_too_hard(principal: Principal, directory, season: OpenSeason, today: date, day: str) -> dict:
+    """One tap. The next same-family session steps once, or the plan stays.
+
+    The step is ui.ease. This does not write a mark or a coach note.
+    """
+    from engines.season import typed_result_dates
+    from ui.ease import ease_next
+
+    if type(today) is not date:
+        raise ApiError(400, "That day is not in this season.", reason_code="ease_bound")
+    if _session_on(season.plan, day) is None:
+        raise ApiError(400, "That day is not in this season.", reason_code="ease_bound")
+    prior = _copy_plan(season.plan)
+    prior_actuals = deepcopy(season.actuals) if isinstance(season.actuals, dict) else {}
+    result = ease_next(_copy_plan(season.plan), day, typed_dates=typed_result_dates(season.actuals))
+    changed = bool(result.get("changed") and isinstance(result.get("plan"), dict))
+    if changed:
+        season.plan = result["plan"]
+        _commit_adjust(principal, directory, season, prior, prior_actuals, today, day, False)
+    return {
+        "reason_code": result.get("reason_code") or "ease_bound",
+        "changed": changed,
+        "season": season,
+    }
+
+
+def apply_move(principal: Principal, directory, season: OpenSeason, today: date, day: str) -> dict:
+    """Move a missed quality day once, inside its week. The miss is not a mark."""
+    from services.missed import hard_day, move_missed
+
+    if type(today) is not date:
+        raise ApiError(400, "That day is not in this season.", reason_code="missed_bound")
+    session = _session_on(season.plan, day)
+    if session is None:
+        raise ApiError(400, "That day is not in this season.", reason_code="missed_bound")
+    missed_hard = hard_day(season.plan, day)
+    prior = _copy_plan(season.plan)
+    prior_actuals = deepcopy(season.actuals) if isinstance(season.actuals, dict) else {}
+    moved = move_missed(_copy_plan(season.plan), day)
+    changed = bool(moved.get("changed") and isinstance(moved.get("plan"), dict))
+    if changed:
+        season.plan = moved["plan"]
+        row = moved.get("row") if isinstance(moved.get("row"), dict) else _miss_row(session)
+        if "mark" in row:
+            row = {key: value for key, value in row.items() if key != "mark"}
+        season.actuals[str(session.get("date") or day)] = row
+        _commit_adjust(principal, directory, season, prior, prior_actuals, today, day, missed_hard)
+    return {
+        "reason_code": moved.get("reason_code") or "missed_bound",
+        "changed": changed,
+        "season": season,
+    }
+
+
+def apply_skip(principal: Principal, directory, season: OpenSeason, today: date, day: str) -> dict:
+    """Skip this day. No mark is written, and the session stays on its date."""
+    from services.missed import hard_day
+
+    if type(today) is not date:
+        raise ApiError(400, "That day is not in this season.", reason_code="skip_bound")
+    session = _session_on(season.plan, day)
+    if session is None:
+        raise ApiError(400, "That day is not in this season.", reason_code="skip_bound")
+    template = session.get("template_id")
+    if not isinstance(template, str) or not template.strip():
+        raise ApiError(400, "That workout is not in this plan.", reason_code="skip_bound")
+    row = {
+        "template_id": template.strip(),
+        "missed": True,
+        "skipped": True,
+        "numbers": [],
+        "text": "",
+    }
+    existing = season.actuals.get(day) if isinstance(season.actuals, dict) else None
+    if isinstance(existing, dict) and existing.get("skipped") is True and "mark" not in existing:
+        return {"reason_code": "skip_bound", "changed": False, "season": season}
+    missed_hard = hard_day(season.plan, day)
+    prior = _copy_plan(season.plan)
+    prior_actuals = deepcopy(season.actuals) if isinstance(season.actuals, dict) else {}
+    season.actuals[day] = row
+    _commit_adjust(principal, directory, season, prior, prior_actuals, today, day, missed_hard)
+    return {"reason_code": "session_skipped", "changed": True, "season": season}
+
+
+def apply_undo(principal: Principal, directory, season: OpenSeason, today: date) -> dict:
+    """Put the plan and the results back. A later day is refused.
+
+    This does not write a mark or a coach note.
+    """
+    if type(today) is not date:
+        raise ApiError(400, "Undo is only available the same day.", reason_code="undo_refused")
+    record = _undo_record(season.plan)
+    if record is None or record.get("on") != today.isoformat():
+        raise ApiError(400, "Undo is only available the same day.", reason_code="undo_refused")
+    restored = record["plan"]
+    actuals = record["actuals"]
+    if _tree_scored(restored) or _tree_scored(actuals):
+        raise ApiError(400, "A plan with a score is rejected.", reason_code="undo_refused")
+    season.plan = restored
+    season.actuals = deepcopy(actuals)
+    previous = season.digest
     _refresh_digest(season)
     _save(principal, directory, season, previous)
-    if missed_hard:
-        from api.team_store import remember_notice
-
-        remember_notice(principal, directory, "coach_hard_day_missed")
-    return season, True, None
+    return {"reason_code": "undo_restored", "changed": True, "season": season}
 
 
 def apply_ease(principal: Principal, directory, season: OpenSeason, day: str) -> dict:
