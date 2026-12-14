@@ -56,7 +56,7 @@ For every deletion request:
 3. If those tables exist:
 
    - Read the access token only long enough to revoke or disconnect at Intervals.icu, on the server. Do not put the token in the ticket, a log line, or the reply.
-   - Delete every row for this `user_id` from `public.connections`, `public.intervals_oauth`, and `public.intervals_activities`.
+   - Delete every row for this `user_id` from `public.connections`, `public.intervals_oauth`, `public.intervals_activities`, and `public.intervals_backfill` (045; the shared `intervals_backfill_budget` row is not an athlete and stays).
    - Confirm zero remaining rows for that `user_id`.
 4. Do not delete the shared `RIO_INTERVALS_*` env values during one athlete's request. Those are app configuration, not that athlete's data.
 5. Synthetic files under `tests/fixtures/intervals/` are fixtures, not athlete stores. Leave them alone.
@@ -99,7 +99,7 @@ Delete or confirm cascade for this `user_id` / `profiles.id`:
 | `public.strava_activities` | Already cleared in section 3; re-check. |
 | `public.strava_tokens` | Already cleared in section 3; re-check. |
 | `public.strava_oauth` | Already cleared in section 3; re-check. |
-| `public.connections`, `public.intervals_oauth`, `public.intervals_activities` | Intervals tokens (ciphertext), oauth nonce, and hub activities. Already cleared in section 4; re-check. Do not copy a token or ciphertext into the ticket. |
+| `public.connections`, `public.intervals_oauth`, `public.intervals_activities`, `public.intervals_backfill` | Intervals tokens (ciphertext), oauth nonce, hub activities, and the backfill cursor. Already cleared in section 4; re-check. Do not copy a token or ciphertext into the ticket. The shared `intervals_backfill_budget` row is not this athlete. |
 | `public.reviews` | One review per account. Not kept: removed with the profile. Kept: `user_id` set null, `pr_text` and `pr_label` cleared, and the row stays (RV9). The Settings box Keep my review starts unchecked. Confirm zero rows for this `user_id`. Do not copy `body`, `stars`, or `prompt_source` into the ticket. |
 | `public.review_reports` | `reporter_id` is set null when that account goes. Confirm zero rows for this `reporter_id`. Do not copy any text into the ticket. |
 | `public.review_log` | `actor_id` is set null. A reason code can remain with no account id and no body. Confirm zero rows for this `actor_id`. |

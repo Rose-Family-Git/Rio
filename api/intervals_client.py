@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import json
 import math
+import re
 from datetime import datetime, timedelta, timezone
 from email.utils import parsedate_to_datetime
 
@@ -30,6 +31,8 @@ _SECRET_SCAN = 8
 _METHODS = frozenset({"GET", "POST", "PUT", "DELETE"})
 _BLOCKED = ("oauth", "token", "refresh")
 _SCORE_WORDS = ("score", "probability", "readiness")
+_DATE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
+_QUERY_KEYS = ("oldest", "newest")
 
 API_ROOT = "https://intervals.icu"
 HEADER_LIMIT = "X-RateLimit-Limit"
@@ -106,12 +109,16 @@ class IntervalsClient:
         self.sleep = sleep
         self.budget = budget
 
-    def call(self, store, user_id: str, method: str, path: str) -> dict:
-        """One hub call, or the fixed daily refusal when the budget is spent."""
+    def call(self, store, user_id: str, method: str, path: str, *, query: dict | None = None) -> dict:
+        """One hub call, or the fixed daily refusal when the budget is spent.
+
+        query, when set, may carry only oldest and newest as YYYY-MM-DD.
+        The path itself still cannot contain a question mark.
+        """
         if not configured():
             raise IntervalsClientError(MSG_OFF)
         verb = _method(method)
-        url = _url(path)
+        url = _url(path, query)
         if verb is None or url is None:
             raise IntervalsClientError(MSG_REFUSED)
         if not self.budget.available(self._now()):
@@ -272,7 +279,7 @@ def _method(method: object) -> str | None:
     return verb
 
 
-def _url(path: object) -> str | None:
+def _url(path: object, query: object = None) -> str | None:
     if not isinstance(path, str) or not path.startswith("/api/v1/"):
         return None
     if path != path.strip() or ".." in path or "\\" in path or "?" in path or "#" in path:
@@ -282,7 +289,31 @@ def _url(path: object) -> str | None:
         return None
     if any(char.isspace() or ord(char) < 33 or ord(char) == 127 for char in path):
         return None
-    return API_ROOT + path
+    if query is None:
+        return API_ROOT + path
+    built = _query(query)
+    if built is None:
+        return None
+    if not built:
+        return API_ROOT + path
+    return API_ROOT + path + "?" + built
+
+
+def _query(query: object) -> str | None:
+    """oldest and newest dates only. Anything else refuses the call."""
+    if not isinstance(query, dict):
+        return None
+    if any(key not in _QUERY_KEYS for key in query):
+        return None
+    parts = []
+    for key in _QUERY_KEYS:
+        if key not in query:
+            continue
+        value = query[key]
+        if not isinstance(value, str) or _DATE.fullmatch(value) is None:
+            return None
+        parts.append(key + "=" + value)
+    return "&".join(parts)
 
 
 def _token_ok(token: object) -> bool:

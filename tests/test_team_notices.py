@@ -157,7 +157,7 @@ def test_copy_is_fixed_and_bans_readiness_and_medical_words() -> None:
     numbers = [int(name.split("_", 1)[0]) for name in names]
     if numbers != sorted(numbers) or len(numbers) != len(set(numbers)) or 4 in numbers:
         raise AssertionError(names)
-    if not names[-1].startswith("044_"):
+    if not names[-1].startswith("045_"):
         raise AssertionError(names[-1])
 
 

@@ -632,8 +632,9 @@ def test_client_is_not_a_route_and_writes_no_mark(monkeypatch) -> None:
     if "def reject_score(" not in flow:
         raise AssertionError("reject_score was removed")
     named = sorted(item.name for item in (ROOT / "supabase" / "migrations").iterdir() if item.name[:3].isdigit())
-    if "045" in {item[:3] for item in named}:
-        raise AssertionError(named)
+    backfill = [item for item in named if item.startswith("045")]
+    if backfill != ["045_intervals_backfill.sql"]:
+        raise AssertionError(backfill)
     app = create_app(directory=None, frontend_origin="http://localhost:3000", load_env=False)
     web = TestClient(app, base_url="https://testserver")
     for flag in ("", "on"):

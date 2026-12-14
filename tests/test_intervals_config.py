@@ -226,7 +226,9 @@ def test_modules_do_not_call_out_or_store_a_credential() -> None:
         path.name for path in migrations.iterdir() if "interval" in path.name.casefold()
     )
     # INT-01 still stores no credential. 043 is the service-role store from INT-02.
-    if named != ["043_intervals.sql"]:
+    # 045 is the backfill cursor from INT-06. Any other intervals file is refused.
+    allowed = {"043_intervals.sql", "045_intervals_backfill.sql"}
+    if "043_intervals.sql" not in named or any(name not in allowed for name in named):
         raise AssertionError(named)
 
 
