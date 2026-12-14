@@ -244,7 +244,13 @@ def render_plan_prompt() -> bool:
     """The card after Generate. True when the athlete taps Not now.
 
     Connect uses connect_url(), the same OAuth link as Settings.
+    An open Intervals guard does not draw the card.
     """
+    from api.activity_sources import activity_sources
+    from api.intervals_config import configured as intervals_configured
+
+    if not activity_sources(intervals_configured=intervals_configured())["offer_strava"]:
+        return False
     st.markdown(
         '<div class="rio-card">'
         '<h2 class="rio-week-title">Your plan is ready.</h2>'

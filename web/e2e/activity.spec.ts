@@ -105,6 +105,7 @@ async function install(
     lastSyncAt?: number | null;
     sync?: { status: number; body: unknown };
     delaySync?: Promise<void>;
+    intervals?: boolean;
   },
 ) {
   let signed = false;
@@ -159,6 +160,19 @@ async function install(
     }
     if (path === "/strava/disconnect") return json(route, { connected: false });
     if (path === "/strava/callback") return json(route, { connected: true, athlete_name: "Ada Lovelace" });
+    if (path === "/intervals/status") {
+      if (options.intervals) {
+        return json(route, {
+          connected: false,
+          athlete_id: "",
+          scope: "",
+          status: "disconnected",
+          access_token: "must-not-render",
+          refresh_token: "must-not-render",
+        });
+      }
+      return json(route, { detail: "Not Found" }, 404);
+    }
     if (path === "/activities") {
       if (options.season === "none") return json(route, { detail: "No current season." }, 404);
       return json(route, activities({ connected: options.connected, notice: options.notice, cards: options.cards, last: lastSync, garmin: options.garmin }));
@@ -253,6 +267,18 @@ test("a Garmin run shows the device next to the title and on the charts", async 
   await expect(page.locator(".rio-volume .rio-run-attribution")).toHaveText("Garmin Forerunner 265");
   await expect(page.locator(".rio-heart .rio-run-attribution")).toHaveText("Garmin Forerunner 265");
   await expect(run.locator(".rio-run-attribution")).toHaveCSS("font-size", "13px");
+});
+
+test("an open Intervals guard points the empty week at Intervals", async ({ page }) => {
+  await install(page, { notice: "Strava is not configured.", intervals: true });
+  await sign(page);
+  await page.goto("/activity");
+  await expect(page.getByText("Intervals.icu isn't connected")).toBeVisible();
+  await expect(page.getByRole("link", { name: "Connect Intervals.icu in Settings" })).toHaveAttribute("href", "/settings");
+  await expect(page.getByText("Connect Strava", { exact: false })).toHaveCount(0);
+  await expect(page.getByText("Strava isn't connected")).toHaveCount(0);
+  await expect(page.getByText("must-not-render")).toHaveCount(0);
+  await expect(page.getByText("No runs yet.")).toBeVisible();
 });
 
 test("a disconnected account shows the empty line and the Strava card", async ({ page }) => {

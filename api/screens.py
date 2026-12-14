@@ -676,7 +676,8 @@ def home_view(
     streams: dict | None = None,
 ) -> dict:
     from ui.accounts import home_greeting
-    from ui.plan_strava import should_offer_strava
+    from api.activity_sources import strava_offer_for
+    from api.intervals_config import configured as intervals_configured
 
     prefs = account_prefs(principal, directory)
     # The greeting is the username, then the nickname. The account name is not shown.
@@ -689,10 +690,11 @@ def home_view(
         "athlete": athlete_payload(principal, prefs),
         "hello": home_greeting(named),
         "strava": strava,
-        "strava_offer": should_offer_strava(
+        "strava_offer": strava_offer_for(
             just_generated=just_generated,
             connected=connected,
             dismissed=prefs.get("strava_prompt_seen") is True,
+            intervals_configured=intervals_configured(),
         ),
         "season": None,
         "copy": no_plan_copy(),
@@ -1000,8 +1002,13 @@ def connection_notice(connected: bool, stored: object) -> tuple[list, str | None
     """
     from ui.activities import NOT_CONNECTED_NOTICE
 
+    from api.activity_sources import activity_sources
+    from api.intervals_config import configured as intervals_configured
+
     rows = stored if isinstance(stored, list) else []
     if connected:
+        return rows, None
+    if not activity_sources(intervals_configured=intervals_configured())["offer_strava"]:
         return rows, None
     return rows, NOT_CONNECTED_NOTICE
 

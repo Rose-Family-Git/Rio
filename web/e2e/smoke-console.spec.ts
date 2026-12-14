@@ -38,6 +38,8 @@ function ignored(text: string, path: string): boolean {
   if (text.includes("/pace-charts") && text.includes("404")) return true;
   // Team membership is a missing path unless the server teams flag is on.
   if (text.includes("/teams/mine") && text.includes("404")) return true;
+  // Intervals stays a missing path unless the INT-01 guard is open.
+  if (text.includes("/intervals/status") && text.includes("404")) return true;
   return false;
 }
 

@@ -5,6 +5,8 @@ import { useEffect, useState } from "react";
 import { Footer } from "./Footer";
 import { Nav } from "./Nav";
 import { RequireUser } from "./RequireUser";
+import { activitySource, withoutStravaPrompt } from "@/lib/activity-source";
+import { intervalsProbe } from "@/lib/intervals-client";
 import { GUIDE_LEDE, GUIDE_SECTIONS, GUIDE_TITLE } from "@/lib/guide-copy";
 import { Glossary } from "./Glossary";
 
@@ -44,6 +46,20 @@ export function GuideView() {
 
 function GuideBody() {
   const [current, setCurrent] = useState(GUIDE_SECTIONS[0]?.id ?? "");
+  const [showIntervals, setShowIntervals] = useState<boolean | null>(null);
+  useEffect(() => {
+    let live = true;
+    intervalsProbe()
+      .then((probe) => {
+        if (live) setShowIntervals(activitySource(probe).showIntervals);
+      })
+      .catch(() => {
+        if (live) setShowIntervals(false);
+      });
+    return () => {
+      live = false;
+    };
+  }, []);
   useEffect(() => {
     const nodes = GUIDE_SECTIONS.map((section) => document.getElementById(section.id)).filter(
       (node): node is HTMLElement => node instanceof HTMLElement,
@@ -93,7 +109,7 @@ function GuideBody() {
               {section.bullets ? (
                 section.id === "getting-started" ? (
                   <ol>
-                    {section.bullets.map((item) => (
+                    {withoutStravaPrompt(section.bullets, showIntervals !== false).map((item) => (
                       <li key={item}>{item}</li>
                     ))}
                   </ol>

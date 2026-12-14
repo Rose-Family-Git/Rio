@@ -1863,32 +1863,44 @@ def _strava_prompt_dismissed() -> bool:
     return st.session_state.get("rio_strava_prompt_seen") is True
 
 
+def _intervals_hub() -> bool:
+    """True when Intervals.icu is the connect option. A closed guard stays Strava."""
+    from api.activity_sources import activity_sources
+    from api.intervals_config import configured as intervals_configured
+
+    return activity_sources(intervals_configured=intervals_configured())["show_intervals"] is True
+
+
 def _arm_strava_prompt() -> None:
     """After a successful generate, offer Strava once if it is not connected."""
-    from ui.plan_strava import should_offer_strava
+    from api.activity_sources import strava_offer_for
+    from api.intervals_config import configured as intervals_configured
     from ui.strava_ui import strava_connected
 
     _remember_strava_connected()
-    if should_offer_strava(
+    if strava_offer_for(
         just_generated=True,
         connected=strava_connected(),
         dismissed=_strava_prompt_dismissed(),
+        intervals_configured=intervals_configured(),
     ):
         st.session_state["rio_strava_offer"] = True
 
 
 def _maybe_strava_prompt() -> None:
     """The card on the page that opens right after Generate."""
-    from ui.plan_strava import should_offer_strava
+    from api.activity_sources import strava_offer_for
+    from api.intervals_config import configured as intervals_configured
     from ui.strava_ui import render_plan_prompt, strava_connected
 
     _remember_strava_connected()
     if st.session_state.get("rio_strava_offer") is not True:
         return
-    if not should_offer_strava(
+    if not strava_offer_for(
         just_generated=True,
         connected=strava_connected(),
         dismissed=_strava_prompt_dismissed(),
+        intervals_configured=intervals_configured(),
     ):
         st.session_state["rio_strava_offer"] = False
         return
@@ -2537,6 +2549,8 @@ def _activities_notice() -> None:
     lowered = message.lower()
     missing = "is not set" in lowered or "not configured" in lowered
     if missing:
+        if _intervals_hub():
+            return
         st.markdown(
             '<div class="rio-card rio-card-tight">'
             "<p class=\"rio-mark-label\">Strava isn't connected</p>"
@@ -5408,6 +5422,25 @@ def page_activity() -> None:
                 unsafe_allow_html=True,
             )
             st.button("Refresh", key="activity-refresh")
+    elif _intervals_hub():
+        from api.activity_sources import INTERVALS_EMPTY_LEAD, INTERVALS_EMPTY_LINK, INTERVALS_EMPTY_REST
+
+        st.markdown(
+            '<p class="rio-note"><strong>'
+            + _esc(INTERVALS_EMPTY_LEAD)
+            + "</strong> "
+            + _esc(INTERVALS_EMPTY_REST)
+            + "</p>",
+            unsafe_allow_html=True,
+        )
+        for _label_text, _settings_page in _MORE_PAGES:
+            if _label_text == "Settings":
+                with st.container(key="rio-intervals-settings"):
+                    st.page_link(
+                        _settings_page,
+                        label=INTERVALS_EMPTY_LINK,
+                        icon="",
+                    )
     else:
         st.markdown(
             '<p class="rio-note"><strong>No runs yet.</strong> '
@@ -6224,28 +6257,24 @@ def page_settings() -> None:
                 unsafe_allow_html=True,
             )
 
+    if _intervals_hub():
+        from ui.intervals_permission import INTERVALS_DISCONNECT, INTERVALS_PERMISSION
+
+        with st.container(key="rio-settings-intervals"):
+            with st.expander("Intervals.icu", expanded=False):
+                st.markdown(_label("Intervals.icu"), unsafe_allow_html=True)
+                st.markdown(
+                    f'<p class="rio-settings-note">{_esc(INTERVALS_PERMISSION)}</p>'
+                    f'<p class="rio-settings-note">{_esc(INTERVALS_DISCONNECT)}</p>',
+                    unsafe_allow_html=True,
+                )
+
     with st.container(key="rio-settings-strava"):
         with st.expander("Strava", expanded=False):
             from ui.strava_ui import render_settings
 
             render_settings()
             _remember_strava_connected()
-
-    with st.container(key="rio-settings-intervals"):
-        with st.expander("Intervals.icu", expanded=False):
-            from ui.intervals_permission import (
-                INTERVALS_DISCONNECT,
-                INTERVALS_NOT_OFFERED,
-                INTERVALS_PERMISSION,
-            )
-
-            st.markdown(_label("Intervals.icu"), unsafe_allow_html=True)
-            st.markdown(
-                f'<p class="rio-settings-note">{_esc(INTERVALS_PERMISSION)}</p>'
-                f'<p class="rio-settings-note">{_esc(INTERVALS_NOT_OFFERED)}</p>'
-                f'<p class="rio-settings-note">{_esc(INTERVALS_DISCONNECT)}</p>',
-                unsafe_allow_html=True,
-            )
 
     with st.container(key="rio-settings-danger"):
         st.markdown(

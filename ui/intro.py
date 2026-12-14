@@ -28,10 +28,26 @@ STEPS = (
 )
 
 
+def guide_steps() -> tuple[tuple[str, str], ...]:
+    """The three steps. A closed guard keeps Connect Strava."""
+    from api.activity_sources import INTRO_INTERVALS_BODY, INTRO_INTERVALS_TITLE, activity_sources
+    from api.intervals_config import configured as intervals_configured
+
+    if not activity_sources(intervals_configured=intervals_configured())["show_intervals"]:
+        return STEPS
+    swapped = []
+    for title, body in STEPS:
+        if title == "Connect Strava":
+            swapped.append((INTRO_INTERVALS_TITLE, INTRO_INTERVALS_BODY))
+        else:
+            swapped.append((title, body))
+    return tuple(swapped)
+
+
 def guide_html() -> str:
     """The three steps. Buttons are drawn beside this card."""
     steps = []
-    for index, (title, body) in enumerate(STEPS, start=1):
+    for index, (title, body) in enumerate(guide_steps(), start=1):
         steps.append(
             '<li class="rio-intro-step">'
             f'<span class="rio-intro-num">{index}</span>'

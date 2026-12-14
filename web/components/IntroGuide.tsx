@@ -1,17 +1,18 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Footer } from "./Footer";
 import { Nav } from "./Nav";
 import { RequireUser } from "./RequireUser";
+import { activitySource, introStep } from "@/lib/activity-source";
 import { ApiError, api } from "@/lib/api";
+import { intervalsProbe } from "@/lib/intervals-client";
 import { useAuth } from "@/lib/auth";
 import { ErrorText } from "./ErrorText";
 
 const STEPS = [
   ["Set your goal", "On Start, enter your 800 m times and choose Generate season plan."],
-  ["Connect Strava", "In Settings, connect Strava so your runs show up."],
   ["Check your plan", "Open Plan each day and mark how it went."],
 ] as const;
 
@@ -27,6 +28,21 @@ function IntroBody() {
   const router = useRouter();
   const { refresh } = useAuth();
   const [error, setError] = useState("");
+  const [middle, setMiddle] = useState<readonly [string, string] | null>(null);
+
+  useEffect(() => {
+    let live = true;
+    intervalsProbe()
+      .then((probe) => {
+        if (live) setMiddle(introStep(activitySource(probe).showIntervals));
+      })
+      .catch(() => {
+        if (live) setMiddle(introStep(false));
+      });
+    return () => {
+      live = false;
+    };
+  }, []);
 
   async function finish() {
     try {
@@ -48,7 +64,7 @@ function IntroBody() {
           <p className="rio-intro-kicker">Welcome</p>
           <h1>Start here</h1>
           <ol>
-            {STEPS.map(([title, body], index) => (
+            {[STEPS[0], ...(middle ? [middle] : []), STEPS[1]].map(([title, body], index) => (
               <li key={title}>
                 <span>{index + 1}</span>
                 <div>
