@@ -14,7 +14,13 @@ This file does not fetch activities. No model. No spend. No scores.
 
 from __future__ import annotations
 
-from engines.season import adapt, copy_adapt_log, keep_race_checklist, keep_replay_fields
+from engines.season import (
+    adapt,
+    copy_adapt_log,
+    keep_race_checklist,
+    keep_replay_fields,
+    typed_result_dates,
+)
 from ui.last_session import fit_slots
 from ui.no_watch import timed_mark
 from ui.plan_store import MARKS
@@ -91,8 +97,15 @@ def auto_adapt(
             if isinstance(later, int) and not isinstance(later, bool) and later > week:
                 del remembered[later]
         try:
-            working = adapt(_strip(remembered[week]), week, outcome)
+            working = adapt(
+                _strip(remembered[week]),
+                week,
+                outcome,
+                typed_dates=typed_result_dates(working_actuals),
+                race_dates=plan.get("coach_race_dates") if isinstance(plan, dict) else None,
+            )
             keep_race_checklist(plan, working)
+            keep_replay_fields(plan, working)
         except ValueError:
             for item in ready:
                 working_actuals.pop(item["date"], None)
