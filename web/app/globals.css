@@ -4328,7 +4328,63 @@ button.rio-text-link:disabled {
   letter-spacing: 0.12em;
   color: var(--ink);
 }
-.rio-invite-actions { margin-top: var(--space-4); }
+.rio-invite-actions { margin-top: var(--space-4); flex-wrap: wrap; }
+.rio-team-roster-head { flex-wrap: wrap; }
+.rio-team-roster-actions,
+.rio-team-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+.rio-team-actions { margin: var(--space-3) 0 var(--space-4); }
+.rio-team-actions .rio-secondary,
+.rio-team-roster-actions .rio-secondary { width: auto; margin-top: 0; }
+.rio-invite-panel .rio-stack {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0.3rem;
+  margin: var(--space-3) 0 0;
+  color: var(--ink);
+  font-size: 0.95rem;
+  font-weight: 600;
+}
+.rio-invite-panel .rio-stack input,
+.rio-invite-panel .rio-stack select {
+  display: block;
+  width: 100%;
+  box-sizing: border-box;
+  min-height: 2.8rem;
+  margin: 0;
+  padding: 7.2px var(--space-3);
+  border: 1px solid var(--line-input);
+  border-radius: var(--radius);
+  background: var(--raised);
+  color: var(--ink);
+  font: inherit;
+  font-weight: 500;
+}
+.rio-invite-panel .rio-stack input:read-only { color: var(--ink-2); background: var(--paper); }
+.rio-invite-panel .rio-choice-set {
+  border: 0;
+  margin: var(--space-3) 0 0;
+  padding: 0;
+}
+.rio-invite-panel .rio-choice-set legend,
+.rio-invite-panel .rio-mark-label {
+  color: var(--ink-2);
+  font-size: var(--fs-sm);
+  font-weight: var(--fw-semibold);
+}
+.rio-invite-panel > .rio-secondary { margin-top: var(--space-2); }
+.rio-workout-list {
+  list-style: none;
+  margin: var(--space-2) 0 0;
+  padding: 0;
+  max-height: 16rem;
+  overflow: auto;
+}
+.rio-workout-list .rio-check { margin-top: var(--space-2); }
 @media (max-width: 720px) {
   .rio-team-layout { grid-template-columns: minmax(0, 1fr); }
   .page-team .rio-hero h1 { font-size: var(--fs-hero-phone); }

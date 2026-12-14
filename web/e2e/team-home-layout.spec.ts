@@ -167,6 +167,162 @@ test("an athlete does not get the coach home", async ({ page }) => {
   await expect(page.getByTestId("team-roster")).toHaveCount(0);
 });
 
+test("a workout that is not on the allowed list cannot be saved", async ({ page }) => {
+  await stubCoach(page);
+  await page.route("**/teams/team-1/athletes/ada-1", (route) =>
+    json(route, {
+      ...detail("ada-1"),
+      share: { plan: true, results: true, health: false },
+      sessions: [
+        {
+          date: "2026-12-05",
+          weekday: "Saturday",
+          template_id: "se_400_r90_x6",
+          reason_codes: ["phase_4"],
+        },
+      ],
+    }),
+  );
+  await page.route("**/allowed-workouts", (route) =>
+    json(route, {
+      date: "2026-12-05",
+      phase: 4,
+      workouts: ["se_400_r90_x2", "se_400_r90_x4"],
+      reason_code: "workout_allowed",
+      ontology_version: "rio/v0.3",
+    }),
+  );
+  const posted: string[] = [];
+  await page.route("**/days/*/session", async (route) => {
+    const body = route.request().postDataJSON() as { template_id?: string };
+    posted.push(String(body?.template_id || ""));
+    return json(
+      route,
+      { detail: "That workout is not on the list for that day.", reason_code: "workout_not_allowed" },
+      422,
+    );
+  });
+
+  await page.goto("/team");
+  await page.getByRole("button", { name: "Pick workout" }).click();
+  await expect(page.getByTestId("pick-workout")).toBeVisible();
+  await expect(page.getByText("Rio sets the pace.")).toBeVisible();
+  await expect(page.getByRole("radio", { name: "2 × 400 m" })).toBeVisible();
+  await expect(page.getByRole("radio", { name: "4 × 400 m" })).toBeVisible();
+  await expect(page.getByRole("radio", { name: "6 × 400 m" })).toHaveCount(0);
+  await page.getByTestId("lock-session").click();
+  await expect(page.getByText("That workout is not on the list for that day.")).toBeVisible();
+  await expect(page.getByText("Locked a session.")).toHaveCount(0);
+  await expect(page.getByTestId("pick-workout")).toBeVisible();
+  expect(posted).toEqual(["se_400_r90_x2"]);
+  const text = await page.locator("body").innerText();
+  expect(text).not.toMatch(/\bscore\b/i);
+  expect(text).not.toMatch(/\bprobability\b/i);
+  expect(text).not.toMatch(/\breadiness\b/i);
+});
+
+test("coach dialogs place an exercise and a main race, and team-wide omits the athlete", async ({ page }) => {
+  await stubCoach(page);
+  const library = {
+    count: 1,
+    workouts: [{ id: "se_400_r90_x2", description: "400 m repeats", capacity: "Speed", family: "se", phases: [4] }],
+    families: [],
+  };
+  await page.route("**/library", (route) => json(route, library));
+  await page.route("**/library?*", (route) => json(route, library));
+  const exercises: { placed_on?: string; exercise_id?: string; athlete_id?: string }[] = [];
+  await page.route("**/teams/team-1/exercises", async (route) => {
+    exercises.push(route.request().postDataJSON());
+    return json(route, { exercises: [], reason_code: "coach_exercise_placed" });
+  });
+  const events: { athlete_id?: string; kind?: string; name?: string; main?: boolean; event_on?: string }[] = [];
+  await page.route("**/teams/team-1/events", async (route) => {
+    events.push(route.request().postDataJSON());
+    return json(route, { event: { id: "ev-1", status: "pending" }, reason_code: "coach_main_race_proposed" });
+  });
+
+  await page.goto("/team");
+  await page.getByRole("button", { name: "Assign exercise" }).click();
+  await expect(page.getByText("Place an exercise from the frozen menu.")).toBeVisible();
+  await expect(page.getByText("The athlete logs that exercise.")).toBeVisible();
+  await expect(page.getByTestId("assign-exercises")).toContainText("Ada");
+  await page.getByRole("button", { name: "Assign", exact: true }).click();
+  await expect(page.getByTestId("team-write-note")).toHaveText("Placed an exercise.");
+  expect(exercises[0]).toEqual({ placed_on: "2026-12-05", exercise_id: "se_400_r90_x2", athlete_id: "ada-1" });
+
+  await page.getByRole("button", { name: "Add event" }).click();
+  await expect(page.getByText("A main race stays pending until the athlete accepts.")).toBeVisible();
+  await expect(page.getByText("A smaller race or a calendar event is stored immediately.")).toBeVisible();
+  await page.getByLabel("Name").fill("Club 800");
+  await page.getByRole("radio", { name: "Race" }).check();
+  await page.getByRole("checkbox", { name: "Main race" }).check();
+  await page.getByRole("button", { name: "Place" }).click();
+  await expect(page.getByTestId("team-write-note")).toHaveText("Proposed a main-race change.");
+  expect(events[0]).toEqual({
+    athlete_id: "ada-1",
+    event_on: "2026-12-05",
+    kind: "race",
+    name: "Club 800",
+    main: true,
+  });
+
+  await page.getByRole("button", { name: "Settings" }).click();
+  await expect(page.getByLabel("Team name")).toHaveValue("Team");
+  await expect(page.getByText("A new code replaces the last one.")).toBeVisible();
+  await page.getByRole("button", { name: "Create invite code" }).click();
+  await expect(page.getByTestId("invite-dialog")).toBeVisible();
+  await page.getByRole("button", { name: "Close" }).click();
+
+  await page.getByRole("button", { name: "Settings" }).click();
+  await page.getByRole("button", { name: "Assign for the team" }).click();
+  await expect(page.getByTestId("assign-exercises")).toContainText("Everyone on the team");
+  await page.getByRole("button", { name: "Assign", exact: true }).click();
+  await expect(page.getByTestId("team-write-note")).toHaveText("Placed an exercise.");
+  expect(exercises[1]).toEqual({ placed_on: "2026-12-05", exercise_id: "se_400_r90_x2" });
+  expect(exercises[1]?.athlete_id).toBeUndefined();
+});
+
+test("unlock restores rio's session", async ({ page }) => {
+  await stubCoach(page);
+  await page.route("**/teams/team-1/athletes/ada-1", (route) =>
+    json(route, {
+      ...detail("ada-1"),
+      share: { plan: true, results: true, health: false },
+      sessions: [
+        {
+          date: "2026-12-05",
+          weekday: "Saturday",
+          template_id: "se_400_r90_x2",
+          reason_codes: ["phase_4", "coach_session_locked"],
+        },
+      ],
+    }),
+  );
+  await page.route("**/allowed-workouts", (route) =>
+    json(route, {
+      date: "2026-12-05",
+      phase: 4,
+      workouts: ["se_400_r90_x2"],
+      reason_code: "workout_allowed",
+    }),
+  );
+  let deleted = false;
+  await page.route("**/days/*/session", async (route) => {
+    if (route.request().method() === "DELETE") deleted = true;
+    return json(route, {
+      date: "2026-12-05",
+      template_id: "se_400_r90_x2",
+      locked: false,
+      reason_code: "coach_session_unlocked",
+    });
+  });
+  await page.goto("/team");
+  await page.getByRole("button", { name: "Pick workout" }).click();
+  await page.getByRole("button", { name: "Restore rio's session" }).click();
+  await expect(page.getByTestId("team-write-note")).toHaveText("Restored rio's session.");
+  expect(deleted).toBe(true);
+});
+
 test("the roster stacks under the athlete on a phone", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await stubCoach(page);

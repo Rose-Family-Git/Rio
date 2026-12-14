@@ -1,5 +1,6 @@
 import type { ConfirmLink } from "./confirm-link";
 import type { PromptReply, SkewReport } from "./review-prompt";
+import type { EventWrite, ExerciseWrite } from "./coach-dialogs";
 import type { CoachAthlete, CoachRoster, TeamInvite, TeamMine } from "./team-home";
 import type { AdminReview, QueueReason } from "./review-queue";
 import type { JoinTeamBody, StoredShare, TeamMine as AthleteTeam } from "./team";
@@ -798,6 +799,35 @@ export const api = {
     request<{ id: string; status: string; reason_code: string }>(
       `/teams/mine/events/${encodeURIComponent(id)}/decline`,
       { method: "POST", body: JSON.stringify({}) },
+    ),
+
+  placeExercises: (teamId: string, body: ExerciseWrite) =>
+    request<{ exercises: unknown[]; reason_code: string }>(`/teams/${encodeURIComponent(teamId)}/exercises`, {
+      method: "POST",
+      body: JSON.stringify(body),
+    }),
+
+  placeEvent: (teamId: string, body: EventWrite) =>
+    request<{ event: unknown; reason_code: string }>(`/teams/${encodeURIComponent(teamId)}/events`, {
+      method: "POST",
+      body: JSON.stringify(body),
+    }),
+
+  allowedWorkouts: (teamId: string, athleteId: string, day: string) =>
+    request<{ date: string; phase: number | null; workouts: string[]; reason_code: string }>(
+      `/teams/${encodeURIComponent(teamId)}/athletes/${encodeURIComponent(athleteId)}/days/${encodeURIComponent(day)}/allowed-workouts`,
+    ),
+
+  lockSession: (teamId: string, athleteId: string, day: string, templateId: string) =>
+    request<{ date: string; template_id: string; locked: boolean; reason_code: string }>(
+      `/teams/${encodeURIComponent(teamId)}/athletes/${encodeURIComponent(athleteId)}/days/${encodeURIComponent(day)}/session`,
+      { method: "POST", body: JSON.stringify({ template_id: templateId }) },
+    ),
+
+  unlockSession: (teamId: string, athleteId: string, day: string) =>
+    request<{ date: string; template_id: string; locked: boolean; reason_code: string }>(
+      `/teams/${encodeURIComponent(teamId)}/athletes/${encodeURIComponent(athleteId)}/days/${encodeURIComponent(day)}/session`,
+      { method: "DELETE" },
     ),
 
   stravaCallback: (code: string, state: string) =>

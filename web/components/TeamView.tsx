@@ -1,13 +1,17 @@
 "use client";
 
 import { notFound } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
+import { AddEvent } from "./AddEvent";
+import { AssignExercises } from "./AssignExercises";
 import { ErrorText, LoadError } from "./ErrorText";
 import { Footer } from "./Footer";
 import { InviteDialog } from "./InviteDialog";
 import { Nav } from "./Nav";
+import { PickWorkout } from "./PickWorkout";
 import { RequireUser } from "./RequireUser";
 import { TeamAthlete } from "./TeamAthlete";
+import { TeamSettings } from "./TeamSettings";
 import { ApiError, api } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import {
@@ -19,8 +23,19 @@ import {
   withoutScores,
   type CoachAthlete,
   type CoachRoster,
+  type CoachSession,
   type RosterAthlete,
 } from "@/lib/team-home";
+
+const NO_SESSIONS: CoachSession[] = [];
+
+type OpenDialog =
+  | { kind: "invite" }
+  | { kind: "settings" }
+  | { kind: "exercise"; teamWide: boolean }
+  | { kind: "event"; teamWide: boolean }
+  | { kind: "workout" }
+  | null;
 
 export function TeamView() {
   const { status, athlete } = useAuth();
@@ -46,7 +61,8 @@ function TeamHome() {
   const [problem, setProblem] = useState("");
   const [adult, setAdult] = useState(false);
   const [opening, setOpening] = useState(false);
-  const [inviteOpen, setInviteOpen] = useState(false);
+  const [dialog, setDialog] = useState<OpenDialog>(null);
+  const [note, setNote] = useState("");
 
   useEffect(() => {
     let live = true;
@@ -130,8 +146,30 @@ function TeamHome() {
       .finally(() => setOpening(false));
   };
 
-  const note = roster?.strava_note || STRAVA_NOTE;
+  const closeDialog = useCallback(() => setDialog(null), []);
+  const onWrote = useCallback(
+    (message: string) => {
+      setNote(message);
+      setProblem("");
+      setDialog(null);
+      if (!teamId || !selected) return;
+      void api
+        .teamAthlete(teamId, selected)
+        .then((body) => setDetail(withoutScores(body)))
+        .catch((caught: unknown) => {
+          setProblem(caught instanceof ApiError ? caught.message : "That athlete could not be loaded.");
+        });
+    },
+    [selected, teamId],
+  );
+
+  const stravaNote = roster?.strava_note || STRAVA_NOTE;
   const row = roster?.athletes.find((item) => item.athlete_id === selected) || null;
+  const people = (roster?.athletes || []).map((item) => ({
+    id: item.athlete_id,
+    name: item.display_name || "Athlete",
+  }));
+  const athleteName = detail?.display_name || row?.display_name || "Athlete";
 
   return (
     <div className="page-team">
@@ -142,17 +180,27 @@ function TeamHome() {
         </header>
         {mode === "loading" ? <p className="rio-wait">Loading</p> : null}
         {mode === "error" ? <LoadError message={problem} onRetry={() => window.location.reload()} /> : null}
+        {note ? (
+          <p className="rio-note" data-testid="team-write-note">
+            {note}
+          </p>
+        ) : null}
         {mode === "empty" || mode === "ready" ? (
           <div className="rio-team-layout">
             <aside className="rio-team-roster" aria-label="Roster" data-testid="team-roster">
               <div className="rio-team-roster-head">
                 <h2>Roster</h2>
-                <button type="button" className="rio-secondary" disabled={!teamId} onClick={() => setInviteOpen(true)}>
-                  Invite
-                </button>
+                <div className="rio-team-roster-actions">
+                  <button type="button" className="rio-secondary" disabled={!teamId} onClick={() => setDialog({ kind: "settings" })}>
+                    Settings
+                  </button>
+                  <button type="button" className="rio-secondary" disabled={!teamId} onClick={() => setDialog({ kind: "invite" })}>
+                    Invite
+                  </button>
+                </div>
               </div>
               <p className="rio-note" data-testid="team-strava-note">
-                {note}
+                {stravaNote}
               </p>
               {mode === "empty" ? (
                 <form
@@ -192,13 +240,72 @@ function TeamHome() {
               units={units}
               today={today}
               dateFormat={dateFormat}
+              actions={
+                selected ? (
+                  <div className="rio-team-actions">
+                    <button type="button" className="rio-secondary" onClick={() => setDialog({ kind: "exercise", teamWide: false })}>
+                      Assign exercise
+                    </button>
+                    <button type="button" className="rio-secondary" onClick={() => setDialog({ kind: "event", teamWide: false })}>
+                      Add event
+                    </button>
+                    <button type="button" className="rio-secondary" onClick={() => setDialog({ kind: "workout" })}>
+                      Pick workout
+                    </button>
+                  </div>
+                ) : null
+              }
             />
           </div>
         ) : null}
         <Footer />
       </main>
-      {inviteOpen && teamId ? (
-        <InviteDialog teamId={teamId} dateFormat={dateFormat} onClose={() => setInviteOpen(false)} />
+      {dialog?.kind === "invite" && teamId ? (
+        <InviteDialog teamId={teamId} dateFormat={dateFormat} onClose={closeDialog} />
+      ) : null}
+      {dialog?.kind === "settings" && teamId ? (
+        <TeamSettings
+          athleteCount={people.length}
+          onClose={closeDialog}
+          onInvite={() => setDialog({ kind: "invite" })}
+          onAssign={() => setDialog({ kind: "exercise", teamWide: true })}
+          onAddEvent={() => setDialog({ kind: "event", teamWide: true })}
+        />
+      ) : null}
+      {dialog?.kind === "exercise" && teamId ? (
+        <AssignExercises
+          teamId={teamId}
+          athleteId={dialog.teamWide ? null : selected || null}
+          athleteName={athleteName}
+          today={today}
+          onClose={closeDialog}
+          onSaved={onWrote}
+        />
+      ) : null}
+      {dialog?.kind === "event" && teamId ? (
+        <AddEvent
+          teamId={teamId}
+          athleteId={dialog.teamWide ? null : selected || null}
+          athleteName={athleteName}
+          athletes={people}
+          teamWide={dialog.teamWide}
+          today={today}
+          onClose={closeDialog}
+          onSaved={onWrote}
+        />
+      ) : null}
+      {dialog?.kind === "workout" && teamId && selected ? (
+        <PickWorkout
+          teamId={teamId}
+          athleteId={selected}
+          athleteName={athleteName}
+          sessions={detail?.sessions ?? NO_SESSIONS}
+          pending={pendingDetail || detail == null}
+          today={today}
+          dateFormat={dateFormat}
+          onClose={closeDialog}
+          onSaved={onWrote}
+        />
       ) : null}
     </div>
   );
