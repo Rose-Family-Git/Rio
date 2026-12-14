@@ -28,6 +28,7 @@ from api.injury_routes import router as injury_router
 from api.insight_routes import router as insight_router
 from api.intervals_routes import router as intervals_router
 from api.manual_routes import router as manual_router
+from api.pace_charts import router as pace_charts_router
 from api.review_admin_routes import router as review_admin_router
 from api.review_routes import router as review_router
 from api.routes import auth_router, health_router, season_router
@@ -139,6 +140,7 @@ def create_app(
     app.include_router(foam_router)
     app.include_router(bike_router)
     app.include_router(manual_router)
+    app.include_router(pace_charts_router)
     app.include_router(email_router)
     app.include_router(intervals_router)
 
