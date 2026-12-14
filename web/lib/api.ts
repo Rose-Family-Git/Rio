@@ -22,6 +22,7 @@ import type {
   LapTable,
   LedgerBody,
   PastSeasonsResponse,
+  PaceCharts,
   FixturePrescription,
   PlannedRow,
   PlanResponse,
@@ -583,6 +584,8 @@ export const api = {
     ),
 
   activities: () => request<ActivitiesResponse>(previewing() ? "/activities?preview=test" : "/activities"),
+
+  paceCharts: () => request<PaceCharts>("/pace-charts"),
 
   manualRuns: () => request<ManualList>("/manual"),
 
