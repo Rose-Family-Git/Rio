@@ -24,8 +24,20 @@ export function Splash() {
         />
       </picture>
       <div className="rio-splash-shade" aria-hidden="true" />
+      <header className="rio-nav rio-nav-signed-out rio-splash-bar">
+        <div className="rio-nav-row">
+          <Link className="rio-brand" href="/">
+            RIO
+          </Link>
+          <div className="rio-splash-actions">
+            <SplashContinue />
+            <Link className="rio-signed-out-login" href="/sign-in?skip=1">
+              Log in
+            </Link>
+          </div>
+        </div>
+      </header>
       <main className="rio-splash-copy">
-        <p className="rio-brand-mark">RIO</p>
         <p className="rio-brand-owned">Runner Intelligence Owned</p>
         <h1>
           Your Race,
@@ -34,15 +46,8 @@ export function Splash() {
           <br />
           Your Result
         </h1>
-        <p className="rio-reason-line">Every rep has a reason</p>
-        <p>{SPLASH_LINE}</p>
+        <p className="rio-splash-support">{SPLASH_LINE}</p>
         <SupportLine />
-        <div className="rio-splash-actions">
-          <SplashContinue />
-          <Link className="rio-splash-login" href="/sign-in?skip=1">
-            Log in
-          </Link>
-        </div>
       </main>
       <div className="rio-splash-strip">
         <PhotoCredit onPhoto href={GIANT}>
