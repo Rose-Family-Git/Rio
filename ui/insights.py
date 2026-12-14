@@ -95,6 +95,14 @@ THIN = (
     "Connect Strava, or log the hard day, so next week's note can talk about trending."
 )
 
+
+def thin_line() -> str:
+    """The thin-week sentence. A closed guard keeps Connect Strava."""
+    from api.activity_sources import thin_sentence
+    from api.intervals_config import configured as intervals_configured
+
+    return thin_sentence(intervals_configured=intervals_configured())
+
 _BAND = {"on_track": "on_track", "not_hitting": "fell_short", "smashing": "went_better"}
 _HARD_DAYS = {"Tuesday", "Thursday"}
 
@@ -290,7 +298,7 @@ def this_week_copy(
         "They do not rewrite this week after the fact."
     )
     if thin:
-        expanded = f"{expanded} {THIN}"
+        expanded = f"{expanded} {thin_line()}"
     return {"collapsed": collapsed, "expanded": expanded, "title": "This week"}
 
 
@@ -515,7 +523,7 @@ def phase_story(
         if following:
             sentences.append(following if following.endswith(".") else f"{following}.")
     if thin:
-        sentences.append(THIN)
+        sentences.append(thin_line())
     focus_parts = []
     if doing:
         focus_parts.append(doing if doing.endswith(".") else f"{doing}.")
@@ -547,7 +555,7 @@ def phase_story(
             "Hard-day marks can ease or advance later weeks. "
             "They do not rewrite this week after the fact."
         ),
-        "note": THIN if thin else "",
+        "note": thin_line() if thin else "",
     }
     return {
         "collapsed": collapsed,

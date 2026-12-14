@@ -21,7 +21,9 @@ import {
   zonesMatch,
   type ZoneDraft,
 } from "@/lib/heart-rate";
+import { filledCheckLine } from "@/lib/activity-source";
 import { markHeartRateSaved, needsHeartRate } from "@/lib/landing";
+import { useActivitySource } from "@/lib/use-activity-source";
 import { PACE_ERROR, canonicalEasyPace } from "@/lib/profile";
 import type { HeartRateProfile } from "@/lib/types";
 import { ErrorText, LoadError } from "./ErrorText";
@@ -71,6 +73,7 @@ export function HeartRateForm({ profile, mode }: { profile: HeartRateProfile; mo
   const savedAnchors = useRef({ resting: profile.resting_hr, max: profile.max_hr });
   const saveGeneration = useRef(0);
   const zonesRef = useRef(zones);
+  const { showIntervals } = useActivitySource();
   const prefilled =
     profile.resting_hr == null &&
     profile.max_hr == null &&
@@ -282,7 +285,7 @@ export function HeartRateForm({ profile, mode }: { profile: HeartRateProfile; mo
               />
               <span className="rio-easy-hint">The highest heart rate you can reach in a hard effort.</span>
             </label>
-            {prefilled ? <p className="rio-settings-note">Filled from Strava. Check it before you save.</p> : null}
+            {prefilled ? <p className="rio-settings-note">{filledCheckLine(showIntervals)}</p> : null}
             {zones ? (
               <>
                 <ul className="rio-zone-list" aria-label="Heart rate zones">

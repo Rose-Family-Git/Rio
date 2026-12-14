@@ -14,7 +14,9 @@ import { StretchLink } from "./StretchLink";
 import { Footer } from "./Footer";
 import { Nav } from "./Nav";
 import { RequireUser } from "./RequireUser";
+import { filledConfirmLine } from "@/lib/activity-source";
 import { ApiError, api, isSignedOut, previewing } from "@/lib/api";
+import { useActivitySource } from "@/lib/use-activity-source";
 import { createSaveQueue } from "@/lib/save-queue";
 import { useAuth } from "@/lib/auth";
 import { CORE_DISCLAIMER } from "@/lib/core-content";
@@ -628,6 +630,7 @@ function ResultForm({ session, onSaved }: { session: SessionResponse; onSaved: (
   const [acknowledged, setAcknowledged] = useState(false);
   const [ring, setRing] = useState(false);
   const [stravaOk, setStravaOk] = useState(false);
+  const { showIntervals } = useActivitySource();
   const fromStrava = session.seed_from_strava === true && !session.summary;
   const handled = useRef(filledTimes(seeded.slice(0, count)));
   const timer = useRef<number | null>(null);
@@ -715,7 +718,7 @@ function ResultForm({ session, onSaved }: { session: SessionResponse; onSaved: (
       <p className="rio-settings-note">Times save as you type.</p>
       {fromStrava && !stravaOk ? (
         <div className="rio-confirm">
-          <p className="rio-settings-note">Filled from Strava. Confirm these reps before they set a mark.</p>
+          <p className="rio-settings-note">{filledConfirmLine(showIntervals)}</p>
           <button
             type="button"
             className="rio-primary"

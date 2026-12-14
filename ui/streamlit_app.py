@@ -2550,6 +2550,22 @@ def _activities_notice() -> None:
     missing = "is not set" in lowered or "not configured" in lowered
     if missing:
         if _intervals_hub():
+            from api.activity_sources import INTERVALS_EMPTY_LABEL, PLAN_INTERVALS_NOTE
+
+            st.markdown(
+                '<div class="rio-card rio-card-tight">'
+                f'<p class="rio-mark-label">{_esc(INTERVALS_EMPTY_LABEL)}</p>'
+                f'<p class="rio-note">{_esc(PLAN_INTERVALS_NOTE)}</p>'
+                "</div>",
+                unsafe_allow_html=True,
+            )
+            page = _nav_page("Settings")
+            if page is not None:
+                st.page_link(
+                    page,
+                    label="Open Settings",
+                    query_params=_link_params(),
+                )
             return
         st.markdown(
             '<div class="rio-card rio-card-tight">'
@@ -3026,8 +3042,11 @@ def _render_result(plan: dict, session: dict, generation: int) -> None:
         text = filled_times(entered)
         handled = str(st.session_state.get(handled_key) or "")
         if strava_seed and text and text == handled:
+            from api.activity_sources import FILLED_CONFIRM_INTERVALS, FILLED_CONFIRM_STRAVA
+
+            filled = FILLED_CONFIRM_INTERVALS if _intervals_hub() else FILLED_CONFIRM_STRAVA
             st.markdown(
-                '<p class="rio-settings-note">Filled from Strava. Confirm these reps before they set a mark.</p>',
+                f'<p class="rio-settings-note">{_esc(filled)}</p>',
                 unsafe_allow_html=True,
             )
             if st.button("Confirm reps", key=f"{stem}-confirm-reps"):

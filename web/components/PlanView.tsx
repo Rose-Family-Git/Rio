@@ -69,6 +69,8 @@ import {
   weekdayName,
   type PlanViewName,
 } from "@/lib/plan";
+import { planConnectCard } from "@/lib/activity-source";
+import { useActivitySource } from "@/lib/use-activity-source";
 import type { ActivitiesResponse, BikeWeek, CurrentSeason, PlanDay, PlanResponse, PlanSession } from "@/lib/types";
 import { weekDates } from "@/lib/athlete-coach";
 import { ErrorText, LoadError } from "./ErrorText";
@@ -1255,18 +1257,38 @@ function PaceLines({ session }: { session: PlanSession }) {
   );
 }
 
+function ConnectCard({ label, note }: { label: string; note: string }) {
+  return (
+    <div className="rio-card rio-card-tight">
+      <p className="rio-mark-label">{label}</p>
+      <p className="rio-note">{note}</p>
+      <p className="rio-season-prompt">
+        <Link href="/settings">Open Settings</Link>
+      </p>
+    </div>
+  );
+}
+
 function ActivityNotice({ notice, fallback }: { notice: string | null | undefined; fallback: string }) {
+  const { showIntervals, intervalsConnected } = useActivitySource();
   const kind = activityNotice(notice);
+  if (showIntervals) {
+    if (!intervalsConnected && kind !== "failed" && !fallback) {
+      const card = planConnectCard(true);
+      return <ConnectCard label={card.label} note={card.note} />;
+    }
+    if (kind === "failed" || fallback) {
+      return (
+        <div className="rio-card rio-card-tight">
+          <p className="rio-note">Runs could not be loaded. Try Refresh in a moment.</p>
+        </div>
+      );
+    }
+    return null;
+  }
   if (kind === "missing") {
-    return (
-      <div className="rio-card rio-card-tight">
-        <p className="rio-mark-label">{"Strava isn't connected"}</p>
-        <p className="rio-note">Connect Strava in Settings to see your runs here.</p>
-        <p className="rio-season-prompt">
-          <Link href="/settings">Open Settings</Link>
-        </p>
-      </div>
-    );
+    const card = planConnectCard(false);
+    return <ConnectCard label={card.label} note={card.note} />;
   }
   if (kind === "failed" || fallback) {
     return (

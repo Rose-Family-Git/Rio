@@ -5,10 +5,18 @@ import { useEffect, useState } from "react";
 import { Footer } from "./Footer";
 import { Nav } from "./Nav";
 import { RequireUser } from "./RequireUser";
-import { activitySource, withoutStravaPrompt } from "@/lib/activity-source";
+import { activitySource, sourceSentence, withoutStravaPrompt } from "@/lib/activity-source";
 import { intervalsProbe } from "@/lib/intervals-client";
 import { GUIDE_LEDE, GUIDE_SECTIONS, GUIDE_TITLE } from "@/lib/guide-copy";
 import { Glossary } from "./Glossary";
+
+function guideBullets(lines: readonly string[], showIntervals: boolean | null): string[] {
+  const open = showIntervals === true;
+  return withoutStravaPrompt(
+    lines.map((line) => sourceSentence(line, open)),
+    showIntervals !== false,
+  );
+}
 
 function OnThisPage() {
   const [wide, setWide] = useState(false);
@@ -104,12 +112,12 @@ function GuideBody() {
             <section key={section.id} id={section.id} aria-labelledby={`guide-${section.id}`}>
               <h2 id={`guide-${section.id}`}>{section.title}</h2>
               {section.paragraphs.map((paragraph) => (
-                <p key={paragraph}>{paragraph}</p>
+                <p key={paragraph}>{sourceSentence(paragraph, showIntervals === true)}</p>
               ))}
               {section.bullets ? (
                 section.id === "getting-started" ? (
                   <ol>
-                    {withoutStravaPrompt(section.bullets, showIntervals !== false).map((item) => (
+                    {guideBullets(section.bullets, showIntervals).map((item) => (
                       <li key={item}>{item}</li>
                     ))}
                   </ol>
@@ -117,7 +125,7 @@ function GuideBody() {
                   <ul>
                     {section.bullets.map((item) => (
                       <li key={item} className={item.startsWith("A quality line") ? "rio-quality" : undefined}>
-                        {item}
+                        {sourceSentence(item, showIntervals === true)}
                       </li>
                     ))}
                   </ul>
@@ -127,7 +135,7 @@ function GuideBody() {
                 <details key={detail.summary}>
                   <summary>{detail.summary}</summary>
                   {detail.paragraphs.map((paragraph) => (
-                    <p key={paragraph}>{paragraph}</p>
+                    <p key={paragraph}>{sourceSentence(paragraph, showIntervals === true)}</p>
                   ))}
                 </details>
               ))}

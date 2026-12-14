@@ -21,7 +21,9 @@ import { useAuth } from "@/lib/auth";
 import { takeIntroMark } from "@/lib/enter";
 import { HR_PROMPT_KEY, heartPromptOpen, heartRateSatisfied, subscribeHeartRate } from "@/lib/landing";
 import { pageShouldRise } from "@/lib/motion";
+import { sourceSentence } from "@/lib/activity-source";
 import { linkError, phaseLine } from "@/lib/plan";
+import { useActivitySource } from "@/lib/use-activity-source";
 import { homeGreeting, homePlanTitle } from "@/lib/home-name";
 import { isPromptSource, type PromptSource } from "@/lib/review-prompt";
 import { useReviewsEnabled } from "@/lib/reviews-flag";
@@ -156,6 +158,7 @@ function HomeBody({ reviewsOn }: { reviewsOn: boolean }) {
   const [reviewPrompt, setReviewPrompt] = useState<"pending" | "closed" | PromptSource>(
     showReviews ? "pending" : "closed",
   );
+  const source = useActivitySource();
   const waiting = !linkProblem && !error && !(home && prompt !== "pending" && reviewPrompt !== "pending");
   const expire = useCallback(() => {
     setError("Home could not be loaded.");
@@ -279,7 +282,14 @@ function HomeBody({ reviewsOn }: { reviewsOn: boolean }) {
             {showReviews && reviewPrompt !== "closed" ? (
               <ReviewPrompt source={reviewPrompt} standing={false} onOptOut={() => setReviewPrompt("closed")} />
             ) : null}
-            <HomeMain home={home} offer={offer} readOnly={readOnly} onDismiss={() => setOffer(false)} reload={() => void load(false)} />
+            <HomeMain
+              home={home}
+              offer={offer}
+              readOnly={readOnly}
+              showIntervals={source.showIntervals}
+              onDismiss={() => setOffer(false)}
+              reload={() => void load(false)}
+            />
           </div>
         ) : null}
         <Footer page="home" />
@@ -316,12 +326,14 @@ function HomeMain({
   home,
   offer,
   readOnly,
+  showIntervals,
   onDismiss,
   reload,
 }: {
   home: HomeResponse;
   offer: boolean;
   readOnly: boolean;
+  showIntervals: boolean;
   onDismiss: () => void;
   reload: () => void;
 }) {
@@ -373,7 +385,7 @@ function HomeMain({
 
   return (
     <>
-      {offer ? <StravaOffer onDismiss={onDismiss} /> : null}
+      {offer && !showIntervals ? <StravaOffer onDismiss={onDismiss} /> : null}
       <RaceDate home={home} readOnly={readOnly} onSaved={reload} />
       <header className="rio-hero rio-home-hero">
         <div className="rio-home-grid">
@@ -440,7 +452,7 @@ function HomeMain({
                 </p>
               ) : null}
               {panel?.marks ? <p className="rio-phase-caption">{panel.marks}</p> : null}
-              {panel?.note ? <p className="rio-phase-caption">{panel.note}</p> : null}
+              {panel?.note ? <p className="rio-phase-caption">{sourceSentence(panel.note, showIntervals)}</p> : null}
             </div>
           </Expander>
         </section>

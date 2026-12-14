@@ -15,14 +15,28 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 from api.activity_sources import (
+    ACTIVITY_BULLET_INTERVALS,
+    ACTIVITY_PAGE_INTERVALS,
+    FILLED_CHECK_INTERVALS,
+    FILLED_CONFIRM_INTERVALS,
+    GUIDE_CONNECT_INTERVALS,
     INTERVALS_CONNECT,
     INTERVALS_CONNECTED,
     INTERVALS_EMPTY_LABEL,
     INTERVALS_EMPTY_LINK,
     INTERVALS_EMPTY_REST,
     INTRO_INTERVALS_BODY,
+    INTRO_MEANING_INTERVALS,
+    MARK_LAPS_INTERVALS,
+    PLAN_INTERVALS_NOTE,
+    PLAN_STRAVA_NOTE,
+    SETTINGS_BULLET_INTERVALS,
+    SETTINGS_MEANING_INTERVALS,
+    THIN_INTERVALS,
+    THIN_STRAVA,
     activity_sources,
     strava_offer_for,
+    thin_sentence,
 )
 from api.intervals_config import CREDENTIAL_NAMES, ENV_FLAG
 from api.screens import connection_notice
@@ -127,6 +141,25 @@ def test_intro_swaps_only_when_the_hub_is_on(monkeypatch) -> None:
         raise AssertionError(opened)
 
 
+def test_thin_week_names_the_open_source(monkeypatch) -> None:
+    from ui.insights import THIN, phase_story
+
+    if THIN != THIN_STRAVA:
+        raise AssertionError(THIN)
+    _clear(monkeypatch)
+    closed = phase_story(phase=4, week=1, sessions=[], thin=True)
+    closed_note = "" if closed is None else str((closed.get("panel") or {}).get("note") or "")
+    if closed is None or closed_note != THIN_STRAVA or "Intervals" in closed_note:
+        raise AssertionError(closed)
+    _open(monkeypatch)
+    opened = phase_story(phase=4, week=1, sessions=[], thin=True)
+    opened_note = "" if opened is None else str((opened.get("panel") or {}).get("note") or "")
+    if opened is None or opened_note != THIN_INTERVALS or "Connect Strava" in opened_note:
+        raise AssertionError(opened)
+    if thin_sentence(intervals_configured=False) != THIN_STRAVA:
+        raise AssertionError(thin_sentence(intervals_configured=False))
+
+
 def test_web_copy_matches() -> None:
     web = (ROOT / "web" / "lib" / "activity-source.ts").read_text(encoding="utf-8")
     for sentence in (
@@ -136,6 +169,19 @@ def test_web_copy_matches() -> None:
         INTERVALS_EMPTY_REST,
         INTERVALS_EMPTY_LINK,
         INTRO_INTERVALS_BODY,
+        PLAN_STRAVA_NOTE,
+        PLAN_INTERVALS_NOTE,
+        FILLED_CHECK_INTERVALS,
+        FILLED_CONFIRM_INTERVALS,
+        THIN_STRAVA,
+        THIN_INTERVALS,
+        ACTIVITY_PAGE_INTERVALS,
+        ACTIVITY_BULLET_INTERVALS,
+        SETTINGS_MEANING_INTERVALS,
+        SETTINGS_BULLET_INTERVALS,
+        INTRO_MEANING_INTERVALS,
+        GUIDE_CONNECT_INTERVALS,
+        MARK_LAPS_INTERVALS,
     ):
         if sentence not in web:
             raise AssertionError(sentence)

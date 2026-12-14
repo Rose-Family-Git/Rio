@@ -23,7 +23,7 @@ import {
 } from "@/lib/activity";
 import { useAuth } from "@/lib/auth";
 import { chartAttribution } from "@/lib/garmin-chart";
-import { INTERVALS_EMPTY, STRAVA_EMPTY, activitySource } from "@/lib/activity-source";
+import { INTERVALS_EMPTY, STRAVA_EMPTY, activitySource, namedSyncLine } from "@/lib/activity-source";
 import { intervalsProbe } from "@/lib/intervals-client";
 import { activityNotice, displayDistance, formatDate } from "@/lib/plan";
 import type { ActivitiesResponse, RunCard, StravaStatus } from "@/lib/types";
@@ -175,8 +175,10 @@ function ActivityBody() {
   const cards = body?.cards || [];
   const when = syncEpoch(body?.strava?.last_sync_at);
   const count = body?.strava?.count;
-  const synced =
-    connected && when !== null && typeof count === "number" ? `Last synced ${formatSynced(when, zone)}, ${count} runs imported` : "";
+  const synced = namedSyncLine(
+    connected && when !== null && typeof count === "number" ? `Last synced ${formatSynced(when, zone)}, ${count} runs imported` : "",
+    showIntervals,
+  );
 
   const compact = athlete?.prefs.compact === true;
   return (
