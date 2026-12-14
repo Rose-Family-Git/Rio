@@ -9,6 +9,7 @@ with the service role, outside this module. Signup leaves the role athlete.
 
 Migration 023 stores membership. Migration 024 stores the write tables.
 Migration 034 adds patch, delete, decline, team-wide place, and notices.
+Migration 041 stores one fixed in-app sentence for each coach-mode trigger.
 An invite keeps the sha256 of an 8-character code, not the code. Join
 requires adult confirmation and consent version teams/v1. Plan stays on
 while the athlete is a member. Each share change writes one
@@ -95,6 +96,37 @@ REASON_UNLOCK = "coach_session_unlocked"
 REASON_NOT_ALLOWED = "workout_not_allowed"
 REASON_DONE = "day_done"
 REASON_ALLOWED = "workout_allowed"
+NOTICE_TEXT = {
+    "coach_exercise_assigned": "Your coach assigned an exercise.",
+    "coach_exercise_changed": "Your coach changed an exercise.",
+    "coach_athlete_notified": "Your coach updated a race or an event.",
+    "coach_session_picked": "Your coach picked a workout.",
+    "coach_session_unlocked": "Your coach unlocked a day.",
+    "coach_proposal_opened": "Your coach proposed a main race.",
+    "coach_hard_day_missed": "An athlete missed a hard day.",
+    "coach_note_added": "An athlete added a note.",
+    "coach_proposal_accepted": "An athlete accepted a main race.",
+    "coach_proposal_declined": "An athlete declined a main race.",
+    "coach_member_left": "An athlete left the team.",
+}
+_TO_ATHLETE = frozenset(
+    {
+        "coach_exercise_assigned",
+        "coach_exercise_changed",
+        "coach_session_picked",
+        "coach_session_unlocked",
+        "coach_proposal_opened",
+    }
+)
+_TO_COACH = frozenset(
+    {
+        "coach_hard_day_missed",
+        "coach_note_added",
+        "coach_proposal_accepted",
+        "coach_proposal_declined",
+        "coach_member_left",
+    }
+)
 _PHASE_CODE = re.compile(r"^phase_([1-8])$")
 _MENU = Path(__file__).resolve().parent.parent / "rio" / "templates" / "800m"
 _EXERCISE_ID = re.compile(r"^[a-z0-9_]+$")
@@ -478,12 +510,14 @@ def _mine_body(
     membership: dict | None,
     proposals: list | None = None,
     changes: list | None = None,
+    notices: list | None = None,
 ) -> dict:
     return {
         "teams": teams,
         "membership": membership,
         "proposals": proposals or [],
         "changes": changes or [],
+        "notices": notices or [],
         "reason_code": REASON_MINE,
     }
 
@@ -655,7 +689,13 @@ def _mine_memory(directory, user_id: str, is_coach: bool) -> dict:
                 coach_id = str(team.get("coach_id") or "")
                 break
         membership = _membership_body(row, coach_id, _display_name(directory, coach_id))
-    return _mine_body(teams, membership, _memory_proposals(bag, user_id), _memory_changes(bag, user_id))
+    return _mine_body(
+        teams,
+        membership,
+        _memory_proposals(bag, user_id),
+        _memory_changes(bag, user_id),
+        _memory_notices(bag, user_id),
+    )
 
 
 def _mine_hosted(directory, token: str, user_id: str, is_coach: bool) -> dict:
@@ -689,6 +729,7 @@ def _mine_hosted(directory, token: str, user_id: str, is_coach: bool) -> dict:
         membership,
         _hosted_proposals(client, user_id),
         _hosted_changes(client, user_id),
+        _hosted_notices(client, user_id),
     )
 
 
@@ -1040,6 +1081,7 @@ def _leave_memory(directory, user_id: str) -> dict:
     row["updated_at"] = _stamp()
     _log(bag, str(row.get("team_id") or ""), user_id, user_id, REASON_LEFT, None)
     _clear_future(bag, str(row.get("team_id") or ""), user_id, user_id)
+    _tell_coach(directory, user_id, "coach_member_left", user_id)
     return {"team_id": row.get("team_id") or "", "status": "left", "reason_code": REASON_LEFT}
 
 
@@ -1053,6 +1095,7 @@ def _leave_hosted(directory, token: str, user_id: str) -> dict:
     )
     if not rows:
         raise ApiError(404, "That team is not here.", reason_code=REASON_MISSING)
+    _tell_coach(directory, user_id, "coach_member_left", user_id, client=client)
     return {"team_id": str(rows[0].get("team_id") or ""), "status": "left", "reason_code": REASON_LEFT}
 
 
@@ -1264,11 +1307,181 @@ def _notice(bag, team_id, athlete_id, event_id) -> None:
             "id": str(uuid.uuid4()),
             "team_id": team_id,
             "athlete_id": athlete_id,
+            "recipient_id": athlete_id,
             "event_id": event_id,
             "reason_code": REASON_NOTIFIED,
+            "body": NOTICE_TEXT[REASON_NOTIFIED],
             "created_at": _stamp(),
         }
     )
+
+
+def _public_notice(row: dict) -> dict | None:
+    reason = row.get("reason_code")
+    if not isinstance(reason, str) or reason not in NOTICE_TEXT:
+        return None
+    body = row.get("body")
+    if not isinstance(body, str):
+        body = NOTICE_TEXT[reason]
+    if body != NOTICE_TEXT[reason]:
+        return None
+    ident = str(row.get("id") or "")
+    if not ident:
+        return None
+    return {
+        "id": ident,
+        "at": str(row.get("created_at") or ""),
+        "reason_code": reason,
+        "body": body,
+    }
+
+
+def _memory_notices(bag: dict, user_id: str) -> list:
+    found = []
+    for row in bag.get("notices") or []:
+        if not isinstance(row, dict):
+            continue
+        recipient = row.get("recipient_id") or row.get("athlete_id")
+        if recipient != user_id:
+            continue
+        item = _public_notice(row)
+        if item:
+            found.append(item)
+    return found
+
+
+def _hosted_notices(client, user_id: str) -> list:
+    rows = _quiet_rows(
+        client,
+        "team_notices",
+        "id,reason_code,body,created_at,recipient_id",
+        [("recipient_id", user_id)],
+    )
+    found = []
+    for row in rows:
+        if str(row.get("recipient_id") or "") != user_id:
+            continue
+        item = _public_notice(row)
+        if item:
+            found.append(item)
+    return found
+
+
+def _notice_link(bag: dict, athlete_id: str, status: str) -> tuple[str, str] | None:
+    found = []
+    for row in bag.get("members") or []:
+        if not isinstance(row, dict):
+            continue
+        if row.get("athlete_id") != athlete_id or row.get("status") != status:
+            continue
+        team_id = str(row.get("team_id") or "")
+        coach_id = ""
+        for team in bag.get("teams") or []:
+            if isinstance(team, dict) and team.get("id") == team_id:
+                coach_id = str(team.get("coach_id") or "")
+                break
+        if not team_id or not coach_id or coach_id == athlete_id:
+            continue
+        found.append(
+            {
+                "team_id": team_id,
+                "coach_id": coach_id,
+                "joined_at": str(row.get("joined_at") or ""),
+                "removed_at": str(row.get("removed_at") or row.get("updated_at") or ""),
+            }
+        )
+    if not found:
+        return None
+    if status == "left":
+        found.sort(key=lambda item: item["removed_at"], reverse=True)
+    else:
+        found.sort(key=lambda item: item["joined_at"], reverse=True)
+    return found[0]["team_id"], found[0]["coach_id"]
+
+
+def _store_notice(bag: dict, team_id: str, athlete_id: str, recipient_id: str, reason: str) -> None:
+    bag["notices"].append(
+        {
+            "id": str(uuid.uuid4()),
+            "team_id": team_id,
+            "athlete_id": athlete_id,
+            "recipient_id": recipient_id,
+            "event_id": None,
+            "reason_code": reason,
+            "body": NOTICE_TEXT[reason],
+            "created_at": _stamp(),
+        }
+    )
+
+
+def _remember_notice_memory(directory, athlete_id: str, reason: str, caller_id: str, caller_role: str) -> None:
+    if not isinstance(getattr(directory, "api_teams", None), dict):
+        return
+    bag = _bag(directory)
+    if reason in _TO_COACH:
+        if caller_id != athlete_id:
+            return
+        status = "left" if reason == "coach_member_left" else "active"
+        link = _notice_link(bag, athlete_id, status)
+        if link is None:
+            return
+        team_id, coach_id = link
+        _store_notice(bag, team_id, athlete_id, coach_id, reason)
+        return
+    if reason not in _TO_ATHLETE or caller_role != "coach" or caller_id == athlete_id:
+        return
+    link = _notice_link(bag, athlete_id, "active")
+    if link is None or link[1] != caller_id:
+        return
+    _store_notice(bag, link[0], athlete_id, athlete_id, reason)
+
+
+def _remember_notice_hosted(client, athlete_id: str, reason: str) -> None:
+    try:
+        _rpc_write(client, "team_notice_send", {"p_athlete_id": athlete_id, "p_reason": reason})
+    except ApiError:
+        return
+
+
+def _tell_athlete(directory, athlete_id: str, reason: str, caller_id: str, caller_role: str, client=None) -> None:
+    """One note for the athlete. The sentence comes from the reason."""
+    if reason not in _TO_ATHLETE or not athlete_id:
+        return
+    try:
+        if client is not None and _hosted(directory):
+            _remember_notice_hosted(client, athlete_id, reason)
+            return
+        _remember_notice_memory(directory, athlete_id, reason, caller_id, caller_role)
+    except (ApiError, CloudAuthError):
+        return
+
+
+def _tell_coach(directory, athlete_id: str, reason: str, caller_id: str, client=None) -> None:
+    """One note for the coach. The sentence comes from the reason."""
+    if reason not in _TO_COACH or not athlete_id:
+        return
+    try:
+        if client is not None and _hosted(directory):
+            _remember_notice_hosted(client, athlete_id, reason)
+            return
+        _remember_notice_memory(directory, athlete_id, reason, caller_id, "athlete")
+    except (ApiError, CloudAuthError):
+        return
+
+
+def remember_notice(principal: Principal, directory, reason: str) -> None:
+    """The athlete's own trigger. No team means no note, and the save still stands."""
+    _tell_coach(directory, principal.user_id, reason, principal.user_id, client=_notice_client(principal, directory))
+
+
+def _notice_client(principal: Principal, directory):
+    if not _hosted(directory) or not isinstance(principal.token, str) or not principal.token:
+        return None
+    try:
+        client, _owner = _client(directory, principal.token)
+    except (ApiError, CloudAuthError):
+        return None
+    return client
 
 
 def _clear_future(bag, team_id, athlete_id, actor_id) -> None:
@@ -1547,14 +1760,14 @@ def _pending_main(bag, team_id, athlete_id) -> dict | None:
     return None
 
 
-def _place_exercise_row(bag, team_id, coach_id, athlete_id, day, exercise_id, version) -> dict:
+def _place_exercise_row(bag, team_id, coach_id, athlete_id, day, exercise_id, version) -> tuple[dict, bool]:
     for row in bag["exercises"]:
         if (
             row.get("athlete_id") == athlete_id
             and row.get("placed_on") == day
             and row.get("exercise_id") == exercise_id
         ):
-            return row
+            return row, False
     row = {
         "id": str(uuid.uuid4()),
         "team_id": team_id,
@@ -1569,7 +1782,7 @@ def _place_exercise_row(bag, team_id, coach_id, athlete_id, day, exercise_id, ve
     }
     bag["exercises"].append(row)
     _edit(bag, team_id, athlete_id, coach_id, "coach_exercises", row["id"], "insert", None, row, REASON_EXERCISE)
-    return row
+    return row, True
 
 
 def _targets(bag, coach_id, team_id, athlete: str | None) -> list:
@@ -1616,10 +1829,14 @@ def _place_exercises_memory(directory, coach_id, team_id, athlete, day, exercise
     bag = _bag(directory)
     targets = _targets(bag, coach_id, team_id, athlete)
     versions = {row["athlete_id"]: _require_version(directory, row["athlete_id"]) for row in targets}
-    placed = [
-        _place_exercise_row(bag, team_id, coach_id, row["athlete_id"], day, exercise_id, versions[row["athlete_id"]])
-        for row in targets
-    ]
+    placed = []
+    for row in targets:
+        stored, created = _place_exercise_row(
+            bag, team_id, coach_id, row["athlete_id"], day, exercise_id, versions[row["athlete_id"]]
+        )
+        placed.append(stored)
+        if created:
+            _tell_athlete(directory, row["athlete_id"], "coach_exercise_assigned", coach_id, "coach")
     return {"exercises": [_exercise_public(row) for row in placed], "reason_code": REASON_EXERCISE}
 
 
@@ -1647,6 +1864,8 @@ def _place_exercises_hosted(directory, token, team_id, athlete, day, exercise_id
             exercises.append(_exercise_public(rows[0]))
     if not exercises:
         raise ApiError(404, "That team is not here.", reason_code=REASON_MISSING)
+    for row in exercises:
+        _tell_athlete(directory, str(row.get("athlete_id") or ""), "coach_exercise_assigned", "", "coach", client=client)
     return {"exercises": exercises, "reason_code": REASON_EXERCISE}
 
 
@@ -1696,6 +1915,7 @@ def _update_exercise_memory(directory, coach_id, team_id, assignment, payload) -
         row,
         REASON_EXERCISE_UPDATED,
     )
+    _tell_athlete(directory, str(row.get("athlete_id") or ""), "coach_exercise_changed", coach_id, "coach")
     return {"exercise": _exercise_public(row), "reason_code": REASON_EXERCISE_UPDATED}
 
 
@@ -1712,11 +1932,21 @@ def _update_exercise_hosted(directory, token, team_id, assignment, payload) -> d
     row = current[0]
     day = _day(payload.get("placed_on")) if "placed_on" in payload else _text_day(row.get("placed_on"))
     exercise_id = _exercise_ok(payload.get("exercise_id")) if "exercise_id" in payload else str(row.get("exercise_id") or "")
+    changed = day != _text_day(row.get("placed_on")) or exercise_id != str(row.get("exercise_id") or "")
     _rpc_write(
         client,
         "coach_update_exercise",
         {"p_id": assignment, "p_on": day, "p_exercise_id": exercise_id},
     )
+    if changed:
+        _tell_athlete(
+            directory,
+            str(row.get("athlete_id") or ""),
+            "coach_exercise_changed",
+            "",
+            "coach",
+            client=client,
+        )
     fresh = _select(
         client,
         "coach_exercises",
@@ -1875,7 +2105,9 @@ def _place_event_memory(directory, coach_id, team_id, athlete, day, kind, name, 
     }
     bag["events"].append(row)
     _edit(bag, team_id, athlete, coach_id, "team_events", row["id"], "insert", None, row, reason)
-    if not main:
+    if main:
+        _tell_athlete(directory, athlete, "coach_proposal_opened", coach_id, "coach")
+    else:
         _notice(bag, team_id, athlete, row["id"])
     return {"event": _event_public(row, notified=not main), "reason_code": reason}
 
@@ -1903,6 +2135,8 @@ def _place_event_hosted(directory, token, athlete, day, kind, name, main) -> dic
     reason = REASON_MAIN_PROPOSED if main else REASON_EVENT
     if not rows:
         raise ApiError(404, "That team is not here.", reason_code=REASON_MISSING)
+    if main:
+        _tell_athlete(directory, athlete, "coach_proposal_opened", "", "coach", client=client)
     return {"event": _event_public(rows[0], notified=not main), "reason_code": reason}
 
 
@@ -2117,6 +2351,7 @@ def _accept_memory(directory, athlete_id, event_id) -> dict:
         REASON_MAIN_ACCEPTED,
     )
     goal = _commit_goal(directory, athlete_id, str(row.get("event_on") or ""))
+    _tell_coach(directory, athlete_id, "coach_proposal_accepted", athlete_id)
     return {"id": event_id, "status": "accepted", "reason_code": REASON_MAIN_ACCEPTED, "goal_date": goal}
 
 
@@ -2142,6 +2377,7 @@ def _accept_hosted(directory, token, athlete_id, event_id) -> dict:
         raise ApiError(404, "That event is not here.", reason_code=REASON_MISSING)
     _rpc_write(client, "coach_accept_main_race", {"p_event_id": event_id})
     goal = _commit_goal_hosted(directory, token, athlete_id, _text_day(row.get("event_on")))
+    _tell_coach(directory, athlete_id, "coach_proposal_accepted", athlete_id, client=client)
     return {"id": event_id, "status": "accepted", "reason_code": REASON_MAIN_ACCEPTED, "goal_date": goal}
 
 
@@ -2156,7 +2392,9 @@ def decline_main_race(principal: Principal, directory, event_id: str, payload: d
         raise ApiError(404, "That event is not here.", reason_code=REASON_MISSING)
     if _hosted(directory):
         goal = _hosted_goal(directory, token, user_id)
-        _rpc_write(_client(directory, token)[0], "coach_decline_main_race", {"p_event_id": ident})
+        client, _owner = _client(directory, token)
+        _rpc_write(client, "coach_decline_main_race", {"p_event_id": ident})
+        _tell_coach(directory, user_id, "coach_proposal_declined", user_id, client=client)
         return {"id": ident, "status": "declined", "reason_code": REASON_MAIN_DECLINED, "goal_date": goal}
     return _decline_memory(directory, user_id, ident)
 
@@ -2186,6 +2424,7 @@ def _decline_memory(directory, athlete_id, event_id) -> dict:
         None,
         REASON_MAIN_DECLINED,
     )
+    _tell_coach(directory, athlete_id, "coach_proposal_declined", athlete_id)
     return {"id": event_id, "status": "declined", "reason_code": REASON_MAIN_DECLINED, "goal_date": goal}
 
 
@@ -2460,6 +2699,7 @@ def _pick_memory(directory, coach_id, team_id, athlete_id, day, template_id) -> 
     session["reason_codes"] = codes
     session["target_outcome"] = outcome
     _place_lock(bag, team_id, coach_id, athlete_id, day, template_id, version)
+    _tell_athlete(directory, athlete_id, "coach_session_picked", coach_id, "coach")
     return _lock_body(
         day,
         template_id,
@@ -2493,6 +2733,7 @@ def _unlock_memory(directory, coach_id, team_id, athlete_id, day) -> dict:
         plan.pop("rio_picks", None)
     _drop_lock(bag, team_id, coach_id, athlete_id, day)
     version = _ontology_of(row) or ""
+    _tell_athlete(directory, athlete_id, "coach_session_unlocked", coach_id, "coach")
     return _lock_body(
         day,
         template_id,
@@ -2619,6 +2860,7 @@ def _pick_hosted(directory, token, team_id, athlete_id, day, template_id) -> dic
     outcome = data.get("target_outcome") if isinstance(data, dict) else ""
     if not isinstance(outcome, str) or not outcome.startswith("Hit:"):
         outcome = _outcome_for(row, template_id)
+    _tell_athlete(directory, athlete_id, "coach_session_picked", user_id, "coach", client=client)
     return _lock_body(
         day,
         template_id,
@@ -2649,6 +2891,7 @@ def _unlock_hosted(directory, token, team_id, athlete_id, day) -> dict:
     template_id = data["template_id"]
     outcome = data.get("target_outcome") if isinstance(data.get("target_outcome"), str) else ""
     version = data.get("ontology_version") if isinstance(data.get("ontology_version"), str) else ""
+    _tell_athlete(directory, athlete_id, "coach_session_unlocked", user_id, "coach", client=client)
     return _lock_body(day, template_id, outcome, version, None, locked=False, reason=REASON_UNLOCK)
 
 

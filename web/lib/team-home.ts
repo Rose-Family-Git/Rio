@@ -109,9 +109,17 @@ export type CoachAthlete = {
   health?: CoachHealth;
 };
 
+export type TeamNotice = {
+  id: string;
+  at: string;
+  reason_code: string;
+  body: string;
+};
+
 export type TeamMine = {
   teams: { team_id: string }[];
   reason_code?: string;
+  notices?: TeamNotice[];
 };
 
 export type TeamInvite = {

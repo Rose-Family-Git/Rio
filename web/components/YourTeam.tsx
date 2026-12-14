@@ -166,6 +166,17 @@ export function YourTeam({ framed = true, teams = false }: { framed?: boolean; t
             </label>
           </fieldset>
           <p className="rio-settings-note">Heart rate, injuries, and recovery routines start off. They are one share.</p>
+          <h2>Notes</h2>
+          {(home?.notices ?? []).length === 0 ? <p className="rio-settings-note">No notes yet.</p> : null}
+          {(home?.notices ?? []).length > 0 ? (
+            <ul className="rio-team-list" aria-label="Notes">
+              {(home?.notices ?? []).map((item) => (
+                <li key={item.id}>
+                  <p>{item.body}</p>
+                </li>
+              ))}
+            </ul>
+          ) : null}
           <h2>Pending proposals</h2>
           {home && home.proposals.length === 0 ? <p className="rio-settings-note">No pending proposals.</p> : null}
           {home && home.proposals.length > 0 ? (

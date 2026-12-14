@@ -268,6 +268,10 @@ def select_area(principal: Principal, directory, today: date, area_id: object) -
     if not isinstance(area_id, str) or area_id not in AREAS:
         raise ApiError(400, "That area is not in the library.")
     anchor = today.isoformat()
+    prior = load_state(principal, directory, today)
+    existed = any(
+        isinstance(row, dict) and row.get("area_id") == area_id for row in prior.get("areas") or []
+    )
 
     def change(state):
         if state is None:
@@ -281,7 +285,12 @@ def select_area(principal: Principal, directory, today: date, area_id: object) -
         rows.append({"area_id": area_id, "anchor_on": anchor, "level": 0})
         state["areas"] = rows
 
-    return _mutate(principal, directory, today, change)
+    saved = _mutate(principal, directory, today, change)
+    if not existed:
+        from api.team_store import remember_notice
+
+        remember_notice(principal, directory, "coach_note_added")
+    return saved
 
 
 def clear_area(principal: Principal, directory, today: date, area_id: object) -> dict:

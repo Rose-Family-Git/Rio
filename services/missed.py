@@ -42,6 +42,17 @@ _QUALITY = ("Tuesday", "Thursday")
 _SCORE = ("score", "probability", "readiness", "readiness_score")
 
 
+def hard_day(plan: object, on: object) -> bool:
+    """Whether this day is a hard session the miss rules would move.
+
+    The plan is not edited. Easy runs, the long run, and races are not hard.
+    """
+    session = _on(plan, _day(on))
+    if not isinstance(session, dict):
+        return False
+    return _quality(session)
+
+
 def landing_day(plan: object, on: object) -> dict:
     """Where the missed quality day would move. The plan is not edited."""
     session = _on(plan, _day(on))

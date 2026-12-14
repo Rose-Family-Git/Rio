@@ -29,6 +29,13 @@ export type TeamChange = {
   summary: string;
 };
 
+export type TeamNotice = {
+  id: string;
+  at: string;
+  reason_code: string;
+  body: string;
+};
+
 export type TeamMembership = {
   team_id: string;
   coach_id: string;
@@ -42,6 +49,7 @@ export type TeamMine = {
   membership: TeamMembership | null;
   proposals: TeamProposal[];
   changes: TeamChange[];
+  notices?: TeamNotice[];
   reason_code: string;
 };
 
