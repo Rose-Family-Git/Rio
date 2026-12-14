@@ -901,6 +901,18 @@ export const api = {
       offer?: { reason_code?: string; to?: string; day_of_week?: string } | null;
       pace_line?: string | null;
     }>("/quick-check", { method: "POST", body: JSON.stringify({ answer }) }),
+
+  intervalsCallback: (code: string, state: string, error: string) => {
+    const params = new URLSearchParams();
+    if (code) params.set("code", code);
+    if (state) params.set("state", state);
+    if (error) params.set("error", error);
+    const text = params.toString();
+    return request<{ connected?: boolean }>(text ? `/intervals/callback?${text}` : "/intervals/callback", {
+      referrerPolicy: "no-referrer",
+      cache: "no-store",
+    });
+  },
 };
 
 export const SESSION_STUCK =

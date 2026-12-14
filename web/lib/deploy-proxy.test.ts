@@ -23,6 +23,10 @@ test("the rewrite strips /api and keeps the query on the FastAPI path", () => {
     applyApiRewrite(rewrites, "/api/strava/callback?code=abc&state=strava%3A1"),
     "https://rio-api.onrender.com/strava/callback?code=abc&state=strava%3A1",
   );
+  assert.equal(
+    applyApiRewrite(rewrites, "/api/intervals/callback?code=fix-code&state=fix-state&error=access_denied"),
+    "https://rio-api.onrender.com/intervals/callback?code=fix-code&state=fix-state&error=access_denied",
+  );
   assert.equal(applyApiRewrite(rewrites, "/api/plan?month=2026-11"), "https://rio-api.onrender.com/plan?month=2026-11");
   assert.equal(applyApiRewrite(rewrites, "/settings"), null);
   assert.equal(applyApiRewrite(rewrites, "/api"), null);

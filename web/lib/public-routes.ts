@@ -37,6 +37,7 @@ export const PRIVATE_PREFIXES = [
   "/heart-rate",
   "/home",
   "/intro",
+  "/intervals",
   "/last-session",
   "/ledger",
   "/library",
