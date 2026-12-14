@@ -47,16 +47,16 @@ The person can also revoke RIO inside their Strava account settings. That does n
 
 ## 4. Intervals tokens
 
-Today the running app has no Intervals.icu athlete token table and no Intervals client. Migration 026 is reserved for the Intervals tables named in `docs/architecture.md`. `RIO_FEATURE_INTERVALS` defaults off. Server app credentials, when set later, are env vars only: `RIO_INTERVALS_CLIENT_ID`, `RIO_INTERVALS_CLIENT_SECRET`, `RIO_INTERVALS_WEBHOOK_SECRET`, and `RIO_INTERVALS_REDIRECT_URI`. Those are product secrets, not athlete tokens. Never commit them, and never copy them into a deletion ticket.
+Migration `043_intervals.sql` (the spec name 026 is not used; 025 and 026 stay reserved) creates `public.intervals_oauth`, `public.connections`, and `public.intervals_activities`. The service role is the only role granted those tables. Athlete tokens live in `public.connections` as ciphertext (`f2.` or empty), sealed with `RIO_INTERVALS_TOKEN_KEY`. This phase still has no Intervals.icu client: `RIO_FEATURE_INTERVALS` defaults off, and `/intervals/*` stays missing. Server app credentials, when set, are env vars only: `RIO_INTERVALS_CLIENT_ID`, `RIO_INTERVALS_CLIENT_SECRET`, `RIO_INTERVALS_WEBHOOK_SECRET`, and `RIO_INTERVALS_REDIRECT_URI`. Those are product secrets, not athlete tokens. Never commit them, and never copy them, the token key, or a ciphertext value into a deletion ticket.
 
 For every deletion request:
 
-1. Check whether migration 026 (or any Intervals token / oauth / activity table) exists in the live project.
+1. Check whether `public.connections`, `public.intervals_oauth`, or `public.intervals_activities` exists in the live project. Until 043 has been run, they do not.
 2. If no Intervals athlete-token table exists, record “no Intervals tokens stored for this user” in the operator note and continue.
-3. If an Intervals token, oauth, or imported-activity table does exist for athletes:
+3. If those tables exist:
 
-   - Read the access token only long enough to revoke or disconnect at Intervals.icu (or the documented disconnect for that client).
-   - Delete every Intervals row for this `user_id` (tokens, oauth nonces, stored activities, and any hub copy keyed to that user).
+   - Read the access token only long enough to revoke or disconnect at Intervals.icu, on the server. Do not put the token in the ticket, a log line, or the reply.
+   - Delete every row for this `user_id` from `public.connections`, `public.intervals_oauth`, and `public.intervals_activities`.
    - Confirm zero remaining rows for that `user_id`.
 4. Do not delete the shared `RIO_INTERVALS_*` env values during one athlete's request. Those are app configuration, not that athlete's data.
 5. Synthetic files under `tests/fixtures/intervals/` are fixtures, not athlete stores. Leave them alone.
@@ -99,7 +99,7 @@ Delete or confirm cascade for this `user_id` / `profiles.id`:
 | `public.strava_activities` | Already cleared in section 3; re-check. |
 | `public.strava_tokens` | Already cleared in section 3; re-check. |
 | `public.strava_oauth` | Already cleared in section 3; re-check. |
-| Intervals athlete tables (026+, if present) | Already cleared in section 4; re-check. |
+| `public.connections`, `public.intervals_oauth`, `public.intervals_activities` | Intervals tokens (ciphertext), oauth nonce, and hub activities. Already cleared in section 4; re-check. Do not copy a token or ciphertext into the ticket. |
 | `public.reviews` | One review per account. Not kept: removed with the profile. Kept: `user_id` set null, `pr_text` and `pr_label` cleared, and the row stays (RV9). The Settings box Keep my review starts unchecked. Confirm zero rows for this `user_id`. Do not copy `body`, `stars`, or `prompt_source` into the ticket. |
 | `public.review_reports` | `reporter_id` is set null when that account goes. Confirm zero rows for this `reporter_id`. Do not copy any text into the ticket. |
 | `public.review_log` | `actor_id` is set null. A reason code can remain with no account id and no body. Confirm zero rows for this `actor_id`. |

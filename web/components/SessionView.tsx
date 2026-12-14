@@ -49,6 +49,7 @@ import { WhyLines } from "./WhyLines";
 import { ErrorText, LoadError } from "./ErrorText";
 import { LogRun } from "./LogRun";
 import { SessionAdjust } from "./MissedSessionCard";
+import { QuickCheck, paceAfterCheck } from "./QuickCheck";
 import { ChunkList } from "./present/ChunkList";
 import { SaveFlash } from "./present/SaveLabel";
 import { ResultNumber } from "./ResultNumber";
@@ -79,6 +80,7 @@ function SessionBody({ initialDate }: { initialDate: string }) {
   const [problem, setProblem] = useState("");
   const [attempt, setAttempt] = useState(0);
   const [rise, setRise] = useState(false);
+  const [easeLine, setEaseLine] = useState<string | null>(null);
 
   async function load() {
     if (activity) {
@@ -141,6 +143,7 @@ function SessionBody({ initialDate }: { initialDate: string }) {
       setRise(true);
     }
     window.sessionStorage.setItem(key, "session");
+    setEaseLine(null);
     void load();
     // The date and the activity id are the page. attempt re-runs a failed load.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -172,7 +175,9 @@ function SessionBody({ initialDate }: { initialDate: string }) {
         <header className="rio-hero">
           <h1>{heading}</h1>
           {mode === "ready" && session ? <PurposeTag purpose={session.purpose} /> : null}
-          {mode === "ready" && session ? <WhyLines why={session.why_today} pace={session.pace_why} /> : null}
+          {mode === "ready" && session ? (
+            <WhyLines why={session.why_today} pace={paceAfterCheck(session.pace_why, easeLine)} />
+          ) : null}
           {range ? <p className="rio-range">{range}</p> : null}
           {mode === "ready" && session ? (
             <>
@@ -208,6 +213,8 @@ function SessionBody({ initialDate }: { initialDate: string }) {
           <Workout
             session={session}
             units={athlete?.prefs.units === "km" ? "km" : "miles"}
+            today={athlete?.today || ""}
+            onPace={setEaseLine}
             onSaved={() => void load()}
           />
         ) : null}
@@ -277,10 +284,14 @@ function ZoneTime({ zones }: { zones: SessionResponse["zones"] }) {
 function Workout({
   session,
   units,
+  today,
+  onPace,
   onSaved,
 }: {
   session: SessionResponse;
   units: string;
+  today: string;
+  onPace: (line: string | null) => void;
   onSaved: () => void;
 }) {
   const [offer, setOffer] = useState<BikeOffer | null>(null);
@@ -344,6 +355,15 @@ function Workout({
       <section className="rio-session-group" aria-label="Workout">
         <p className="rio-eyebrow">Workout</p>
         <section className="rio-card rio-session-box">
+          <QuickCheck
+            date={session.date}
+            today={today}
+            quality={session.quality}
+            templateId={session.session.template_id}
+            reasonCodes={session.session.reason_codes}
+            race={session.race != null || session.race_today != null}
+            onPace={onPace}
+          />
           <p className="rio-mark-label">Workout</p>
           {session.show_id && session.session.template_id ? (
             <p className="rio-template-id">{session.session.template_id}</p>
