@@ -4432,6 +4432,7 @@ button.rio-text-link:disabled {
   .rio-team-layout { grid-template-columns: minmax(0, 1fr); }
   .page-team .rio-hero h1 { font-size: var(--fs-hero-phone); }
 }
+
 .page-activity .rio-pace { margin: 17.6px 0 0; }
 .page-activity .rio-pace > .rio-mark-label { margin: 0 0 8px; }
 .page-activity .rio-pace-chart {
