@@ -12,6 +12,12 @@ swap, or a row the runner confirmed. A matched Strava run does not.
 An unconfirmed fill does not. The same inputs always give the same lines.
 Missing data is Unknown.
 
+Easy days add one line. Every easy day done says Easy days done (N of N).
+A skip says K of N easy days done, under to watch. The line is hidden in
+a taper week, and when an easy day in that week is still ahead. A matched
+Strava run does not finish an easy day. A Done tap, a rio manual run, a
+bike swap, a typed result, or a confirmed row does.
+
 No model. No grade. No score.
 """
 
@@ -38,7 +44,8 @@ BETWEEN = "week_review_between"
 DONE = "week_review_done"
 LOGGED = "week_review_logged"
 BIKE = "week_review_bike"
-_CODES = (CLOSED, OPEN, UNKNOWN, WITHIN, BEYOND, BETWEEN, DONE, LOGGED, BIKE)
+EASY = "week_review_easy_days"
+_CODES = (CLOSED, OPEN, UNKNOWN, WITHIN, BEYOND, BETWEEN, DONE, LOGGED, BIKE, EASY)
 _KIND_CODE = {
     "within": WITHIN,
     "beyond": BEYOND,
@@ -142,7 +149,8 @@ def week_review(
 
     A week that has not finished stays closed until Friday. Removing a
     Strava row does not change the lists. An unconfirmed fill does not
-    either.
+    either. Easy days done is hidden in a taper week and while an easy
+    day is still ahead.
     """
     opened = _opened(start, week, today)
     if opened is False:
@@ -153,7 +161,9 @@ def week_review(
         for session in rows
     ]
     resolved = [kind for kind in kinds if kind in _KIND_CODE]
-    if opened is None or not resolved:
+    summary = _easy_summary(rows, actuals, activities, bikes, today) if opened is True else None
+    easy_done = summary[2] if summary is not None else 0
+    if opened is None or (not resolved and easy_done == 0):
         return _body(shown=True, went_well=["Unknown"], to_watch=["Unknown"], unknown=True, codes=[OPEN, UNKNOWN])
     went: list[str] = []
     watch: list[str] = []
@@ -168,6 +178,13 @@ def week_review(
                 went.append(line)
         elif kind == "beyond" and line:
             watch.append(line)
+    if summary is not None:
+        text, complete, _done = summary
+        fired.append(EASY)
+        if complete:
+            went.append(text)
+        else:
+            watch.append(text)
     return _body(shown=True, went_well=went, to_watch=watch, unknown=False, codes=fired)
 
 
@@ -235,6 +252,123 @@ def _classify(
     if day and _bike_on(bikes, day):
         return "bike"
     return "skip"
+
+
+def _easy_summary(
+    rows: list[dict],
+    actuals: dict | None,
+    activities: list | None,
+    bikes: list | None,
+    today: object,
+) -> tuple[str, bool, int] | None:
+    """The easy-days line, whether every one is done, and how many are done.
+
+    None in a taper week, when an easy day is still ahead, or when the
+    week has no easy day. A race day and the long run are not easy days.
+    """
+    if _taper_week(rows) or not isinstance(today, date):
+        return None
+    easy = [session for session in rows if _is_easy(session)]
+    if not easy or _easy_still_ahead(easy, today):
+        return None
+    done = sum(1 for session in easy if _easy_done(session, actuals, activities, bikes))
+    total = len(easy)
+    if done == total:
+        return f"Easy days done ({done} of {total}).", True, done
+    return f"{done} of {total} easy days done.", False, done
+
+
+def _taper_week(rows: list[dict]) -> bool:
+    for session in rows:
+        names = _reason_names(session)
+        if "taper_volume" in names or "phase_8_freshness" in names:
+            return True
+    return False
+
+
+def _is_easy(session: dict) -> bool:
+    """An easy run. The long run and a race day are not easy days."""
+    if is_race_day(session):
+        return False
+    names = _reason_names(session)
+    if "weekly_aerobic_long_run" in names:
+        return False
+    template = str(session.get("template_id") or "").strip()
+    if template.startswith("aer_"):
+        return True
+    return "extra_easy_day" in names
+
+
+def _easy_still_ahead(easy: list[dict], today: date) -> bool:
+    """True when an easy day has not arrived, or its date cannot be read."""
+    for session in easy:
+        text = _day(session.get("date"))
+        if not text:
+            return True
+        if date.fromisoformat(text) > today:
+            return True
+    return False
+
+
+def _easy_done(
+    session: dict,
+    actuals: dict | None,
+    activities: list | None,
+    bikes: list | None,
+) -> bool:
+    """True when a rio record or a confirmed row finished this easy day.
+
+    A matched Strava run does not. An unconfirmed fill does not.
+    """
+    day = _day(session.get("date"))
+    template = session.get("template_id")
+    saved = actuals.get(day) if isinstance(actuals, dict) and day else None
+    if isinstance(saved, dict) and _easy_actual_done(saved, template):
+        return True
+    if _manual_on(activities, day):
+        return True
+    return bool(day) and _bike_on(bikes, day)
+
+
+def _easy_actual_done(row: dict, template: object) -> bool:
+    if row.get("unconfirmed") is True:
+        return False
+    if row.get("template_id") != template:
+        return False
+    if row.get("missed") is True and row.get("completed") is not True:
+        return False
+    derived = strava_activity(row) or strava_derived(row)
+    if derived and not rio_record(row):
+        return False
+    if row.get("completed") is True or rio_record(row):
+        return True
+    if derived:
+        return False
+    return _typed_entry(row)
+
+
+def _typed_entry(row: dict) -> bool:
+    """A time or a distance the runner saved. A Strava fill is not one."""
+    if _split_numbers(row.get("numbers")):
+        return True
+    return _decimal(row.get("distance")) is not None
+
+
+def _manual_on(activities: list | None, day: str) -> bool:
+    """True when this date has a rio manual run. A Strava row is not one."""
+    if not day or not isinstance(activities, list):
+        return False
+    return any(
+        isinstance(row, dict) and _day(row.get("date")) == day and _counting_activity(row)
+        for row in activities
+    )
+
+
+def _reason_names(session: dict) -> set[str]:
+    codes = session.get("reason_codes")
+    if not isinstance(codes, list):
+        return set()
+    return {str(code) for code in codes}
 
 
 def _counting_actual(row: object, template: object) -> bool:
