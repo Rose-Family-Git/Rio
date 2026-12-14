@@ -284,6 +284,19 @@ def activity_counts(row: object) -> bool:
     return row.get("confirmed") is True and row.get("reason_code") == REASON_CONFIRMED
 
 
+def drop_oauth(client, user_id: str) -> None:
+    """Delete the oauth nonce. The connection and the activities stay."""
+    owner = _plain(user_id, 80, required=True, code="user")
+    _delete(client, TABLE_OAUTH, [("user_id", owner)])
+
+
+def release_connection(client, user_id: str) -> None:
+    """Delete the oauth nonce and the sealed tokens. Activities stay."""
+    owner = _plain(user_id, 80, required=True, code="user")
+    _delete(client, TABLE_OAUTH, [("user_id", owner)])
+    _delete(client, TABLE_CONNECTIONS, [("user_id", owner)])
+
+
 def disconnect(client, user_id: str) -> None:
     """Delete the oauth nonce, the sealed tokens, and the stored activities."""
     owner = _plain(user_id, 80, required=True, code="user")
