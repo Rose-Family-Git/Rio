@@ -22,6 +22,7 @@ import {
   goalLine,
   bikeLine,
   recapView,
+  reviewLine,
   zoneRows,
   statusLabel,
   volumeLabel,
@@ -201,6 +202,16 @@ test("a week with no logged work does not invent meters", () => {
   });
   assert.equal(confirmed.completed, "1 of 1");
   assert.equal(confirmed.marks, "Tuesday Smashing");
+  assert.equal(reviewLine(undefined, "went_well"), null);
+  assert.equal(reviewLine({ shown: false, went_well: ["Tuesday splits were within 2%."] }, "went_well"), null);
+  assert.equal(
+    reviewLine({ shown: true, went_well: ["Tuesday splits were within 2%."], to_watch: [] }, "went_well"),
+    "Tuesday splits were within 2%.",
+  );
+  assert.equal(reviewLine({ shown: true, went_well: [], to_watch: ["Thursday splits were more than 5% off."] }, "to_watch"), "Thursday splits were more than 5% off.");
+  assert.equal(reviewLine({ shown: true, unknown: true, went_well: ["Unknown"], to_watch: ["Unknown"] }, "went_well"), "Unknown");
+  assert.equal(reviewLine({ shown: true, went_well: [], to_watch: [] }, "to_watch"), "—");
+  assert.equal(reviewLine({ shown: true, went_well: ["Tuesday splits were within 2%."] }, "went_well")?.includes("probability"), false);
   assert.equal(
     bikeLine({ minutes: 50, meters: 3218.688, zone2Seconds: 40, zoneSeconds: 50, units: "miles" }),
     "2.0 mi · 50 min · 80% in zone 2",

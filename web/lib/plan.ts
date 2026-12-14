@@ -573,6 +573,25 @@ export function recapView(input: {
   return { completed, marks, volume, next };
 }
 
+export type WeekReview = {
+  shown?: boolean;
+  went_well?: string[];
+  to_watch?: string[];
+  unknown?: boolean;
+};
+
+/** The recap sentence for one review list. Hidden until the week is open. */
+export function reviewLine(
+  review: WeekReview | null | undefined,
+  kind: "went_well" | "to_watch",
+): string | null {
+  if (!review || review.shown !== true) return null;
+  const raw = review[kind];
+  const lines = Array.isArray(raw) ? raw.filter((item) => typeof item === "string" && item.trim()) : [];
+  if (!lines.length) return "—";
+  return lines.join(" · ");
+}
+
 export function distancesFromRows(
   rows: { date?: string; meters?: number | null; counts?: boolean }[],
 ): Record<string, number> {

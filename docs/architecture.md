@@ -644,6 +644,8 @@ Does not classify inside the season pages. Does not call explain except on Last 
 
 **Weekly** (`/weekly`). One week of the plan, defaulting to the week that contains today. Recap shows sessions with a stored result, the marks, this week's WORK volume beside the week before, and one sentence if the next week already carries an adapt reason code. Recap volume leaves out a Strava-derived distance. The matched run stays listed. Day cards link to Session. A matched day shows that activity's rep times, WORK distance, and heart rate. Extra activities in the week are listed. Opening the page reads the last 14 days. The stored week mark is read-only. The recap itself does not call `adapt()` or explain.
 
+Went well and to watch are rules in `ui/week_review.py`, on `week_reviews` from `plan_view`. A finished week is included. The current week is included once today is after Thursday. A split within 2% of its target went well. The 2% line stays went well. A split more than 5% off its target is to watch. The 5% line itself is not to watch. A line counts a typed result, a Done tap, a rio manual run, a bike swap, or a confirmed row. A matched Strava run does not, and an unconfirmed fill does not. Removing those rows changes no line. The same inputs give the same lines. Missing data is the word Unknown. The review does not carry a grade, a score, a probability, or a readiness value. Reason codes are `week_review_closed`, `week_review_open`, `week_review_unknown`, `week_review_within_2`, `week_review_beyond_5`, `week_review_between`, `week_review_done`, `week_review_logged`, and `week_review_bike`.
+
 **Season** (`/season`). The plan grouped by week, Sunday through Saturday, with the calendar date. A row opens Session. Reason codes are in an expander. The stored week mark is read-only. Does not record workouts by itself.
 
 **Session** (`/session`). One planned day, or an extra activity opened by id. Shows the plain workout text, the recipe structure, the target outcome, then the warm-up notes. Those notes are not stored on the session, so `adapt()` never reads them. The parked Streamlit page reads them from `engines/warmup.py`: an easy day is a short jog, a race day is the 45, 30, 20, 12, and 5 minute warm-up and the cool-down, and other days keep the pre-warm-up, the drills, the strides, and the core. The Next page keeps its own copy of the notes. Tuesday and Thursday quality, other than an `aer_` id, take one time per rep. A continuous session takes one time. The numbers stay editable. Filled times go through `judge()`. A pasted list of splits is read by `read_paste` and shown as chips. Nothing from that paste is saved until the athlete confirms the chips. A paste into a rep box uses that same confirm. Typed times still save as you type, and still ask first when confirm before adapt is on. Opening the page reads the last 14 days. A matched quality day's stored WORK times fill the boxes and stay editable. A matched activity shows those rep times, the completed WORK distance, and the average heart rate beside the template, under Logged run. The Next page does not offer a local JSON file. The parked Streamlit page still can. Does not call explain.
@@ -783,6 +785,14 @@ One selected week: what was recorded, and what the next week already says.
 Reads that week's sessions, actuals, marks, and distances. A session counts as completed when that day has a stored result for the same template. A week mark with no results still counts as marked. Volume is this week beside the week before, from the distances it was given. The next-week sentence is fixed words for the first matching adapt code already on the following week: easy week, harder session, moved back, or advanced. Otherwise the next week stays as written. The last week says so.
 
 Does not call `adapt()`. Does not call a model.
+
+### `ui/week_review.py`
+
+Went well and to watch for one selected week.
+
+Reads the week's sessions, stored results, rio manual runs, bike swaps, prescribed rep seconds, today, and the season start. A finished week is open. The current week opens after Thursday. A split within 2% of its target is went well. A split more than 5% off is to watch. A typed result, a Done tap, a rio manual run, a bike swap, and a confirmed row can supply a line. A matched Strava run and an unconfirmed fill cannot. Missing data is Unknown. The same inputs return the same lines.
+
+Does not call `adapt()`. Does not call a model. Does not write a grade, a score, a probability, or a readiness value.
 
 ### `ui/settings.py`
 

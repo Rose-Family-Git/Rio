@@ -11,6 +11,9 @@ no file shows 0 m. Template meters are not used. The next-week sentence
 is fixed words for an adapt reason code already stored on the following week.
 
 No model. No spend. No scores.
+
+Went well and to watch are the rules in ui/week_review.py. This file
+still builds the four recap lines.
 """
 
 from __future__ import annotations
