@@ -123,7 +123,16 @@ test("/team is private and the page stays behind the teams flag", () => {
   assert.match(nav, /teamsEnabled\(\)/);
   assert.match(nav, /role === "coach"/);
   assert.match(nav, /href: "\/team"/);
-  for (const name of ["TeamView.tsx", "TeamAthlete.tsx", "InviteDialog.tsx"]) {
+  for (const name of [
+    "TeamView.tsx",
+    "TeamAthlete.tsx",
+    "InviteDialog.tsx",
+    "AssignExercises.tsx",
+    "AddEvent.tsx",
+    "PickWorkout.tsx",
+    "TeamSettings.tsx",
+    "CoachDialog.tsx",
+  ]) {
     const source = readFileSync(join(here, "../components", name), "utf8");
     assert.doesNotMatch(source, /\bscore\b|\bprobability\b|\breadiness\b/, name);
   }

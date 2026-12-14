@@ -1,5 +1,6 @@
 "use client";
 
+import type { ReactNode } from "react";
 import { formatDate } from "@/lib/plan";
 import {
   HEALTH_OFF,
@@ -28,6 +29,7 @@ export function TeamAthlete({
   units,
   today,
   dateFormat,
+  actions,
 }: {
   athlete: RosterAthlete | null;
   detail: CoachAthlete | null;
@@ -36,6 +38,7 @@ export function TeamAthlete({
   units: string;
   today: string;
   dateFormat: string;
+  actions?: ReactNode;
 }) {
   const name = detail?.display_name || athlete?.display_name || "Athlete";
   const mark = markText(detail?.mark ?? athlete?.mark);
@@ -53,6 +56,7 @@ export function TeamAthlete({
         {athlete || detail ? <p className="rio-team-mark">{mark}</p> : null}
         {flags.length ? <p className="rio-team-flags">{flags.join(" · ")}</p> : null}
       </header>
+      {actions}
 
       <section aria-labelledby="team-reps-heading" data-testid="team-reps">
         <h3 id="team-reps-heading" className="rio-section">
