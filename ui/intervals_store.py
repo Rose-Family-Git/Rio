@@ -13,6 +13,7 @@ from __future__ import annotations
 import base64
 import hashlib
 import os
+import re
 from datetime import datetime, timezone
 
 from ui.intervals_permission import INTERVALS_SCOPE
@@ -21,6 +22,9 @@ ENV_TOKEN_KEY = "RIO_INTERVALS_TOKEN_KEY"
 TABLE_OAUTH = "intervals_oauth"
 TABLE_CONNECTIONS = "connections"
 TABLE_ACTIVITIES = "intervals_activities"
+TABLE_BACKFILL = "intervals_backfill"
+TABLE_BUDGET = "intervals_backfill_budget"
+BUDGET_ID = "global"
 
 # Outward connection fields. Tokens are not among them.
 PREFS_KEYS = ("connected", "athlete_id", "scope", "status")
@@ -47,7 +51,12 @@ _ACTIVITY_KEYS = (
     "confirmed",
     "reason_code",
     "ontology_version",
+    "splits",
 )
+_SPLIT_KEYS = ("role", "distance_m", "seconds")
+_BACKFILL_MODES = ("recent", "older", "poll")
+_DAY = re.compile(r"^\d{4}-\d{2}-\d{2}$")
+_STAMP = re.compile(r"^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\+00:00$")
 _ERRORS = {
     "key": "intervals token key is not set",
     "seal": "intervals token could not be sealed",
@@ -269,7 +278,8 @@ def list_activities(client, user_id: str) -> list:
     shown = []
     for row in rows:
         _refuse_score(row)
-        item = {key: row.get(key) for key in _ACTIVITY_KEYS}
+        item = {key: row.get(key) for key in _ACTIVITY_KEYS if key != "splits"}
+        item["splits"] = _public_splits(row.get("splits"))
         item["user_id"] = owner
         item["source"] = SOURCE
         shown.append(item)
@@ -298,11 +308,108 @@ def release_connection(client, user_id: str) -> None:
 
 
 def disconnect(client, user_id: str) -> None:
-    """Delete the oauth nonce, the sealed tokens, and the stored activities."""
+    """Delete the oauth nonce, the sealed tokens, and the stored activities.
+
+    Backfill progress goes with the activities when that table is present.
+    A database that has not run 045 yet still disconnects.
+    """
     owner = _plain(user_id, 80, required=True, code="user")
     _delete(client, TABLE_OAUTH, [("user_id", owner)])
     _delete(client, TABLE_CONNECTIONS, [("user_id", owner)])
     _delete(client, TABLE_ACTIVITIES, [("user_id", owner)])
+    _delete_if_present(client, TABLE_BACKFILL, [("user_id", owner)])
+
+
+def get_backfill(client, user_id: str) -> dict | None:
+    """Cursor, mode, and last poll time. Tokens are not copied."""
+    owner = _plain(user_id, 80, required=True, code="user")
+    rows = _read(client, TABLE_BACKFILL, [("user_id", owner)])
+    if not rows:
+        return None
+    row = rows[0]
+    mode = row.get("mode")
+    if mode not in _BACKFILL_MODES:
+        mode = "recent"
+    return {
+        "user_id": owner,
+        "cursor_day": _day_out(row.get("cursor_day")),
+        "mode": mode,
+        "last_polled_at": _stamp_out(row.get("last_polled_at")),
+    }
+
+
+def put_backfill(client, user_id: str, fields: dict) -> None:
+    """Store backfill progress. Unknown, token, and score keys are refused."""
+    _refuse_score(fields)
+    _refuse_token_keys(fields)
+    owner = _plain(user_id, 80, required=True, code="user")
+    if not isinstance(fields, dict):
+        raise IntervalsStoreError("io")
+    if any(key not in ("cursor_day", "mode", "last_polled_at") for key in fields):
+        raise IntervalsStoreError("io")
+    mode = fields.get("mode", "recent")
+    if mode not in _BACKFILL_MODES:
+        raise IntervalsStoreError("io")
+    _write(
+        client,
+        TABLE_BACKFILL,
+        {
+            "user_id": owner,
+            "cursor_day": _day_in(fields.get("cursor_day")),
+            "mode": mode,
+            "last_polled_at": _stamp_in(fields.get("last_polled_at")),
+            "updated_at": _now(),
+        },
+    )
+
+
+def get_budget(client) -> dict:
+    """The shared daily call count. No athlete id and no token."""
+    rows = _read(client, TABLE_BUDGET, [("id", BUDGET_ID)])
+    if not rows:
+        return {"id": BUDGET_ID, "calls": 0, "calls_day": ""}
+    row = rows[0]
+    calls = row.get("calls")
+    if isinstance(calls, bool) or not isinstance(calls, int) or calls < 0:
+        calls = 0
+    if calls > 1000:
+        calls = 1000
+    return {"id": BUDGET_ID, "calls": calls, "calls_day": _day_out(row.get("calls_day"))}
+
+
+def put_budget(client, *, calls: int, calls_day: str) -> None:
+    """Store the shared daily call count. The row is not an athlete."""
+    if isinstance(calls, bool) or not isinstance(calls, int) or calls < 0 or calls > 1000:
+        raise IntervalsStoreError("io")
+    _write(
+        client,
+        TABLE_BUDGET,
+        {
+            "id": BUDGET_ID,
+            "calls": calls,
+            "calls_day": _day_in(calls_day),
+            "updated_at": _now(),
+        },
+    )
+
+
+def list_connected(client) -> list:
+    """Connected accounts: user id and athlete id. Tokens are not copied."""
+    rows = _read(client, TABLE_CONNECTIONS, [])
+    found = []
+    for row in rows:
+        if row.get("status") != "connected" or row.get("scope") != INTERVALS_SCOPE:
+            continue
+        access = row.get("access_token")
+        if not isinstance(access, str) or not access.startswith("f2."):
+            continue
+        owner = _public_text(row.get("user_id"), 80)
+        athlete = _public_text(row.get("athlete_id"), 80)
+        if not owner or not athlete:
+            continue
+        found.append({"user_id": owner, "athlete_id": athlete})
+    found.sort(key=lambda item: item["user_id"])
+    return found
 
 
 def _disconnected() -> dict:
@@ -343,7 +450,7 @@ def _activity_row(owner: str, row: object) -> dict:
         raise IntervalsStoreError("activity")
     if confirmed and ontology not in ONTOLOGY_VERSIONS:
         raise IntervalsStoreError("activity")
-    return {
+    stored = {
         "user_id": owner,
         "activity_id": activity_id,
         "name": name,
@@ -357,6 +464,9 @@ def _activity_row(owner: str, row: object) -> dict:
         "ontology_version": ontology,
         "source": SOURCE,
     }
+    if "splits" in row:
+        stored["splits"] = _stored_splits(row.get("splits"))
+    return stored
 
 
 def _measure(value: object, *, whole: bool) -> int | float | None:
@@ -369,6 +479,85 @@ def _measure(value: object, *, whole: bool) -> int | float | None:
     if value != value or value <= 0:
         raise IntervalsStoreError("activity")
     return value
+
+
+def _stored_splits(value: object) -> list | None:
+    """A split list, or null when the row is totals only. Extra keys are refused."""
+    if value is None:
+        return None
+    if not isinstance(value, list) or len(value) > 40:
+        raise IntervalsStoreError("activity")
+    cleaned = []
+    for step in value:
+        if not isinstance(step, dict) or any(key not in _SPLIT_KEYS for key in step):
+            raise IntervalsStoreError("activity")
+        item = {}
+        if "role" in step:
+            item["role"] = _plain(step.get("role"), 40, required=True, code="activity")
+        if "distance_m" in step and step.get("distance_m") is not None:
+            item["distance_m"] = _measure(step.get("distance_m"), whole=False)
+        if "seconds" in step and step.get("seconds") is not None:
+            item["seconds"] = _measure(step.get("seconds"), whole=False)
+        if not item:
+            raise IntervalsStoreError("activity")
+        cleaned.append(item)
+    return cleaned
+
+
+def _public_splits(value: object) -> list | None:
+    """The stored split list, or null. A dirty value is left off the read."""
+    if not isinstance(value, list):
+        return None
+    shown = []
+    for step in value:
+        if not isinstance(step, dict) or any(key not in _SPLIT_KEYS for key in step):
+            return None
+        item = {}
+        for key in _SPLIT_KEYS:
+            if key in step:
+                item[key] = step[key]
+        shown.append(item)
+    return shown
+
+
+def _day_in(value: object) -> str | None:
+    if value is None or value == "":
+        return None
+    if not isinstance(value, str) or _DAY.fullmatch(value) is None:
+        raise IntervalsStoreError("io")
+    return value
+
+
+def _day_out(value: object) -> str:
+    if hasattr(value, "isoformat") and not isinstance(value, str):
+        text = value.isoformat()[:10]
+        return text if _DAY.fullmatch(text) else ""
+    if isinstance(value, str) and _DAY.fullmatch(value[:10] if len(value) >= 10 else value):
+        return value[:10]
+    return ""
+
+
+def _stamp_in(value: object) -> str | None:
+    if value is None or value == "":
+        return None
+    if not isinstance(value, str) or _STAMP.fullmatch(value) is None:
+        raise IntervalsStoreError("io")
+    return value
+
+
+def _stamp_out(value: object) -> str:
+    if isinstance(value, str) and _STAMP.fullmatch(value):
+        return value
+    return ""
+
+
+def _delete_if_present(client, table: str, filters: list[tuple[str, str]]) -> None:
+    """Delete when the table can be read. A missing table leaves the other deletes."""
+    try:
+        _read(client, table, filters)
+    except IntervalsStoreError:
+        return
+    _delete(client, table, filters)
 
 
 def _refuse_score(value: object) -> None:
