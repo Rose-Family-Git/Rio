@@ -97,6 +97,11 @@
   --fs-body: 1rem;
   --fs-eyebrow: 13px;
   --fs-eyebrow-phone: 16px;
+  /* P6 public scale. Four sizes, stepped on 16px. */
+  --fs-16: 16px;
+  --fs-24: 24px;
+  --fs-32: 32px;
+  --fs-48: 48px;
   /* D3. The countdown is larger than the headline it sits in. */
   --fs-num: clamp(4.75rem, 10vw, 8.5rem);
 
@@ -157,6 +162,7 @@
   --rio-dur-page: 250ms;
   --rio-doherty: 400ms;
   --rio-stagger: 50ms;
+  --rio-dur-fade: 200ms;
 
   /* token table: motion p7
      Travel. Animate opacity and transform only.
@@ -1391,6 +1397,10 @@ button.rio-text-link:disabled {
 @keyframes rio-fade {
   from { opacity: 0; transform: translate3d(0, var(--rio-rise), 0); }
   to { opacity: 1; transform: none; }
+}
+@keyframes rio-splash-fade {
+  from { opacity: 0; }
+  to { opacity: 1; }
 }
 .rio-brand-mark {
   margin: 0 0 3.2px;
