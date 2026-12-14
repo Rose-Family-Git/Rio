@@ -36,6 +36,7 @@ import type {
   BikeWeek,
   WorkSummary,
   HeartRateProfile,
+  RaceAdjustment,
   SeasonWrite,
   SessionResponse,
   StravaStatus,
@@ -485,6 +486,16 @@ export const api = {
 
   saveRaceTime: (body: { date: string; time: string }, digest: string) =>
     request<SeasonWrite>("/seasons/current/race-time", {
+      method: "POST",
+      body: JSON.stringify(body),
+      headers: digest ? { "If-Match": digest } : {},
+    }),
+
+  saveRaceAdjustment: (
+    body: { date: string; time: string; splits: string[] } | { keep: "Keep my plan" },
+    digest: string,
+  ) =>
+    request<RaceAdjustment>("/seasons/current/race-adjustment", {
       method: "POST",
       body: JSON.stringify(body),
       headers: digest ? { "If-Match": digest } : {},

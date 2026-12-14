@@ -4475,3 +4475,34 @@ button.rio-text-link:disabled {
 .rio-quick-check h2 { margin: 0 0 4px; font-size: 1rem; }
 .rio-quick-check .rio-note { margin: 0; }
 .rio-quick-check .rio-medical { margin-top: 8.8px; }
+
+.rio-race-time .rio-stack { display: flex; flex-direction: column; gap: 0.3rem; margin-top: var(--space-3); }
+.rio-race-time input {
+  display: block;
+  width: 100%;
+  box-sizing: border-box;
+  min-height: 2.8rem;
+  margin: 0;
+  padding: 7.2px var(--space-3);
+  border: 1px solid var(--line-input);
+  border-radius: var(--radius);
+  background: var(--raised);
+  color: var(--ink);
+  font: inherit;
+}
+.rio-race-splits {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--space-2);
+  margin: var(--space-3) 0 0;
+  border: 0;
+  padding: 0;
+}
+.rio-race-splits legend { grid-column: 1 / -1; font-weight: 600; }
+.rio-race-splits .rio-note { grid-column: 1 / -1; margin: 0; }
+.rio-race-splits .rio-stack { margin-top: 0; }
+.rio-race-gap { margin: var(--space-3) 0 0; }
+.rio-race-time .rio-secondary { margin-top: var(--space-2); }
+@media (max-width: 480px) {
+  .rio-race-splits { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
