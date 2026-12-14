@@ -5,6 +5,8 @@
 The flag is RIO_FEATURE_INTERVALS. It defaults off. The four values are
 RIO_INTERVALS_CLIENT_ID, RIO_INTERVALS_CLIENT_SECRET,
 RIO_INTERVALS_WEBHOOK_SECRET, and RIO_INTERVALS_REDIRECT_URI.
+POST /intervals/webhook reads that webhook secret. An empty value keeps
+configured() false, so the route is missing.
 Nothing here calls the network or stores a credential.
 """
 

@@ -150,6 +150,13 @@ def test_configured_process_still_has_no_handler(monkeypatch) -> None:
     client = _client()
     for path in _PATHS:
         _assert_missing(client.get(path))
+        if path == "/intervals/webhook":
+            refused = client.post(path, json={"n": "x"})
+            if refused.status_code != 401 or refused.json() != {"detail": "Unauthorized"}:
+                raise AssertionError(refused.text)
+            if "interval" in refused.text.casefold():
+                raise AssertionError(refused.text)
+            continue
         _assert_missing(client.post(path, json={"n": "x"}))
     health = client.get("/health")
     if health.status_code != 200 or health.json() != {"ok": True}:
@@ -226,8 +233,9 @@ def test_modules_do_not_call_out_or_store_a_credential() -> None:
         path.name for path in migrations.iterdir() if "interval" in path.name.casefold()
     )
     # INT-01 still stores no credential. 043 is the service-role store from INT-02.
-    # 045 is the backfill cursor from INT-06. Any other intervals file is refused.
-    allowed = {"043_intervals.sql", "045_intervals_backfill.sql"}
+    # 045 is the backfill cursor from INT-06. 048 is the webhook cursor from INT-07.
+    # Any other intervals file is refused.
+    allowed = {"043_intervals.sql", "045_intervals_backfill.sql", "048_intervals_webhook.sql"}
     if "043_intervals.sql" not in named or any(name not in allowed for name in named):
         raise AssertionError(named)
 

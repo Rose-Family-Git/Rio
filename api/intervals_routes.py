@@ -5,6 +5,9 @@
 The handlers above the catch-all run only when configured() is true.
 They call the flow. This file does not call the network.
 A path with no handler is missing when the flag is on, too.
+
+POST /webhook is the one path with no session cookie and no origin check.
+The handler compares the webhook secret before it reads the body.
 """
 
 from __future__ import annotations
@@ -69,6 +72,16 @@ def intervals_status(request: Request) -> dict:
 async def intervals_disconnect(request: Request) -> dict:
     who = _open(request)
     return disconnect(request.app, who.user_id, await _payload(request))
+
+
+@router.api_route("/webhook", methods=_METHODS, include_in_schema=False)
+async def intervals_webhook(request: Request) -> dict:
+    """No session and no origin check. Other methods stay missing."""
+    if request.method != "POST":
+        _missing()
+    from api.intervals_webhook import accept
+
+    return await accept(request)
 
 
 @router.api_route("", methods=_METHODS, include_in_schema=False)

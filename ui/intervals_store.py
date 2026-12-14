@@ -24,7 +24,10 @@ TABLE_CONNECTIONS = "connections"
 TABLE_ACTIVITIES = "intervals_activities"
 TABLE_BACKFILL = "intervals_backfill"
 TABLE_BUDGET = "intervals_backfill_budget"
+TABLE_WEBHOOK_EVENTS = "intervals_webhook_events"
+TABLE_WEBHOOK_PENDING = "intervals_webhook_pending"
 BUDGET_ID = "global"
+_WEBHOOK_TYPES = ("ACTIVITY_UPLOADED", "ACTIVITY_ANALYZED")
 
 # Outward connection fields. Tokens are not among them.
 PREFS_KEYS = ("connected", "athlete_id", "scope", "status")
@@ -301,10 +304,14 @@ def drop_oauth(client, user_id: str) -> None:
 
 
 def release_connection(client, user_id: str) -> None:
-    """Delete the oauth nonce and the sealed tokens. Activities stay."""
+    """Delete the oauth nonce and the sealed tokens. Activities stay.
+
+    A pending webhook fetch goes too, so a disconnect does not call the hub.
+    """
     owner = _plain(user_id, 80, required=True, code="user")
     _delete(client, TABLE_OAUTH, [("user_id", owner)])
     _delete(client, TABLE_CONNECTIONS, [("user_id", owner)])
+    _delete_if_present(client, TABLE_WEBHOOK_PENDING, [("user_id", owner)])
 
 
 def disconnect(client, user_id: str) -> None:
@@ -318,6 +325,8 @@ def disconnect(client, user_id: str) -> None:
     _delete(client, TABLE_CONNECTIONS, [("user_id", owner)])
     _delete(client, TABLE_ACTIVITIES, [("user_id", owner)])
     _delete_if_present(client, TABLE_BACKFILL, [("user_id", owner)])
+    _delete_if_present(client, TABLE_WEBHOOK_PENDING, [("user_id", owner)])
+    _delete_if_present(client, TABLE_WEBHOOK_EVENTS, [("user_id", owner)])
 
 
 def get_backfill(client, user_id: str) -> dict | None:
@@ -391,6 +400,83 @@ def put_budget(client, *, calls: int, calls_day: str) -> None:
             "updated_at": _now(),
         },
     )
+
+
+def webhook_event_seen(client, event_key: str) -> bool:
+    """True when this event key is already stored. The row is not returned."""
+    key = _plain(event_key, 200, required=True, code="io")
+    rows = _read(client, TABLE_WEBHOOK_EVENTS, [("event_key", key)])
+    return bool(rows)
+
+
+def put_webhook_event(client, fields: dict) -> None:
+    """Store one webhook event key. Unknown, token, and score keys are refused."""
+    _refuse_score(fields)
+    _refuse_token_keys(fields)
+    if not isinstance(fields, dict):
+        raise IntervalsStoreError("io")
+    if any(key not in ("event_key", "event_type", "athlete_id", "activity_id", "user_id") for key in fields):
+        raise IntervalsStoreError("io")
+    event_type = fields.get("event_type")
+    if event_type not in _WEBHOOK_TYPES:
+        raise IntervalsStoreError("io")
+    _write(
+        client,
+        TABLE_WEBHOOK_EVENTS,
+        {
+            "event_key": _plain(fields.get("event_key"), 200, required=True, code="io"),
+            "event_type": event_type,
+            "athlete_id": _plain(fields.get("athlete_id"), 80, required=True, code="athlete"),
+            "activity_id": _plain(fields.get("activity_id"), 80, required=True, code="activity"),
+            "user_id": _plain(fields.get("user_id"), 80, required=True, code="user"),
+        },
+    )
+
+
+def put_webhook_pending(client, fields: dict) -> None:
+    """Store one deferred fetch. Unknown, token, and score keys are refused."""
+    _refuse_score(fields)
+    _refuse_token_keys(fields)
+    if not isinstance(fields, dict):
+        raise IntervalsStoreError("io")
+    if any(key not in ("user_id", "athlete_id", "activity_id", "uploaded_at") for key in fields):
+        raise IntervalsStoreError("io")
+    _write(
+        client,
+        TABLE_WEBHOOK_PENDING,
+        {
+            "user_id": _plain(fields.get("user_id"), 80, required=True, code="user"),
+            "athlete_id": _plain(fields.get("athlete_id"), 80, required=True, code="athlete"),
+            "activity_id": _plain(fields.get("activity_id"), 80, required=True, code="activity"),
+            "uploaded_at": _stamp_in(fields.get("uploaded_at")),
+        },
+    )
+
+
+def list_webhook_pending(client, user_id: str) -> list:
+    """Deferred fetches for one account. Tokens are not copied. Order is activity_id."""
+    owner = _plain(user_id, 80, required=True, code="user")
+    rows = _read(client, TABLE_WEBHOOK_PENDING, [("user_id", owner)])
+    shown = []
+    for row in rows:
+        _refuse_score(row)
+        shown.append(
+            {
+                "user_id": owner,
+                "athlete_id": _public_text(row.get("athlete_id"), 80),
+                "activity_id": _public_text(row.get("activity_id"), 80),
+                "uploaded_at": _stamp_out(row.get("uploaded_at")),
+            }
+        )
+    shown.sort(key=lambda item: str(item.get("activity_id") or ""))
+    return shown
+
+
+def drop_webhook_pending(client, user_id: str, activity_id: str) -> None:
+    """Delete one deferred fetch. The stored activity stays."""
+    owner = _plain(user_id, 80, required=True, code="user")
+    ident = _plain(activity_id, 80, required=True, code="activity")
+    _delete(client, TABLE_WEBHOOK_PENDING, [("user_id", owner), ("activity_id", ident)])
 
 
 def list_connected(client) -> list:

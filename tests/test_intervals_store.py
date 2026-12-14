@@ -3,7 +3,8 @@
 """No network. The client is injected. Test values are the single letter x.
 
 A prefs read, an oauth read, and an activity list do not carry a token.
-A client error does not either. Strava is untouched. /intervals/* stays missing.
+A client error does not either. Strava is untouched.
+A closed flag keeps /intervals/* missing. An open webhook without the secret is 401.
 """
 
 from __future__ import annotations
@@ -514,7 +515,7 @@ def test_routes_stay_missing_and_strava_is_unchanged(monkeypatch) -> None:
     if not configured():
         raise AssertionError("four credentials and the flag did not open the guard")
     still = client.post("/intervals/webhook", json={"n": "x"})
-    if still.status_code != 404:
+    if still.status_code != 401 or still.json() != {"detail": "Unauthorized"}:
         raise AssertionError(still.text)
     if "interval" in still.text.casefold():
         raise AssertionError(still.text)
