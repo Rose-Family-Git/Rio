@@ -465,7 +465,7 @@ def test_done_manual_and_bike_count_and_missing_data_is_unknown() -> None:
         today=today,
         start=START,
     )
-    if done["went_well"] != ["Tuesday was done."] or done["unknown"] is not False:
+    if done["went_well"] != ["Tuesday was done."] or done["to_watch"] != ["0 of 1 easy days done."] or done["unknown"] is not False:
         raise AssertionError(done)
     manual = week_review(
         week=1,
@@ -483,7 +483,7 @@ def test_done_manual_and_bike_count_and_missing_data_is_unknown() -> None:
         today=today,
         start=START,
     )
-    if manual["went_well"] != ["Tuesday splits were within 2%."]:
+    if manual["went_well"] != ["Tuesday splits were within 2%."] or manual["to_watch"] != ["0 of 1 easy days done."]:
         raise AssertionError(manual)
     logged = week_review(
         week=1,
@@ -492,7 +492,7 @@ def test_done_manual_and_bike_count_and_missing_data_is_unknown() -> None:
         today=today,
         start=START,
     )
-    if logged["went_well"] != ["Tuesday was logged."]:
+    if logged["went_well"] != ["Tuesday was logged."] or logged["to_watch"] != ["0 of 1 easy days done."]:
         raise AssertionError(logged)
     bike = week_review(
         week=1,
@@ -501,7 +501,9 @@ def test_done_manual_and_bike_count_and_missing_data_is_unknown() -> None:
         today=today,
         start=START,
     )
-    if bike["went_well"] != ["Monday was a bike."]:
+    if bike["went_well"] != ["Monday was a bike.", "Easy days done (1 of 1)."]:
+        raise AssertionError(bike)
+    if bike["to_watch"] or "week_review_easy_days" not in bike["reason_codes"]:
         raise AssertionError(bike)
     missing = week_review(week=1, sessions=sessions, today=today, start=START)
     if missing["went_well"] != ["Unknown"] or missing["to_watch"] != ["Unknown"] or missing["unknown"] is not True:
@@ -584,6 +586,226 @@ def test_plan_view_review_ignores_strava_and_keeps_reject_score() -> None:
     )
     if "Monday was a bike." not in ridden["week_reviews"]["1"]["went_well"]:
         raise AssertionError(ridden["week_reviews"]["1"])
+    if "1 of 3 easy days done." not in ridden["week_reviews"]["1"]["to_watch"]:
+        raise AssertionError(ridden["week_reviews"]["1"])
+
+
+def test_easy_days_done_counts_rio_records_only() -> None:
+    """R8. 3 of 3 went well. A skip is to watch. Strava, taper, and future days stay out."""
+    sunday = _sunday()
+    monday = sunday + timedelta(days=1)
+    wednesday = sunday + timedelta(days=3)
+    friday = sunday + timedelta(days=5)
+    saturday = sunday + timedelta(days=6)
+    later = sunday + timedelta(days=7)
+    sessions = _easy_week(sunday)
+    done = {
+        sunday.isoformat(): _tap(sunday),
+        monday.isoformat(): _tap(monday),
+        wednesday.isoformat(): _tap(wednesday),
+    }
+    full = week_review(week=1, sessions=sessions, actuals=done, today=friday, start=START)
+    _banned(full)
+    if "Easy days done (3 of 3)." not in full["went_well"]:
+        raise AssertionError(full)
+    if "Easy days done (3 of 3)." in full["to_watch"] or full["unknown"] is not False:
+        raise AssertionError(full)
+    if "week_review_easy_days" not in full["reason_codes"]:
+        raise AssertionError(full["reason_codes"])
+    again = week_review(week=1, sessions=sessions, actuals=done, today=friday, start=START)
+    if again != full:
+        raise AssertionError("the same inputs changed the lines")
+
+    skipped = dict(done)
+    del skipped[wednesday.isoformat()]
+    partial = week_review(week=1, sessions=sessions, actuals=skipped, today=friday, start=START)
+    if partial["to_watch"] != ["2 of 3 easy days done."]:
+        raise AssertionError(partial)
+    if "2 of 3 easy days done." in partial["went_well"] or "Easy days done" in " ".join(partial["went_well"]):
+        raise AssertionError(partial)
+
+    strava_run = {
+        "id": "strava-easy",
+        "source": "strava",
+        "date": wednesday.isoformat(),
+        "matched": True,
+        "reps": [1],
+        "work_m": 5000,
+    }
+    strava_bike = {"date": wednesday.isoformat(), "minutes": 40, "strava_id": "strava-bike"}
+    waiting = dict(skipped)
+    waiting[wednesday.isoformat()] = {
+        "template_id": "aer_5000_r0_x1",
+        "numbers": [1],
+        "mark": "smashing",
+        "source": "strava",
+        "unconfirmed": True,
+    }
+    with_strava = week_review(
+        week=1,
+        sessions=sessions,
+        actuals=waiting,
+        activities=[strava_run],
+        bikes=[strava_bike],
+        today=friday,
+        start=START,
+    )
+    without = week_review(
+        week=1,
+        sessions=sessions,
+        actuals=skipped,
+        activities=[],
+        bikes=[],
+        today=friday,
+        start=START,
+    )
+    if _lines(with_strava) != _lines(without) or _lines(without) != _lines(partial):
+        raise AssertionError((with_strava, without, partial))
+
+    confirmed = dict(skipped)
+    confirmed[wednesday.isoformat()] = {
+        "template_id": "aer_5000_r0_x1",
+        "numbers": [1800],
+        "mark": "on_track",
+        "source": "strava",
+        "confirmed": True,
+    }
+    kept = week_review(
+        week=1,
+        sessions=sessions,
+        actuals=confirmed,
+        targets={wednesday.isoformat(): [1800]},
+        today=later,
+        start=START,
+    )
+    if "Easy days done (3 of 3)." not in kept["went_well"]:
+        raise AssertionError(kept)
+    manual = week_review(
+        week=1,
+        sessions=sessions,
+        actuals=skipped,
+        activities=[{"id": "rio-easy", "source": "rio", "date": wednesday.isoformat(), "reps": []}],
+        today=later,
+        start=START,
+    )
+    if "Easy days done (3 of 3)." not in manual["went_well"]:
+        raise AssertionError(manual)
+    if "Wednesday was logged." not in manual["went_well"]:
+        raise AssertionError(manual)
+    bike = week_review(
+        week=1,
+        sessions=sessions,
+        actuals=skipped,
+        bikes=[{"date": wednesday.isoformat(), "minutes": 30, "strava_id": None}],
+        today=later,
+        start=START,
+    )
+    if "Easy days done (3 of 3)." not in bike["went_well"] or "Wednesday was a bike." not in bike["went_well"]:
+        raise AssertionError(bike)
+    typed = dict(skipped)
+    typed[wednesday.isoformat()] = {"template_id": "aer_5000_r0_x1", "numbers": [1800], "mark": "on_track"}
+    entered = week_review(week=1, sessions=sessions, actuals=typed, today=later, start=START)
+    if "Easy days done (3 of 3)." not in entered["went_well"]:
+        raise AssertionError(entered)
+
+    early = week_review(week=1, sessions=sessions, actuals=done, today=sunday + timedelta(days=4), start=START)
+    if early["shown"] is not False or _easy_text(early):
+        raise AssertionError(early)
+
+    ahead = _easy_week(sunday) + [_session(saturday, "Saturday", "aer_5000_r0_x1")]
+    hidden = week_review(week=1, sessions=ahead, actuals=done, today=friday, start=START)
+    if _easy_text(hidden):
+        raise AssertionError(hidden)
+    opened = week_review(week=1, sessions=ahead, actuals=done, today=later, start=START)
+    if "3 of 4 easy days done." not in opened["to_watch"]:
+        raise AssertionError(opened)
+
+    plan = _plan()
+    week_rows = _rows(plan, 1)
+    easy_days = [
+        session
+        for session in week_rows
+        if str(session["template_id"]).startswith("aer_") and "weekly_aerobic_long_run" not in session["reason_codes"]
+    ]
+    if len(easy_days) != 3:
+        raise AssertionError(easy_days)
+    actuals = {session["date"]: _tap_for(session) for session in easy_days}
+    real = week_review(
+        week=1,
+        sessions=plan["sessions"],
+        actuals=actuals,
+        today=later,
+        start=START,
+    )
+    if "Easy days done (3 of 3)." not in real["went_well"]:
+        raise AssertionError(real)
+    blank = dict(actuals)
+    blank[easy_days[2]["date"]] = {"template_id": easy_days[2]["template_id"], "missed": True, "numbers": []}
+    missed = week_review(week=1, sessions=plan["sessions"], actuals=blank, today=later, start=START)
+    if "2 of 3 easy days done." not in missed["to_watch"] or "Easy days done (3 of 3)." in missed["went_well"]:
+        raise AssertionError(missed)
+
+    last = plan["season_length_weeks"]
+    taper_rows = _rows(plan, last)
+    if not any("taper_volume" in session["reason_codes"] for session in taper_rows):
+        raise AssertionError("the last week is not a taper")
+    taper_easy = [
+        session
+        for session in taper_rows
+        if str(session["template_id"]).startswith("aer_") and session["template_id"] != "rr_800_r0_x1"
+    ]
+    taper_actuals = {session["date"]: _tap_for(session) for session in taper_easy}
+    taper_day = date.fromisoformat(taper_rows[-1]["date"]) + timedelta(days=1)
+    taper = week_review(
+        week=last,
+        sessions=plan["sessions"],
+        actuals=taper_actuals,
+        today=taper_day,
+        start=START,
+    )
+    _banned(taper)
+    if _easy_text(taper) or "week_review_easy_days" in taper["reason_codes"]:
+        raise AssertionError(taper)
+    if not any(line.endswith("was done.") for line in taper["went_well"]):
+        raise AssertionError(taper)
+
+
+def _easy_week(sunday: date) -> list[dict]:
+    rows = []
+    for offset, name, template, codes in (
+        (0, "Sunday", "aer_5000_r0_x1", ["phase_1", "phase_primary"]),
+        (1, "Monday", "aer_5000_r0_x1", ["phase_1", "phase_primary"]),
+        (2, "Tuesday", "se_400_r90_x6", ["phase_1", "phase_secondary"]),
+        (3, "Wednesday", "aer_5000_r0_x1", ["phase_1", "phase_primary"]),
+        (4, "Thursday", "mv_60_r120_x10", ["phase_1", "phase_secondary"]),
+        (6, "Saturday", "aer_9500_r0_x1", ["phase_1", "phase_primary", "weekly_aerobic_long_run"]),
+    ):
+        day = sunday + timedelta(days=offset)
+        rows.append(
+            {
+                "date": day.isoformat(),
+                "week_number": 1,
+                "day_of_week": name,
+                "template_id": template,
+                "reason_codes": list(codes),
+            }
+        )
+    return rows
+
+
+def _tap(day: date) -> dict:
+    if not isinstance(day, date):
+        raise AssertionError(day)
+    return {"template_id": "aer_5000_r0_x1", "completed": True, "numbers": []}
+
+
+def _tap_for(session: dict) -> dict:
+    return {"template_id": session["template_id"], "completed": True, "numbers": []}
+
+
+def _easy_text(view: dict) -> bool:
+    lines = list(view["went_well"]) + list(view["to_watch"])
+    return any("easy days done" in line.lower() or line.startswith("Easy days done") for line in lines)
 
 
 def main() -> None:
@@ -598,6 +820,7 @@ def main() -> None:
     test_strava_rows_and_an_unconfirmed_fill_do_not_change_a_line()
     test_done_manual_and_bike_count_and_missing_data_is_unknown()
     test_plan_view_review_ignores_strava_and_keeps_reject_score()
+    test_easy_days_done_counts_rio_records_only()
     print("recap ok")
 
 
