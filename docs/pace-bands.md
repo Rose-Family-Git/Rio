@@ -150,6 +150,7 @@ Each rule emits a reason code when it decides the pace. A row can carry more tha
 | `progress_held_at_goal` | Phase 7 has opened, or the season has no phase 7. Today's 800 is the goal |
 | `progress_typed_rep_excluded` | A faster typed rep was in the window and was not proof |
 | `progress_race_reanchor_off` | A faster race was in the window and race re-anchoring is off |
+| `race_anchor_1pct` | A committed 800 was faster than the 1% weekly anchor cap, so the anchor moved by that cap |
 | `progress_reset_proven_800` | A new proven 800 is the pace the day took up |
 | `progress_no_workout_hold` | The 21-day hold had ended, and 21 days with no rio workout skipped the nudge |
 | `progress_no_decay` | A slower anchor did not slow the pace in use |

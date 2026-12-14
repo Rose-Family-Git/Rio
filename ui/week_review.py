@@ -17,6 +17,7 @@ No model. No grade. No score.
 
 from __future__ import annotations
 
+import re
 from datetime import date, timedelta
 from decimal import Decimal
 
@@ -46,6 +47,37 @@ _KIND_CODE = {
     "logged": LOGGED,
     "bike": BIKE,
 }
+_RACE_TEMPLATE = "rr_800_r0_x1"
+_SMALLER_RACE = re.compile(r"^rr_(\d+)_r0_x1$")
+
+
+def race_dates_of(plan: object) -> set[str]:
+    """Coach race dates stored on the plan. Anything else is ignored."""
+    if not isinstance(plan, dict):
+        return set()
+    raw = plan.get("coach_race_dates")
+    if not isinstance(raw, (list, tuple, set)):
+        return set()
+    return {day for day in raw if isinstance(day, str) and day}
+
+
+def is_race_day(session: object, race_dates: object = None) -> bool:
+    """True for the 800, a smaller race, or a date the coach marked as a race."""
+    if not isinstance(session, dict):
+        return False
+    template_id = session.get("template_id")
+    if template_id == _RACE_TEMPLATE:
+        return True
+    if isinstance(template_id, str):
+        match = _SMALLER_RACE.fullmatch(template_id)
+        if match is not None and 0 < int(match.group(1)) < 800:
+            return True
+    codes = session.get("reason_codes")
+    if isinstance(codes, list) and "smaller_race" in codes:
+        return True
+    day = session.get("date")
+    dates = race_dates if isinstance(race_dates, (set, list, tuple, frozenset)) else ()
+    return isinstance(day, str) and day in dates
 
 
 def rep_seconds(clock: object) -> list[float]:
@@ -183,6 +215,8 @@ def _classify(
     bikes: list | None,
     targets: dict | None,
 ) -> str:
+    if is_race_day(session):
+        return "skip"
     day = _day(session.get("date"))
     template = session.get("template_id")
     saved = actuals.get(day) if isinstance(actuals, dict) and day else None

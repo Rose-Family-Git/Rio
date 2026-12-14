@@ -24,6 +24,7 @@ from engines.progress import (
     FLAT_HOLD_DAYS,
     NO_WORKOUT_DAYS,
     ONTOLOGY_VERSION,
+    RACE_ANCHOR_CAP,
     RACE_REANCHOR,
     REASON_ORDER,
     Effort,
@@ -682,3 +683,53 @@ def test_the_same_inputs_match_and_the_list_stays_put() -> None:
     )
     if stamped["plan_week"] != 1 or stamped["today_800_seconds"] != START_S:
         raise AssertionError(stamped["today_800_seconds"])
+
+
+def test_a_committed_800_moves_the_anchor_by_at_most_one_percent_a_week() -> None:
+    """NF-14. The switch stays off. A committed 800 spends the 1% cap.
+
+    A shorter race is not proof and is not a personal best. A second ISO
+    week can spend another 1%. The pace in use still keeps its own ceiling.
+    """
+    from engines.pace_config import get_pace_config
+    from engines.progress import personal_bests
+
+    if RACE_REANCHOR is not False:
+        raise AssertionError("uncommitted races became proof")
+    if RACE_ANCHOR_CAP != get_pace_config().weekly_log_cap or RACE_ANCHOR_CAP != Decimal("0.01"):
+        raise AssertionError(RACE_ANCHOR_CAP)
+    race = Effort(_day(22), Decimal(100), "race", "rio", 800, committed=True)
+    found = _at(22, [race])
+    _expect(
+        found,
+        anchor_seconds=Decimal("118.8"),
+        pace_in_use_seconds=Decimal("119.4"),
+        anchor_on=_day(22),
+        reason_codes=[
+            "progress_path_to_goal",
+            "pace_anchor_rio_800",
+            "race_anchor_1pct",
+            "progress_reset_proven_800",
+            "pace_ceiling_0_5pct",
+        ],
+    )
+    again = Effort(_day(29), Decimal(100), "race", "rio", 800, committed=True)
+    later = _at(29, [race, again])
+    if later["anchor_seconds"] != Decimal("118.8") * Decimal("0.99"):
+        raise AssertionError(later["anchor_seconds"])
+    close = Effort(_day(22), Decimal(119), "race", "rio", 800, committed=True)
+    within = _at(22, [close])
+    if within["anchor_seconds"] != Decimal(119) or "race_anchor_1pct" in within["reason_codes"]:
+        raise AssertionError((within["anchor_seconds"], within["reason_codes"]))
+    short = Effort(_day(22), Decimal(50), "race", "rio", 400, committed=True)
+    left = _at(22, [short])
+    if left["anchor_seconds"] != START_S or left["anchor_on"] is not None:
+        raise AssertionError(left["anchor_seconds"])
+    bests = personal_bests([race, short, _effort(22, 30, "typed_rep"), _effort(10, 115, "time_trial")])
+    if [item["kind"] for item in bests] != ["race", "time_trial"]:
+        raise AssertionError(bests)
+    if bests[0]["seconds"] != Decimal(100) or bests[0]["on"] != _day(22).isoformat():
+        raise AssertionError(bests)
+    for key in ("score", "probability", "readiness", "readiness_score"):
+        if key in found or any(key in item for item in bests):
+            raise AssertionError(key)

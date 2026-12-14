@@ -32,12 +32,14 @@ from engines.season import (
     collapse_already_replayed,
     copy_ignored_weeks,
     keep_race_checklist,
+    rebuild_main_race,
     repair_stored_race,
     replay_stored_season,
     season_collapsed,
     sequence,
 )
 from services.season_commit import (
+    commit_race_time,
     commit_result,
     commit_watchless_mark,
     quality_day,
@@ -825,6 +827,183 @@ def apply_smaller_race(
         "race": public_race(result.get("race")),
         "season": season,
     }
+
+
+def apply_main_race(principal: Principal, directory, season: OpenSeason, today: date, goal_date: object) -> dict:
+    """Move the taper and the 800. Past weeks stay. Inside 15 days is refused."""
+    result = rebuild_main_race(season.plan, goal_date, today=today)
+    if not result["ok"]:
+        raise ApiError(400, result["detail"], reason_code=result["reason_code"])
+    if result["changed"]:
+        previous = season.digest
+        old_inputs = season.inputs
+        kept = result.get("kept_through_week")
+        if isinstance(kept, int) and not isinstance(kept, bool):
+            _drop_rebuilt_weeks(season, kept)
+        season.plan = result["plan"]
+        goal_text = result["plan"].get("goal_date")
+        if isinstance(goal_text, str) and goal_text:
+            season.inputs = (old_inputs[0], old_inputs[1], old_inputs[2], goal_text)
+        _refresh_digest(season)
+        _save(principal, directory, season, previous)
+        _forget_replaced(principal, directory, old_inputs, season.inputs)
+    return {
+        "reason_code": result["reason_code"],
+        "changed": result["changed"],
+        "detail": result["detail"],
+        "season": season,
+    }
+
+
+def commit_stored_race_time(
+    principal: Principal,
+    directory,
+    season: OpenSeason,
+    day: str,
+    text: object,
+) -> dict:
+    """Save an 800 race time. It does not mark the week. A shorter race is refused."""
+    session = _session_on(season.plan, day)
+    if session is None:
+        raise ApiError(400, "That day is not the 800.", reason_code="race_time_refused")
+    efforts = _committed_efforts(season.actuals)
+    outcome = commit_race_time(session, text, efforts)
+    if not outcome.ok or not isinstance(outcome.row, dict):
+        raise ApiError(400, outcome.detail, reason_code=outcome.reason_code)
+    previous = season.digest
+    season.actuals[day] = outcome.row
+    _refresh_digest(season)
+    _save(principal, directory, season, previous)
+    reason_codes = list(outcome.reason_codes or [])
+    pace_codes = _race_pace_codes(season, day, outcome.effort)
+    for code in pace_codes:
+        if code not in reason_codes and code in ("race_anchor_1pct", "pace_anchor_rio_800", "pace_ceiling_0_5pct"):
+            reason_codes.append(code)
+    return {
+        "reason_code": outcome.reason_code,
+        "reason_codes": reason_codes,
+        "changed": True,
+        "pb": outcome.pb is True,
+        "season": season,
+    }
+
+
+def _drop_rebuilt_weeks(season: OpenSeason, kept_through_week: int) -> None:
+    """Marks and actuals on weeks that were rebuilt do not carry over."""
+    by_date = {}
+    sessions = season.plan.get("sessions") if isinstance(season.plan, dict) else []
+    if isinstance(sessions, list):
+        for session in sessions:
+            if isinstance(session, dict) and isinstance(session.get("date"), str):
+                by_date[session["date"]] = session
+    kept_actuals = {}
+    for day, row in season.actuals.items():
+        session = by_date.get(day)
+        if session is None or not isinstance(row, dict):
+            continue
+        week = session.get("week_number")
+        if isinstance(week, int) and not isinstance(week, bool) and week > kept_through_week:
+            continue
+        if row.get("template_id") != session.get("template_id"):
+            continue
+        kept_actuals[day] = row
+    season.actuals = kept_actuals
+    season.marks = {
+        week: mark
+        for week, mark in season.marks.items()
+        if isinstance(week, int) and not isinstance(week, bool) and week <= kept_through_week
+    }
+    season.bases = {
+        week: base
+        for week, base in season.bases.items()
+        if isinstance(week, int) and not isinstance(week, bool) and week <= kept_through_week
+    }
+
+
+def _forget_replaced(principal: Principal, directory, old_inputs: tuple, new_inputs: tuple) -> None:
+    """The previous goal date is not a second current season."""
+    if old_inputs == new_inputs:
+        return
+    if principal.kind == "hosted":
+        if isinstance(directory, MemoryDirectory):
+            try:
+                user_id = directory.user_id(principal.token)
+            except CloudAuthError:
+                return
+            rows = directory.plans.get(user_id)
+            if isinstance(rows, list):
+                directory.plans[user_id] = [row for row in rows if _inputs_of(row) != old_inputs]
+        try:
+            drop_hosted_state(directory, principal.token, old_inputs)
+        except (CloudAuthError, StateMissing):
+            return
+        return
+    from ui.accounts import delete_exact
+    from api.state import state_key
+    from ui.plan_store import storage_key
+
+    try:
+        delete_exact(
+            principal.accounts_path,
+            principal.email,
+            principal.seal,
+            [state_key(old_inputs), storage_key(old_inputs)],
+        )
+    except AccountError:
+        return
+
+
+def _committed_efforts(actuals: object) -> list[dict]:
+    """800s already stored. A shorter race and an unconfirmed fill stay out."""
+    if not isinstance(actuals, dict):
+        return []
+    found = []
+    for day, row in actuals.items():
+        if not isinstance(day, str) or not isinstance(row, dict) or row.get("unconfirmed") is True:
+            continue
+        if row.get("meters") != 800 and row.get("template_id") != "rr_800_r0_x1":
+            continue
+        numbers = row.get("numbers")
+        if not isinstance(numbers, list) or not numbers:
+            continue
+        seconds = numbers[0]
+        if isinstance(seconds, bool) or not isinstance(seconds, (int, float)) or float(seconds) <= 0:
+            continue
+        kind = row.get("kind") if isinstance(row.get("kind"), str) else "race"
+        found.append(
+            {
+                "on": day,
+                "seconds": seconds,
+                "kind": kind,
+                "source": "rio",
+                "meters": 800,
+                "committed": row.get("committed") is True or kind == "race",
+            }
+        )
+    return found
+
+
+def _race_pace_codes(season: OpenSeason, day: str, effort: object) -> list[str]:
+    """Reason codes for this race against the season's current 800."""
+    if effort is None:
+        return []
+    try:
+        from engines.progress import progress
+
+        found = progress(
+            start_mark=season.inputs[0],
+            goal_mark=season.inputs[2],
+            start=season.inputs[1],
+            goal_date=season.inputs[3],
+            on=day,
+            efforts=[effort],
+        )
+    except (ValueError, TypeError):
+        return []
+    codes = found.get("reason_codes") if isinstance(found, dict) else None
+    if not isinstance(codes, list):
+        return []
+    return [code for code in codes if isinstance(code, str)]
 
 
 def generate(principal: Principal, directory, today: date, payload: dict) -> OpenSeason:

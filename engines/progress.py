@@ -26,9 +26,10 @@ Anchor
     recorded or the runner confirmed. The same time on two days keeps the
     later day.
     When that window has no qualifying 800, the anchor is the Profile mark.
-    A Strava-derived time is not proof. A typed rep is not proof. A race is
-    not proof while race re-anchoring is off. NF-14 is what turns that
-    switch on. It is off here.
+    A Strava-derived time is not proof. A typed rep is not proof. A race
+    is not proof while race re-anchoring is off. A committed 800 from
+    commit_race_time is proof, and it can make the anchor at most 1%
+    faster in each ISO week that has one. A shorter race is not proof.
 
 Pace in use
     The first day of the plan adopts the anchor in full, and the flat hold
@@ -72,8 +73,10 @@ CEILING_PER_WEEK = _PACE.ceiling_per_week
 FLAT_HOLD_DAYS = _PACE.flat_hold_days
 # A gap this long, with no rio workout, skips the next nudge.
 NO_WORKOUT_DAYS = FLAT_HOLD_DAYS
-# NF-14 has not landed. progress() keeps this off unless the caller passes True.
+# Uncommitted races stay out unless the caller passes race_reanchor=True.
+# A committed 800 uses the 1% log share as its weekly anchor cap.
 RACE_REANCHOR = False
+RACE_ANCHOR_CAP = _PACE.weekly_log_cap
 
 _RIO_SOURCES = frozenset({"rio", "runner_confirmed"})
 _WORKOUT_KINDS = frozenset({"workout", "time_trial", "race", "typed_rep", "support"})
@@ -90,6 +93,7 @@ REASON_ORDER = (
     "pace_strava_excluded",
     "progress_typed_rep_excluded",
     "progress_race_reanchor_off",
+    "race_anchor_1pct",
     "progress_reset_proven_800",
     "pace_ceiling_0_5pct",
     "pace_flat_hold_21d",
@@ -116,6 +120,7 @@ class Effort:
     kind: str
     source: str = "rio"
     meters: int = 800
+    committed: bool = False
 
 
 @dataclass(frozen=True)
@@ -125,6 +130,7 @@ class _Row:
     kind: str
     source: str
     meters: int
+    committed: bool = False
 
 
 def plan_week(start, on) -> int:
@@ -212,7 +218,8 @@ def progress(
 
     `start_mark` is the Profile mark and the week-1 start point. `efforts`
     are the rows the caller already stored. The list is not reordered.
-    `race_reanchor` stays false until NF-14.
+    `race_reanchor` stays false. A committed 800 race still counts, and
+    the anchor it feeds can get faster by at most 1% in a week.
     """
     if not isinstance(race_reanchor, bool):
         raise ValueError("race_reanchor is not on or off")
@@ -228,7 +235,7 @@ def progress(
     opening = phase_7_week(start_day, goal_day)
     phase = phase_for_week(start_day, goal_day, week)
     scheduled = _path_seconds(start_seconds, goal_seconds, week, opening)
-    anchor, proof_on = _anchor_seconds(rows, day, start_seconds, race_reanchor)
+    anchor, proof_on, race_capped = _anchor_seconds(rows, day, start_seconds, race_reanchor)
     if day < start_day:
         pace = anchor
         pace_codes: list[str] = []
@@ -242,6 +249,8 @@ def progress(
         )
     codes = [_path_code(week, opening), *_anchor_code(proof_on)]
     codes.extend(_excluded(rows, day, anchor, race_reanchor))
+    if race_capped:
+        codes.append("race_anchor_1pct")
     codes.extend(pace_codes)
     result = {
         "ontology_version": ONTOLOGY_VERSION,
@@ -311,7 +320,7 @@ def _pace_in_use(
     day = start
     one = timedelta(days=1)
     while day <= on:
-        anchor, proof_on = _anchor_seconds(rows, day, profile, race_reanchor)
+        anchor, proof_on, _race_capped = _anchor_seconds(rows, day, profile, race_reanchor)
         codes: list[str] = []
         if changed is None:
             paces[day] = anchor
@@ -364,15 +373,75 @@ def _inactive(rows: list[_Row], day: date) -> bool:
     return (day - last).days >= NO_WORKOUT_DAYS
 
 
+def cap_race_anchor(
+    baseline: Decimal,
+    races: list[tuple[date, Decimal]],
+) -> tuple[Decimal, date | None, bool]:
+    """Move `baseline` at most 1% faster in each ISO week that has a race.
+
+    `races` are (day, seconds) for committed 800s. A slower race does not
+    slow the anchor. The same week keeps the fastest race, and a tie keeps
+    the later day. One week spends the cap once.
+    """
+    if not isinstance(baseline, Decimal) or not baseline.is_finite() or baseline <= 0:
+        raise ValueError("anchor baseline is not a time")
+    by_week: dict[tuple[int, int], tuple[date, Decimal]] = {}
+    for day, seconds in races:
+        if type(day) is not date or not isinstance(seconds, Decimal):
+            continue
+        if not seconds.is_finite() or seconds <= 0:
+            continue
+        week = day.isocalendar()[:2]
+        current = by_week.get(week)
+        if current is None or seconds < current[1] or (seconds == current[1] and day > current[0]):
+            by_week[week] = (day, seconds)
+    anchor = baseline
+    proof_on: date | None = None
+    capped = False
+    for week in sorted(by_week):
+        day, seconds = by_week[week]
+        if seconds >= anchor:
+            continue
+        limit = anchor * (Decimal(1) - RACE_ANCHOR_CAP)
+        if seconds < limit:
+            anchor = limit
+            capped = True
+        else:
+            anchor = seconds
+        proof_on = day
+    return anchor, proof_on, capped
+
+
+def personal_bests(efforts: list | tuple | None) -> list[dict]:
+    """Rio-owned 800s, fastest first. A shorter race is not a PB.
+
+    A time trial counts. A race counts when it was committed. A Strava
+    row and a typed rep do not. The list has no score.
+    """
+    found = []
+    for row in _rows(efforts):
+        if row.meters != 800 or row.source not in _RIO_SOURCES or row.seconds <= 0:
+            continue
+        if row.kind == "time_trial" or (row.kind == "race" and row.committed):
+            found.append(row)
+    found.sort(key=lambda row: (row.seconds, row.on.toordinal()))
+    return [
+        {"on": row.on.isoformat(), "seconds": row.seconds, "kind": row.kind}
+        for row in found
+    ]
+
+
 def _anchor_seconds(
     rows: list[_Row],
     day: date,
     profile: Decimal,
     race_reanchor: bool,
-) -> tuple[Decimal, date | None]:
+) -> tuple[Decimal, date | None, bool]:
     """Fastest qualifying 800 in the window, else the Profile mark.
 
-    The later day wins a tie.
+    The later day wins a tie. A committed 800 race can improve that anchor
+    by at most 1% in each ISO week that has one, unless race re-anchoring
+    is on and the race is already full proof.
     """
     best_seconds: Decimal | None = None
     best_on: date | None = None
@@ -386,9 +455,22 @@ def _anchor_seconds(
         ):
             best_seconds = row.seconds
             best_on = row.on
+    baseline = profile if best_seconds is None else best_seconds
+    if race_reanchor:
+        if best_seconds is None:
+            return profile, None, False
+        return best_seconds, best_on, False
+    races = [
+        (row.on, row.seconds)
+        for row in rows
+        if _in_window(row, day) and _committed_race(row)
+    ]
+    capped_anchor, race_on, capped = cap_race_anchor(baseline, races)
+    if race_on is not None and capped_anchor < baseline:
+        return capped_anchor, race_on, capped
     if best_seconds is None:
-        return profile, None
-    return best_seconds, best_on
+        return profile, None, False
+    return best_seconds, best_on, False
 
 
 def _excluded(
@@ -414,6 +496,8 @@ def _excluded(
             faster_strava = True
         elif row.kind == "typed_rep" and row.source in _RIO_SOURCES:
             faster_rep = True
+        elif _committed_race(row):
+            continue
         elif row.kind == "race" and row.source in _RIO_SOURCES and not race_reanchor:
             faster_race = True
     codes = []
@@ -434,6 +518,16 @@ def _is_proof(row: _Row, race_reanchor: bool) -> bool:
     if row.kind == "time_trial":
         return True
     return row.kind == "race" and race_reanchor
+
+
+def _committed_race(row: _Row) -> bool:
+    return (
+        row.committed
+        and row.kind == "race"
+        and row.source in _RIO_SOURCES
+        and row.meters == 800
+        and row.seconds > 0
+    )
 
 
 def _is_workout(row: _Row) -> bool:
@@ -459,6 +553,7 @@ def _rows(efforts: list | tuple | None) -> list[_Row]:
 
 
 def _row(item: object) -> _Row | None:
+    committed = False
     if isinstance(item, Effort):
         raw_on, raw_seconds, kind, source, meters = (
             item.on,
@@ -467,12 +562,14 @@ def _row(item: object) -> _Row | None:
             item.source,
             item.meters,
         )
+        committed = item.committed is True
     elif isinstance(item, dict):
         raw_on = item.get("on")
         raw_seconds = item.get("seconds")
         kind = item.get("kind")
         source = item.get("source", "rio")
         meters = item.get("meters", 800)
+        committed = item.get("committed") is True
     else:
         return None
     if not isinstance(kind, str) or not isinstance(source, str):
@@ -492,6 +589,7 @@ def _row(item: object) -> _Row | None:
         kind=kind.strip().lower(),
         source=source.strip().lower(),
         meters=meters,
+        committed=committed,
     )
 
 
