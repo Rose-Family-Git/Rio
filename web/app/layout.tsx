@@ -5,6 +5,8 @@ import { AnalyticsConsent } from "@/components/AnalyticsConsent";
 import { OldHomeNote } from "@/components/OldHomeNote";
 import { ThemeSync } from "@/components/ThemeSync";
 import { AuthProvider } from "@/lib/auth";
+import { reviewsEnabled } from "@/lib/flags";
+import { ReviewsFlagProvider } from "@/lib/reviews-flag";
 import { LIVE_ORIGIN } from "@/lib/old-host";
 import { SITE_DESCRIPTION } from "@/lib/product-message";
 import { SITE_TITLE } from "@/lib/public-meta";
@@ -51,6 +53,7 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   const wake = wakeTarget();
+  const reviewsOn = reviewsEnabled();
   return (
     <html lang="en" suppressHydrationWarning>
       <head>
@@ -68,10 +71,12 @@ export default function RootLayout({ children }: { children: ReactNode }) {
         <Suspense fallback={null}>
           <OldHomeNote />
         </Suspense>
-        <AuthProvider>
-          <ThemeSync />
-          {children}
-        </AuthProvider>
+        <ReviewsFlagProvider enabled={reviewsOn}>
+          <AuthProvider>
+            <ThemeSync />
+            {children}
+          </AuthProvider>
+        </ReviewsFlagProvider>
         <AnalyticsConsent />
       </body>
     </html>

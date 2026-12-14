@@ -1,4 +1,5 @@
 import { cacheLife, cacheTag } from "next/cache";
+import { connection } from "next/server";
 import Link from "next/link";
 import { ReviewCard } from "@/components/ReviewCard";
 import {
@@ -19,6 +20,7 @@ async function cachedLandingReviews() {
 
 /** Below the first screen. Nothing until 5 published reviews. */
 export async function ReviewsLanding() {
+  await connection();
   if (!reviewsEnabled()) return null;
   const loaded = await cachedLandingReviews();
   const rows = landingReviews(loaded);

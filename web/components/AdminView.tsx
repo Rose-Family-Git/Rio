@@ -9,6 +9,7 @@ import { RequireUser } from "./RequireUser";
 import { useAdminOnly } from "./useAdminOnly";
 import { ApiError, api, startPreview } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
+import { useReviewsEnabled } from "@/lib/reviews-flag";
 import { ErrorText } from "./ErrorText";
 
 type Account = { email: string; display_name: string; role: string };
@@ -41,6 +42,7 @@ export function AdminView() {
 function AdminBody() {
   const allowed = useAdminOnly();
   const { athlete } = useAuth();
+  const reviewsOn = useReviewsEnabled();
   const router = useRouter();
   const local = athlete?.kind === "local";
   const [accounts, setAccounts] = useState<Account[] | null>(null);
@@ -181,12 +183,16 @@ function AdminBody() {
         <header className="rio-hero">
           <h1>Admin</h1>
           <p className="rio-range">Accounts and the startup photos.</p>
-          <Link className="rio-secondary rio-queue-link" href="/admin/reviews">
-            Review queue
-          </Link>
-          <Link className="rio-secondary rio-queue-link" href="/admin/reviews/skew">
-            Review sources
-          </Link>
+          {reviewsOn ? (
+            <>
+              <Link className="rio-secondary rio-queue-link" href="/admin/reviews">
+                Review queue
+              </Link>
+              <Link className="rio-secondary rio-queue-link" href="/admin/reviews/skew">
+                Review sources
+              </Link>
+            </>
+          ) : null}
         </header>
         <section className="rio-card">
           <p className="rio-mark-label">Accounts</p>

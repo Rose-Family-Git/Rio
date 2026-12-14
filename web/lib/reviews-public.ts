@@ -1,4 +1,7 @@
 import { timingSafeEqual } from "node:crypto";
+import { reviewsEnabled } from "./flags.ts";
+
+export { reviewsEnabled };
 
 /** Public reviews. The page renders this on the server. Rules only. No model. */
 
@@ -51,14 +54,6 @@ export type PublicList = {
 };
 
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"] as const;
-
-/** REVIEWS_ENABLED. Unset means on. 0, false, or off turn the public page off. */
-export function reviewsEnabled(raw: string | undefined = process.env.REVIEWS_ENABLED): boolean {
-  if (typeof raw !== "string") return true;
-  const text = raw.trim().toLowerCase();
-  if (!text) return true;
-  return text !== "0" && text !== "false" && text !== "off";
-}
 
 export function reviewSort(value: string | string[] | undefined): ReviewSort {
   const raw = Array.isArray(value) ? value[0] : value;

@@ -69,7 +69,7 @@ Each of those rules emits the reason code named in `docs/pace-bands.md`. The row
 
 This section is the contract for the reviews and usernames code PRs. It is not a description of the running app. This change adds no route, no table, no flag check, and no word list. The pathways below still describe the code as it runs. `profiles.display_name` stays the private name Settings already saves. `normalizeName` accepts that name trimmed, from 1 to 40 characters. A username is a separate public handle.
 
-`REVIEWS_ENABLED` defaults on. Unset in the server environment means on. `0`, `false`, or `off` turns it off. It is a kill switch. With it off, review reads and review writes are closed, and the stored rows stay. Username reads and writes stay available. `REVIEWS_HOLD_MEDICAL` defaults off. Unset means off. `1`, `true`, or `on` turns it on. The lawyer review gates nothing in this feature. Both flags ship on the defaults above.
+`REVIEWS_ENABLED` defaults on. Unset in the server environment means on. `0`, `false`, or `off` turns it off. It is a kill switch. With it off, review reads and review writes are closed, and the stored rows stay. Username reads and writes stay available. `REVIEWS_HOLD_MEDICAL` defaults off. Unset means off. `1`, `true`, or `on` turns it on. The lawyer review gates nothing in this feature. Both flags ship on the defaults above. The optional lawyer-notes place is `docs/lawyer-notes.md`, an empty template. The app does not read it, and it does not change either flag.
 
 Reviews use no captcha (D-RV5). The form loads no captcha script, and the API reads no captcha token. A captcha key on the body is an unknown key. Unknown keys are dropped and are not stored.
 

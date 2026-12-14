@@ -24,6 +24,7 @@ import { pageShouldRise } from "@/lib/motion";
 import { linkError, phaseLine } from "@/lib/plan";
 import { homeGreeting, homePlanTitle } from "@/lib/home-name";
 import { isPromptSource, type PromptSource } from "@/lib/review-prompt";
+import { useReviewsEnabled } from "@/lib/reviews-flag";
 import { postelOutbound } from "@/lib/postel-time";
 import { useLoadDeadline } from "@/lib/skeleton";
 import type { HomeResponse, WorkoutCard } from "@/lib/types";
@@ -124,17 +125,19 @@ function Fact({ label, value }: { label: string; value: string }) {
   );
 }
 
-export function HomeView() {
+export function HomeView({ reviewsOn = true }: { reviewsOn?: boolean }) {
   return (
     <RequireUser variant="home">
-      <HomeBody />
+      <HomeBody reviewsOn={reviewsOn} />
     </RequireUser>
   );
 }
 
-function HomeBody() {
+function HomeBody({ reviewsOn }: { reviewsOn: boolean }) {
   const router = useRouter();
   const { status } = useAuth();
+  const layoutReviews = useReviewsEnabled();
+  const showReviews = reviewsOn && layoutReviews;
   const statusRef = useRef(status);
   useEffect(() => {
     statusRef.current = status;
@@ -147,7 +150,9 @@ function HomeBody() {
   const [rise, setRise] = useState(false);
   const [readOnly, setReadOnly] = useState(false);
   const [prompt, setPrompt] = useState<"pending" | "open" | "closed">("pending");
-  const [reviewPrompt, setReviewPrompt] = useState<"pending" | "closed" | PromptSource>("pending");
+  const [reviewPrompt, setReviewPrompt] = useState<"pending" | "closed" | PromptSource>(
+    showReviews ? "pending" : "closed",
+  );
   const waiting = !linkProblem && !error && !(home && prompt !== "pending" && reviewPrompt !== "pending");
   const expire = useCallback(() => {
     setError("Home could not be loaded.");
@@ -187,6 +192,7 @@ function HomeBody() {
   }, []);
 
   useEffect(() => {
+    if (!showReviews) return;
     let live = true;
     void api
       .reviewPrompt(false)
@@ -200,7 +206,7 @@ function HomeBody() {
     return () => {
       live = false;
     };
-  }, []);
+  }, [showReviews]);
 
   useEffect(() => {
     const key = "rio-motion-page";
@@ -267,7 +273,7 @@ function HomeBody() {
         {home && prompt !== "pending" && reviewPrompt !== "pending" && !linkProblem ? (
           <div className="rio-home-stack">
             {prompt === "open" ? <HeartRatePrompt onDismiss={() => setPrompt("closed")} /> : null}
-            {reviewPrompt !== "closed" ? (
+            {showReviews && reviewPrompt !== "closed" ? (
               <ReviewPrompt source={reviewPrompt} standing={false} onOptOut={() => setReviewPrompt("closed")} />
             ) : null}
             <HomeMain home={home} offer={offer} readOnly={readOnly} onDismiss={() => setOffer(false)} reload={() => void load(false)} />

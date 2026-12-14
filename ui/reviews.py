@@ -170,7 +170,10 @@ def message_for(code: str) -> str:
 
 
 def reviews_enabled(raw: object | None = None) -> bool:
-    """REVIEWS_ENABLED. Unset means on. 0, false, or off turn it off."""
+    """REVIEWS_ENABLED. Unset means on. 0, false, or off turn it off.
+
+    Lawyer notes are not read. They gate nothing.
+    """
     if raw is None:
         raw = os.environ.get(ENV_ENABLED)
     if not isinstance(raw, str):
@@ -182,7 +185,10 @@ def reviews_enabled(raw: object | None = None) -> bool:
 
 
 def hold_medical(raw: object | None = None) -> bool:
-    """REVIEWS_HOLD_MEDICAL. Unset means off. 1, true, or on turn it on."""
+    """REVIEWS_HOLD_MEDICAL. Unset means off. 1, true, or on turn it on.
+
+    Lawyer notes are not read. They gate nothing.
+    """
     if raw is None:
         raw = os.environ.get(ENV_HOLD)
     if not isinstance(raw, str):

@@ -1,6 +1,6 @@
 # test_reviews_migration.py — migration 029 is idempotent and no file writes a review row.
 
-"""The CI check fails when a file inserts into the reviews table.
+"""The CI check fails when a file inserts or seeds a review row.
 """
 
 from __future__ import annotations
@@ -54,8 +54,9 @@ _SQL_COPY = re.compile(
     r"""(?is)\bcopy\s+(?:(?:"public"|public)\s*\.\s*)?(?:"reviews"|reviews)(?!\w)"""
 )
 _JS_INSERT = re.compile(
-    r"""(?is)\.(?:from|table)\(\s*[`'"]reviews[`'"]\s*\)\s*\.\s*insert\b"""
+    r"""(?is)\.(?:from|table)\(\s*[`'"]reviews[`'"]\s*\)\s*\.\s*(?:insert|upsert)\b"""
 )
+_SEED_BODY = re.compile(r"""(?i)["']body["']\s*:""")
 
 
 def inserts_into_reviews(text: str) -> bool:
@@ -63,8 +64,26 @@ def inserts_into_reviews(text: str) -> bool:
     return bool(_SQL_INSERT.search(text) or _SQL_COPY.search(text) or _JS_INSERT.search(text))
 
 
+def _is_seed_path(path: Path) -> bool:
+    """A seed file or a file inside a seed directory."""
+    if "seed" in path.name.casefold():
+        return True
+    return any(part.casefold() == "seed" for part in path.parts)
+
+
+def seeds_a_review(path: Path, text: str) -> bool:
+    """True when this file inserts a review, or a seed file carries a review row."""
+    if inserts_into_reviews(text):
+        return True
+    if not _is_seed_path(path):
+        return False
+    if not re.search(r"(?i)\breviews\b", text):
+        return False
+    return _SEED_BODY.search(text) is not None
+
+
 def files_that_insert_into_reviews(root: Path) -> list[str]:
-    """Relative paths under root whose text writes a reviews row."""
+    """Relative paths under root whose text writes or seeds a reviews row."""
     hits: list[str] = []
     for dirpath, dirnames, filenames in os.walk(root):
         dirnames[:] = [name for name in dirnames if name not in SKIP_DIRS]
@@ -76,7 +95,7 @@ def files_that_insert_into_reviews(root: Path) -> list[str]:
                 text = path.read_text(encoding="utf-8")
             except (OSError, UnicodeDecodeError):
                 continue
-            if inserts_into_reviews(text):
+            if seeds_a_review(path, text):
                 hits.append(str(path.relative_to(root)))
     return sorted(hits)
 
@@ -118,6 +137,33 @@ def test_ci_fails_when_a_file_inserts_into_reviews() -> None:
         hits = files_that_insert_into_reviews(folder)
         if hits != ["seed.sql"]:
             raise AssertionError(hits)
+
+
+def test_ci_guard_fails_on_a_seeded_review() -> None:
+    """A seed file that carries a review row fails the guard. An empty seed does not."""
+    planted = _joined("insert into ", "reviews (body, reason_code) values ('Clear season.', 'published')")
+    upserted = _joined('.from("', 'reviews").upsert({ body: "Clear season." })')
+    if not inserts_into_reviews(planted) or not inserts_into_reviews(upserted):
+        raise AssertionError("the guard missed a seeded or upserted review")
+    empty = "-- reviews table only\ncreate table reviews (id int);\n"
+    if inserts_into_reviews(empty):
+        raise AssertionError("a table with no row was treated as a seed")
+    row = '{"reviews":[{"' + 'body":"Clear season.","reason_code":"published"}]}'
+    with tempfile.TemporaryDirectory() as tmp:
+        folder = Path(tmp)
+        seed = folder / "seed"
+        seed.mkdir()
+        (seed / "reviews.json").write_text(row + "\n", encoding="utf-8")
+        (folder / "seed.sql").write_text(planted + ";\n", encoding="utf-8")
+        (seed / "empty.sql").write_text(empty, encoding="utf-8")
+        (folder / "notes.md").write_text("# Lawyer notes\n\nNote:\n", encoding="utf-8")
+        hits = files_that_insert_into_reviews(folder)
+        if hits != ["seed.sql", "seed/reviews.json"]:
+            raise AssertionError(hits)
+    repo_hits = files_that_insert_into_reviews(ROOT)
+    unexpected = [hit for hit in repo_hits if hit != _REVIEW_WRITER]
+    if unexpected:
+        raise AssertionError(unexpected)
 
 
 def test_migration_029_is_idempotent_and_locks_the_tables() -> None:
