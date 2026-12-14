@@ -29,6 +29,7 @@ from api.state import (
     save_local_state,
 )
 from engines.season import (
+    check_season,
     collapse_already_replayed,
     copy_ignored_weeks,
     keep_race_checklist,
@@ -415,6 +416,7 @@ def open_season(principal: Principal, directory, today: date, *, repair: bool = 
         raise ApiError(404, "No current season.")
     if repair:
         _repair_on_open(principal, directory, found, today)
+        sync_coach_events(principal, directory, found, today)
     return found
 
 
@@ -437,6 +439,7 @@ def open_named(principal: Principal, directory, today: date, inputs: tuple[str, 
             found = _open_hosted_row(principal, directory, row)
             if not is_past_season(inputs, today):
                 _repair_on_open(principal, directory, found, today)
+                sync_coach_events(principal, directory, found, today)
             return found
         return None
     from ui.accounts import record_keys
@@ -450,12 +453,96 @@ def open_named(principal: Principal, directory, today: date, inputs: tuple[str, 
     found = _load_local(principal, inputs)
     if not is_past_season(inputs, today):
         _repair_on_open(principal, directory, found, today)
+        sync_coach_events(principal, directory, found, today)
     return found
 
 
 def _needs_collapse_replay(season: OpenSeason) -> bool:
     plan = season.plan if isinstance(season.plan, dict) else {}
     return season_collapsed(plan) and not collapse_already_replayed(plan)
+
+
+def _plan_has_coach(plan: object) -> bool:
+    """True when a coach race or a calendar fact is already on the plan."""
+    if not isinstance(plan, dict):
+        return False
+    facts = plan.get("calendar_facts")
+    if isinstance(facts, list) and facts:
+        return True
+    races = plan.get("races")
+    if isinstance(races, list):
+        for row in races:
+            if isinstance(row, dict) and isinstance(row.get("coach_event_id"), str):
+                return True
+    return False
+
+
+def _coach_event_rows(principal: Principal, directory) -> list:
+    """Stored coach events for this athlete. An empty bag reads as none."""
+    athlete = principal.user_id
+    if not isinstance(athlete, str) or not athlete:
+        return []
+    bag = getattr(directory, "api_teams", None)
+    if isinstance(bag, dict) and isinstance(bag.get("events"), list):
+        return [
+            row
+            for row in bag["events"]
+            if isinstance(row, dict) and str(row.get("athlete_id") or "") == athlete
+        ]
+    if isinstance(directory, MemoryDirectory) or principal.kind != "hosted" or not isinstance(principal.token, str):
+        return []
+    try:
+        from api.team_store import _client, _select
+
+        client, _owner = _client(directory, principal.token)
+        found = _select(
+            client,
+            "team_events",
+            "id,athlete_id,event_on,kind,name,is_main,status",
+            [("athlete_id", athlete)],
+        )
+    except Exception:
+        return []
+    return found if isinstance(found, list) else []
+
+
+def sync_coach_events(principal: Principal, directory, season: OpenSeason, today: date) -> None:
+    """Feed stored coach events into the season the athlete already has.
+
+    An accepted main race uses the same rebuild as a new 800, so taper and
+    peak follow it. A smaller race replaces that day. Calendar facts do not
+    change a session. A past season is left as stored. Nothing is saved when
+    the events are already on the plan.
+    """
+    if type(today) is not date or not isinstance(season.plan, dict):
+        return
+    if is_past_season(season.inputs, today):
+        return
+    events = _coach_event_rows(principal, directory)
+    if not events and not _plan_has_coach(season.plan):
+        return
+    from ui.races import apply_coach_events
+
+    result = apply_coach_events(season.plan, events, today=today, actuals=season.actuals)
+    if not result.get("ok") or not result.get("changed") or not isinstance(result.get("plan"), dict):
+        return
+    try:
+        check_season(result["plan"])
+    except (ValueError, KeyError, TypeError):
+        return
+    previous = season.digest
+    old_inputs = season.inputs
+    kept = result.get("kept_through_week")
+    if isinstance(kept, int) and not isinstance(kept, bool):
+        _drop_rebuilt_weeks(season, kept)
+    season.plan = result["plan"]
+    goal_text = result["plan"].get("goal_date")
+    if isinstance(goal_text, str) and goal_text and goal_text != old_inputs[3]:
+        season.inputs = (old_inputs[0], old_inputs[1], old_inputs[2], goal_text)
+    _refresh_digest(season)
+    _save(principal, directory, season, previous)
+    if season.inputs != old_inputs:
+        _forget_replaced(principal, directory, old_inputs, season.inputs)
 
 
 def _repair_on_open(principal: Principal, directory, season: OpenSeason, today: date) -> None:

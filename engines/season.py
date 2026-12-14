@@ -14,6 +14,8 @@ Sunday–Saturday week that contains the goal date, and days after the goal
 date are left out. The 800 m race is the only session on the goal date.
 A smaller race replaces one other day. The season rules still measure the
 workout that day replaced, and adapt() leaves the race on that day.
+An accepted coach main race is seated on that same 800, so taper and peak
+follow it. A meet, a practice, and a travel day are calendar facts.
 
 Quality days use the locked 800 m capacity weights. The phase menu is the
 allowed set. The six-day week places Tuesday and Thursday quality, one
@@ -1007,6 +1009,7 @@ def _replace_one_week(
     keep_race_checklist(copied, updated)
     keep_replay_fields(copied, updated)
     keep_races(copied, updated)
+    keep_calendar_facts(copied, updated)
     _prefer_race_over_lock(copied.get("sessions") or [], updated, number)
     _stamp_mark_ignored(updated, set(copy_ignored_weeks(updated)))
     return updated
@@ -1302,6 +1305,7 @@ def rebuild_main_race(plan: dict, goal_date, *, today: date) -> dict:
         if isinstance(number, int) and not isinstance(number, bool) and number >= cutoff:
             _prefer_race_over_lock(plan.get("sessions") or [], updated, number)
     keep_race_checklist(plan, updated)
+    keep_calendar_facts(plan, updated)
     log = [item for item in copy_adapt_log(plan) if item["week"] < cutoff]
     if log:
         updated["adapt_log"] = log
@@ -1368,6 +1372,162 @@ def _race_iso(plan: dict) -> str:
             text = session.get("date")
             return text if isinstance(text, str) else ""
     return ""
+
+
+# Calendar facts. `event` is a placed coach event whose name is not one of
+# the three named kinds. None of them change a session.
+CALENDAR_FACT_KINDS = ("meet", "practice", "travel", "event")
+
+
+def main_race_follows(plan: object, goal_date) -> bool:
+    """True when the seated 800, the taper, and the season length match this date.
+
+    Taper and peak already follow that 800. An accepted coach main race
+    uses this check before it asks `rebuild_main_race` to seat the same date.
+    """
+    if not isinstance(plan, dict) or not isinstance(plan.get("sessions"), list):
+        return False
+    try:
+        start = _as_date(plan.get("start_date"), "start_date")
+        goal_day = _as_date(goal_date, "goal_date")
+        weeks = season_length_weeks(start, goal_day)
+    except ValueError:
+        return False
+    if _race_iso(plan) != goal_day.isoformat() or plan.get("goal_date") != goal_day.isoformat():
+        return False
+    if plan.get("season_length_weeks") != weeks:
+        return False
+    races = [
+        session
+        for session in plan["sessions"]
+        if isinstance(session, dict) and session.get("template_id") == _RACE_DAY
+    ]
+    if len(races) != 1 or races[0].get("day_of_week") != _weekday_name(goal_day):
+        return False
+    taper = [
+        session.get("date")
+        for session in plan["sessions"]
+        if isinstance(session, dict)
+        and isinstance(session.get("reason_codes"), list)
+        and "taper_volume" in session["reason_codes"]
+        and isinstance(session.get("date"), str)
+    ]
+    if taper and max(taper) != goal_day.isoformat():
+        return False
+    return True
+
+
+def season_race_reader(plan: object) -> dict:
+    """The races taper and peak follow, plus smaller races and calendar facts.
+
+    `date` is the seated 800. An accepted coach main race is fed by seating
+    that 800, so this is the same date taper and peak already use. Smaller
+    races are the N44 rows, including a coach race seated the same way.
+    `peak` is the training week with the most work meters. Ties take the
+    later week. A smaller race counts the workout it replaced. Calendar
+    facts are not races.
+    """
+    empty = {"date": "", "taper": [], "peak": None, "smaller": [], "facts": []}
+    if not isinstance(plan, dict):
+        return empty
+    taper = sorted(
+        {
+            session.get("date")
+            for session in plan.get("sessions") or []
+            if isinstance(session, dict)
+            and isinstance(session.get("reason_codes"), list)
+            and "taper_volume" in session["reason_codes"]
+            and isinstance(session.get("date"), str)
+        }
+    )
+    smaller = []
+    copied = _copy_race_rows(plan.get("races"))
+    if copied:
+        for row in copied:
+            item = {"id": row["id"], "date": row["date"], "meters": row["meters"]}
+            if isinstance(row.get("name"), str):
+                item["name"] = row["name"]
+            if isinstance(row.get("coach_event_id"), str):
+                item["coach_event_id"] = row["coach_event_id"]
+            smaller.append(item)
+    return {
+        "date": _race_iso(plan),
+        "taper": taper,
+        "peak": _peak_week(plan),
+        "smaller": smaller,
+        "facts": _public_facts(plan.get("calendar_facts")),
+    }
+
+
+def _peak_week(plan: dict) -> dict | None:
+    """The training week with the most work meters. Phase 8 is the taper."""
+    sessions = plan.get("sessions")
+    if not isinstance(sessions, list):
+        return None
+    replaced = _replaced_templates(plan)
+    by_week: dict[int, dict] = {}
+    for session in sessions:
+        if not isinstance(session, dict):
+            continue
+        number = session.get("week_number")
+        if isinstance(number, bool) or not isinstance(number, int):
+            continue
+        codes = session.get("reason_codes")
+        if not isinstance(codes, list):
+            codes = []
+        if "taper_volume" in codes or "phase_8" in codes:
+            continue
+        day = session.get("date")
+        template = replaced.get(day) if isinstance(day, str) else None
+        if not isinstance(template, str) or not template:
+            template = session.get("template_id")
+        if not isinstance(template, str):
+            continue
+        try:
+            meters = work_meters(template)
+        except (TypeError, ValueError):
+            continue
+        bucket = by_week.setdefault(number, {"meters": 0, "date": ""})
+        bucket["meters"] += meters
+        if isinstance(day, str) and day > bucket["date"]:
+            bucket["date"] = day
+    if not by_week:
+        return None
+    number = max(by_week, key=lambda week: (by_week[week]["meters"], week))
+    return {"week": number, "meters": by_week[number]["meters"], "date": by_week[number]["date"]}
+
+
+def _public_facts(raw: object) -> list[dict]:
+    """Calendar facts safe to show. A score key drops the list."""
+    if not isinstance(raw, list) or _checklist_scored(raw):
+        return []
+    found = []
+    for item in raw:
+        row = _fact_row(item)
+        if row is not None:
+            found.append(row)
+    found.sort(key=lambda row: (row["date"], row["id"]))
+    return found
+
+
+def _fact_row(item: object) -> dict | None:
+    if not isinstance(item, dict) or _checklist_scored(item):
+        return None
+    if set(item) - {"id", "date", "kind", "name"}:
+        return None
+    fact_id = item.get("id")
+    day = item.get("date")
+    kind = item.get("kind")
+    name = item.get("name")
+    if not isinstance(fact_id, str) or not fact_id.strip() or fact_id != fact_id.strip() or len(fact_id) > 80:
+        return None
+    if not isinstance(day, str) or _ISO_DAY.fullmatch(day) is None:
+        return None
+    if kind not in CALENDAR_FACT_KINDS:
+        return None
+    if not isinstance(name, str) or not name.strip() or name != name.strip() or len(name) > 80:
+        return None
+    return {"id": fact_id, "date": day, "kind": kind, "name": name}
 
 
 def _stamp_mark_ignored(plan: dict, ignored: set[int]) -> None:
@@ -1445,6 +1605,7 @@ def replay_stored_season(
             plan["race_repaired_on"] = repaired.strip()
     _keep_coach_replay(source, plan)
     keep_races(source, plan)
+    keep_calendar_facts(source, plan)
     _stamp_mark_ignored(plan, skipped)
     _check(plan, _menu())
     return plan
@@ -3368,7 +3529,7 @@ def _copy_race_row(item: object) -> dict | None:
     """One stored race, or None when the row is not a smaller race."""
     if not isinstance(item, dict) or _race_scored(item):
         return None
-    allowed = {"id", "date", "meters", "displaced", "name"}
+    allowed = {"id", "date", "meters", "displaced", "name", "coach_event_id"}
     if set(item) - allowed:
         return None
     race_id = item.get("id")
@@ -3403,6 +3564,16 @@ def _copy_race_row(item: object) -> dict | None:
         if not text or text != name or len(text) > 40:
             return None
         row["name"] = text
+    coach_id = item.get("coach_event_id")
+    if "coach_event_id" in item:
+        if (
+            not isinstance(coach_id, str)
+            or not coach_id.strip()
+            or coach_id != coach_id.strip()
+            or len(coach_id) > 80
+        ):
+            return None
+        row["coach_event_id"] = coach_id
     return row
 
 
@@ -3647,6 +3818,27 @@ def keep_race_checklist(source: dict, updated: dict) -> None:
     updated["race_checklist"] = copy.deepcopy(raw)
 
 
+def keep_calendar_facts(source: dict, updated: dict) -> None:
+    """Copy calendar facts onto a rebuilt plan. The caller's plan is not edited.
+
+    A missing key is left off the rebuild. A score, probability, or readiness
+    key is left off too. The facts do not change a session.
+    """
+    if not isinstance(updated, dict) or not isinstance(source, dict):
+        return
+    raw = source.get("calendar_facts")
+    if not isinstance(raw, list):
+        return
+    if _checklist_scored(raw):
+        updated.pop("calendar_facts", None)
+        return
+    facts = _public_facts(raw)
+    if facts:
+        updated["calendar_facts"] = facts
+    else:
+        updated.pop("calendar_facts", None)
+
+
 def _copy_plan(plan: dict) -> dict:
     if not isinstance(plan, dict):
         raise ValueError("plan is not a season")
@@ -3683,6 +3875,7 @@ def _copy_plan(plan: dict) -> dict:
     keep_race_checklist(plan, copied)
     keep_replay_fields(plan, copied)
     keep_races(plan, copied)
+    keep_calendar_facts(plan, copied)
     return copied
 
 
