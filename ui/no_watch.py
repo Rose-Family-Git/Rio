@@ -47,6 +47,9 @@ def quality_day(session: object) -> bool:
     """
     if not isinstance(session, dict):
         return False
+    codes = session.get("reason_codes")
+    if isinstance(codes, list) and "smaller_race" in codes:
+        return False
     if str(session.get("day_of_week") or "") not in ("Tuesday", "Thursday"):
         return False
     template_id = session.get("template_id")
