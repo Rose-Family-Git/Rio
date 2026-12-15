@@ -74,6 +74,7 @@ import { useActivitySource } from "@/lib/use-activity-source";
 import type { ActivitiesResponse, BikeWeek, CurrentSeason, PlanDay, PlanResponse, PlanSession } from "@/lib/types";
 import { weekDates } from "@/lib/athlete-coach";
 import { ErrorText, LoadError } from "./ErrorText";
+import "./vis-12.css";
 import { PurposeTag } from "./PurposeTag";
 import { WhyLines } from "./WhyLines";
 import {
@@ -245,7 +246,7 @@ function PlanBody() {
   );
   return (
     <AthleteCoachProvider value={coach}>
-    <div className={compact ? "page-plan rio-v3 is-compact" : "page-plan rio-v3"}>
+    <div className={compact ? "page-plan rio-v3 rio-vis12 is-compact" : "page-plan rio-v3 rio-vis12"}>
       <Nav active="Plan" />
       <main className={rise ? "rio-stagger" : undefined}>
         {plan?.preview?.active || previewing() ? <PreviewBanner banner={plan?.preview?.banner} /> : null}
@@ -582,7 +583,7 @@ function PlanReady({
         ))}
       </fieldset>
       <div className="rio-plan-gap" />
-      <Expander className="rio-weeks" title={<span className="rio-weeks-label">Weeks</span>}>
+      <Expander className="rio-weeks rio-season" title={<span className="rio-weeks-label">Weeks</span>}>
         {emptyWeeks ? (
           <p className="rio-note">No runs logged yet. A week shows distance after a workout is saved.</p>
         ) : null}
@@ -1104,45 +1105,52 @@ function FullSeason({
         const applied = plan.marks[String(row.week)];
         return (
           <article key={row.week} className="rio-week">
-            <div className="rio-week-head">
-              <h3 className="rio-week-title">
-                <span className="rio-week-num">{seasonWeekLabel(row.week)}</span>
-                <span className="rio-week-phase">{phaseLine(row.phase) || `Phase ${row.phase}`}</span>
-              </h3>
-              {applied ? <p className="rio-week-meta">{markLabel(applied)}</p> : null}
-              <MovedWeek days={days} />
-              {applied ? <IgnoreMark week={row.week} plan={plan} onIgnored={onIgnored} /> : null}
-            </div>
-            {days.length === 0 ? (
-              <p className="rio-empty">—</p>
-            ) : (
-              <>
-                <div className="rio-days">
-                  {days.map((session, index) => (
-                    <DayRow key={session.date} session={session} first={index === 0} format={format} showIds={showIds} />
-                  ))}
+            <Expander
+              className="rio-season-week"
+              defaultOpen={row.status === "current"}
+              title={
+                <div className="rio-season-week-title">
+                  <h3 className="rio-week-title">
+                    <span className="rio-week-num">{seasonWeekLabel(row.week)}</span>
+                    <span className="rio-week-phase">{phaseLine(row.phase) || `Phase ${row.phase}`}</span>
+                  </h3>
+                  {applied ? <p className="rio-week-meta">{markLabel(applied)}</p> : null}
+                  <MovedWeek days={days} />
                 </div>
-                <Expander className="rio-reasons-box" title="Reasons">
-                  {days.map((session) => {
-                    const lines = plainReasonLines(session.reason_codes);
-                    return (
-                      <div key={session.date}>
-                        <p className="rio-reason-day">
-                          {session.day_of_week} {session.shown_date || formatDate(session.date, format)}
-                        </p>
-                        {lines.length ? lines.map((line, index) => (
-                          <p key={`${session.date}-${index}`} className="rio-reason">
-                            {line}
+              }
+            >
+              {days.length === 0 ? (
+                <p className="rio-empty">—</p>
+              ) : (
+                <>
+                  <div className="rio-days">
+                    {days.map((session, index) => (
+                      <DayRow key={session.date} session={session} first={index === 0} format={format} showIds={showIds} />
+                    ))}
+                  </div>
+                  <Expander className="rio-reasons-box" title="Reasons">
+                    {days.map((session) => {
+                      const lines = plainReasonLines(session.reason_codes);
+                      return (
+                        <div key={session.date}>
+                          <p className="rio-reason-day">
+                            {session.day_of_week} {session.shown_date || formatDate(session.date, format)}
                           </p>
-                        )) : (
-                          <p className="rio-empty">—</p>
-                        )}
-                      </div>
-                    );
-                  })}
-                </Expander>
-              </>
-            )}
+                          {lines.length ? lines.map((line, index) => (
+                            <p key={`${session.date}-${index}`} className="rio-reason">
+                              {line}
+                            </p>
+                          )) : (
+                            <p className="rio-empty">—</p>
+                          )}
+                        </div>
+                      );
+                    })}
+                  </Expander>
+                </>
+              )}
+              {applied ? <IgnoreMark week={row.week} plan={plan} onIgnored={onIgnored} /> : null}
+            </Expander>
           </article>
         );
       })}

@@ -1,0 +1,136 @@
+/* VIS-12. Session and Plan.
+   Four type sizes (16/24/32/48) and a 16px rhythm.
+   Rep boxes are groups of four. Each rep input is 44×44.
+   Other fields on these pages are at least 44×44.
+   Calendar captions and the rest word stay 13px so a week still fits. */
+
+.rio-v3.rio-vis12.page-session .rio-hero h1,
+.rio-v3.rio-vis12.page-plan .rio-plan-hero h1 {
+  font-size: var(--fs-32);
+  line-height: 32px;
+}
+@media (min-width: 768px) {
+  .rio-v3.rio-vis12.page-session .rio-hero h1,
+  .rio-v3.rio-vis12.page-plan .rio-plan-hero h1 {
+    font-size: var(--fs-48);
+    line-height: 48px;
+  }
+}
+
+.rio-v3.rio-vis12.page-session .rio-hero .rio-range,
+.rio-v3.rio-vis12.page-plan .rio-plan-hero .rio-range,
+.rio-v3.rio-vis12 .rio-hero-week > .rio-range,
+.rio-v3.rio-vis12 .rio-section,
+.rio-v3.rio-vis12 .rio-week-title,
+.rio-v3.rio-vis12 .rio-hero-week > h2,
+.rio-v3.rio-vis12.page-session .rio-hero h2 {
+  font-size: var(--fs-24);
+  line-height: 32px;
+}
+.rio-v3.rio-vis12 .rio-section,
+.rio-v3.rio-vis12 .rio-week-title,
+.rio-v3.rio-vis12 .rio-hero-week > h2,
+.rio-v3.rio-vis12.page-session .rio-hero h2 {
+  font-weight: var(--fw-extrabold);
+}
+
+.rio-v3.rio-vis12 .rio-note,
+.rio-v3.rio-vis12 .rio-empty,
+.rio-v3.rio-vis12 .rio-mark-label,
+.rio-v3.rio-vis12 .rio-reason,
+.rio-v3.rio-vis12 .rio-reason-day,
+.rio-v3.rio-vis12 .rio-settings-note,
+.rio-v3.rio-vis12 .rio-rep-note,
+.rio-v3.rio-vis12 .rio-phase-now-line,
+.rio-v3.rio-vis12 .rio-phase-facts,
+.rio-v3.rio-vis12 .rio-phase-plain,
+.rio-v3.rio-vis12 .rio-phase-heading,
+.rio-v3.rio-vis12 .rio-daycard-work,
+.rio-v3.rio-vis12 .rio-daycard-dow,
+.rio-v3.rio-vis12 .rio-daycard-date,
+.rio-v3.rio-vis12 .rio-daycard-target,
+.rio-v3.rio-vis12 .rio-name,
+.rio-v3.rio-vis12 .rio-target,
+.rio-v3.rio-vis12 .rio-dow,
+.rio-v3.rio-vis12 .rio-date,
+.rio-v3.rio-vis12 .rio-pace-line,
+.rio-v3.rio-vis12 .rio-pace-range,
+.rio-v3.rio-vis12 .rio-pace-block,
+.rio-v3.rio-vis12 .rio-week-meta,
+.rio-v3.rio-vis12 .rio-pick label,
+.rio-v3.rio-vis12 .rio-segments label {
+  font-size: var(--fs-16);
+  line-height: 24px;
+}
+
+.rio-v3.rio-vis12 .rio-card,
+.rio-v3.rio-vis12 .rio-race-time {
+  padding: 16px;
+}
+.rio-v3.rio-vis12 .rio-session-stack,
+.rio-v3.rio-vis12 .rio-session-group {
+  gap: 16px;
+}
+
+.rio-v3.rio-vis12 :is(input:not([type="radio"]):not([type="checkbox"]), select, textarea) {
+  min-width: 44px;
+  min-height: 44px;
+  font-size: var(--fs-16);
+  line-height: 24px;
+}
+.rio-v3.rio-vis12 .rio-pick select,
+.rio-v3.rio-vis12 .rio-watchless input {
+  height: 44px;
+  padding: 0 16px;
+}
+.rio-v3.rio-vis12 .rio-watchless input { width: min(100%, 16rem); }
+.rio-v3.rio-vis12 .rio-segments label { min-width: 44px; min-height: 44px; }
+
+.rio-v3.rio-vis12 .rio-rep-groups {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  margin-top: 16px;
+}
+.rio-v3.rio-vis12 .rio-rep-group {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(44px, 1fr));
+  gap: 16px;
+  min-width: 0;
+}
+.rio-v3.rio-vis12 .rio-rep-group.is-single { grid-template-columns: minmax(44px, 16rem); }
+.rio-v3.rio-vis12 .rio-rep-group label {
+  min-width: 44px;
+  min-height: 44px;
+  overflow-wrap: anywhere;
+}
+.rio-v3.rio-vis12 .rio-rep-group:not(.is-single) input {
+  width: 44px;
+  height: 44px;
+  min-width: 44px;
+  max-width: 44px;
+  min-height: 44px;
+  padding: 0;
+  text-align: center;
+}
+.rio-v3.rio-vis12 .rio-rep-group.is-single input {
+  width: 100%;
+  max-width: 16rem;
+  height: 44px;
+  padding: 0 16px;
+}
+.rio-v3.rio-vis12 .rio-result label.is-rep-saved::after { height: 44px; }
+.rio-v3.rio-vis12 .rio-rep-group:not(.is-single) label.is-rep-saved::after {
+  left: 0;
+  right: auto;
+  width: 44px;
+}
+
+.rio-v3.rio-vis12 .rio-season-week > summary {
+  align-items: flex-start;
+  min-height: 44px;
+  padding: 16px 0;
+}
+.rio-v3.rio-vis12 .rio-season-week-title { min-width: 0; color: var(--ink); }
+.rio-v3.rio-vis12 .rio-season-week-title .rio-week-title { margin: 0; }
+.rio-v3.rio-vis12 .rio-week { padding-top: 0; padding-bottom: 0; }
