@@ -3,8 +3,9 @@
 """One connected athlete. The hub is called only through IntervalsClient.
 
 Progress is stored, so a restart continues from the cursor. It does not
-start again at today. Polling uses N40's recent_sync_due. This module
-does not call Strava and does not open a socket.
+start again at today. Polling uses N40's recent_sync_due. A due webhook
+row is fetched in this step, before the poll wait. This module does not
+call Strava and does not open a socket.
 
 A closed flag does nothing. A hub row stays unconfirmed, so it does not
 count. Tokens stay inside the client.
@@ -88,9 +89,12 @@ class Backfill:
             return _result(REASON_OFFLINE, 0, "", 0)
         self.step_calls = 0
         self.saved = 0
+        self._drain_webhook(user_id, athlete)
         progress = self._load(user_id)
         if progress["mode"] == "poll" and self._open is None and not self._poll_ready(progress):
-            return _result(REASON_WAIT, 0, "poll", 0)
+            if self.step_calls == 0:
+                return _result(REASON_WAIT, 0, "poll", 0)
+            return _result(REASON_WORK, self.step_calls, "poll", self.saved)
         if self._blocked():
             return _result(REASON_BUDGET, 0, progress["mode"], 0)
         outcome = "idle"
@@ -364,6 +368,38 @@ class Backfill:
 
     def _stamp(self) -> str:
         return self._moment().strftime("%Y-%m-%dT%H:%M:%S+00:00")
+
+    def _drain_webhook(self, user_id: str, athlete: str) -> int:
+        """Fetch webhook rows that have waited. A missing table does not stop the step."""
+        from api.intervals_webhook import drain_pending
+
+        try:
+            return drain_pending(self, user_id, athlete)
+        except IntervalsStoreError:
+            return 0
+
+
+def store_hub_activity(store, user_id: str, body: dict) -> bool:
+    """Store one fetched hub activity as an unconfirmed row.
+
+    A confirmed row is left as written. A ride is not stored.
+    True means a row was written. The row does not count.
+    """
+    if not isinstance(body, dict):
+        return False
+    if body.get("type") not in (None, "", _RUN):
+        return False
+    ident = _activity_id(body.get("id"))
+    if ident is None:
+        return False
+    for row in list_activities(store, user_id):
+        if row.get("activity_id") == ident and row.get("confirmed") is True:
+            return False
+    item = dict(body)
+    item["id"] = ident
+    item["type"] = _RUN
+    put_activities(store, user_id, [_summary_row(item, _splits(body))])
+    return True
 
 
 def _result(reason: str, calls: int, mode: str, stored: int) -> dict:
