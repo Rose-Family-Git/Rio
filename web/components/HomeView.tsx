@@ -30,13 +30,15 @@ import { useReviewsEnabled } from "@/lib/reviews-flag";
 import { postelOutbound } from "@/lib/postel-time";
 import { useLoadDeadline } from "@/lib/skeleton";
 import type { HomeResponse, WorkoutCard } from "@/lib/types";
-import { ErrorText, LoadError } from "./ErrorText";
+import { ErrorText } from "./ErrorText";
 import { PurposeTag } from "./PurposeTag";
 import { WhyLines } from "./WhyLines";
 import { RaceCard } from "./RaceCard";
 import { RaceWeekCard } from "./RaceWeekCard";
 import { SessionAdjust } from "./MissedSessionCard";
 import { raceDayButton } from "@/lib/race-day";
+import { controlClass, dayRoleSentences, homeAction, phaseSentence, phaseStat, workoutCardLine } from "@/lib/vis-11";
+import "./vis-11.css";
 
 const MARKS: Record<string, string> = {
   on_track: "On track",
@@ -97,6 +99,8 @@ function WorkoutFacts({ card, title, showId }: { card: WorkoutCard; title: strin
   const facts = card.facts;
   const prescription = card.prescription;
   const templateId = (card.template_id || "").trim();
+  const work = card.template_id ? card.label || "—" : "Rest day";
+  const line = workoutCardLine(card.day_of_week, work);
   return (
     <div className="rio-track-facts">
       <div className="rio-track-fact">
@@ -105,6 +109,7 @@ function WorkoutFacts({ card, title, showId }: { card: WorkoutCard; title: strin
           {card.day_of_week || "—"}
           <span className="rio-track-sub">{card.shown_date || card.date || ""}</span>
         </p>
+        {line ? <p className="rio-card-line">{line}</p> : null}
         <PurposeTag purpose={card.purpose} />
       </div>
       <WhyLines why={card.why_today} pace={card.pace_why} />
@@ -259,8 +264,18 @@ function HomeBody({ reviewsOn }: { reviewsOn: boolean }) {
   }, [router, attempt]);
 
   const compact = home?.athlete.prefs.compact === true;
+  const reviewOpen = showReviews && !error && reviewPrompt !== "closed" && reviewPrompt !== "pending";
+  const action = homeAction({
+    error: Boolean(error),
+    review: reviewOpen,
+    broken: Boolean(home?.broken),
+    hasSeason: Boolean(home?.season),
+    hasNext: Boolean(home?.season?.next),
+    heartPrompt: prompt === "open",
+  });
+  const pageClass = compact ? "page-home rio-v3 rio-vis11 is-compact" : "page-home rio-v3 rio-vis11";
   return (
-    <div className={compact ? "page-home rio-v3 is-compact" : "page-home rio-v3"}>
+    <div className={pageClass}>
       <Nav />
       <main className={rise ? "rio-stagger" : undefined}>
         {readOnly || home?.preview?.active ? <PreviewBanner banner={home?.preview?.banner} /> : null}
@@ -271,15 +286,22 @@ function HomeBody({ reviewsOn }: { reviewsOn: boolean }) {
             <HomeCredit />
           </header>
         ) : null}
-        {error ? <LoadError message={error} onRetry={() => setAttempt((value) => value + 1)} /> : null}
+        {error ? (
+          <div className="rio-load-error">
+            <ErrorText>{error}</ErrorText>
+            <button type="button" className="rio-primary" onClick={() => setAttempt((value) => value + 1)}>
+              Try again
+            </button>
+          </div>
+        ) : null}
         {/* The heart-rate card is part of this first paint, so Home keeps its place. */}
         {!linkProblem && !error && !(home && prompt !== "pending" && reviewPrompt !== "pending") ? (
           <SkeletonBlocks variant="home" />
         ) : null}
         {home && prompt !== "pending" && reviewPrompt !== "pending" && !linkProblem ? (
           <div className="rio-home-stack">
-            {prompt === "open" ? <HeartRatePrompt onDismiss={() => setPrompt("closed")} /> : null}
-            {showReviews && reviewPrompt !== "closed" ? (
+            {prompt === "open" ? <HeartRatePrompt action={action} onDismiss={() => setPrompt("closed")} /> : null}
+            {showReviews && reviewPrompt !== "closed" && !error ? (
               <ReviewPrompt source={reviewPrompt} standing={false} onOptOut={() => setReviewPrompt("closed")} />
             ) : null}
             <HomeMain
@@ -287,6 +309,7 @@ function HomeBody({ reviewsOn }: { reviewsOn: boolean }) {
               offer={offer}
               readOnly={readOnly}
               showIntervals={source.showIntervals}
+              action={action}
               onDismiss={() => setOffer(false)}
               reload={() => void load(false)}
             />
@@ -298,13 +321,13 @@ function HomeBody({ reviewsOn }: { reviewsOn: boolean }) {
   );
 }
 
-function HeartRatePrompt({ onDismiss }: { onDismiss: () => void }) {
+function HeartRatePrompt({ action, onDismiss }: { action: ReturnType<typeof homeAction>; onDismiss: () => void }) {
   const [leaving, setLeaving] = useState(false);
   return (
     <section className={leaving ? "rio-soft-card rio-hr-prompt is-leaving" : "rio-soft-card rio-hr-prompt"} aria-label="Heart rate">
       <h2>Add your heart rate</h2>
       <p>Resting and max heart rate set the zones on easy and threshold days.</p>
-      <Link className="rio-primary" href="/heart-rate">
+      <Link className={controlClass(action, "heart")} href="/heart-rate">
         Add heart rate
       </Link>
       <button
@@ -327,6 +350,7 @@ function HomeMain({
   offer,
   readOnly,
   showIntervals,
+  action,
   onDismiss,
   reload,
 }: {
@@ -334,6 +358,7 @@ function HomeMain({
   offer: boolean;
   readOnly: boolean;
   showIntervals: boolean;
+  action: ReturnType<typeof homeAction>;
   onDismiss: () => void;
   reload: () => void;
 }) {
@@ -369,7 +394,7 @@ function HomeMain({
         </header>
         {home.copy ? <p className="rio-note">{home.copy}</p> : null}
         <StretchLink today={home.today} />
-        <Link className="rio-secondary" href="/start">
+        <Link className={`rio-home-generate ${controlClass(action, "generate")}`} href="/start">
           Generate season plan
         </Link>
       </>
@@ -382,6 +407,8 @@ function HomeMain({
   const workoutIndex = `${showedPhase ? "02" : "01"}  /  ${button?.label ?? "Next workout"}`;
   const upcomingIndex = `${showedPhase ? "03" : "02"}  /  Next 3 days`;
   const panel = season.phase?.panel;
+  const phaseTold = phaseSentence(panel?.focus, phaseText(season.view.phase));
+  const dayLines = dayRoleSentences(panel?.days);
 
   return (
     <>
@@ -399,7 +426,7 @@ function HomeMain({
           </div>
         </div>
         <div className="rio-stat-row rio-stat-words">
-          <Stat label="Phase" value={phaseText(season.view.phase)} />
+          <Stat label="Phase" value={phaseStat(panel?.focus, phaseText(season.view.phase)) || "—"} />
           <Stat label="Last timed effort" value={markText(season.view.mark)} />
           <Stat label="This week" value={season.view.focus || "—"} />
           <Stat label="Progress" value={season.pace_status || "No runs yet"} />
@@ -422,6 +449,7 @@ function HomeMain({
           <p className="rio-index rio-index-pad">01  /  Current phase</p>
           <Expander className="rio-phase-details" title={season.phase.phase_line || season.phase.collapsed || ""} defaultOpen>
             <div className="rio-phase-panel">
+              {phaseTold ? <p className="rio-phase-sentence">{phaseTold}</p> : null}
               {panel?.headline ? <p className="rio-phase-headline">{panel.headline}</p> : null}
               {season.phase.phase_length || season.phase.season_week ? (
                 <p className="rio-phase-facts">
@@ -429,7 +457,7 @@ function HomeMain({
                   {season.phase.season_week ? <span>{season.phase.season_week}</span> : null}
                 </p>
               ) : null}
-              {panel?.focus ? <p className="rio-phase-focus">{panel.focus}</p> : null}
+              {panel?.focus && phaseSentence(panel.focus, "") !== phaseTold ? <p className="rio-phase-focus">{panel.focus}</p> : null}
               {panel?.days && panel.days.length > 0 ? (
                 <ol className="rio-week-strip" aria-label="This week">
                   {panel.days.map((day) => (
@@ -450,6 +478,13 @@ function HomeMain({
                     </span>
                   ))}
                 </p>
+              ) : null}
+              {dayLines.length ? (
+                <div className="rio-phase-days">
+                  {dayLines.map((line) => (
+                    <p key={line}>{line}</p>
+                  ))}
+                </div>
               ) : null}
               {panel?.marks ? <p className="rio-phase-caption">{panel.marks}</p> : null}
               {panel?.note ? <p className="rio-phase-caption">{sourceSentence(panel.note, showIntervals)}</p> : null}
@@ -472,7 +507,7 @@ function HomeMain({
               </section>
             ) : null}
             <Link
-              className={button.tone === "race" ? "rio-primary rio-race-button" : "rio-primary"}
+              className={controlClass(action, "workout", button.tone === "race")}
               href={`/session?date=${season.next.date || ""}`}
               onPointerDown={shareHero}
             >
@@ -591,6 +626,7 @@ function roleWord(role: string | undefined): string {
 
 function DayCard({ card }: { card: WorkoutCard }) {
   const work = card.template_id ? card.label || "—" : "Rest day";
+  const line = workoutCardLine(card.day_of_week, work);
   const body = (
     <div className={`rio-mini ${edgeClass(work)}`}>
       <div className="rio-mini-dow">{card.day_of_week || "—"}</div>
@@ -598,6 +634,7 @@ function DayCard({ card }: { card: WorkoutCard }) {
       <WhyLines why={card.why_today} pace={card.pace_why} />
       <div className="rio-mini-date">{card.shown_date || card.date}</div>
       <div className="rio-mini-work">{work}</div>
+      {line ? <p className="rio-card-line">{line}</p> : null}
       {card.prescription?.line ? <p className="rio-pace-line">{card.prescription.line}</p> : null}
       {card.prescription?.tolerance ? <p className="rio-pace-range">Target range {card.prescription.tolerance}</p> : null}
       {card.prescription?.block ? <p className="rio-pace-block">Block {card.prescription.block}</p> : null}
@@ -768,7 +805,7 @@ function Watchless({
         </>
       ) : null}
       <div className="rio-done-row">
-        <button type="button" className="rio-primary" onClick={done} disabled={busy} aria-busy={busy}>
+        <button type="button" className="rio-secondary" onClick={done} disabled={busy} aria-busy={busy}>
           Done
         </button>
         <button type="button" className="rio-secondary" onClick={() => send(true)} disabled={busy} aria-busy={busy}>
@@ -781,7 +818,7 @@ function Watchless({
       {pending ? (
         <div className="rio-confirm">
           <p className="rio-week-meta">Confirm this workout before the plan changes.</p>
-          <button type="button" className="rio-primary" onClick={() => send(false)} disabled={busy} aria-busy={busy}>
+          <button type="button" className="rio-secondary" onClick={() => send(false)} disabled={busy} aria-busy={busy}>
             Confirm
           </button>
           <button type="button" className="rio-secondary" onClick={() => setPending(false)}>
@@ -815,7 +852,7 @@ function StravaOffer({ onDismiss }: { onDismiss: () => void }) {
       <h2>Your plan is ready.</h2>
       <p>Connect Strava so your runs show up.</p>
       {connectUrl ? (
-        <button type="button" className="rio-primary" onClick={() => window.location.assign(connectUrl)}>
+        <button type="button" className="rio-secondary" onClick={() => window.location.assign(connectUrl)}>
           Connect Strava
         </button>
       ) : null}

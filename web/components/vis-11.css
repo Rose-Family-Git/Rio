@@ -1,0 +1,106 @@
+/* VIS-11. Home, Start, Intro, and Heart rate. Four sizes, 16px rhythm. */
+
+.page-home.rio-vis11 .rio-phase-sentence {
+  margin: 0 0 16px;
+  max-width: 42rem;
+  font-size: var(--fs-24);
+  line-height: 32px;
+  font-weight: var(--fw-medium);
+  color: var(--ink);
+}
+.page-home.rio-vis11 .rio-phase-days {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 16px 0 0;
+  max-width: 42rem;
+}
+.page-home.rio-vis11 .rio-phase-days p,
+.page-home.rio-vis11 .rio-card-line {
+  margin: 16px 0 0;
+  font-size: var(--fs-16);
+  line-height: 24px;
+  overflow-wrap: anywhere;
+}
+.page-home.rio-vis11 .rio-phase-days p { margin: 0; }
+.page-home.rio-vis11 .rio-hr-prompt h2,
+.page-home.rio-vis11 .rio-strava-offer h2 {
+  font-size: var(--fs-24);
+  line-height: 32px;
+}
+.page-home.rio-vis11 .rio-hr-prompt p,
+.page-home.rio-vis11 .rio-strava-offer p,
+.page-home.rio-vis11 .rio-load-error {
+  font-size: var(--fs-16);
+  line-height: 24px;
+}
+.page-home.rio-vis11 .rio-hr-prompt a,
+.page-home.rio-vis11 .rio-strava-offer button,
+.page-home.rio-vis11 .rio-load-error .rio-primary,
+.page-home.rio-vis11 .rio-home-today > a.rio-primary,
+.page-home.rio-vis11 .rio-home-today > a.rio-secondary,
+.page-home.rio-vis11 a.rio-home-generate,
+.page-home.rio-vis11 .rio-watchless .rio-done-row .rio-secondary,
+.page-home.rio-vis11 .rio-confirm .rio-primary,
+.page-home.rio-vis11 .rio-confirm .rio-secondary {
+  min-height: 48px;
+  font-size: var(--fs-16);
+}
+.page-home.rio-vis11 .rio-home-today > a.rio-primary.rio-race-button,
+.rio-v3 a.rio-primary.rio-race-button {
+  background: var(--race);
+  border-color: var(--race);
+  color: var(--on-race);
+}
+
+.page-start.rio-vis11 .rio-start-hero h1,
+.rio-vis11 .rio-intro h1,
+.page-heart.rio-vis11 .rio-hero h1 {
+  font-size: var(--fs-32);
+  line-height: 32px;
+}
+.page-start.rio-vis11 .rio-start-hero .rio-range,
+.page-start.rio-vis11 .rio-field-help,
+.page-start.rio-vis11 .rio-link-note p,
+.rio-vis11 .rio-intro p,
+.page-heart.rio-vis11 .rio-easy p,
+.rio-hr .rio-hr-method,
+.rio-hr .rio-hr-safety,
+.rio-hr .rio-easy-hint,
+.rio-hr .rio-zone-name,
+.rio-hr .rio-zone-meta {
+  font-size: var(--fs-16);
+  line-height: 24px;
+}
+.page-start.rio-vis11 .rio-start-hero h1,
+.rio-vis11 .rio-intro h1 { margin-bottom: 16px; }
+.rio-vis11 .rio-intro-title {
+  font-size: var(--fs-24);
+  line-height: 32px;
+}
+.page-start.rio-vis11 .rio-start-grid { gap: 16px; }
+.rio-vis11 .rio-intro { margin-top: 16px; margin-bottom: 16px; }
+.rio-vis11 .rio-intro-actions { gap: 16px; margin-top: 16px; }
+.page-start.rio-vis11 .rio-primary,
+.page-start.rio-vis11 .rio-link-note .rio-secondary,
+.rio-vis11 .rio-intro-actions .rio-primary,
+.rio-vis11 .rio-intro-actions .rio-secondary,
+.page-heart.rio-vis11 .rio-primary,
+.rio-hr .rio-primary {
+  min-height: 48px;
+  font-size: var(--fs-16);
+}
+.page-heart.rio-vis11 .rio-hero { margin-bottom: 16px; }
+.rio-hr .rio-zone-bpm {
+  font-size: var(--fs-24);
+  line-height: 32px;
+}
+
+@media (min-width: 768px) {
+  .page-start.rio-vis11 .rio-start-hero h1,
+  .rio-vis11 .rio-intro h1,
+  .page-heart.rio-vis11 .rio-hero h1 {
+    font-size: var(--fs-48);
+    line-height: 48px;
+  }
+}
