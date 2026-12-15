@@ -55,6 +55,10 @@ _ACTIVITY_KEYS = (
     "reason_code",
     "ontology_version",
     "splits",
+    "started_at",
+    "device_name",
+    "hub_source",
+    "strava_stub",
 )
 _SPLIT_KEYS = ("role", "distance_m", "seconds")
 _BACKFILL_MODES = ("recent", "older", "poll")
@@ -283,6 +287,10 @@ def list_activities(client, user_id: str) -> list:
         _refuse_score(row)
         item = {key: row.get(key) for key in _ACTIVITY_KEYS if key != "splits"}
         item["splits"] = _public_splits(row.get("splits"))
+        item["started_at"] = _public_text(row.get("started_at"), 40)
+        item["device_name"] = _public_text(row.get("device_name"), 80)
+        item["hub_source"] = _public_text(row.get("hub_source"), 40)
+        item["strava_stub"] = row.get("strava_stub") is True
         item["user_id"] = owner
         item["source"] = SOURCE
         shown.append(item)
@@ -552,6 +560,13 @@ def _activity_row(owner: str, row: object) -> dict:
     }
     if "splits" in row:
         stored["splits"] = _stored_splits(row.get("splits"))
+    stored["started_at"] = _plain(row.get("started_at", ""), 40, required=False, code="activity")
+    stored["device_name"] = _plain(row.get("device_name", ""), 80, required=False, code="activity")
+    stored["hub_source"] = _plain(row.get("hub_source", ""), 40, required=False, code="activity")
+    stub = row.get("strava_stub", False)
+    if not isinstance(stub, bool):
+        raise IntervalsStoreError("activity")
+    stored["strava_stub"] = stub
     return stored
 
 

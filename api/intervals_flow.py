@@ -91,7 +91,7 @@ def callback(app, user_id: str, code: str, state: str, error: str, query: dict) 
 
 
 def status(app, user_id: str) -> dict:
-    """The prefs keys only."""
+    """Prefs for this athlete. A token is not a field."""
     _require_configured()
     return read_status(store_for(app), user_id)
 
@@ -191,12 +191,19 @@ def finish_callback(
 
 
 def read_status(client, user_id: str) -> dict:
-    """Prefs for this athlete. A token is not a field."""
+    """Prefs for this athlete. A token is not a field.
+
+    A stored hub notice is added when one applies. A quiet account keeps
+    the prefs keys only.
+    """
     _require_configured()
     try:
-        return connection_prefs(client, user_id)
+        prefs = connection_prefs(client, user_id)
     except IntervalsStoreError:
         raise ApiError(503, MSG_SAVED) from None
+    from api.intervals_notice import attach_notice
+
+    return attach_notice(client, user_id, prefs)
 
 
 def finish_disconnect(client, user_id: str, payload: object, *, http) -> dict:

@@ -68,8 +68,9 @@ async def accept(request) -> dict:
         raise ApiError(503, "Unavailable") from None
     hub = _hub_for(app)
     clock = clock_for(app)
+    directory = getattr(app.state, "directory", None)
     for event in events:
-        _handle(store, hub, clock, event)
+        _handle(store, hub, clock, event, directory)
     return {"ok": True}
 
 
@@ -106,7 +107,13 @@ def drain_pending(job, user_id: str, athlete_id: str) -> int:
         try:
             fetched = dict(body)
             fetched["id"] = activity_id
-            if store_hub_activity(job.store, user_id, fetched):
+            if store_hub_activity(
+                job.store,
+                user_id,
+                fetched,
+                directory=getattr(job, "directory", None),
+                today=job._today(),
+            ):
                 job.saved += 1
             _drop(job.store, user_id, activity_id)
         except IntervalsStoreError:
@@ -180,7 +187,7 @@ def _ident(value: object) -> str | None:
     return text
 
 
-def _handle(store, hub, clock, event: dict) -> None:
+def _handle(store, hub, clock, event: dict, directory=None) -> None:
     event_type = event["type"]
     athlete_id = event["athlete_id"]
     activity_id = event["activity_id"]
@@ -194,7 +201,7 @@ def _handle(store, hub, clock, event: dict) -> None:
         if event_type == "ACTIVITY_UPLOADED":
             _uploaded(store, user_id, athlete_id, activity_id, clock)
             return
-        _analyzed(store, hub, user_id, athlete_id, activity_id)
+        _analyzed(store, hub, user_id, athlete_id, activity_id, directory)
     except IntervalsStoreError:
         _log(event_type, athlete_id, activity_id, paused=True)
 
@@ -219,14 +226,14 @@ def _uploaded(store, user_id: str, athlete_id: str, activity_id: str, clock) -> 
     _log("ACTIVITY_UPLOADED", athlete_id, activity_id)
 
 
-def _analyzed(store, hub, user_id: str, athlete_id: str, activity_id: str) -> None:
+def _analyzed(store, hub, user_id: str, athlete_id: str, activity_id: str, directory=None) -> None:
     body = _fetch(hub, store, user_id, activity_id)
     if body is None:
         _log("ACTIVITY_ANALYZED", athlete_id, activity_id, paused=True)
         return
     fetched = dict(body)
     fetched["id"] = activity_id
-    store_hub_activity(store, user_id, fetched)
+    store_hub_activity(store, user_id, fetched, directory=directory)
     _drop(store, user_id, activity_id)
     _record(store, "ACTIVITY_ANALYZED", user_id, athlete_id, activity_id)
     _log("ACTIVITY_ANALYZED", athlete_id, activity_id)

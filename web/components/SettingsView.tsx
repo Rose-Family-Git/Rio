@@ -38,6 +38,13 @@ type Pace = "mi" | "km";
 type StartOn = "today" | "sunday";
 type Dates = "iso" | "short";
 
+function hubWarning(hub: IntervalsProbe | null): string {
+  if (!hub || hub.configured !== true) return "";
+  const extra = hub as IntervalsProbe & { stravaOnly?: boolean; warning?: string };
+  if (extra.stravaOnly !== true || typeof extra.warning !== "string") return "";
+  return extra.warning;
+}
+
 const SETTINGS_SECTIONS = [
   ["toc-account", "Account"],
   ["toc-logging", "Logging"],
@@ -856,6 +863,7 @@ function SettingsBody({ teams }: { teams: boolean }) {
             <IntervalsPanel
               connected={hub.connected}
               problem={hub.problem}
+              warning={hubWarning(hub)}
               onConnected={(connected) => setHub({ configured: true, connected, problem: "" })}
             />
             <p className="rio-settings-note">

@@ -351,13 +351,20 @@ def activities(request: Request) -> dict:
         season.activities,
     )
     attach_activities(request.app, who, season)
-    body = activity_view(
-        season,
-        resolved["today"],
-        resolved["prefs"],
-        resolved["easy_pace"],
-        resolved["easy_pace_unit"],
-    )
+    held = season.activities
+    try:
+        from api.activity_dedupe import present_activities
+
+        season.activities = present_activities(request.app, who.user_id, held)
+        body = activity_view(
+            season,
+            resolved["today"],
+            resolved["prefs"],
+            resolved["easy_pace"],
+            resolved["easy_pace_unit"],
+        )
+    finally:
+        season.activities = held
     body["strava"] = found
     body["notice"] = notice
     return body
