@@ -5,18 +5,20 @@ import Link from "next/link";
 import { Footer } from "./Footer";
 import { Nav } from "./Nav";
 import { ABOUT } from "@/lib/about";
+import { aboutSignupPrompts } from "@/lib/about-nav";
 import { useAuth } from "@/lib/auth";
 import { STAGGER_HOLD_MS } from "@/lib/motion";
 
-export function AboutView() {
-  return <AboutBody />;
+export function AboutView({ signedIn = false }: { signedIn?: boolean }) {
+  return <AboutBody signedIn={signedIn} />;
 }
 
-function AboutBody() {
-  const { athlete } = useAuth();
+function AboutBody({ signedIn }: { signedIn: boolean }) {
+  const { status, athlete } = useAuth();
   const [arm, setArm] = useState(false);
   const [rise, setRise] = useState(false);
   const compact = athlete?.prefs.compact === true;
+  const prompts = aboutSignupPrompts(signedIn, status, athlete != null);
 
   useEffect(() => {
     const key = "rio-motion-page";
@@ -38,7 +40,7 @@ function AboutBody() {
 
   return (
     <div className={compact ? "page-about is-compact" : "page-about"}>
-      <Nav />
+      <Nav signedIn={signedIn} />
       <main className={rise ? "rio-stagger" : undefined}>
         <header className="rio-about-banner">
           <div className="rio-about-shade" aria-hidden="true" />
@@ -88,7 +90,7 @@ function AboutBody() {
             ) : null}
           </section>
         ))}
-        {athlete ? null : (
+        {prompts ? (
           <div className="rio-quick">
             <Link className="rio-secondary" href="/create-account">
               Create account
@@ -97,7 +99,7 @@ function AboutBody() {
               Sign in
             </Link>
           </div>
-        )}
+        ) : null}
         <Footer page="about" />
       </main>
     </div>

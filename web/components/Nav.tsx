@@ -41,7 +41,16 @@ const MORE = [
   { href: "/creators", label: "Creators" },
 ];
 
-export function Nav({ active, pending = false }: { active?: string; pending?: boolean }) {
+export function Nav({
+  active,
+  pending = false,
+  signedIn = false,
+}: {
+  active?: string;
+  pending?: boolean;
+  /** About sets this when the request already carries the session cookie. */
+  signedIn?: boolean;
+}) {
   const path = usePathname();
   const router = useRouter();
   const { status, athlete, signOut } = useAuth();
@@ -54,7 +63,7 @@ export function Nav({ active, pending = false }: { active?: string; pending?: bo
   const menuButtonRef = useRef<HTMLButtonElement>(null);
   const [brand, setBrand] = useState("/");
   const [planned, setPlanned] = useState<string | null>(null);
-  const showApp = status === "in" || (pending && status === "loading");
+  const showApp = status === "in" || (pending && status === "loading") || (signedIn && status !== "out");
   const trainingOpen =
     path === "/library" ||
     path === "/stretch" ||
