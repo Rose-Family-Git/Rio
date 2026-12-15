@@ -13,10 +13,12 @@ const DISCONNECT_FAIL = "Intervals.icu could not be disconnected.";
 export function IntervalsPanel({
   connected,
   problem,
+  warning = "",
   onConnected,
 }: {
   connected: boolean;
   problem: string;
+  warning?: string;
   onConnected: (connected: boolean) => void;
 }) {
   const [note, setNote] = useState("");
@@ -51,6 +53,7 @@ export function IntervalsPanel({
 
   return (
     <div className="rio-intervals-panel">
+      {warning ? <p className="rio-settings-note">{warning}</p> : null}
       {connected ? (
         <>
           <p className="rio-settings-note">{INTERVALS_CONNECTED}</p>

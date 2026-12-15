@@ -275,6 +275,10 @@ def test_t4_activity_analyzed_stores_an_unconfirmed_row(monkeypatch) -> None:
             raise AssertionError(row)
         if row.get("splits") != [{"role": "work", "distance_m": 400, "seconds": 80}]:
             raise AssertionError(row.get("splits"))
+        if row.get("started_at") != "2026-06-01T07:00:00":
+            raise AssertionError(row.get("started_at"))
+        if row.get("strava_stub") is True:
+            raise AssertionError(row.get("strava_stub"))
         if hub.urls != ["https://intervals.icu/api/v1/activity/" + ACTIVITY]:
             raise AssertionError(hub.urls)
         second = _post(web, _event("ACTIVITY_ANALYZED", ACTIVITY))
@@ -287,7 +291,10 @@ def test_t4_activity_analyzed_stores_an_unconfirmed_row(monkeypatch) -> None:
         keys = [item.get("event_key") for item in store.tables[TABLE_WEBHOOK_EVENTS]]
         if keys != ["ACTIVITY_ANALYZED:" + ATHLETE + ":" + ACTIVITY]:
             raise AssertionError(keys)
-        if lines != ["webhook ACTIVITY_ANALYZED " + ATHLETE + " " + ACTIVITY]:
+        if lines != [
+            "import " + ACTIVITY,
+            "webhook ACTIVITY_ANALYZED " + ATHLETE + " " + ACTIVITY,
+        ]:
             raise AssertionError(lines)
         for line in lines:
             _hidden(line)
@@ -512,7 +519,7 @@ def test_migration_048_is_service_role_only() -> None:
     if "048_intervals_webhook.sql" not in readme or "safe to run again" not in readme.lower():
         raise AssertionError("readme")
     names = sorted(path.name for path in (ROOT / "supabase" / "migrations").glob("*.sql"))
-    if not names[-1].startswith("048_"):
+    if not names[-1].startswith("050_"):
         raise AssertionError(names[-1])
     numbers = [int(name.split("_", 1)[0]) for name in names]
     if numbers != sorted(numbers) or len(numbers) != len(set(numbers)) or 4 in numbers:

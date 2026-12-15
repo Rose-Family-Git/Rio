@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { connectTarget, intervalsMessage, readIntervalsStatus } from "./intervals-status.ts";
+import { STRAVA_ONLY_WARNING, connectTarget, intervalsMessage, readIntervalsStatus } from "./intervals-status.ts";
 
 const TOKEN = "must-not-render";
 
@@ -33,6 +33,27 @@ test("an open status keeps connected and never the token fields", () => {
   const leaked = readIntervalsStatus(500, { detail: `bad ${TOKEN}` });
   assert.equal(leaked.problem, "Intervals.icu could not be saved.");
   assert.equal(leaked.problem.includes(TOKEN), false);
+});
+
+test("a Strava-only hub status keeps the warning and a closed guard drops it", () => {
+  const warned = readIntervalsStatus(200, {
+    connected: true,
+    athlete_id: "athlete-1",
+    scope: "ACTIVITY:READ",
+    status: "connected",
+    strava_only: true,
+    warning: `leak ${TOKEN}`,
+    access_token: TOKEN,
+  });
+  assert.equal(warned.configured, true);
+  assert.equal(warned.connected, true);
+  assert.equal(warned.stravaOnly, true);
+  assert.equal(warned.warning, STRAVA_ONLY_WARNING);
+  assert.equal(JSON.stringify(warned).includes(TOKEN), false);
+  const closed = readIntervalsStatus(404, { strava_only: true, warning: STRAVA_ONLY_WARNING, access_token: TOKEN });
+  assert.deepEqual(closed, { configured: false });
+  assert.equal(JSON.stringify(closed).includes("Strava"), false);
+  assert.equal(JSON.stringify(closed).includes("Intervals"), false);
 });
 
 test("the authorize URL is https and a token in it is refused", () => {

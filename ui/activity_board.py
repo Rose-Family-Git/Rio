@@ -89,6 +89,8 @@ def build_cards(
     planned = _sessions_by_date(sessions)
     cards = []
     for run in combined:
+        if not isinstance(run, dict) or run.get("hidden") is True:
+            continue
         text = run.get("date")
         try:
             on = date.fromisoformat(str(text))
@@ -161,6 +163,9 @@ def build_cards(
         if label:
             cards[-1]["attribution"] = label
             cards[-1]["attribution_reason"] = GARMIN_ATTRIBUTED
+        source_label = run.get("source_label")
+        if isinstance(source_label, str) and source_label.strip():
+            cards[-1]["source_label"] = " ".join(source_label.split())
     return cards
 
 
@@ -591,10 +596,17 @@ def _from_activity(activity: dict) -> dict:
         "template_id": activity.get("template_id") or "",
         "matched": activity.get("matched") is True,
     }
-    if activity.get("source") in ("strava", "rio", "confirmed"):
+    if activity.get("source") in ("strava", "rio", "confirmed", "intervals"):
         row["source"] = activity.get("source")
     if activity.get("confirmed") is True:
         row["confirmed"] = True
+    if activity.get("hidden") is True:
+        row["hidden"] = True
+    source_label = activity.get("source_label")
+    if isinstance(source_label, str) and source_label.strip():
+        row["source_label"] = " ".join(source_label.split())
+    if activity.get("reason_code") == "activity_intervals_hub":
+        row["reason_code"] = "activity_intervals_hub"
     codes = activity.get("reason_codes")
     if isinstance(codes, list) and any(code in ("activity_manual_run", "activity_runner_confirmed") for code in codes):
         row["reason_codes"] = codes

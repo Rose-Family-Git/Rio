@@ -20,13 +20,14 @@ from api.errors import ApiError
 from api.intervals_client import IntervalsClientError
 from api.intervals_config import configured
 from api.strava_flow import recent_sync_due
+from api.intervals_import import import_activities
+from api.intervals_season import season_pair
 from ui.intervals_store import (
     IntervalsStoreError,
     connection_prefs,
     get_backfill,
     get_budget,
     list_activities,
-    put_activities,
     put_backfill,
     put_budget,
 )
@@ -67,6 +68,7 @@ class Backfill:
         self.hub = hub
         self.store = store
         self.clock = clock if clock is not None else hub.clock
+        self.directory = None
         self._open = None
         self.step_calls = 0
         self.saved = 0
@@ -213,7 +215,12 @@ class Backfill:
                 merged[key] = body[key]
         merged["id"] = ident
         merged["type"] = _RUN
-        put_activities(self.store, user_id, [_summary_row(merged, _splits(body))])
+        if isinstance(body.get("icu_intervals"), list):
+            merged["icu_intervals"] = body.get("icu_intervals")
+        for key in ("source", "external_source", "provider", "device_name", "device", "device_model"):
+            if body.get(key) is not None:
+                merged[key] = body[key]
+        store_hub_activity(self.store, user_id, merged, directory=self.directory, today=self._today())
         return "detailed"
 
     def _queue(self, user_id: str, body: list, newest: date, oldest: date, want_splits: bool) -> dict:
@@ -233,12 +240,13 @@ class Backfill:
             if current is not None and current.get("confirmed") is True:
                 continue
             if current is None:
-                put_activities(self.store, user_id, [_summary_row(item, None)])
+                if not store_hub_activity(self.store, user_id, item, directory=self.directory, today=self._today()):
+                    continue
                 known[ident] = {"activity_id": ident, "confirmed": False, "splits": None}
                 self.saved += 1
             elif not isinstance(current.get("splits"), list):
                 known[ident] = current
-            if want_splits and not isinstance(known[ident].get("splits"), list):
+            if want_splits and ident in known and not isinstance(known[ident].get("splits"), list):
                 ids.append(ident)
                 summaries[ident] = item
         return {
@@ -379,15 +387,15 @@ class Backfill:
             return 0
 
 
-def store_hub_activity(store, user_id: str, body: dict) -> bool:
-    """Store one fetched hub activity as an unconfirmed row.
+def store_hub_activity(store, user_id: str, body: dict, *, directory=None, today=None) -> bool:
+    """Map one hub activity through import_activities and store it.
 
     A confirmed row is left as written. A ride is not stored.
-    True means a row was written. The row does not count.
+    True means an unconfirmed row was written. The row does not count
+    and it is not a pace anchor. Sessions and the reference 800 come
+    from the open season when one is stored.
     """
     if not isinstance(body, dict):
-        return False
-    if body.get("type") not in (None, "", _RUN):
         return False
     ident = _activity_id(body.get("id"))
     if ident is None:
@@ -397,8 +405,12 @@ def store_hub_activity(store, user_id: str, body: dict) -> bool:
             return False
     item = dict(body)
     item["id"] = ident
-    item["type"] = _RUN
-    put_activities(store, user_id, [_summary_row(item, _splits(body))])
+    if item.get("type") in (None, ""):
+        item["type"] = _RUN
+    sessions, athlete = season_pair(directory, store, user_id, today)
+    done = import_activities(store, user_id, [item], sessions=sessions, athlete=athlete)
+    if not done or done[0].get("confirmed") is True:
+        return False
     return True
 
 
@@ -432,62 +444,6 @@ def _chunk(cursor: date, floor: date) -> tuple[date, date] | None:
     return oldest, cursor
 
 
-def _summary_row(item: dict, splits: list | None) -> dict:
-    distance = _positive(item.get("distance"), whole=False)
-    moving = _positive(item.get("moving_time"), whole=True)
-    elapsed = _positive(item.get("elapsed_time"), whole=True)
-    row = {
-        "activity_id": _activity_id(item.get("id")) or "",
-        "name": _name(item.get("name")),
-        "sport_type": _RUN,
-        "start_local": _day_text(item.get("start_date_local")),
-        "confirmed": False,
-        "reason_code": "activity_intervals_hub",
-        "ontology_version": "",
-        "splits": splits,
-    }
-    if distance is not None:
-        row["distance_m"] = distance
-    if moving is not None:
-        row["moving_seconds"] = moving
-    if elapsed is not None:
-        row["elapsed_seconds"] = elapsed
-    return row
-
-
-def _splits(body: dict) -> list:
-    raw = body.get("icu_intervals") if isinstance(body, dict) else None
-    if not isinstance(raw, list):
-        return []
-    steps = []
-    for item in raw:
-        if len(steps) >= 40:
-            break
-        if not isinstance(item, dict):
-            continue
-        step = {}
-        role = item.get("type")
-        if isinstance(role, str):
-            folded = role.strip().lower().replace(" ", "_").replace("-", "_")
-            if folded == "work":
-                step["role"] = "work"
-            elif folded == "recovery":
-                step["role"] = "rest"
-            elif folded and len(folded) <= 40 and folded.replace("_", "").isalnum():
-                step["role"] = folded
-        distance = _positive(item.get("distance"), whole=False)
-        if distance is not None:
-            step["distance_m"] = distance
-        seconds = item.get("elapsed_time")
-        if isinstance(seconds, bool):
-            seconds = None
-        if isinstance(seconds, (int, float)) and seconds > 0:
-            step["seconds"] = int(seconds) if isinstance(seconds, int) or seconds == int(seconds) else seconds
-        if step:
-            steps.append(step)
-    return steps
-
-
 def _activity_id(value: object) -> str | None:
     if isinstance(value, bool):
         return None
@@ -500,25 +456,6 @@ def _activity_id(value: object) -> str | None:
     if _ID.fullmatch(text) is None:
         return None
     return text
-
-
-def _name(value: object) -> str:
-    if not isinstance(value, str):
-        return "Run"
-    text = "".join(char for char in value.strip() if 32 <= ord(char) < 127)[:80]
-    if not text or text.startswith("f2."):
-        return "Run"
-    return text
-
-
-def _positive(value: object, *, whole: bool):
-    if isinstance(value, bool) or not isinstance(value, (int, float)):
-        return None
-    if whole and not isinstance(value, int):
-        return None
-    if value != value or value <= 0:
-        return None
-    return value
 
 
 def _day_text(value: object) -> str:

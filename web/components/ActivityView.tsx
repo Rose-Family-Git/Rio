@@ -28,6 +28,7 @@ import { intervalsProbe } from "@/lib/intervals-client";
 import { activityNotice, displayDistance, formatDate } from "@/lib/plan";
 import type { ActivitiesResponse, RunCard, StravaStatus } from "@/lib/types";
 import { ErrorText } from "./ErrorText";
+import { SourceLabel } from "./SourceLabel";
 import { LogRun } from "./LogRun";
 import { PaceSection } from "./PaceSection";
 import "./vis-13.css";
@@ -360,15 +361,22 @@ function stravaSentence(notice: string | null | undefined): string {
   return text;
 }
 
+function sourceLabel(card: RunCard): string {
+  const extra = card as RunCard & { source_label?: string };
+  return typeof extra.source_label === "string" ? extra.source_label.trim() : "";
+}
+
 function Run({ card }: { card: RunCard }) {
   let detail = card.detail || "—";
   if (card.laps?.length && detail.includes(" · Actual ")) detail = detail.split(" · Actual ")[0];
+  const combined = sourceLabel(card);
   return (
     <article className="rio-run">
       <header className="rio-run-head">
         <div>
           <h3 className="rio-run-name">{card.name || "Run"}</h3>
-          {card.attribution ? <p className="rio-run-attribution">{card.attribution}</p> : null}
+          {combined ? <SourceLabel text={combined} /> : null}
+          {card.attribution && card.attribution !== combined ? <p className="rio-run-attribution">{card.attribution}</p> : null}
           <p className="rio-run-date">{card.shown_date}</p>
         </div>
         <span className={`rio-badge rio-badge-${badgeKind(card.status)}`}>{card.status || "Extra"}</span>

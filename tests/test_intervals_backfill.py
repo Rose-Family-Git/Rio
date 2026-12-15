@@ -609,7 +609,7 @@ def test_migration_is_service_role_only_and_the_module_stays_on_the_server(monke
     numbers = [int(name.split("_", 1)[0]) for name in names]
     if numbers != sorted(numbers) or len(numbers) != len(set(numbers)) or 4 in numbers:
         raise AssertionError(names)
-    if not names[-1].startswith("048_"):
+    if not names[-1].startswith("050_"):
         raise AssertionError(names[-1])
     _env(monkeypatch)
     store = _store()

@@ -1128,7 +1128,12 @@ def activity_view(season, today: date, prefs: dict, easy_pace: str, easy_unit: s
         length = 0
     unit = pace_unit(prefs.get("pace_units") or PACE_MILE)
     date_format = prefs.get("date_format") or "iso"
-    activities = season.activities if isinstance(season.activities, list) else []
+    raw_activities = season.activities if isinstance(season.activities, list) else []
+    activities = [
+        row
+        for row in raw_activities
+        if not (isinstance(row, dict) and row.get("hidden") is True)
+    ]
     cards = build_cards(
         [],
         activities,
@@ -1161,7 +1166,7 @@ def activity_view(season, today: date, prefs: dict, easy_pace: str, easy_unit: s
         "start_date": start.isoformat(),
         "goal_date": goal_day.isoformat(),
     }
-    return stamp_reason(body, strava_left_out(activities))
+    return stamp_reason(body, strava_left_out(raw_activities))
 
 
 def profile_view(season, resolved: dict, override: str | None = None) -> dict:

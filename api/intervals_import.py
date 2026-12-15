@@ -14,6 +14,7 @@ import logging
 import re
 from datetime import date
 
+from api.activity_dedupe import is_strava_stub
 from api.intervals_config import CREDENTIAL_NAMES, configured, credential
 from engines.classify import classify
 from engines.normalize import normalize
@@ -90,6 +91,10 @@ def to_row(activity: dict) -> dict | None:
         row["splits"] = _splits(activity.get("icu_intervals"))
     else:
         row["splits"] = None
+    row["started_at"] = _clock(activity.get("start_date_local"))
+    row["device_name"] = _device(activity)
+    row["hub_source"] = _hub_source(activity)
+    row["strava_stub"] = is_strava_stub(activity)
     return row
 
 
@@ -296,6 +301,10 @@ def _stored_row(row: dict) -> dict:
         stored["moving_seconds"] = row["moving_seconds"]
     if "elapsed_seconds" in row:
         stored["elapsed_seconds"] = row["elapsed_seconds"]
+    stored["started_at"] = row.get("started_at") or ""
+    stored["device_name"] = row.get("device_name") or ""
+    stored["hub_source"] = row.get("hub_source") or ""
+    stored["strava_stub"] = row.get("strava_stub") is True
     return stored
 
 
@@ -327,6 +336,17 @@ def _public(row: dict) -> dict:
         shown["classification"] = row["classification"]
     if isinstance(row.get("reference"), dict):
         shown["reference"] = row["reference"]
+    started = row.get("started_at")
+    if isinstance(started, str) and started:
+        shown["started_at"] = started
+    device = row.get("device_name")
+    if isinstance(device, str) and device:
+        shown["device_name"] = device
+    hub_source = row.get("hub_source")
+    if isinstance(hub_source, str) and hub_source:
+        shown["hub_source"] = hub_source
+    if row.get("strava_stub") is True:
+        shown["strava_stub"] = True
     return shown
 
 
@@ -461,6 +481,51 @@ def _positive(value: object, *, whole: bool):
     if value != value or value <= 0:
         return None
     return value
+
+
+def _clock(value: object) -> str:
+    """The local start clock, or empty when the payload has a date only."""
+    if not isinstance(value, str):
+        return ""
+    text = value.strip()
+    if len(text) < 19 or len(text) > 40 or text[10] not in "T ":
+        return ""
+    if text.startswith("f2.") or any(ord(char) < 32 or ord(char) == 127 for char in text):
+        return ""
+    clock = text[11:19]
+    if clock[2] != ":" or clock[5] != ":" or not clock[0:2].isdigit() or not clock[3:5].isdigit() or not clock[6:8].isdigit():
+        return ""
+    if text[10] == "T":
+        return text[:19]
+    return text[:10] + "T" + clock
+
+
+def _device(activity: dict) -> str:
+    for key in ("device_name", "device", "device_model"):
+        value = activity.get(key)
+        if not isinstance(value, str):
+            continue
+        text = " ".join(value.split())
+        if not text or text.startswith("f2.") or len(text) > 80:
+            continue
+        if any(ord(char) < 32 or ord(char) == 127 for char in text):
+            continue
+        return text
+    return ""
+
+
+def _hub_source(activity: dict) -> str:
+    """The provider token. A sport name is not a provider."""
+    for key in ("source", "external_source", "provider"):
+        value = activity.get(key)
+        if not isinstance(value, str):
+            continue
+        token = "".join(char for char in value.strip() if char.isalnum() or char in "_-")[:40]
+        folded = token.casefold().replace("-", "_")
+        if folded in ("", "run", "ride", "intervals"):
+            continue
+        return token
+    return ""
 
 
 def _scored(value: object) -> bool:
