@@ -45,7 +45,7 @@ export function LibraryFocusCard({ card, index, total, onClose, onPrev, onNext }
       <div className="rio-lib-focus-panel" role="dialog" aria-modal="true" aria-labelledby={titleId} data-testid="library-focus">
         <span className="rio-lib-focus-handle" aria-hidden="true" />
         <div className="rio-lib-focus-toolbar">
-          <button type="button" className="rio-secondary" onClick={onClose} ref={closeRef}>Close</button>
+          <button type="button" className="rio-primary" onClick={onClose} ref={closeRef}>Close</button>
           <div className="rio-lib-focus-nav" role="group" aria-label="Nearby workouts">
             <button type="button" className="rio-secondary" aria-label="Previous workout" aria-disabled={atStart} onClick={() => { if (!atStart) onPrev(); }}>Previous</button>
             <button type="button" className="rio-secondary" aria-label="Next workout" aria-disabled={atEnd} onClick={() => { if (!atEnd) onNext(); }}>Next</button>

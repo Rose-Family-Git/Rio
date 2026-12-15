@@ -30,6 +30,7 @@ import type { ActivitiesResponse, RunCard, StravaStatus } from "@/lib/types";
 import { ErrorText } from "./ErrorText";
 import { LogRun } from "./LogRun";
 import { PaceSection } from "./PaceSection";
+import "./vis-13.css";
 
 type Mode = "loading" | "missing" | "bad" | "ready" | "error";
 
@@ -182,7 +183,7 @@ function ActivityBody() {
 
   const compact = athlete?.prefs.compact === true;
   return (
-    <div className={compact ? "page-activity rio-v3 is-compact" : "page-activity rio-v3"}>
+    <div className={compact ? "page-activity rio-v3 rio-vis13 is-compact" : "page-activity rio-v3 rio-vis13"}>
       <Nav active="Activity" />
       <main className={rise ? "rio-stagger" : undefined}>
         {body?.preview?.active || previewing() ? <PreviewBanner banner={body?.preview?.banner} /> : null}
@@ -194,7 +195,14 @@ function ActivityBody() {
         {mode === "loading" ? <SkeletonBlocks /> : null}
         {mode === "missing" ? (
           <p className="rio-season-prompt">
-            <Link href="/start">Generate season plan</Link>
+            <Link className="rio-primary" href="/start">Generate season plan</Link>
+          </p>
+        ) : null}
+        {mode === "error" ? (
+          <p className="rio-season-prompt">
+            <button type="button" className="rio-primary" disabled={busy} onClick={() => void refresh()}>
+              Refresh
+            </button>
           </p>
         ) : null}
         {mode === "bad" ? <p className="rio-empty">—</p> : null}
