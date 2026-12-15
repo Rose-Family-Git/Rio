@@ -91,9 +91,31 @@ def callback(app, user_id: str, code: str, state: str, error: str, query: dict) 
 
 
 def status(app, user_id: str) -> dict:
-    """Prefs for this athlete. A token is not a field."""
+    """Prefs for this athlete, plus a sync fact when one is already stored."""
     _require_configured()
-    return read_status(store_for(app), user_id)
+    prefs = read_status(store_for(app), user_id)
+    from api.intervals_sync import describe_status
+
+    return describe_status(
+        store_for(app),
+        user_id,
+        prefs,
+        getattr(app.state, "intervals_hub", None),
+        getattr(app.state, "intervals_sync_error", ""),
+    )
+
+
+def attempt_sync(app, user_id: str, payload: object) -> dict:
+    """One hub read, or the wait when the gate cannot run it now."""
+    _require_configured()
+    if payload is None or not isinstance(payload, dict):
+        raise ApiError(400, MSG_FAIL)
+    _refuse_banned(payload)
+    if payload:
+        raise ApiError(400, MSG_FAIL)
+    from api.intervals_sync import run_test_sync
+
+    return run_test_sync(app, store_for(app), user_id)
 
 
 def disconnect(app, user_id: str, payload: object) -> dict:

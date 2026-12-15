@@ -5,14 +5,18 @@ import type { IntervalsProbe } from "./activity-source.ts";
 import {
   CONNECT_FAIL,
   DISCONNECT_FAIL,
+  type ConnectSnapshot,
+  type TestSyncResult,
   connectedFlag,
+  connectSnapshot,
   connectTarget,
   detailOf,
   intervalsMessage,
   readIntervalsStatus,
+  readTestSync,
 } from "./intervals-status.ts";
 
-export { connectTarget, intervalsMessage, readIntervalsStatus } from "./intervals-status.ts";
+export { connectSnapshot, connectTarget, intervalsMessage, readIntervalsStatus, readTestSync } from "./intervals-status.ts";
 
 async function readJson(response: Response): Promise<unknown> {
   const text = await response.text();
@@ -47,6 +51,20 @@ async function send(path: string, method: "GET" | "POST"): Promise<{ status: num
 export async function intervalsProbe(): Promise<IntervalsProbe> {
   const result = await send("/intervals/status", "GET");
   return readIntervalsStatus(result.status, result.body);
+}
+
+export async function intervalsPoll(): Promise<{ status: number; body: unknown }> {
+  return send("/intervals/status", "GET");
+}
+
+export async function intervalsSnapshot(): Promise<ConnectSnapshot> {
+  const result = await intervalsPoll();
+  return connectSnapshot(result.status, result.body);
+}
+
+export async function intervalsTestSync(): Promise<TestSyncResult> {
+  const result = await send("/intervals/test-sync", "POST");
+  return readTestSync(result.status, result.body);
 }
 
 export async function intervalsConnect(): Promise<string> {
