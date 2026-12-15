@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useId, useRef, useState, type KeyboardEvent, type RefObject } from "react";
+import { hitSpanUnits } from "@/lib/body-hit";
 import { REGIONS, regionById } from "@/lib/stretch-content";
 import { BACK_EXTRAS, FRONT_EXTRAS, REGION_OF } from "@/lib/body-regions";
 import { diagramLabelUnits, diagramRoom } from "@/lib/body-diagram";
@@ -212,6 +213,55 @@ function MirroredPaths({
   );
 }
 
+/** A transparent pad so the region's box is at least 44 CSS pixels on each side. */
+function HitPad({ viewBox }: { viewBox: string }) {
+  const ref = useRef<SVGRectElement>(null);
+  useEffect(() => {
+    const rect = ref.current;
+    const group = rect?.parentElement;
+    if (!rect || !(group instanceof SVGGElement)) return;
+    const svg = group.ownerSVGElement;
+    if (!svg) return;
+    const apply = () => {
+      const paths = [...group.querySelectorAll<SVGGraphicsElement>("path")];
+      if (!paths.length) return;
+      let minX = Infinity;
+      let minY = Infinity;
+      let maxX = -Infinity;
+      let maxY = -Infinity;
+      for (const path of paths) {
+        let box: DOMRect;
+        try {
+          box = path.getBBox();
+        } catch {
+          continue;
+        }
+        minX = Math.min(minX, box.x);
+        minY = Math.min(minY, box.y);
+        maxX = Math.max(maxX, box.x + box.width);
+        maxY = Math.max(maxY, box.y + box.height);
+      }
+      if (!Number.isFinite(minX) || !Number.isFinite(minY)) return;
+      const cssWidth = svg.getBoundingClientRect().width;
+      const viewBoxWidth = Number(viewBox.trim().split(/[\s,]+/)[2]) || 1;
+      const drawnW = hitSpanUnits(Math.max(0, maxX - minX), cssWidth, viewBoxWidth);
+      const drawnH = hitSpanUnits(Math.max(0, maxY - minY), cssWidth, viewBoxWidth);
+      const cx = (minX + maxX) / 2;
+      const cy = (minY + maxY) / 2;
+      rect.setAttribute("x", String(cx - drawnW / 2));
+      rect.setAttribute("y", String(cy - drawnH / 2));
+      rect.setAttribute("width", String(drawnW));
+      rect.setAttribute("height", String(drawnH));
+      rect.dataset.hit = "44";
+    };
+    apply();
+    const observer = new ResizeObserver(apply);
+    observer.observe(svg);
+    return () => observer.disconnect();
+  }, [viewBox]);
+  return <rect ref={ref} className="rio-hit-pad" width="0" height="0" />;
+}
+
 function regionAt(svg: SVGSVGElement, clientX: number, clientY: number): string | null {
   const point = svg.createSVGPoint();
   point.x = clientX;
@@ -307,9 +357,13 @@ function Figure({
             tabIndex={0}
             aria-label={`${region.label}, ${view} view`}
             aria-pressed={on}
-            onClick={() => onPick(regionId)}
+            onClick={(event) => {
+              event.stopPropagation();
+              onPick(regionId);
+            }}
             onKeyDown={(event) => onKey(event, () => onPick(regionId))}
           >
+            <HitPad viewBox={viewBox} />
             {[...bySlug.entries()].map(([slug, paths]) => (
               <MirroredPaths
                 key={slug}

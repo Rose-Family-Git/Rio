@@ -257,7 +257,7 @@ function StretchBody() {
                     </div>
                     <button
                       type="button"
-                      className={item.done ? "rio-primary" : "rio-secondary"}
+                      className={item.done ? "rio-secondary" : "rio-primary"}
                       aria-pressed={item.done}
                       aria-label={item.done ? `Done today: ${item.routine.name}` : `Mark done: ${item.routine.name}`}
                       disabled={busy !== ""}
@@ -288,13 +288,13 @@ function StretchBody() {
                   <h3>{pickedRegion.label}</h3>
                   <p>How does it feel?</p>
                   <div className="rio-stretch-actions">
-                    <button type="button" className="rio-secondary" aria-pressed={pickedSpot?.severity === "mild"} disabled={busy !== ""} onClick={() => void run("mild", () => api.stretchSpot(pickedRegion.id, "mild"))}>
+                    <button type="button" className={pickedSpot?.severity === "mild" ? "rio-primary" : "rio-secondary"} aria-pressed={pickedSpot?.severity === "mild"} disabled={busy !== ""} onClick={() => void run("mild", () => api.stretchSpot(pickedRegion.id, "mild"))}>
                       Mild
                     </button>
-                    <button type="button" className="rio-secondary" aria-pressed={pickedSpot?.severity === "moderate"} disabled={busy !== ""} onClick={() => void run("moderate", () => api.stretchSpot(pickedRegion.id, "moderate"))}>
+                    <button type="button" className={pickedSpot?.severity === "moderate" ? "rio-primary" : "rio-secondary"} aria-pressed={pickedSpot?.severity === "moderate"} disabled={busy !== ""} onClick={() => void run("moderate", () => api.stretchSpot(pickedRegion.id, "moderate"))}>
                       Moderate
                     </button>
-                    <button type="button" className="rio-secondary" aria-pressed={pickedSpot?.severity === "sharp"} disabled={busy !== ""} onClick={() => void run("sharp", () => api.stretchSpot(pickedRegion.id, "sharp"))}>
+                    <button type="button" className={pickedSpot?.severity === "sharp" ? "rio-primary" : "rio-secondary"} aria-pressed={pickedSpot?.severity === "sharp"} disabled={busy !== ""} onClick={() => void run("sharp", () => api.stretchSpot(pickedRegion.id, "sharp"))}>
                       Sharp pain / getting worse
                     </button>
                     {pickedSpot ? (

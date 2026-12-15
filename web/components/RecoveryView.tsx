@@ -9,6 +9,7 @@ import { RequireUser } from "./RequireUser";
 import { ApiError, api, isSignedOut, previewing } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { GUIDE_LINK, PAGE_MEANINGS, meaningHref } from "@/lib/guide-copy";
+import { recoveryPrimary } from "@/lib/recovery-primary";
 import { useLoadDeadline } from "@/lib/skeleton";
 import { ErrorText, LoadError } from "./ErrorText";
 import {
@@ -261,6 +262,7 @@ function Issue({
   const row = state?.areas.find((item) => item.area_id === area.id);
   const level = row?.level_name ?? "easy";
   const waiting = Boolean(row && state && areaWaiting(row, state.today));
+  const primary = recoveryPrimary({ marked: Boolean(row), bone: Boolean(area.bone), waiting });
   const exercises = area.bone ? [] : exercisesFor(area.id, level);
   return (
     <div className={open ? "rio-issue-wrap is-open" : "rio-issue-wrap"}>
@@ -306,11 +308,11 @@ function Issue({
             ) : (
               <span>{row ? `${area.label} is marked for rebuilding.` : "Not marked for rebuilding."}</span>
             )}
-            <button type="button" className={row ? "rio-secondary" : "rio-primary"} disabled={!state || previewing()} onClick={() => onSave(row ? "clear" : "select")}>
+            <button type="button" className={primary === "select" ? "rio-primary" : "rio-secondary"} disabled={!state || previewing()} onClick={() => onSave(row ? "clear" : "select")}>
               {row ? "Stop rebuilding" : "Rebuild this"}
             </button>
             {waiting && !area.bone ? (
-              <button type="button" className="rio-secondary" disabled={!state || previewing()} onClick={() => onSave("check-in")}>
+              <button type="button" className={primary === "check-in" ? "rio-primary" : "rio-secondary"} disabled={!state || previewing()} onClick={() => onSave("check-in")}>
                 Check in and move up a level
               </button>
             ) : null}
