@@ -37,7 +37,8 @@ export function ConnectStatus({
   const onConfiguredRef = useRef(onConfigured);
   const current = polled && polled.forConnected === connected ? polled.snap : null;
   const configured = current ? current.configured : true;
-  const lineConnected = current ? current.connected : connected;
+  const live = current && current.configured ? current : null;
+  const lineConnected = live ? live.connected : connected;
   const warningLine = warningText(current, warning);
 
   useEffect(() => {
@@ -119,7 +120,7 @@ export function ConnectStatus({
     connecting,
     sync: current?.sync,
     lastSync: current?.lastSync,
-    problem: detail || current?.problem || problem,
+    problem: detail || live?.problem || problem,
   });
 
   return (
