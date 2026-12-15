@@ -72,7 +72,20 @@ def counts_toward_number(row: object) -> bool:
         return False
     if rio_record(row):
         return True
+    # A hub row waits for the runner. activity_intervals_hub does not count.
+    if _intervals_hub(row):
+        return False
     return not strava_derived(row)
+
+
+def _intervals_hub(row: dict) -> bool:
+    """An Intervals.icu row that the runner has not confirmed."""
+    if row.get("source") == "intervals" and row.get("confirmed") is not True:
+        return True
+    if row.get("reason_code") == "activity_intervals_hub":
+        return True
+    codes = row.get("reason_codes")
+    return isinstance(codes, list) and "activity_intervals_hub" in codes
 
 
 def counting_rows(rows: object) -> list:
