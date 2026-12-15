@@ -147,7 +147,7 @@ async function json(route: Route, body: unknown, status = 200) {
   await route.fulfill({ status, contentType: "application/json", body: JSON.stringify(body) });
 }
 
-async function installApi(page: Page, options: { season?: boolean; confirm?: boolean; dateFormat?: string; bad?: string; notice?: string | null; marks?: Record<string, string> }) {
+async function installApi(page: Page, options: { season?: boolean; confirm?: boolean; dateFormat?: string; bad?: string; notice?: string | null; marks?: Record<string, string>; intervals?: boolean | "connected" }) {
   const marks: Record<string, string> = { ...(options.marks || {}) };
   let signed = false;
   const prefs = { ...athlete.prefs, confirm_adapt: options.confirm === true, date_format: options.dateFormat || "iso" };
@@ -186,6 +186,11 @@ async function installApi(page: Page, options: { season?: boolean; confirm?: boo
     }
     if (path === "/seasons/current/marks") {
       return json(route, { detail: "Not Found" }, 404);
+    }
+    if (path === "/intervals/status") {
+      if (!options.intervals) return json(route, { detail: "Not Found" }, 404);
+      const connected = options.intervals === "connected";
+      return json(route, { connected, athlete_id: "", scope: "", status: connected ? "connected" : "disconnected" });
     }
     return json(route, { detail: "Not mocked." }, 404);
   });
@@ -409,6 +414,33 @@ test("a disconnected account shows the Strava card, and another pull failure doe
   await expect(page.getByText("Runs could not be loaded. Try Refresh in a moment.")).toBeVisible();
   await expect(page.getByText("Strava isn't connected")).toHaveCount(0);
   await expect(page.getByText("the activity service returned 429")).toHaveCount(0);
+});
+
+test("an open Intervals guard names Intervals on the plan card", async ({ page }) => {
+  await installApi(page, { season: true, notice: null, intervals: true });
+  await signIn(page);
+  await page.goto("/plan");
+  await page.getByRole("radio", { name: "This week" }).click();
+  await expect(page.getByText("Intervals.icu isn't connected")).toBeVisible();
+  await expect(page.getByText("Connect Intervals.icu in Settings to see your runs here.")).toBeVisible();
+  await expect(page.getByRole("link", { name: "Open Settings" })).toHaveAttribute("href", "/settings");
+  await expect(page.getByText("Strava isn't connected")).toHaveCount(0);
+  await expect(page.getByText("Connect Strava in Settings to see your runs here.")).toHaveCount(0);
+
+  await installApi(page, { season: true, notice: "Strava is not configured.", intervals: true });
+  await signIn(page);
+  await page.goto("/plan");
+  await page.getByRole("radio", { name: "This week" }).click();
+  await expect(page.getByText("Connect Intervals.icu in Settings to see your runs here.")).toBeVisible();
+  await expect(page.getByText("Strava isn't connected")).toHaveCount(0);
+
+  await installApi(page, { season: true, notice: null, intervals: "connected" });
+  await signIn(page);
+  await page.goto("/plan");
+  await page.getByRole("radio", { name: "This week" }).click();
+  await expect(page.getByText("Recap")).toBeVisible();
+  await expect(page.getByText("Intervals.icu isn't connected")).toHaveCount(0);
+  await expect(page.getByText("Strava isn't connected")).toHaveCount(0);
 });
 
 test("short dates follow the saved format", async ({ page }) => {

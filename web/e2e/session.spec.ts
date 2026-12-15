@@ -93,6 +93,7 @@ async function install(
     hold?: { go: boolean };
     summary?: string;
     stravaSeed?: boolean;
+    intervals?: boolean;
   },
 ) {
   let signed = false;
@@ -175,6 +176,10 @@ async function install(
         body.confirm_adapt = false;
       }
       return json(route, body);
+    }
+    if (path === "/intervals/status") {
+      if (!options.intervals) return json(route, { detail: "Not Found" }, 404);
+      return json(route, { connected: false, athlete_id: "", scope: "", status: "disconnected" });
     }
     if (path === "/activities") {
       return json(route, {
@@ -338,6 +343,18 @@ test("strava-filled reps do not save until the runner confirms them", async ({ p
   await page.getByRole("button", { name: "Confirm reps" }).click();
   await expect.poll(() => posted.count).toBe(1);
   expect(posted.texts?.[0]).toContain("70");
+});
+
+test("an open Intervals guard names Intervals on a filled rep", async ({ page }) => {
+  const posted = { count: 0, texts: [] as string[] };
+  await install(page, { session: "quality", posted, stravaSeed: true, intervals: true });
+  await signIn(page);
+  await page.goto("/session?date=2026-11-10");
+  await expect(page.getByText("Filled from Intervals.icu. Confirm these reps before they set a mark.")).toBeVisible();
+  await expect(page.getByText("Filled from Strava. Confirm these reps before they set a mark.")).toHaveCount(0);
+  await expect.poll(() => posted.count).toBe(0);
+  await page.getByRole("button", { name: "Confirm reps" }).click();
+  await expect.poll(() => posted.count).toBe(1);
 });
 
 test("an easy run uses the saved pace and does not ask for a rep time", async ({ page }) => {

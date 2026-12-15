@@ -279,6 +279,9 @@ test("an open Intervals guard points the empty week at Intervals", async ({ page
   await expect(page.getByText("Strava isn't connected")).toHaveCount(0);
   await expect(page.getByText("must-not-render")).toHaveCount(0);
   await expect(page.getByText("No runs yet.")).toBeVisible();
+  await page.getByRole("button", { name: "What this page means" }).click();
+  await expect(page.getByText("Activity is the runs Intervals.icu brought in for this season. Opening the page syncs newer ones.")).toBeVisible();
+  await expect(page.getByText("Activity is the runs Strava brought in for this season. Opening the page syncs newer ones.")).toHaveCount(0);
 });
 
 test("a disconnected account shows the empty line and the Strava card", async ({ page }) => {
@@ -289,6 +292,9 @@ test("a disconnected account shows the empty line and the Strava card", async ({
   await expect(page.getByText("No runs yet.")).toBeVisible();
   await expect(page.getByRole("link", { name: "Connect Strava in Settings" })).toHaveAttribute("href", "/settings");
   await expect(page.getByText("Strava isn't connected")).toHaveCount(1);
+  await page.getByRole("button", { name: "What this page means" }).click();
+  await expect(page.getByText("Activity is the runs Strava brought in for this season. Opening the page syncs newer ones.")).toBeVisible();
+  await expect(page.getByText("Intervals.icu")).toHaveCount(0);
   await expect(page.getByRole("link", { name: "Open Settings" })).toHaveCount(0);
   await expect(page.getByText("Strava is not configured.")).toHaveCount(0);
   await expect(page.getByText("Refresh from Strava")).toHaveCount(0);
@@ -316,9 +322,18 @@ test("a connected empty week names the sync in the saved zone", async ({ page })
   await expect(page.getByText("Refresh from Strava")).toHaveCount(0);
   await expect(page.getByText("Pulls the latest runs.", { exact: true })).toHaveCount(0);
   await expect(page.getByText(/Last synced Nov 9,/)).toBeVisible();
+  await expect(page.getByText(/Last synced Nov 9,/)).not.toContainText("from Strava");
   await expect(page.getByText("No runs yet", { exact: true })).toBeVisible();
   await expect(page.getByText("Open this page again after a run, or import full history in Settings.")).toBeVisible();
   await expect(page.getByText("TEST season")).toHaveCount(0);
+});
+
+test("an open guard names the Strava sync on a connected account", async ({ page }) => {
+  await install(page, { connected: true, notice: null, cards: false, intervals: true });
+  await sign(page);
+  await page.goto("/activity");
+  await expect(page.getByText(/Last synced Nov 9, .* from Strava/)).toBeVisible();
+  await expect(page.getByText("Intervals.icu isn't connected")).toHaveCount(0);
 });
 
 test("stored runs show while Strava sync is still running", async ({ page }) => {
