@@ -2471,3 +2471,239 @@ body,
   font-weight: 600;
 }
 .rio-v3 .rio-race-call { margin: 8px 0 0; font-weight: 600; }
+
+/* VIS-14. Stretch, recovery, core, foam, easy pace, goal, next, ledger, and decisions.
+   Four type sizes, a 16px rhythm, one primary per state, errors under fields, 44px targets. */
+.page-stretch.rio-v3 .rio-hero,
+.page-recovery.rio-v3 .rio-hero,
+.page-core.rio-v3 .rio-hero,
+.page-foam.rio-v3 .rio-hero,
+.page-fixture .rio-hero {
+  padding: 32px var(--gutter) 32px;
+  margin-bottom: 16px;
+}
+.page-stretch.rio-v3 .rio-hero h1,
+.page-recovery.rio-v3 .rio-hero h1,
+.page-core.rio-v3 .rio-hero h1,
+.page-foam.rio-v3 .rio-hero h1,
+.page-fixture .rio-hero h1,
+.page-easy .rio-easy h1 {
+  font-size: var(--fs-32);
+  line-height: 32px;
+  font-weight: var(--fw-extrabold);
+}
+@media (min-width: 768px) {
+  .page-stretch.rio-v3 .rio-hero h1,
+  .page-recovery.rio-v3 .rio-hero h1,
+  .page-core.rio-v3 .rio-hero h1,
+  .page-foam.rio-v3 .rio-hero h1,
+  .page-fixture .rio-hero h1,
+  .page-easy .rio-easy h1 {
+    font-size: var(--fs-48);
+    line-height: 48px;
+  }
+}
+.page-stretch.rio-v3 .rio-hero p.rio-range,
+.page-recovery.rio-v3 .rio-hero p.rio-range,
+.page-core.rio-v3 .rio-hero p.rio-range,
+.page-foam.rio-v3 .rio-hero p.rio-range,
+.page-fixture .rio-hero p.rio-range,
+.page-easy .rio-easy > p {
+  margin-top: 16px;
+  font-size: var(--fs-24);
+  line-height: 32px;
+  font-weight: var(--fw-regular);
+}
+.page-stretch.rio-v3 main :is(p, li, label, button, .rio-stretch-meta, .rio-note, .rio-medical, .rio-lib-count, .rio-body-credit, .rio-eyebrow, .rio-index),
+.page-recovery.rio-v3 main :is(p, li, label, button, .rio-note, .rio-medical, .rio-issue-blurb, .rio-issue-label),
+.page-core.rio-v3 main :is(p, li, label, button),
+.page-foam.rio-v3 main :is(p, li, label, button),
+.page-fixture :is(.rio-k, .rio-v, .rio-prose, .rio-empty, .rio-error, .rio-mark-label, .rio-subject, .rio-table th, .rio-table td, .rio-file) {
+  font-size: var(--fs-16);
+  line-height: 24px;
+}
+.page-stretch.rio-v3 main h2,
+.page-recovery.rio-v3 main h2,
+.page-core.rio-v3 main h2,
+.page-foam.rio-v3 main h2 {
+  margin: 16px 0;
+  font-size: var(--fs-24);
+  line-height: 32px;
+  font-weight: var(--fw-extrabold);
+}
+.page-stretch.rio-v3 main h3,
+.page-recovery.rio-v3 main h3,
+.page-core.rio-v3 main h3,
+.page-foam.rio-v3 main h3 {
+  font-size: var(--fs-16);
+  line-height: 24px;
+  font-weight: var(--fw-bold);
+}
+.page-stretch.rio-v3 main :is(button, .rio-text-link),
+.page-recovery.rio-v3 main button,
+.page-core.rio-v3 main button,
+.page-foam.rio-v3 main button,
+.page-easy :is(button, .rio-easy-form fieldset label),
+.page-fixture :is(button, select) {
+  min-height: 44px;
+  min-width: 44px;
+}
+.page-stretch.rio-v3 .rio-primary,
+.page-recovery.rio-v3 .rio-primary,
+.page-easy .rio-primary {
+  min-height: 48px;
+  font-size: var(--fs-16);
+}
+.page-stretch.rio-v3 .rio-body-legend button {
+  box-sizing: border-box;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 8px 16px;
+  font-size: var(--fs-16);
+  line-height: 24px;
+}
+.page-stretch.rio-v3 .rio-hit-pad {
+  fill: transparent;
+  stroke: none;
+  pointer-events: all;
+}
+.page-stretch.rio-v3 .rio-body { overflow: visible; }
+.page-stretch.rio-v3 .rio-bodies { gap: 16px; margin-top: 16px; }
+.page-stretch.rio-v3 .rio-bodies figure { padding: 16px; }
+.page-stretch.rio-v3 :is(.rio-stretch-card, .rio-stretch-routine, .rio-stretch-check, .rio-stretch-sharp, .rio-severity),
+.page-recovery.rio-v3 :is(.rio-stretch-card, .rio-issue),
+.page-core.rio-v3 .rio-calm-row,
+.page-foam.rio-v3 .rio-calm-row { padding: 16px; }
+.page-stretch.rio-v3 .rio-stretch-filters,
+.page-stretch.rio-v3 .rio-stretch-actions,
+.page-recovery.rio-v3 .rio-area-picks,
+.page-recovery.rio-v3 .rio-recover-level {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+}
+.page-stretch.rio-v3 :is(.rio-stretch-routine-head, .rio-stretch-actions, .rio-stretch-active, .rio-stretch-filters) button,
+.page-recovery.rio-v3 :is(.rio-area-picks, .rio-recover-level) button {
+  width: auto;
+}
+.page-stretch.rio-v3 .rio-severity .rio-primary {
+  background: var(--button);
+  color: #fff;
+  border-color: var(--button);
+}
+.page-stretch.rio-v3 main .rio-disclosure > button,
+.page-recovery.rio-v3 main .rio-disclosure > button,
+.page-core.rio-v3 main .rio-disclosure > button,
+.page-foam.rio-v3 main .rio-disclosure > button {
+  min-height: 44px;
+  font-size: var(--fs-16);
+  line-height: 24px;
+}
+.page-stretch.rio-v3 .rio-legal-links a,
+.page-recovery.rio-v3 .rio-legal-links a,
+.page-core.rio-v3 .rio-legal-links a,
+.page-foam.rio-v3 .rio-legal-links a,
+.page-easy .rio-legal-links a,
+.page-fixture .rio-legal-links a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  font-size: var(--fs-16);
+}
+.page-easy {
+  background-color: var(--paper);
+  background-image: var(--pattern);
+  background-size: var(--pattern-size);
+  background-position: 0 0, 3px 5px;
+}
+.page-easy main { padding: 32px 16px 48px; }
+.page-easy .rio-easy,
+.page-easy .rio-easy-form { max-width: 36rem; }
+.page-easy .rio-easy h1 { margin: 0; }
+.page-easy p.rio-easy-kicker {
+  margin: 0 0 16px;
+  font-size: var(--fs-16);
+  line-height: 24px;
+  font-weight: var(--fw-semibold);
+}
+.page-easy .rio-easy-form {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  margin-top: 16px;
+}
+.page-easy .rio-field {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.page-easy .rio-easy-form label,
+.page-easy .rio-easy-form legend {
+  margin: 0;
+  color: var(--ink);
+  font-size: var(--fs-16);
+  line-height: 24px;
+  font-weight: var(--fw-semibold);
+}
+.page-easy .rio-easy-form input:not([type="radio"]) {
+  width: 100%;
+  max-width: none;
+  min-height: 48px;
+  margin: 0;
+  padding: 8px 16px;
+  font-size: var(--fs-16);
+  line-height: 24px;
+}
+.page-easy .rio-easy-form input[aria-invalid="true"] { border-color: var(--danger); }
+.page-easy .rio-field-error,
+.page-easy .rio-field-error .rio-error,
+.page-easy .rio-easy-hint,
+.page-easy .rio-easy-form > .rio-error {
+  margin: 0;
+  font-size: var(--fs-16);
+  line-height: 24px;
+}
+.page-easy .rio-easy-form fieldset {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  margin: 0;
+  border: 0;
+  padding: 0;
+}
+.page-easy .rio-easy-form fieldset legend { width: 100%; padding: 0; }
+.page-easy .rio-easy-form fieldset label {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 16px;
+  border: var(--hairline);
+  border-radius: var(--radius-pill);
+  background: var(--surface);
+}
+.page-easy .rio-easy-form input[type="radio"] {
+  width: 16px;
+  height: 16px;
+  min-height: 0;
+  margin: 0;
+}
+.page-fixture .rio-card { margin-top: 16px; padding: 16px; }
+.page-fixture .rio-synthetic {
+  margin: 0 0 16px;
+  font-size: var(--fs-16);
+  line-height: 24px;
+}
+.page-fixture .rio-file {
+  gap: 8px;
+  margin-top: 16px;
+}
+.page-fixture .rio-file select {
+  width: 100%;
+  min-height: 44px;
+  padding: 0 16px;
+  font-size: var(--fs-16);
+  line-height: 24px;
+}
+.page-fixture .rio-field-error { margin: 0; }
+.page-fixture .rio-table th,
+.page-fixture .rio-table td { padding: 8px 16px; }

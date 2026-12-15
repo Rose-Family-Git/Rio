@@ -134,18 +134,29 @@ export function NextView() {
     <Shell title="Next" page="next" banner={banner}>
       {empty ? <p className="rio-empty">No session files.</p> : null}
       {names.length ? (
-        <label className="rio-file">
-          Session
-          <select value={name} onChange={(event) => setName(event.target.value)}>
+        <div className="rio-file">
+          <label htmlFor="next-session">Session</label>
+          <select
+            id="next-session"
+            value={name}
+            aria-invalid={problem ? true : undefined}
+            aria-describedby={problem ? "next-error" : undefined}
+            onChange={(event) => setName(event.target.value)}
+          >
             {names.map((item) => (
               <option key={item} value={item}>
                 {item}
               </option>
             ))}
           </select>
-        </label>
+          {problem ? (
+            <p id="next-error" className="rio-field-error rio-empty" role="alert">
+              {problem}
+            </p>
+          ) : null}
+        </div>
       ) : null}
-      {problem ? <p className="rio-empty">{problem}</p> : null}
+      {problem && names.length === 0 ? <p className="rio-empty">{problem}</p> : null}
       {body ? (
         <>
           <section className="rio-card">
@@ -199,19 +210,30 @@ export function DecisionsView() {
   return (
     <Shell title="Decisions" page="decisions" banner={banner}>
       {empty ? <p className="rio-empty">No planned rows.</p> : null}
-      {problem ? <ErrorText>{problem}</ErrorText> : null}
       {rows.length > 1 ? (
-        <label className="rio-file">
-          Planned
-          <select value={name} onChange={(event) => setName(event.target.value)}>
+        <div className="rio-file">
+          <label htmlFor="decisions-planned">Planned</label>
+          <select
+            id="decisions-planned"
+            value={name}
+            aria-invalid={problem ? true : undefined}
+            aria-describedby={problem ? "decisions-error" : undefined}
+            onChange={(event) => setName(event.target.value)}
+          >
             {rows.map((item) => (
               <option key={item.name} value={item.name}>
                 {item.name}
               </option>
             ))}
           </select>
-        </label>
+          {problem ? (
+            <div id="decisions-error" className="rio-field-error">
+              <ErrorText>{problem}</ErrorText>
+            </div>
+          ) : null}
+        </div>
       ) : null}
+      {problem && rows.length <= 1 ? <ErrorText>{problem}</ErrorText> : null}
       {row ? (
         <section className="rio-card">
           <p className="rio-subject">

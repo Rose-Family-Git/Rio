@@ -8,6 +8,7 @@ import { RequireUser } from "./RequireUser";
 import { ApiError, api } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { ErrorText } from "./ErrorText";
+import { easyPaceField } from "@/lib/easy-field";
 import { PACE_ERROR, canonicalEasyPace } from "@/lib/profile";
 import {
   USUAL_LONG_HELP,
@@ -87,9 +88,13 @@ function EasyPaceForm() {
   const units = distanceUnits(unit === "km" ? "km" : "miles");
   const parsedUsual = parseUsualLong(usual, units);
   const clampNote = typeof parsedUsual === "number" ? usualLongNote(parsedUsual) : "";
+  const field = easyPaceField(error);
+  const paceError = field === "pace" ? error : "";
+  const usualError = field === "usual" ? error : "";
+  const banner = field === "" ? error : "";
 
   return (
-    <div className="page-plain">
+    <div className="page-plain page-easy">
       <Nav />
       <main>
         <section className="rio-easy">
@@ -100,23 +105,46 @@ function EasyPaceForm() {
             kilometer. Quality workouts stay on your 800.
           </p>
         </section>
-        {error ? <ErrorText>{error}</ErrorText> : null}
         <form className="rio-easy-form" onSubmit={onSubmit} noValidate>
-          <label htmlFor="easy-pace">Easy pace</label>
-          <input id="easy-pace" placeholder="7:25" value={pace} onChange={(event) => setPace(event.target.value)} />
-          <p className="rio-easy-hint">Minutes and seconds, like 7:25.</p>
-          <label htmlFor="usual-long">{USUAL_LONG_LABEL}</label>
-          <input
-            id="usual-long"
-            inputMode="decimal"
-            placeholder={usualLongPlaceholder(units)}
-            value={usual}
-            onChange={(event) => setUsual(event.target.value)}
-          />
-          <p className="rio-easy-hint">
-            {USUAL_LONG_HELP} Optional. In {usualLongUnitLabel(units)}.
-          </p>
-          {clampNote ? <p className="rio-easy-hint">{clampNote}</p> : null}
+          {banner ? <ErrorText>{banner}</ErrorText> : null}
+          <div className="rio-field">
+            <label htmlFor="easy-pace">Easy pace</label>
+            <input
+              id="easy-pace"
+              placeholder="7:25"
+              value={pace}
+              aria-invalid={paceError ? true : undefined}
+              aria-describedby={paceError ? "easy-pace-error" : undefined}
+              onChange={(event) => setPace(event.target.value)}
+            />
+            {paceError ? (
+              <div id="easy-pace-error" className="rio-field-error">
+                <ErrorText>{paceError}</ErrorText>
+              </div>
+            ) : null}
+            <p className="rio-easy-hint">Minutes and seconds, like 7:25.</p>
+          </div>
+          <div className="rio-field">
+            <label htmlFor="usual-long">{USUAL_LONG_LABEL}</label>
+            <input
+              id="usual-long"
+              inputMode="decimal"
+              placeholder={usualLongPlaceholder(units)}
+              value={usual}
+              aria-invalid={usualError ? true : undefined}
+              aria-describedby={usualError ? "usual-long-error" : undefined}
+              onChange={(event) => setUsual(event.target.value)}
+            />
+            {usualError ? (
+              <div id="usual-long-error" className="rio-field-error">
+                <ErrorText>{usualError}</ErrorText>
+              </div>
+            ) : null}
+            <p className="rio-easy-hint">
+              {USUAL_LONG_HELP} Optional. In {usualLongUnitLabel(units)}.
+            </p>
+            {clampNote ? <p className="rio-easy-hint">{clampNote}</p> : null}
+          </div>
           <fieldset>
             <legend>Unit</legend>
             <label>

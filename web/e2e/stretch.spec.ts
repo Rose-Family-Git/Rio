@@ -121,6 +121,25 @@ async function clickMuscle(page: Page, name: string) {
   await page.mouse.click(point!.x, point!.y);
 }
 
+test("body-map hit areas are at least 44px", async ({ page }) => {
+  await install(page);
+  for (const width of [390, 1024, 1280]) {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto("/stretch");
+    await expect(page.locator(".rio-hit-pad[data-hit='44']").first()).toBeAttached();
+    const short = await page.locator(".rio-region, .rio-body-legend button").evaluateAll((nodes) =>
+      nodes.flatMap((node) => {
+        const box = node.getBoundingClientRect();
+        const name = node.getAttribute("aria-label") || node.textContent?.trim() || "hit";
+        const widthShort = box.width < 44;
+        const heightShort = box.height < 44;
+        return widthShort || heightShort ? [`${Math.round(box.width)}x${Math.round(box.height)} ${name}`] : [];
+      }),
+    );
+    expect(short, `${width}`).toEqual([]);
+  }
+});
+
 test("the muscle legend stays at least 44px tall on a laptop", async ({ page }) => {
   await install(page);
   for (const width of [1024, 1280]) {
