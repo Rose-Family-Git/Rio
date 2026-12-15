@@ -16,6 +16,7 @@ import { Nav } from "./Nav";
 import { RequireUser } from "./RequireUser";
 import { filledConfirmLine } from "@/lib/activity-source";
 import { ApiError, api, isSignedOut, previewing } from "@/lib/api";
+import { chunkIndexed } from "@/lib/chunks";
 import { useActivitySource } from "@/lib/use-activity-source";
 import { createSaveQueue } from "@/lib/save-queue";
 import { useAuth } from "@/lib/auth";
@@ -66,6 +67,7 @@ import { QuickCheck, paceAfterCheck } from "./QuickCheck";
 import { ChunkList } from "./present/ChunkList";
 import { SaveFlash } from "./present/SaveLabel";
 import { ResultNumber } from "./ResultNumber";
+import "./vis-12.css";
 
 type Mode = "loading" | "missing" | "nodate" | "bad" | "ready" | "rest" | "activity" | "error";
 
@@ -201,7 +203,7 @@ function SessionBody({ initialDate }: { initialDate: string }) {
   );
   return (
     <AthleteCoachProvider value={coach}>
-    <div className={compact ? "page-session rio-v3 is-compact" : "page-session rio-v3"}>
+    <div className={compact ? "page-session rio-v3 rio-vis12 is-compact" : "page-session rio-v3 rio-vis12"}>
       <Nav />
       <main className={rise ? "rio-stagger" : undefined}>
         <header className="rio-hero">
@@ -776,30 +778,37 @@ function ResultForm({ session, onSaved }: { session: SessionResponse; onSaved: (
           </button>
         </div>
       ) : null}
-      <div className={count > 1 ? "rio-result-grid" : "rio-result-one"}>
-        {values.map((value, index) => (
-          <label key={index} className={ring && value.trim() ? "is-rep-saved" : undefined}>
-            {count > 1 ? `Rep ${index + 1}` : "Time"}
-            <input
-              inputMode="decimal"
-              aria-label={count > 1 ? `Rep ${index + 1}` : "Time"}
-              placeholder={session.targets?.[index] || undefined}
-              value={value}
-              onPaste={(event) => {
-                const text = event.clipboardData.getData("text");
-                if (!text.trim()) return;
-                event.preventDefault();
-                takePaste(text);
-              }}
-              onChange={(event) => {
-                const next = acceptTimeKey(value, event.target.value);
-                const nextValues = values.map((item, itemIndex) => (itemIndex === index ? next : item));
-                setValues(nextValues);
-                schedule(nextValues);
-              }}
-            />
-          </label>
-        ))}
+      <div className="rio-rep-groups">
+        {chunkIndexed(values).map((group) => {
+          const first = group[0].index + 1;
+          return (
+            <div className={count === 1 ? "rio-rep-group is-single" : "rio-rep-group"} key={first}>
+              {group.map(({ item: value, index }) => (
+                <label key={index} className={ring && value.trim() ? "is-rep-saved" : undefined}>
+                  {count > 1 ? `Rep ${index + 1}` : "Time"}
+                  <input
+                    inputMode="decimal"
+                    aria-label={count > 1 ? `Rep ${index + 1}` : "Time"}
+                    placeholder={session.targets?.[index] || undefined}
+                    value={value}
+                    onPaste={(event) => {
+                      const text = event.clipboardData.getData("text");
+                      if (!text.trim()) return;
+                      event.preventDefault();
+                      takePaste(text);
+                    }}
+                    onChange={(event) => {
+                      const next = acceptTimeKey(value, event.target.value);
+                      const nextValues = values.map((item, itemIndex) => (itemIndex === index ? next : item));
+                      setValues(nextValues);
+                      schedule(nextValues);
+                    }}
+                  />
+                </label>
+              ))}
+            </div>
+          );
+        })}
       </div>
       {session.summary ? (
         <p className="rio-week-meta">
