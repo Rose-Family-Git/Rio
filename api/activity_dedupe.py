@@ -187,6 +187,8 @@ def _hub_row(raw: object) -> dict | None:
         row.pop("device_name")
     if not row["hub_source"]:
         row.pop("hub_source")
+    if _fold(raw.get("hub_source")) == "upload":
+        row["source_label"] = "Upload"
     return row
 
 

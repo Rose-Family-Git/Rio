@@ -11,6 +11,7 @@ import { RequireUser } from "./RequireUser";
 import { HeartRateSettings } from "./HeartRateForm";
 import { IntervalsPanel } from "./IntervalsPanel";
 import { StravaPanel } from "./StravaSettings";
+import { UploadRuns } from "./UploadRuns";
 import { INTERVALS_DISCONNECT, INTERVALS_PERMISSION } from "@/lib/intervals-permission";
 import type { IntervalsProbe } from "@/lib/activity-source";
 import { intervalsProbe } from "@/lib/intervals-client";
@@ -710,6 +711,7 @@ function SettingsBody({ teams }: { teams: boolean }) {
             {"I don't use a watch"}
           </label>
           <p className="rio-settings-note">Complete workouts with Done instead of entering splits.</p>
+          <UploadRuns />
         </Expander>
 
         <Expander id="toc-heart-rate" title="Heart rate">

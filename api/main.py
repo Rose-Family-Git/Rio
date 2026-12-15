@@ -40,6 +40,7 @@ from api.strava_routes import router as strava_router
 from api.stretch_routes import router as stretch_router
 from api.support_routes import router as support_router
 from api.team_routes import router as team_router
+from api.upload_routes import router as upload_router
 from ui.accounts import accounts_path
 from ui.activities import load_local_env
 from ui.cloud_config import cloud_settings
@@ -147,6 +148,7 @@ def create_app(
     app.include_router(intervals_router)
     app.include_router(quick_check_router)
     app.include_router(reminder_router)
+    app.include_router(upload_router)
 
     @app.exception_handler(ApiError)
     def _api_error(_request: Request, exc: ApiError) -> JSONResponse:
