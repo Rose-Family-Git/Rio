@@ -142,6 +142,58 @@ test("sign-in links to About, and More keeps Creators", async ({ page }) => {
   await expect(page.locator(".page-creators").getByText("Photo by")).toHaveCount(0);
 });
 
+test("a signed-in About paints the app nav and no sign-up prompt", async ({ page, browser }) => {
+  const hosted = {
+    name: "rio_hosted",
+    value: "rio1.playwrightaboutsession",
+    url: "http://localhost:3000/",
+    httpOnly: true,
+    sameSite: "Lax" as const,
+  };
+  await page.context().addCookies([hosted]);
+  await install(page);
+  await page.addInitScript(() => {
+    const mark = () => {
+      if (document.querySelector(".rio-nav-signed-out")) {
+        (window as unknown as { __rioPublicBar?: boolean }).__rioPublicBar = true;
+      }
+    };
+    (window as unknown as { __rioPublicBar?: boolean }).__rioPublicBar = false;
+    mark();
+    new MutationObserver(mark).observe(document.documentElement, {
+      subtree: true,
+      childList: true,
+      attributes: true,
+      attributeFilter: ["class"],
+    });
+  });
+  await page.goto("/about");
+  await expect(page.getByRole("navigation", { name: "Pages" })).toBeVisible();
+  await expect(page.locator("header.rio-nav")).not.toHaveClass(/rio-nav-signed-out/);
+  await expect(page.locator("header.rio-nav")).toHaveCSS("min-height", "64px");
+  await expect(page.getByRole("link", { name: "Home", exact: true })).toBeVisible();
+  await expect(page.locator(".rio-quick").getByRole("link", { name: "Create account" })).toHaveCount(0);
+  await expect(page.locator(".rio-quick").getByRole("link", { name: "Sign in" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Get started" })).toHaveCount(0);
+  await expect(page.getByRole("link", { name: "Get started" })).toHaveCount(0);
+  await expect(page.getByText(/sign-up/i)).toHaveCount(0);
+  await expect(page.getByText("The full details are in the Guide after you sign in.")).toBeVisible();
+  await expect.poll(() => page.evaluate(() => (window as unknown as { __rioPublicBar?: boolean }).__rioPublicBar)).toBe(false);
+
+  const context = await browser.newContext({ javaScriptEnabled: false, baseURL: "http://localhost:3000" });
+  await context.addCookies([hosted]);
+  const plain = await context.newPage();
+  await plain.goto("/about");
+  await expect(plain.getByRole("navigation", { name: "Pages" })).toBeVisible();
+  await expect(plain.locator("header.rio-nav-signed-out")).toHaveCount(0);
+  await expect(plain.getByRole("link", { name: "Create account" })).toHaveCount(0);
+  await expect(plain.getByRole("link", { name: "Sign in" })).toHaveCount(0);
+  await expect(plain.getByRole("button", { name: "Get started" })).toHaveCount(0);
+  await expect(plain.getByText(/sign-up/i)).toHaveCount(0);
+  await expect(plain.getByText("RIO plans an 800 m season from rules.")).toBeVisible();
+  await context.close();
+});
+
 test("about stays open when nobody is signed in", async ({ page }) => {
   await page.route("**/*", async (route) => {
     const url = new URL(route.request().url());
