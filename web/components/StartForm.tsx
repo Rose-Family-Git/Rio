@@ -36,6 +36,7 @@ import {
 } from "@/lib/usual-long";
 import { WEEKLY_KM_HELP, WEEKLY_KM_LABEL, parseWeeklyKm, weeklyKmPlaceholder } from "@/lib/weekly-km";
 import { ErrorText } from "./ErrorText";
+import "./vis-11.css";
 
 const SCORE = "season plan has a score";
 
@@ -85,7 +86,7 @@ function StartBody() {
   const different = link != null && !sameSeason(season?.inputs, link);
 
   return (
-    <div className="page-start">
+    <div className="page-start rio-vis11">
       <Nav />
       <main>
         {different && link ? <DifferentSeason link={link} /> : null}

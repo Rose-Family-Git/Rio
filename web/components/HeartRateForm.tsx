@@ -27,6 +27,7 @@ import { useActivitySource } from "@/lib/use-activity-source";
 import { PACE_ERROR, canonicalEasyPace } from "@/lib/profile";
 import type { HeartRateProfile } from "@/lib/types";
 import { ErrorText, LoadError } from "./ErrorText";
+import "./vis-11.css";
 import { SaveLabel } from "./present/SaveLabel";
 
 type Mode = "onboarding" | "settings";
@@ -467,7 +468,7 @@ function HeartRateStepBody() {
   }, [profile, athlete, router]);
 
   return (
-    <div className="page-plain page-heart rio-v3">
+    <div className="page-plain page-heart rio-v3 rio-vis11">
       <Nav />
       <main>
         <header className="rio-hero">

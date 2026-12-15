@@ -10,6 +10,7 @@ import { ApiError, api } from "@/lib/api";
 import { intervalsProbe } from "@/lib/intervals-client";
 import { useAuth } from "@/lib/auth";
 import { ErrorText } from "./ErrorText";
+import "./vis-11.css";
 
 const STEPS = [
   ["Set your goal", "On Start, enter your 800 m times and choose Generate season plan."],
@@ -57,7 +58,7 @@ function IntroBody() {
   }
 
   return (
-    <div className="page-plain">
+    <div className="page-plain rio-vis11">
       <Nav active="Home" />
       <main>
         <section className="rio-intro">
