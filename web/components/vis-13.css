@@ -1,0 +1,181 @@
+/* VIS-13. Activity, Last session, and Library.
+   Four type sizes (16/24/32/48) and a 16px rhythm.
+   One primary per state lives in the markup. Targets are at least 44px.
+   Device attribution stays 13px in globals.css. Chart axis type stays on the chart. */
+
+.rio-vis13.page-activity .rio-hero h1,
+.rio-vis13.page-library .rio-hero h1,
+.rio-vis13.page-last .rio-hero h1 {
+  font-size: var(--fs-32);
+  line-height: 32px;
+  font-weight: var(--fw-extrabold);
+}
+@media (min-width: 768px) {
+  .rio-vis13.page-activity .rio-hero h1,
+  .rio-vis13.page-library .rio-hero h1,
+  .rio-vis13.page-last .rio-hero h1 {
+    font-size: var(--fs-48);
+    line-height: 48px;
+  }
+}
+
+.rio-vis13.page-activity .rio-hero .rio-range,
+.rio-vis13.page-library .rio-hero .rio-range,
+.rio-vis13.page-last .rio-hero .rio-range {
+  margin: 16px 0 0;
+  font-size: var(--fs-24);
+  line-height: 32px;
+}
+
+.rio-vis13.page-activity .rio-note,
+.rio-vis13.page-activity .rio-empty,
+.rio-vis13.page-activity .rio-mark-label,
+.rio-vis13.page-activity .rio-summary-kicker,
+.rio-vis13.page-activity .rio-run-date,
+.rio-vis13.page-activity .rio-run-detail,
+.rio-vis13.page-activity .rio-laps,
+.rio-vis13.page-activity .rio-laps th,
+.rio-vis13.page-activity .rio-badge,
+.rio-vis13.page-library .rio-note,
+.rio-vis13.page-library .rio-empty,
+.rio-vis13.page-library .rio-library label,
+.rio-vis13.page-library .rio-library input,
+.rio-vis13.page-library .rio-library select,
+.rio-vis13.page-library .rio-lib-count,
+.rio-vis13.page-library .rio-lib-name,
+.rio-vis13.page-library .rio-lib-id,
+.rio-vis13.page-library .rio-lib-jumps a,
+.rio-vis13.page-library .rio-lib-focus-description,
+.rio-vis13.page-library .rio-lib-focus .rio-eyebrow,
+.rio-vis13.page-library .rio-lib-focus-steps h3,
+.rio-vis13.page-library .rio-lib-focus-steps ol,
+.rio-vis13.page-last .rio-note,
+.rio-vis13.page-last .rio-empty,
+.rio-vis13.page-last .rio-prose,
+.rio-vis13.page-last .rio-k,
+.rio-vis13.page-last .rio-v,
+.rio-vis13.page-last .rio-file,
+.rio-vis13.page-last .rio-table,
+.rio-vis13.page-last .rio-synthetic,
+.rio-vis13.page-last select {
+  font-size: var(--fs-16);
+  line-height: 24px;
+}
+
+.rio-vis13.page-activity .rio-run-name,
+.rio-vis13.page-activity .rio-summary-value,
+.rio-vis13.page-library .rio-lib-group,
+.rio-vis13.page-library .rio-lib-focus-panel h2,
+.rio-vis13.page-last .rio-mark-label {
+  font-size: var(--fs-24);
+  line-height: 32px;
+}
+
+.rio-vis13.page-activity .rio-activity-stats .rio-stat-value {
+  font-size: var(--fs-32);
+  line-height: 32px;
+}
+@media (min-width: 768px) {
+  .rio-vis13.page-activity .rio-activity-stats .rio-stat-value {
+    font-size: var(--fs-48);
+    line-height: 48px;
+  }
+}
+
+.rio-vis13.page-activity .rio-card,
+.rio-vis13.page-last .rio-card,
+.rio-vis13.page-activity .rio-run,
+.rio-vis13.page-activity .rio-week-summary,
+.rio-vis13.page-activity .rio-volume,
+.rio-vis13.page-activity .rio-heart,
+.rio-vis13.page-activity .rio-refresh {
+  padding: 16px;
+}
+
+.rio-vis13.page-activity .rio-card,
+.rio-vis13.page-last .rio-card,
+.rio-vis13.page-activity .rio-refresh,
+.rio-vis13.page-activity .rio-week-summary,
+.rio-vis13.page-activity .rio-volume,
+.rio-vis13.page-activity .rio-heart {
+  margin-top: 16px;
+  margin-bottom: 16px;
+}
+
+.rio-vis13.page-activity .rio-run { margin: 0 0 16px; }
+
+.rio-vis13.page-activity .rio-season-prompt { margin: 16px 0 0; }
+.rio-vis13.page-activity .rio-season-prompt .rio-primary,
+.rio-vis13.page-library .rio-load-error .rio-primary {
+  width: auto;
+  min-width: 8rem;
+  min-height: 48px;
+  margin-top: 16px;
+  padding: 0 16px;
+  font-size: var(--fs-16);
+  line-height: 24px;
+}
+.rio-vis13.page-activity .rio-season-prompt a.rio-primary {
+  border-bottom: 0;
+  text-decoration: none;
+}
+
+.rio-vis13.page-activity .rio-activity-refresh {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: auto;
+  min-width: 44px;
+  min-height: 44px;
+  margin: 0;
+  padding: 0 8px;
+  font-size: var(--fs-16);
+  line-height: 24px;
+}
+
+.rio-vis13.page-activity .rio-strava-settings a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 4px;
+  font-size: var(--fs-16);
+  line-height: 24px;
+}
+
+.rio-vis13.page-activity .rio-expander > summary,
+.rio-vis13.page-library .rio-lib-fold > summary,
+.rio-vis13.page-library .rio-lib-row,
+.rio-vis13.page-library .rio-lib-jumps a,
+.rio-vis13.page-library .rio-help-btn {
+  min-height: 44px;
+}
+
+.rio-vis13.page-library .rio-lib-focus .rio-primary,
+.rio-vis13.page-library .rio-lib-focus .rio-secondary {
+  width: auto;
+  min-height: 44px;
+  margin-top: 0;
+  padding: 0 16px;
+  font-size: var(--fs-16);
+  line-height: 24px;
+}
+
+.rio-vis13.page-library .rio-poster-play-btn {
+  background: var(--surface);
+  color: var(--ink);
+  border: 1px solid var(--line);
+  min-width: 44px;
+  min-height: 44px;
+  font-size: var(--fs-16);
+}
+
+.rio-vis13.page-last .rio-file-row { margin-top: 16px; gap: 16px; }
+.rio-vis13.page-last select {
+  display: block;
+  width: 100%;
+  max-width: 22rem;
+  min-height: 44px;
+  margin-top: 8px;
+  padding: 0 16px;
+  border-radius: var(--radius-sm);
+}

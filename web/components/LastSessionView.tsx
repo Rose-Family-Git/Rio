@@ -11,6 +11,7 @@ import { useAuth } from "@/lib/auth";
 import { formatDate } from "@/lib/plan";
 import type { LapTable } from "@/lib/types";
 import { ErrorText } from "./ErrorText";
+import "./vis-13.css";
 
 type Mode = "loading" | "empty" | "ready" | "error";
 
@@ -81,7 +82,7 @@ function LastBody() {
   const heading = shown?.distance_heading || "Distance (m)";
 
   return (
-    <div className="page-last">
+    <div className="page-last rio-vis13">
       <Nav />
       <main>
         <header className="rio-hero">

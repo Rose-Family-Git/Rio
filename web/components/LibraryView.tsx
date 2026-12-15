@@ -11,7 +11,8 @@ import { useAuth } from "@/lib/auth";
 import { capacityClass, countLabel, libraryGroups } from "@/lib/library";
 import { STAGGER_HOLD_MS, staggerPlays } from "@/lib/motion";
 import type { LibraryFocus, LibraryResponse } from "@/lib/types";
-import { LoadError } from "./ErrorText";
+import { ErrorText } from "./ErrorText";
+import "./vis-13.css";
 
 const FAMILY_HELP = "The quality that workout builds, such as speed or endurance.";
 const PHASE_HELP = "A phase is a training block. The season moves through eight of them.";
@@ -169,7 +170,7 @@ function LibraryBody() {
   }, [mode]);
 
   return (
-    <div className={compact ? "page-library rio-v3 is-compact" : "page-library rio-v3"}>
+    <div className={compact ? "page-library rio-v3 rio-vis13 is-compact" : "page-library rio-v3 rio-vis13"}>
       <Nav active="Library" pending={status !== "in"} />
       <main className={rise ? "rio-stagger" : undefined}>
         <header className="rio-hero">
@@ -226,7 +227,14 @@ function LibraryBody() {
           </form>
           </>
         ) : null}
-        {mode === "error" ? <LoadError message={problem} onRetry={() => setAttempt((value) => value + 1)} /> : null}
+        {mode === "error" ? (
+          <div className="rio-load-error">
+            <ErrorText>{problem}</ErrorText>
+            <button type="button" className="rio-primary" onClick={() => setAttempt((value) => value + 1)}>
+              Try again
+            </button>
+          </div>
+        ) : null}
         {mode === "ready" && data ? (
           <>
             {data.count === 0 ? (
@@ -264,7 +272,7 @@ function LibraryBody() {
           <div className="rio-lib-focus-panel" role="dialog" aria-modal="true" aria-label="Workout">
             <span className="rio-lib-focus-handle" aria-hidden="true" />
             <p className="rio-error">{focusProblem}</p>
-            <button type="button" className="rio-secondary" onClick={closeFocus}>Close</button>
+            <button type="button" className="rio-primary" onClick={closeFocus}>Close</button>
           </div>
         </div>
       ) : null}
