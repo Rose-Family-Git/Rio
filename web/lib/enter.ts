@@ -1,10 +1,11 @@
 import { api, prefetchHome } from "./api.ts";
 import { needsEasyPace, pathAfterSeason, rememberLanding } from "./landing.ts";
 import type { Athlete } from "./types.ts";
+import { offerWatchStep } from "./watch-step.ts";
 
 export const MARK_INTRO_KEY = "rio_mark_intro";
 
-export type AppPath = "/home" | "/start" | "/easy-pace" | "/intro";
+export type AppPath = "/home" | "/start" | "/easy-pace" | "/intro" | "/watch";
 
 export function markIntroLater(): void {
   if (typeof window === "undefined") return;
@@ -47,6 +48,7 @@ async function resolveDestination(athlete: Athlete): Promise<AppPath> {
   const seasonPromise = api.currentSeason();
   if (needsEasyPace(athlete)) {
     void seasonPromise.catch(() => undefined);
+    if (await offerWatchStep(athlete.id)) return "/watch";
     return "/easy-pace";
   }
   const homeWarm = prefetchHome().catch(() => undefined);
