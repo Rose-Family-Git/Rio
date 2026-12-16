@@ -15,10 +15,11 @@ from __future__ import annotations
 import json
 
 from fastapi import APIRouter, Request
+from fastapi.responses import JSONResponse
 
 from api.errors import ApiError
 from api.intervals_config import configured
-from api.intervals_flow import callback, connect, disconnect, reconnect, status
+from api.intervals_flow import attempt_sync, callback, connect, disconnect, reconnect, status
 from api.routes import _resolved
 
 router = APIRouter(prefix="/intervals", tags=["intervals"])
@@ -72,6 +73,14 @@ def intervals_status(request: Request) -> dict:
 async def intervals_disconnect(request: Request) -> dict:
     who = _open(request)
     return disconnect(request.app, who.user_id, await _payload(request))
+
+
+@router.post("/test-sync", include_in_schema=False)
+async def intervals_test_sync(request: Request) -> JSONResponse:
+    """One hub read. The session is required. A closed flag is missing."""
+    who = _open(request)
+    result = attempt_sync(request.app, who.user_id, await _payload(request))
+    return JSONResponse(status_code=int(result["status"]), content=result["content"])
 
 
 @router.api_route("/webhook", methods=_METHODS, include_in_schema=False)

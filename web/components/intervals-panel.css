@@ -21,3 +21,31 @@
   opacity: 0.7;
   cursor: wait;
 }
+
+.page-settings .rio-intervals-panel .rio-test-sync {
+  min-width: 44px;
+  min-height: 44px;
+}
+
+.page-settings .rio-intervals-panel .rio-test-sync:disabled {
+  opacity: 0.7;
+  cursor: wait;
+}
+
+/* Opacity only, and never longer than the 200ms fade. */
+@keyframes rio-connect-fade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+.page-settings .rio-connect-status {
+  animation-name: rio-connect-fade;
+  animation-duration: var(--rio-dur-fade);
+  animation-timing-function: linear;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .page-settings .rio-connect-status {
+    animation: none;
+  }
+}

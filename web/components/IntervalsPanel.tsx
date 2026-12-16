@@ -2,8 +2,9 @@
 
 import { useState } from "react";
 import { ApiError } from "@/lib/api";
-import { INTERVALS_CONNECT, INTERVALS_CONNECTED } from "@/lib/activity-source";
+import { INTERVALS_CONNECT } from "@/lib/activity-source";
 import { intervalsConnect, intervalsDisconnect, intervalsMessage } from "@/lib/intervals-client";
+import { ConnectStatus } from "./ConnectStatus";
 import { ErrorText } from "./ErrorText";
 import "./intervals-panel.css";
 
@@ -23,7 +24,7 @@ export function IntervalsPanel({
 }) {
   const [note, setNote] = useState("");
   const [busy, setBusy] = useState(false);
-  const shown = note || problem;
+  const [guardOpen, setGuardOpen] = useState(true);
 
   async function connect() {
     setBusy(true);
@@ -53,20 +54,25 @@ export function IntervalsPanel({
 
   return (
     <div className="rio-intervals-panel">
-      {warning ? <p className="rio-settings-note">{warning}</p> : null}
-      {connected ? (
-        <>
-          <p className="rio-settings-note">{INTERVALS_CONNECTED}</p>
-          <button type="button" className="rio-settings-button" disabled={busy} onClick={() => void disconnect()}>
-            Disconnect
-          </button>
-        </>
-      ) : (
+      <ConnectStatus
+        connected={connected}
+        connecting={busy && !connected}
+        problem={problem}
+        warning={warning}
+        onConnected={onConnected}
+        onConfigured={setGuardOpen}
+      />
+      {guardOpen && connected ? (
+        <button type="button" className="rio-settings-button" disabled={busy} onClick={() => void disconnect()}>
+          Disconnect
+        </button>
+      ) : null}
+      {guardOpen && !connected ? (
         <button type="button" className="rio-intervals-connect" disabled={busy} onClick={() => void connect()}>
           {INTERVALS_CONNECT}
         </button>
-      )}
-      {shown ? <ErrorText>{shown}</ErrorText> : null}
+      ) : null}
+      {note ? <ErrorText>{note}</ErrorText> : null}
     </div>
   );
 }
