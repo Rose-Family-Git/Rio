@@ -33,6 +33,7 @@ import type { HomeResponse, WorkoutCard } from "@/lib/types";
 import { ErrorText } from "./ErrorText";
 import { PurposeTag } from "./PurposeTag";
 import { WhyLines } from "./WhyLines";
+import { IntervalsHomeCard } from "./IntervalsHomeCard";
 import { RaceCard } from "./RaceCard";
 import { RaceWeekCard } from "./RaceWeekCard";
 import { SessionAdjust } from "./MissedSessionCard";
@@ -413,6 +414,7 @@ function HomeMain({
   return (
     <>
       {offer && !showIntervals ? <StravaOffer onDismiss={onDismiss} /> : null}
+      {showIntervals ? <IntervalsHomeCard accountId={home.athlete.id} /> : null}
       <RaceDate home={home} readOnly={readOnly} onSaved={reload} />
       <header className="rio-hero rio-home-hero">
         <div className="rio-home-grid">
