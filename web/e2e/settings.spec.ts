@@ -175,6 +175,10 @@ async function install(
       intervalsConnected = false;
       return json(route, { connected: false, athlete_id: "", scope: "", status: "disconnected" });
     }
+    if (path === "/activities/upload" && method === "POST") {
+      posts.push({ path, body: null });
+      return json(route, { ok: true, source_label: "Upload", stored: 1, duplicate: 0 });
+    }
     return json(route, { detail: "Not mocked." }, 404);
   });
   return { user, patches, posts };
@@ -531,4 +535,33 @@ test("save failures use the account sentences", async ({ page }) => {
   await page.locator("#settings-email-password").fill("correct-horse");
   await page.getByRole("button", { name: "Change email" }).click();
   await expect(page.locator(".rio-error")).toHaveText("Error: This account could not be saved.");
+});
+
+test("logging uploads an activity file and shows the result under the button", async ({ page }) => {
+  const state = await install(page);
+  await openSettings(page);
+  await page.locator("summary", { hasText: "Logging" }).click();
+  const input = page.locator("#upload-activity");
+  const button = page.getByRole("button", { name: "Upload" });
+  await expect(input).toBeVisible();
+  await expect(input).toHaveAttribute("accept", ".fit,.gpx,.tcx,.zip,.gz");
+  await expect(button).toBeVisible();
+  await button.click();
+  const error = page.getByText("Error: Choose a file.");
+  await expect(error).toBeVisible();
+  const inputBox = await input.boundingBox();
+  const errorBox = await error.boundingBox();
+  expect(inputBox && errorBox && errorBox.y > inputBox.y).toBeTruthy();
+  await input.setInputFiles({
+    name: "run.gpx",
+    mimeType: "application/gpx+xml",
+    buffer: Buffer.from("<gpx></gpx>"),
+  });
+  await button.click();
+  const result = page.getByText("Saved 1 run. Source: Upload.");
+  await expect(result).toBeVisible();
+  const buttonBox = await button.boundingBox();
+  const resultBox = await result.boundingBox();
+  expect(buttonBox && resultBox && resultBox.y > buttonBox.y).toBeTruthy();
+  expect(state.posts.some((post) => post.path === "/activities/upload")).toBeTruthy();
 });

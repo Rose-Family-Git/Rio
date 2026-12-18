@@ -1,0 +1,28 @@
+/* INT-13. Home Intervals card. Same type scale as the other Home cards. */
+
+.rio-v3 .rio-intervals-offer {
+  position: relative;
+  z-index: 4;
+  margin: var(--space-4) 0;
+  padding: var(--space-4);
+}
+
+.page-home.rio-vis11 .rio-intervals-offer h2 {
+  margin: 0 0 16px;
+  font-size: var(--fs-24);
+  line-height: 32px;
+  font-weight: var(--fw-medium);
+}
+
+.page-home.rio-vis11 .rio-intervals-offer p {
+  margin: 0;
+  font-size: var(--fs-16);
+  line-height: 24px;
+}
+
+.page-home.rio-vis11 .rio-intervals-offer button {
+  min-height: 48px;
+  margin-top: 16px;
+  margin-right: var(--space-2);
+  font-size: var(--fs-16);
+}

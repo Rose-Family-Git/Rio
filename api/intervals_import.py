@@ -113,15 +113,17 @@ def import_activities(
     *,
     sessions: list | None = None,
     athlete: object = None,
+    allow_closed: bool = False,
 ) -> list:
     """Map a batch, then store, match, and classify.
 
-    A closed flag stores nothing. A confirmed row is left as written.
-    Within one batch the earliest start on a free day matches the planned
-    session. A day that already has a different stored row is not reassigned.
-    The plan itself is not written.
+    A closed flag stores nothing unless allow_closed is true. Upload sets
+    that so a file can be stored while Intervals is off. A confirmed row
+    is left as written. Within one batch the earliest start on a free day
+    matches the planned session. A day that already has a different stored
+    row is not reassigned. The plan itself is not written.
     """
-    if not configured():
+    if allow_closed is not True and not configured():
         return []
     if not isinstance(activities, list):
         return []
