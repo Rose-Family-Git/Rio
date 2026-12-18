@@ -134,16 +134,31 @@ test("status lines name each state, and test sync counts down from the server wa
   assert.equal(applyPoll(steady, 404, { detail: "Not Found", access_token: TOKEN }).configured, false);
 });
 
-test("the status fade is opacity only and stops when motion is reduced", () => {
-  const css = fs.readFileSync(path.join(path.dirname(fileURLToPath(import.meta.url)), "../components/intervals-panel.css"), "utf8");
+test("the status line keeps AA contrast the moment its sentence changes", () => {
+  const dir = path.dirname(fileURLToPath(import.meta.url));
+  const css = fs.readFileSync(path.join(dir, "../components/intervals-panel.css"), "utf8");
   const block = css.slice(css.indexOf("@keyframes rio-connect-fade"));
-  assert.equal(block.includes("opacity: 0"), true);
-  assert.equal(block.includes("opacity: 1"), true);
+  const frames = block.slice(0, block.indexOf("}"));
+  assert.equal(frames.includes("transform: translateY(var(--rio-rise-sm))"), true);
+  assert.equal(frames.includes("opacity"), false);
+  assert.equal(frames.includes("color"), false);
+  assert.equal(block.includes("transform: translateY(0)"), true);
+  assert.equal(block.includes("opacity"), false);
   assert.equal(block.includes("animation-duration: var(--rio-dur-fade)"), true);
-  assert.equal(block.includes("transform"), false);
   assert.equal(block.includes("prefers-reduced-motion: reduce"), true);
   assert.equal(block.includes("animation: none"), true);
-  const panel = fs.readFileSync(path.join(path.dirname(fileURLToPath(import.meta.url)), "../components/IntervalsPanel.tsx"), "utf8");
+  const view = fs.readFileSync(path.join(dir, "../components/ConnectStatus.tsx"), "utf8");
+  assert.equal(view.includes('key={line} className="rio-settings-note rio-connect-status"'), true);
+  const globals = fs.readFileSync(path.join(dir, "../app/globals.css"), "utf8");
+  assert.equal(globals.includes(".page-settings .rio-settings-note,\n.page-settings .rio-note,\n.page-settings .rio-wait { color: var(--ink-2); }"), true);
+  for (const theme of ["light", "dark"] as const) {
+    const colors = themeColors(globals, theme);
+    for (const ground of ["--surface", "--paper"] as const) {
+      const score = contrast(colors["--ink-2"], colors[ground]);
+      assert.equal(score >= 4.5, true, `${theme} ${colors["--ink-2"]} on ${ground} ${colors[ground]} is ${score.toFixed(2)}`);
+    }
+  }
+  const panel = fs.readFileSync(path.join(dir, "../components/IntervalsPanel.tsx"), "utf8");
   assert.equal(panel.includes("ConnectStatus"), true);
   assert.equal(panel.includes("access_token"), false);
 });
@@ -160,3 +175,37 @@ test("the authorize URL is https and a token in it is refused", () => {
     "Intervals.icu is already connected.",
   );
 });
+
+function themeColors(css: string, theme: "light" | "dark"): Record<"--ink-2" | "--surface" | "--paper", string> {
+  const start = theme === "light" ? css.indexOf(":root {") : css.indexOf(':root[data-theme="dark"] {');
+  const end = theme === "light" ? css.indexOf(':root[data-theme="dark"]') : css.indexOf(':root[data-theme="dark"] .rio-v3');
+  const block = css.slice(start, end);
+  return {
+    "--ink-2": hexToken(block, "--ink-2"),
+    "--surface": hexToken(block, "--surface"),
+    "--paper": hexToken(block, "--paper"),
+  };
+}
+
+function hexToken(block: string, name: string): string {
+  const match = block.match(new RegExp(`${name}:\\s*(#[0-9a-fA-F]{6})`));
+  assert.ok(match, name);
+  return match[1].toLowerCase();
+}
+
+function contrast(fg: string, bg: string): number {
+  const channel = (value: number) => {
+    const s = value / 255;
+    return s <= 0.04045 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
+  };
+  const lum = (hex: string) => {
+    const n = Number.parseInt(hex.slice(1), 16);
+    const r = (n >> 16) & 255;
+    const g = (n >> 8) & 255;
+    const b = n & 255;
+    return 0.2126 * channel(r) + 0.7152 * channel(g) + 0.0722 * channel(b);
+  };
+  const lighter = Math.max(lum(fg), lum(bg));
+  const darker = Math.min(lum(fg), lum(bg));
+  return (lighter + 0.05) / (darker + 0.05);
+}

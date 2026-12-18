@@ -32,10 +32,10 @@
   cursor: wait;
 }
 
-/* Opacity only, and never longer than the 200ms fade. */
+/* Move only, for the 200ms fade. The ink color stays put, so contrast holds on every frame. */
 @keyframes rio-connect-fade {
-  from { opacity: 0; }
-  to { opacity: 1; }
+  from { transform: translateY(var(--rio-rise-sm)); }
+  to { transform: translateY(0); }
 }
 
 .page-settings .rio-connect-status {
