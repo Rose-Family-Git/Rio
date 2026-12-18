@@ -16,6 +16,8 @@ import { Footer } from "./Footer";
 import { Nav } from "./Nav";
 import { RequireUser } from "./RequireUser";
 import { useAdminOnly } from "./useAdminOnly";
+import { VIS15 } from "@/lib/vis-15";
+import "./vis-15.css";
 
 const STARS = ["1", "2", "3", "4", "5"] as const;
 
@@ -52,7 +54,7 @@ function SkewBody() {
 
   if (!allowed) {
     return (
-      <div className="page-admin">
+      <div className={`page-admin ${VIS15}`}>
         <Nav />
         <main>
           <p className="rio-wait">Loading</p>
@@ -62,7 +64,7 @@ function SkewBody() {
   }
 
   return (
-    <div className="page-admin">
+    <div className={`page-admin ${VIS15}`}>
       <Nav />
       <main>
         <header className="rio-hero">

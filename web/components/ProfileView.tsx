@@ -8,6 +8,7 @@ import { RequireUser } from "./RequireUser";
 import { ApiError, api } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { STAGGER_HOLD_MS } from "@/lib/motion";
+import { VIS15, profileSaveClass } from "@/lib/vis-15";
 import {
   GOAL_ERROR,
   PACE_ERROR,
@@ -19,6 +20,7 @@ import {
 import { useLoadDeadline } from "@/lib/skeleton";
 import type { ProfileResponse } from "@/lib/types";
 import { ErrorText, LoadError } from "./ErrorText";
+import "./vis-15.css";
 import { SaveLabel } from "./present/SaveLabel";
 import {
   USUAL_LONG_HELP,
@@ -202,7 +204,7 @@ function ProfileBody() {
   }
 
   return (
-    <div className={compact ? "page-profile rio-v3 is-compact" : "page-profile rio-v3"}>
+    <div className={compact ? `page-profile rio-v3 ${VIS15} is-compact` : `page-profile rio-v3 ${VIS15}`}>
       <Nav />
       <main className={rise ? "rio-stagger" : undefined}>
         <header className="rio-hero">
@@ -259,7 +261,7 @@ function ProfileBody() {
               <p className="rio-easy-hint">{USUAL_LONG_HELP}</p>
               {usualError ? <ErrorText>{usualError}</ErrorText> : null}
               {usualClamp ? <p className="rio-easy-hint">{usualClamp}</p> : null}
-              <button className="rio-primary" type="submit" disabled={paceBusy} aria-busy={paceBusy}>
+              <button className={profileSaveClass("pace")} type="submit" disabled={paceBusy} aria-busy={paceBusy}>
                 <SaveLabel busy={paceBusy} error={paceError}>
                   Save easy pace
                 </SaveLabel>
@@ -296,7 +298,7 @@ function ProfileBody() {
                       />
                     </label>
                     <p className="rio-profile-hint">Minutes, seconds, and tenths, like 1:58.0.</p>
-                    <button className="rio-primary" type="submit" disabled={goalBusy} aria-busy={goalBusy}>
+                    <button className={profileSaveClass("goal")} type="submit" disabled={goalBusy} aria-busy={goalBusy}>
                       <SaveLabel busy={goalBusy} error={goalError}>
                         Save
                       </SaveLabel>

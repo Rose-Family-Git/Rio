@@ -8,7 +8,9 @@ import { RequireUser } from "./RequireUser";
 import { activitySource, sourceSentence, withoutStravaPrompt } from "@/lib/activity-source";
 import { intervalsProbe } from "@/lib/intervals-client";
 import { GUIDE_LEDE, GUIDE_SECTIONS, GUIDE_TITLE } from "@/lib/guide-copy";
+import { VIS15 } from "@/lib/vis-15";
 import { Glossary } from "./Glossary";
+import "./vis-15.css";
 
 function guideBullets(lines: readonly string[], showIntervals: boolean | null): string[] {
   const open = showIntervals === true;
@@ -86,7 +88,7 @@ function GuideBody() {
     return () => observer.disconnect();
   }, []);
   return (
-      <div className="page-guide rio-v3">
+      <div className={`page-guide rio-v3 ${VIS15}`}>
         <Nav />
         <main>
           <header className="rio-hero">

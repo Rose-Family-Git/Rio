@@ -8,6 +8,8 @@ import { ABOUT } from "@/lib/about";
 import { aboutSignupPrompts } from "@/lib/about-nav";
 import { useAuth } from "@/lib/auth";
 import { STAGGER_HOLD_MS } from "@/lib/motion";
+import { VIS15, aboutAccountClass } from "@/lib/vis-15";
+import "./vis-15.css";
 
 export function AboutView({ signedIn = false }: { signedIn?: boolean }) {
   return <AboutBody signedIn={signedIn} />;
@@ -39,7 +41,7 @@ function AboutBody({ signedIn }: { signedIn: boolean }) {
   }, [arm]);
 
   return (
-    <div className={compact ? "page-about is-compact" : "page-about"}>
+    <div className={compact ? `page-about ${VIS15} is-compact` : `page-about ${VIS15}`}>
       <Nav signedIn={signedIn} />
       <main className={rise ? "rio-stagger" : undefined}>
         <header className="rio-about-banner">
@@ -92,10 +94,10 @@ function AboutBody({ signedIn }: { signedIn: boolean }) {
         ))}
         {prompts ? (
           <div className="rio-quick">
-            <Link className="rio-secondary" href="/create-account">
+            <Link className={aboutAccountClass(prompts, "create")} href="/create-account">
               Create account
             </Link>
-            <Link className="rio-secondary" href="/sign-in">
+            <Link className={aboutAccountClass(prompts, "sign-in")} href="/sign-in">
               Sign in
             </Link>
           </div>

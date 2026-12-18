@@ -7,6 +7,8 @@ import { RequireUser } from "./RequireUser";
 import { CREATORS } from "@/lib/creators";
 import { useAuth } from "@/lib/auth";
 import { STAGGER_HOLD_MS } from "@/lib/motion";
+import { VIS15 } from "@/lib/vis-15";
+import "./vis-15.css";
 
 const PHOTO = "/photos/chase-blocks.jpg";
 
@@ -43,7 +45,7 @@ function CreatorsBody() {
   }, [arm]);
 
   return (
-    <div className={compact ? "page-creators is-compact" : "page-creators"}>
+    <div className={compact ? `page-creators ${VIS15} is-compact` : `page-creators ${VIS15}`}>
       <Nav />
       <main className={rise ? "rio-stagger" : undefined}>
         <header className="rio-hero rio-creator-hero">

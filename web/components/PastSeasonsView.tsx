@@ -12,9 +12,11 @@ import { RequireUser } from "./RequireUser";
 import { ApiError, api } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { STAGGER_HOLD_MS, staggerPlays } from "@/lib/motion";
+import { VIS15 } from "@/lib/vis-15";
 import { oneTimeFormat, planQuery, rowLabel, rowValues, seasonKey, seasonRows, unreadableMessage } from "@/lib/past";
 import type { StoredSeason } from "@/lib/types";
 import { ErrorText, LoadError } from "./ErrorText";
+import "./vis-15.css";
 
 const DELETE_NOTE = "This permanently deletes this season and the workouts stored with it. It can't be undone.";
 const CURRENT_NOTE = "This is the season you're training on now. Deleting it takes you to Start to set up a new one.";
@@ -101,7 +103,7 @@ function PastSeasonsBody() {
   }
 
   return (
-    <div className={compact ? "page-past rio-v3 is-compact" : "page-past rio-v3"}>
+    <div className={compact ? `page-past rio-v3 ${VIS15} is-compact` : `page-past rio-v3 ${VIS15}`}>
       <Nav active="More" pending={status !== "in"} />
       <main className={rise ? "rio-stagger" : undefined}>
         <header className="rio-hero">
