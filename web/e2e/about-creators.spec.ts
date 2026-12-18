@@ -223,5 +223,5 @@ test("compact mode keeps the creators hero smaller", async ({ page }) => {
   await install(page, { compact: true });
   await page.goto("/creators");
   await expect(page.locator(".page-creators")).toHaveClass(/is-compact/);
-  await expect(page.locator(".page-creators .rio-hero h1")).toHaveCSS("font-size", "37.6px");
+  await expect(page.locator(".page-creators .rio-hero h1")).toHaveCSS("font-size", "32px");
 });

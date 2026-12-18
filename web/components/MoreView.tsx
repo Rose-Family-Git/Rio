@@ -10,6 +10,8 @@ import { useAuth } from "@/lib/auth";
 import { STAGGER_HOLD_MS } from "@/lib/motion";
 import { MORE_LINKS } from "@/lib/profile";
 import { useReviewsEnabled } from "@/lib/reviews-flag";
+import { VIS15 } from "@/lib/vis-15";
+import "./vis-15.css";
 
 export function MoreView({ reviewsOn = true }: { reviewsOn?: boolean }) {
   return (
@@ -47,7 +49,7 @@ function MoreBody({ reviewsOn }: { reviewsOn: boolean }) {
   }, [arm]);
 
   return (
-    <div className={compact ? "page-more rio-v3 is-compact" : "page-more rio-v3"}>
+    <div className={compact ? `page-more rio-v3 ${VIS15} is-compact` : `page-more rio-v3 ${VIS15}`}>
       <Nav />
       <main className={rise ? "rio-stagger" : undefined}>
         <header className="rio-hero">

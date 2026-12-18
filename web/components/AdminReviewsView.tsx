@@ -9,6 +9,8 @@ import { useAdminOnly } from "./useAdminOnly";
 import { ApiError, api } from "@/lib/api";
 import { ErrorText } from "./ErrorText";
 import { QUEUE_REASONS, daysLeftLabel, type AdminReview, type QueueReason } from "@/lib/review-queue";
+import { VIS15, reviewPublishClass } from "@/lib/vis-15";
+import "./vis-15.css";
 
 export function AdminReviewsView() {
   return (
@@ -70,7 +72,7 @@ function QueueBody() {
 
   if (!allowed) {
     return (
-      <div className="page-admin">
+      <div className={`page-admin ${VIS15}`}>
         <Nav />
         <main>
           <p className="rio-wait">Loading</p>
@@ -80,7 +82,7 @@ function QueueBody() {
   }
 
   return (
-    <div className="page-admin">
+    <div className={`page-admin ${VIS15}`}>
       <Nav />
       <main>
         <header className="rio-hero">
@@ -98,8 +100,15 @@ function QueueBody() {
         {reviews === null ? <p className="rio-wait">Loading</p> : null}
         {reviews && reviews.length === 0 && !error ? <p className="rio-empty">No reviews are waiting.</p> : null}
         {reviews && reviews.length > 0
-          ? reviews.map((review) => (
-              <QueueCard key={review.id} review={review} busy={busy} onPublish={publish} onRemove={remove} />
+          ? reviews.map((review, index) => (
+              <QueueCard
+                key={review.id}
+                review={review}
+                busy={busy}
+                publishClass={reviewPublishClass(index)}
+                onPublish={publish}
+                onRemove={remove}
+              />
             ))
           : null}
         <Footer page="admin" />
@@ -111,11 +120,13 @@ function QueueBody() {
 function QueueCard({
   review,
   busy,
+  publishClass,
   onPublish,
   onRemove,
 }: {
   review: AdminReview;
   busy: boolean;
+  publishClass: "rio-primary" | "rio-secondary";
   onPublish: (review: AdminReview, confirm: boolean) => Promise<void>;
   onRemove: (review: AdminReview, reason: QueueReason, confirm: boolean) => Promise<void>;
 }) {
@@ -136,7 +147,7 @@ function QueueCard({
         <input type="checkbox" checked={publishConfirm} onChange={(event) => setPublishConfirm(event.target.checked)} />
         Publish this review
       </label>
-      <button type="button" className="rio-primary" disabled={busy} onClick={() => void onPublish(review, publishConfirm)}>
+      <button type="button" className={publishClass} disabled={busy} onClick={() => void onPublish(review, publishConfirm)}>
         Publish
       </button>
       <label>

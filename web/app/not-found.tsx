@@ -1,11 +1,13 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { VIS15 } from "@/lib/vis-15";
+import "@/components/vis-15.css";
 
 export const metadata: Metadata = { title: "Page not found · RIO" };
 
 export default function NotFound() {
   return (
-    <div className="page-missing">
+    <div className={`page-missing ${VIS15}`}>
       <main>
         <p className="rio-missing-mark">RIO</p>
         <h1>Page not found</h1>

@@ -1,0 +1,179 @@
+/* VIS-15. Past seasons, Profile, Settings, Guide, About, Creators, More,
+   Admin, 404, and the nav on those pages.
+   Four type sizes (16/24/32/48) and a 16px rhythm.
+   Motion is opacity and transform, and the page fade is 200ms.
+   Photo crops live on the About banner and the Creators frame. */
+
+.rio-vis15 .rio-hero h1,
+.rio-vis15.page-about .rio-about-title h1,
+.rio-vis15.page-missing h1 {
+  font-size: var(--fs-32);
+  line-height: 32px;
+  font-weight: var(--fw-extrabold);
+}
+@media (min-width: 768px) {
+  .rio-vis15 .rio-hero h1,
+  .rio-vis15.page-about .rio-about-title h1,
+  .rio-vis15.page-missing h1 {
+    font-size: var(--fs-48);
+    line-height: 48px;
+  }
+}
+.rio-vis15.is-compact .rio-hero h1,
+.rio-vis15.page-about.is-compact .rio-about-title h1 {
+  font-size: var(--fs-32);
+  line-height: 32px;
+}
+
+.rio-vis15 .rio-hero .rio-range,
+.rio-vis15.page-profile .rio-easy h1,
+.rio-vis15.page-guide h2,
+.rio-vis15.page-creators .rio-creator-name,
+.rio-vis15.page-creators .rio-creator-close,
+.rio-vis15 .rio-past-confirm-title {
+  font-size: var(--fs-24);
+  line-height: 32px;
+}
+
+.rio-vis15 .rio-note,
+.rio-vis15 .rio-prose,
+.rio-vis15 .rio-empty,
+.rio-vis15 .rio-wait,
+.rio-vis15 .rio-settings-note,
+.rio-vis15 .rio-mark-label,
+.rio-vis15 .rio-k,
+.rio-vis15 .rio-v,
+.rio-vis15 .rio-easy-body,
+.rio-vis15 .rio-easy-hint,
+.rio-vis15 .rio-easy-now,
+.rio-vis15 .rio-soft-help,
+.rio-vis15 .rio-profile-hint,
+.rio-vis15 .rio-profile-lead,
+.rio-vis15.page-guide p,
+.rio-vis15.page-guide li,
+.rio-vis15.page-guide summary,
+.rio-vis15.page-guide .rio-guide-contents a,
+.rio-vis15.page-creators .rio-synthetic,
+.rio-vis15.page-creators .rio-creator-bio,
+.rio-vis15.page-about .rio-index,
+.rio-vis15.page-about .rio-photo-credit,
+.rio-vis15.page-missing p,
+.rio-vis15.page-missing .rio-missing-mark,
+.rio-vis15 .rio-nav a,
+.rio-vis15 .rio-nav button,
+.rio-vis15 label,
+.rio-vis15 input,
+.rio-vis15 select,
+.rio-vis15 textarea {
+  font-size: var(--fs-16);
+  line-height: 24px;
+}
+
+.rio-vis15.page-guide .rio-hero,
+.rio-vis15.page-more .rio-hero,
+.rio-vis15.page-profile .rio-hero,
+.rio-vis15.page-settings .rio-hero,
+.rio-vis15.page-past .rio-hero,
+.rio-vis15.page-admin .rio-hero,
+.rio-vis15.page-creators .rio-hero {
+  padding-top: 32px;
+  padding-bottom: 32px;
+}
+.rio-vis15.is-compact:is(.page-profile, .page-more, .page-past, .page-settings, .page-creators) .rio-hero {
+  padding-top: 16px;
+  padding-bottom: 16px;
+}
+
+.rio-vis15 .rio-hero .rio-range { margin-top: 16px; }
+.rio-vis15.page-guide .rio-guide-contents { gap: 16px; }
+.rio-vis15.page-guide section { margin-bottom: 16px; }
+.rio-vis15.page-about .rio-quick { gap: 16px; margin-top: 16px; margin-bottom: 16px; }
+.rio-vis15.page-missing { padding: 48px 16px; }
+.rio-vis15.page-missing .rio-missing-home { margin-top: 16px; min-height: 48px; }
+
+.rio-vis15 input:not([type="checkbox"]):not([type="radio"]),
+.rio-vis15 select,
+.rio-vis15 textarea,
+.rio-vis15 .rio-primary,
+.rio-vis15 .rio-secondary,
+.rio-vis15 .rio-danger-button,
+.rio-vis15 .rio-settings-button,
+.rio-vis15 .rio-past-delete,
+.rio-vis15 .rio-past-open,
+.rio-vis15 .rio-segments label,
+.rio-vis15 .rio-appearance label,
+.rio-vis15 .rio-toggle,
+.rio-vis15 .rio-check {
+  min-height: 44px;
+}
+
+.rio-vis15.page-about .rio-quick a.rio-primary {
+  width: auto;
+  min-height: 48px;
+  background: var(--button);
+  color: #fff;
+  border-color: var(--button);
+  font-size: var(--fs-16);
+}
+.rio-vis15.page-profile .rio-profile-edit .rio-secondary { width: 100%; min-width: 0; }
+
+/* About crop. A fixed 16px-step frame, biased toward the track. */
+.rio-vis15.page-about .rio-about-banner {
+  height: 384px;
+  min-height: 384px;
+  background-position: center 46%;
+  background-size: cover;
+}
+@media (min-width: 768px) {
+  .rio-vis15.page-about .rio-about-banner {
+    height: 480px;
+    min-height: 480px;
+  }
+}
+/* Creators crop. Cover at every width, biased toward the blocks. */
+.rio-vis15.page-creators .rio-creator-photo,
+.rio-vis15.page-creators .rio-creator-photo picture,
+.rio-vis15.page-creators .rio-creator-photo img {
+  height: 320px;
+  max-height: 320px;
+  min-height: 0;
+}
+.rio-vis15.page-creators .rio-creator-photo img {
+  object-fit: cover;
+  object-position: center 58%;
+}
+@media (min-width: 768px) {
+  .rio-vis15.page-creators .rio-creator-photo,
+  .rio-vis15.page-creators .rio-creator-photo picture,
+  .rio-vis15.page-creators .rio-creator-photo img {
+    height: 384px;
+    max-height: 384px;
+  }
+}
+
+/* Page enter stays a 200ms opacity fade. Blocks rise with transform. */
+.rio-vis15 .rio-stagger,
+.rio-vis15.rio-v3 .rio-stagger {
+  animation-duration: var(--rio-dur-fade);
+}
+.rio-vis15 .rio-stagger > *:not(.rio-hero),
+.rio-vis15.rio-v3 .rio-stagger > *:not(.rio-hero) {
+  animation-duration: var(--rio-dur-fade);
+  animation-timing-function: linear;
+}
+
+/* Phone header on these pages slides in 200ms. Opacity and transform only. */
+@media (max-width: 720px) {
+  .rio-vis15 .rio-nav-top {
+    transition-property: transform;
+    transition-duration: var(--rio-dur-fade);
+    transition-timing-function: var(--rio-ease-move);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .rio-vis15 .rio-stagger,
+  .rio-vis15 .rio-stagger > * {
+    animation: none !important;
+  }
+  .rio-vis15 .rio-nav-top { transition-property: none !important; }
+}

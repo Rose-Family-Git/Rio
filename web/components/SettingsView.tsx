@@ -18,6 +18,7 @@ import { intervalsProbe } from "@/lib/intervals-client";
 import { ApiError, api, isSignedOut } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { STAGGER_HOLD_MS } from "@/lib/motion";
+import { VIS15, settingsSubmitClass } from "@/lib/vis-15";
 import { applyTheme, type ThemePref } from "@/lib/theme";
 import {
   APP_VERSION,
@@ -33,6 +34,7 @@ import type { Athlete } from "@/lib/types";
 import { KEEP_REVIEW_LABEL, KEEP_REVIEW_NOTE } from "@/lib/review-privacy";
 import { USERNAME_HINT, usernameProblem } from "@/lib/username";
 import { ErrorText } from "./ErrorText";
+import "./vis-15.css";
 import { YourTeam } from "./YourTeam";
 
 type Pace = "mi" | "km";
@@ -284,7 +286,7 @@ function SettingsBody({ teams }: { teams: boolean }) {
 
   if (!athlete) {
     return (
-      <div className="page-settings rio-v3">
+      <div className={`page-settings rio-v3 ${VIS15}`}>
         <Nav />
         <main>
           <header className="rio-hero">
@@ -615,7 +617,7 @@ function SettingsBody({ teams }: { teams: boolean }) {
   }
 
   return (
-    <div className={compact ? "page-settings rio-v3 is-compact" : "page-settings rio-v3"}>
+    <div className={compact ? `page-settings rio-v3 ${VIS15} is-compact` : `page-settings rio-v3 ${VIS15}`}>
       <Nav active="More" />
       <main className={rise ? "rio-stagger" : undefined}>
         <header className="rio-hero">
@@ -697,7 +699,7 @@ function SettingsBody({ teams }: { teams: boolean }) {
                 onChange={setNewPassword}
               />
             </label>
-            <button className="rio-primary" type="submit" disabled={busy}>
+            <button className={settingsSubmitClass("password", Boolean(flag) && offerStravaConnect)} type="submit" disabled={busy}>
               Change password
             </button>
           </form>
@@ -844,7 +846,7 @@ function SettingsBody({ teams }: { teams: boolean }) {
                 onChange={setEmailPassword}
               />
             </label>
-            <button className="rio-primary" type="submit" disabled={busy}>
+            <button className={settingsSubmitClass("email", Boolean(flag) && offerStravaConnect)} type="submit" disabled={busy}>
               Change email
             </button>
           </form>

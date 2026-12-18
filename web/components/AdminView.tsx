@@ -10,7 +10,9 @@ import { useAdminOnly } from "./useAdminOnly";
 import { ApiError, api, startPreview } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { useReviewsEnabled } from "@/lib/reviews-flag";
+import { VIS15, adminActionClass } from "@/lib/vis-15";
 import { ErrorText } from "./ErrorText";
+import "./vis-15.css";
 
 type Account = { email: string; display_name: string; role: string };
 type Photo = { id: string; file: string; credit: string; source: string; enabled: boolean };
@@ -167,7 +169,7 @@ function AdminBody() {
 
   if (!allowed) {
     return (
-      <div className="page-admin">
+      <div className={`page-admin ${VIS15}`}>
         <Nav />
         <main>
           <p className="rio-wait">Loading</p>
@@ -177,7 +179,7 @@ function AdminBody() {
   }
 
   return (
-    <div className="page-admin">
+    <div className={`page-admin ${VIS15}`}>
       <Nav />
       <main>
         <header className="rio-hero">
@@ -296,7 +298,7 @@ function AdminBody() {
           <p className="rio-note">A separate TEST athlete with an 800 m season and eight weeks of runs. This login is not changed.</p>
           {error ? <ErrorText>{error}</ErrorText> : null}
           {note ? <p className="rio-note">{note}</p> : null}
-          <button type="button" className="rio-primary" disabled={busy} onClick={() => void loadSeason()}>
+          <button type="button" className={adminActionClass("season")} disabled={busy} onClick={() => void loadSeason()}>
             Load test season
           </button>
           <label className="rio-check">
@@ -358,7 +360,7 @@ function AdminBody() {
               </div>
             </div>
           ))}
-          <button type="button" className="rio-primary" disabled={busy || photos.length === 0} onClick={() => void savePhotos()}>
+          <button type="button" className={adminActionClass("photos")} disabled={busy || photos.length === 0} onClick={() => void savePhotos()}>
             Save photos
           </button>
         </section>
