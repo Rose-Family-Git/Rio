@@ -57,4 +57,5 @@ export const PRIVATE_PREFIXES = [
   "/team",
   "/teams",
   "/username",
+  "/watch",
 ] as const;

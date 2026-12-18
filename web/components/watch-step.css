@@ -1,0 +1,63 @@
+/* /watch chooser. At 375px the tiles and both actions stay in the first screen. */
+
+.page-plain.page-watch main {
+  padding-top: 8px;
+}
+
+.page-watch .rio-watch {
+  max-width: 28rem;
+}
+
+.page-watch .rio-watch h1 {
+  margin: 0 0 8px;
+  font-size: 32px;
+  line-height: 32px;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+}
+
+.page-watch .rio-watch-grid,
+.page-watch .rio-watch-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin: 0;
+}
+
+.page-watch .rio-watch-grid {
+  margin-bottom: 8px;
+}
+
+.page-watch .rio-watch-tile,
+.page-watch .rio-watch-actions .rio-primary,
+.page-watch .rio-watch-actions .rio-secondary {
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 44px;
+  min-height: 44px;
+  margin: 0;
+  padding: 0 8px;
+  font-size: 16px;
+  line-height: 24px;
+}
+
+.page-watch .rio-watch-tile {
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--ink);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.page-watch .rio-watch-tile:disabled {
+  opacity: 0.7;
+  cursor: wait;
+}
+
+.page-watch .rio-watch-error {
+  margin: 8px 0 0;
+}
