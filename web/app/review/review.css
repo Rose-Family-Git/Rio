@@ -18,8 +18,14 @@
   font-family: var(--display);
   font-weight: var(--fw-extrabold);
   letter-spacing: -0.04em;
-  line-height: 0.95;
-  font-size: var(--fs-hero);
+  line-height: 32px;
+  font-size: var(--fs-32);
+}
+@media (min-width: 768px) {
+  .page-review h1 {
+    font-size: var(--fs-48);
+    line-height: 48px;
+  }
 }
 
 .rio-review-lede,
@@ -27,9 +33,9 @@
 .rio-review-detail,
 .rio-review-pr,
 .rio-review-body {
-  margin: var(--space-3) 0 0;
-  font-size: var(--fs-body);
-  line-height: 1.5;
+  margin: 16px 0 0;
+  font-size: var(--fs-16);
+  line-height: 24px;
 }
 
 .rio-review-lede,
@@ -50,9 +56,10 @@
 
 .rio-review-form > label,
 .rio-review-stars-label {
-  margin: var(--space-4) 0 var(--space-2);
+  margin: 16px 0 8px;
   color: var(--muted);
-  font-size: var(--fs-floor);
+  font-size: var(--fs-16);
+  line-height: 24px;
   font-weight: var(--fw-bold);
 }
 
@@ -117,7 +124,9 @@
   border: 1px solid var(--line-input);
   border-radius: var(--radius);
   font: inherit;
-  font-size: var(--fs-body);
+  min-height: 44px;
+  font-size: var(--fs-16);
+  line-height: 24px;
 }
 
 .page-review textarea {
@@ -126,10 +135,10 @@
 }
 
 .rio-review-hint {
-  margin: var(--space-2) 0 0;
+  margin: 8px 0 0;
   color: var(--muted);
-  font-size: var(--fs-floor);
-  line-height: 1.4;
+  font-size: var(--fs-16);
+  line-height: 24px;
 }
 
 .page-review .rio-primary,
@@ -156,8 +165,8 @@
 }
 
 @keyframes rio-review-arrive {
-  from { opacity: 0; }
-  to { opacity: 1; }
+  from { opacity: 1; transform: translate3d(0, var(--rio-rise-sm), 0); }
+  to { opacity: 1; transform: none; }
 }
 
 @media (prefers-reduced-motion: reduce) {

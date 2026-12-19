@@ -28,7 +28,7 @@
   font-size: var(--fs-16);
 }
 .page-legal main {
-  padding: 22.4px var(--gutter) 56px;
+  padding: 32px var(--gutter) 48px;
   max-width: 48rem;
 }
 .page-legal h1 {
@@ -36,60 +36,69 @@
   font-family: var(--display);
   font-weight: 800;
   letter-spacing: -0.04em;
-  line-height: 0.95;
-  font-size: clamp(2.6rem, 6vw, 4.2rem);
+  line-height: 32px;
+  font-size: var(--fs-32);
+}
+@media (min-width: 768px) {
+  .page-legal h1 {
+    font-size: var(--fs-48);
+    line-height: 48px;
+  }
 }
 .rio-legal-updated {
-  margin: var(--space-3) 0 0;
+  margin: 16px 0 0;
   color: var(--muted);
-  font-size: 0.95rem;
+  font-size: var(--fs-16);
+  line-height: 24px;
 }
 .rio-legal-contents {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.45rem;
-  margin: 20px 0 6.4px;
+  gap: 16px;
+  margin: 16px 0;
 }
 .rio-legal-contents a,
 .rio-legal-switch a {
   display: inline-flex;
   align-items: center;
   min-height: 44px;
-  padding: 0 13.6px;
+  padding: 0 16px;
   border: var(--hairline);
   border-radius: var(--radius-pill);
   background: var(--surface);
   color: var(--ink);
   font-weight: 400;
-  font-size: 0.92rem;
+  font-size: var(--fs-16);
+  line-height: 24px;
   text-decoration: none;
 }
 .page-legal section {
-  margin: 23.2px 0 0;
+  margin: 32px 0 0;
 }
 .page-legal h2 {
   margin: 0;
   font-family: var(--display);
   font-weight: 800;
   letter-spacing: -0.03em;
-  font-size: 1.45rem;
+  font-size: var(--fs-24);
+  line-height: 32px;
 }
 .page-legal section p,
 .page-legal section li {
-  margin: 8.8px 0 0;
+  margin: 16px 0 0;
   color: var(--ink-2);
-  font-size: 1.02rem;
-  line-height: 1.5;
+  font-size: var(--fs-16);
+  line-height: 24px;
 }
 .page-legal section ul {
-  margin: 5.6px 0 0;
-  padding-left: 19.2px;
+  margin: 16px 0 0;
+  padding-left: 16px;
 }
 .rio-legal-switch {
-  margin: 28.8px 0 6.4px;
+  margin: 32px 0 16px;
 }
 .page-legal .rio-contact {
-  margin-top: 22.4px;
+  margin-top: 32px;
   color: var(--ink-2);
   text-align: left;
 }
