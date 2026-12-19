@@ -1,9 +1,9 @@
-# activity_merge.py — merge stored runs and rio manual runs onto the season list.
+# activity_merge.py — merge rio manual runs onto the season list.
 
-"""Source-neutral merge. Stored activity rows stay readable until a later drop.
+"""Source-neutral merge. Manual runs, uploads, and Intervals.icu rows stay.
 
-A rio manual run keeps source rio. An already-stored imported run keeps
-source strava. This module does not sync, connect, or write tokens.
+A rio manual run keeps source rio. This module does not sync, connect,
+or write tokens. Stored Strava tables are not read.
 """
 
 from __future__ import annotations
@@ -12,64 +12,12 @@ from services.season_commit import apply_activity_marks, manual_rep_times
 from ui.activity_match import match_runs
 from ui.garmin_attribution import keep_garmin_fields
 from ui.result import goal_seconds
-from ui.stored_runs import MemoryStoredRuns, stored_strava, to_stored_activity
-
-_MEMORY_KEY = "memory-service"
-
-
-def _memory(app) -> MemoryStoredRuns:
-    store = getattr(app.state, "memory_strava", None)
-    if not isinstance(store, MemoryStoredRuns):
-        store = MemoryStoredRuns()
-        app.state.memory_strava = store
-    return store
-
-
-def _memory_key(app) -> str:
-    found = getattr(app.state, "strava_service_key", None)
-    if isinstance(found, str) and found:
-        return found
-    return _MEMORY_KEY
-
-
-def stored_backend(app, principal):
-    """Stored-row reader, and the key that may read hosted rows.
-
-    A hosted Supabase directory uses the service role. Anything else uses
-    the process memory stand-in. Tests never build a Supabase client here.
-    Tokens are not read.
-    """
-    from ui.cloud_store import SupabaseDirectory
-
-    directory = getattr(app.state, "directory", None)
-    if (
-        isinstance(directory, SupabaseDirectory)
-        and principal.kind == "hosted"
-        and isinstance(principal.token, str)
-        and principal.token
-        and directory.service_key
-    ):
-        from ui.stored_runs import HostedStoredRuns
-
-        store = HostedStoredRuns(
-            directory.url,
-            directory.anon_key,
-            directory.service_key,
-            principal.token,
-        )
-        return store, directory.service_key
-    return _memory(app), _memory_key(app)
+from ui.stored_runs import stored_strava, to_stored_activity
 
 
 def streams_for(app, principal) -> dict:
-    """Stored heart-rate samples for this athlete. A missing table is an empty set."""
-    try:
-        store, _key = stored_backend(app, principal)
-        if hasattr(store, "get_streams"):
-            found = store.get_streams(principal.user_id)
-            return found if isinstance(found, dict) else {}
-    except Exception:
-        return {}
+    """Heart-rate samples. The stored Strava stream table is gone."""
+    del app, principal
     return {}
 
 
@@ -124,19 +72,6 @@ def drop_strava(existing: object) -> list:
     return [row for row in rows if not stored_strava(row)]
 
 
-def _stored_runs(app, principal) -> list[dict]:
-    store, key = stored_backend(app, principal)
-    try:
-        rows = store.get_activities(principal.user_id, key)
-    except Exception:
-        return []
-    found = []
-    for row in rows or []:
-        if isinstance(row, dict) and row.get("id"):
-            found.append(to_stored_activity(row))
-    return found
-
-
 def _meters(value: object) -> float | None:
     if isinstance(value, bool) or not isinstance(value, (int, float)):
         return None
@@ -168,7 +103,7 @@ def _load_manual(principal, directory) -> list | None:
 
 
 def _without_stale_manual(existing: object, live: list) -> list:
-    """Drop a rio row the runner deleted. Strava rows stay for disconnect to remove."""
+    """Drop a rio row the runner deleted. Other season rows stay."""
     ids = set()
     for row in live:
         if isinstance(row, dict) and isinstance(row.get("id"), str) and row["id"]:
@@ -229,10 +164,10 @@ def manual_activity_rows(rows: list, sessions: object) -> list:
 
 
 def attach_activities(app, principal, season) -> None:
-    """The season list. Stored Strava runs and rio manual runs merge by id.
+    """The season list. Rio manual runs merge by id.
 
-    The same id keeps one row. A manual run keeps source rio. A Strava run
-    keeps source strava. Disconnect drops only the Strava rows.
+    The same id keeps one row. A manual run keeps source rio. Uploads and
+    Intervals.icu rows stay on the list they already joined.
     """
     sessions = season.plan.get("sessions") if isinstance(getattr(season, "plan", None), dict) else []
     manual = _load_manual(principal, getattr(app.state, "directory", None))
@@ -240,19 +175,20 @@ def attach_activities(app, principal, season) -> None:
     if manual is not None:
         existing = _without_stale_manual(existing, manual)
     order, found = _by_id(existing)
-    for row in _stored_runs(app, principal):
-        ident = str(row.get("id") or "")
-        if not ident:
+    kept = []
+    for ident in order:
+        row = found[ident]
+        if stored_strava(row):
             continue
-        row = keep_garmin_fields(found.get(ident), row)
-        if ident not in found:
-            order.append(ident)
-        found[ident] = row
+        kept.append(ident)
+    order = kept
+    found = {ident: found[ident] for ident in order}
     if manual is not None:
         for row in manual_activity_rows(manual, sessions):
             ident = str(row.get("id") or "")
             if not ident:
                 continue
+            row = keep_garmin_fields(found.get(ident), row)
             if ident not in found:
                 order.append(ident)
             found[ident] = row

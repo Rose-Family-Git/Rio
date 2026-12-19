@@ -961,7 +961,6 @@ _ACCOUNT_SESSION = (
     "rio_intro_force",
     "rio_intro_seen",
     "rio_strava_offer",
-    "rio_strava_prompt_seen",
     "rio_local",
     "rio_local_email",
     "rio_settings",
@@ -1420,12 +1419,11 @@ _PULL_PAGES = (
 
 
 def _pull_for(page_name: str) -> None:
-    """Those pages restore stored runs. A test-season preview does not pull."""
+    """Those pages keep the season activity list. A test-season preview does not pull."""
     if st.session_state.get("rio_test_preview"):
         return
     if page_name == "page_past_seasons":
         return
-    from ui.stored_runs import load_into_session, restore_rows
 
     def _notice(text: str) -> None:
         st.session_state["activities_notice"] = text
@@ -1436,8 +1434,7 @@ def _pull_for(page_name: str) -> None:
         st.session_state["rio_activities_checked"] = True
 
     def _restore() -> None:
-        load_into_session()
-        restore_rows()
+        return
 
     run_activity_pull(
         page_name=page_name,
@@ -1856,70 +1853,12 @@ def _store_intro(seen: bool) -> None:
     st.session_state["rio_local_email"] = who[0]
 
 
-def _strava_prompt_dismissed() -> bool:
-    return st.session_state.get("rio_strava_prompt_seen") is True
-
-
 def _intervals_hub() -> bool:
     """True when Intervals.icu is the connect option."""
     from api.activity_sources import activity_sources
     from api.intervals_config import configured as intervals_configured
 
     return activity_sources(intervals_configured=intervals_configured())["show_intervals"] is True
-
-
-def _arm_strava_prompt() -> None:
-    """The Strava connect card is gone."""
-    st.session_state["rio_strava_offer"] = False
-
-
-def _maybe_strava_prompt() -> None:
-    """The Strava connect card is gone."""
-    st.session_state["rio_strava_offer"] = False
-
-
-def _remember_strava_connected() -> None:
-    """The Strava connect card is gone."""
-    return
-
-
-def _store_strava_prompt_seen() -> None:
-    """Keep the dismissal on this account. Session state remains if the save fails."""
-    st.session_state["rio_strava_prompt_seen"] = True
-    st.session_state["rio_strava_offer"] = False
-    try:
-        if st.session_state.get("rio_account_secret") == "cloud":
-            token = st.session_state.get("rio_cloud_access")
-            if not isinstance(token, str) or not token:
-                return
-            from ui.cloud_store import current_directory
-
-            directory = current_directory()
-            if directory is None or not hasattr(directory, "save_strava_prompt_seen"):
-                return
-            directory.save_strava_prompt_seen(token, True)
-            return
-        who = _account_identity()
-        local = st.session_state.get("rio_local")
-        if who is None or not isinstance(local, dict):
-            return
-        settings = dict(local.get("settings") or {})
-        settings["strava_prompt_seen"] = True
-        saved = write_local(
-            accounts_path(),
-            who[0],
-            who[1],
-            local.get("name") or "",
-            local.get("preferred") or "",
-            local.get("timezone") or "",
-            settings,
-        )
-    except Exception:
-        return
-    else:
-        if st.session_state.get("rio_account_secret") != "cloud":
-            st.session_state["rio_local"] = saved
-            st.session_state["rio_local_email"] = who[0]
 
 
 def _load_local() -> None:
@@ -1948,8 +1887,6 @@ def _load_local() -> None:
         if text and unit in ("mi", "km"):
             st.session_state["rio_easy_pace"] = text
             st.session_state["rio_easy_pace_unit"] = unit
-    if "strava_prompt_seen" in settings and "rio_strava_prompt_seen" not in st.session_state:
-        st.session_state["rio_strava_prompt_seen"] = settings.get("strava_prompt_seen") is True
 
 
 def _display_name() -> str:
@@ -3428,7 +3365,6 @@ def page_start() -> None:
             unsafe_allow_html=True,
         )
         return
-    _arm_strava_prompt()
     home = _nav_page("Home")
     if home is None:
         return
@@ -4442,7 +4378,6 @@ def page_dashboard() -> None:
         st.markdown(_css("Home"), unsafe_allow_html=True)
         _paint_home_photo()
         _render_nav("Home")
-    _maybe_strava_prompt()
     named = _display_name()
     hello = home_greeting(named)
     title = home_plan_title(named)
@@ -5451,9 +5386,6 @@ def page_activity() -> None:
         week_summary,
         weekly_meters,
     )
-    from ui.stored_runs import load_into_session
-
-    load_into_session()
     activities = _stored_activities()
     actuals = st.session_state.get("season_actuals")
     stored_actuals = actuals if isinstance(actuals, dict) else {}

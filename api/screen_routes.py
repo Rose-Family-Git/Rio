@@ -103,10 +103,11 @@ def home(request: Request, just_generated: bool = False) -> dict:
             request.app.state.directory,
             resolved["today"],
             season,
-            connected=False,
-            strava={"connected": False, "configured": False, "athlete_name": "", "last_sync_at": None},
-            just_generated=False,
-        )
+        connected=False,
+        strava={"connected": False, "configured": False, "athlete_name": "", "last_sync_at": None},
+        just_generated=False,
+        streams={},
+    )
         from ui.accounts import hey
 
         body["hello"] = hey("TEST Athlete")
@@ -127,7 +128,7 @@ def home(request: Request, just_generated: bool = False) -> dict:
         connected=False,
         strava={"connected": False, "configured": False, "athlete_name": "", "last_sync_at": None},
         just_generated=just_generated is True,
-        streams=streams_for(request.app, who),
+        streams={},
     )
 
 
@@ -183,7 +184,6 @@ def plan(
     learned = None
     streams: dict = {}
     if heart is not None:
-        streams = streams_for(request.app, who)
         learned = ranges_for_activities(
             counting_rows(season.activities),
             streams,
@@ -215,7 +215,7 @@ def plan(
 
 
 def _zone_weeks(season, streams: dict, heart: dict | None) -> dict:
-    """Seconds in each zone for a plan week, from run_hr_streams. Empty when none exist."""
+    """Seconds in each zone for a plan week. Empty when no stream exists."""
     if not isinstance(heart, dict) or not heart.get("zones") or not streams:
         return {}
     plan = season.plan if isinstance(getattr(season, "plan", None), dict) else {}
@@ -331,13 +331,6 @@ def activities(request: Request) -> dict:
             resolved["easy_pace"],
             resolved["easy_pace_unit"],
         )
-        body["strava"] = {
-            "configured": False,
-            "connected": False,
-            "athlete_name": "",
-            "last_sync_at": None,
-            "count": runs,
-        }
         body["notice"] = None
         return _stamp(body, runs)
     season = open_season(who, request.app.state.directory, resolved["today"])
@@ -360,12 +353,6 @@ def activities(request: Request) -> dict:
         )
     finally:
         season.activities = held
-    body["strava"] = {
-        "configured": False,
-        "connected": False,
-        "athlete_name": "",
-        "last_sync_at": None,
-    }
     body["notice"] = notice
     return body
 
@@ -429,16 +416,11 @@ def _zone_breakdown(request: Request, who, found: dict, heart: dict | None) -> d
     if not isinstance(activity_id, str) or not activity_id:
         return None
     session = found.get("session") if isinstance(found.get("session"), dict) else {}
-    from api.activity_merge import stored_backend
     from engines.heart_targets import zone_assignment
     from engines.zone_time import zone_report
 
     zone, codes = zone_assignment(str(session.get("template_id") or ""))
-    try:
-        store, _key = stored_backend(request.app, who)
-        streams = store.get_streams(who.user_id) if hasattr(store, "get_streams") else {}
-    except Exception:
-        return None
+    streams = streams_for(request.app, who)
     sample = streams.get(activity_id) if isinstance(streams, dict) else None
     return attach_zone_reasons(zone_report(sample, heart.get("zones"), zone), codes)
 

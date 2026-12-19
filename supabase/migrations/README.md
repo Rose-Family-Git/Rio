@@ -6,7 +6,7 @@ The service role bypasses those policies. The app uses it only on the server, an
 
 `002_lock_roles.sql` stops a signed-in person from changing `profiles.role`. New profiles still default to athlete. The service role can still set the role. Run it the same way, in the SQL editor, after `001_accounts.sql`. It is safe to run again.
 
-`003_strava.sql` adds Strava tokens and activities. Tokens are not granted to signed-in users. Activities are. Run it after 002. It is safe to run again.
+`003_strava.sql` added Strava tokens and activities. Tokens were not granted to signed-in users. Activities were. Run it after 002. It is safe to run again. `053_drop_strava.sql` drops those tables.
 
 `005_lock_profile_email.sql` stops a signed-in person from changing `profiles.email`. Admin is decided from the confirmed auth user, not from that column. Run it after 003. It is safe to run again.
 
@@ -18,7 +18,7 @@ The service role bypasses those policies. The app uses it only on the server, an
 
 `009_season_state.sql` stores the quality base and the workout notes for one season. The plan row is unchanged. A signed-in athlete can read only their own rows. Run it after 008. It is safe to run again. It also updates `delete_past_season` so deleting a past season removes that row. Until it has been run, the API rebuilds a missing quality base from the stored marks, earliest week first. The Streamlit app does not read this table.
 
-`010_strava_oauth.sql` stores the Strava OAuth nonce on the server. The service role is the only role granted the table. Run it after 009. It is safe to run again. Until it has been run, a hosted API connect cannot start. The Streamlit callback does not read this table.
+`010_strava_oauth.sql` stored the Strava OAuth nonce on the server. The service role was the only role granted the table. Run it after 009. It is safe to run again. `053_drop_strava.sql` drops that table, its index, its trigger, and `touch_strava_oauth_updated_at`.
 
 `011_explain_spend.sql` stores the explain spend counter in one row. The service role is the only role granted the table and the functions. Run it after 010. It is safe to run again. It does not have to run before a deploy. Until it has been run, Streamlit and the API keep the JSON file. After it has been run, a process that is not pinned to `RIO_EXPLAIN_SPEND_PATH` uses the row.
 
@@ -48,7 +48,7 @@ The service role bypasses those policies. The app uses it only on the server, an
 
 `019_foam_completions.sql` stores a done mark for the day’s foam-rolling routine. The row is the runner and the calendar date (`done_on`). A signed-in athlete can read and write only their own rows, scoped to `auth.uid()`. Run it after 018. It is safe to run again. Until it has been run, a hosted account cannot save a foam-rolling done mark. The exercise text is not in the database.
 
-`016_run_hr_streams.sql` stores the heart-rate stream for one Strava run (`sample_time` and `sample_hr`). Time in zone is counted from those samples, so a later change to resting or max heart rate can recount. A signed-in athlete can read and write only their own rows, scoped to `auth.uid()`. Run it after 015. It is safe to run again. Until it has been run, a hosted account cannot save a stream. The connect scope stays `activity:read_all`. That scope can read activity streams. `profile:read_all` is not added.
+`016_run_hr_streams.sql` stored the heart-rate stream for one Strava run (`sample_time` and `sample_hr`). Time in zone was counted from those samples. A signed-in athlete could read and write only their own rows, scoped to `auth.uid()`. Run it after 015. It is safe to run again. `053_drop_strava.sql` drops that table, its trigger, and `touch_run_hr_streams_updated_at`.
 
 `015_heart_rate.sql` adds `heart_rate`. One row per athlete stores resting heart rate, max heart rate, whether they use a heart rate monitor, and any zone boundaries they edited. Empty boundaries mean the Karvonen defaults. A signed-in athlete can read and write only their own row, scoped to `auth.uid()`. Run it after 014. It is safe to run again. Until it has been run, a hosted account cannot save heart rate. `004` was never added; `005` runs after `003`, so this file is `015`.
 
@@ -89,6 +89,10 @@ The service role bypasses those policies. The app uses it only on the server, an
 `050_intervals_dedupe.sql` adds `started_at`, `device_name`, `hub_source`, and `strava_stub` on `intervals_activities` when that table already exists. A Strava stub stays unconfirmed. Running the file writes no rows and does not update `team_notices`. Row level security stays on. `public`, `anon`, and `authenticated` have no grant. The service role keeps the table. Run it after 048. It is safe to run again. Until it has been run, a hub import cannot store the start clock or the stub flag. `046`, `047`, and `049` stay reserved. `004` stays unused. `025` and `026` stay reserved.
 
 `051_coach_requests.sql` stores coach sign-up requests. The row is the account, the email from that account, the submitted name, optional team or club, the 18+ confirmation, the goals, and the review status. At most one pending request per account. Running the file writes no rows and does not update `profiles` or `team_notices`. Row level security is on. `public`, `anon`, and `authenticated` have no grant. The service role keeps the table. Run it after 050. It is safe to run again. Until it has been run, a hosted coach request cannot be saved. `046`, `047`, and `049` stay reserved. `004` stays unused. `025` and `026` stay reserved.
+
+`052_intervals_budget.sql` raises the shared Intervals.icu daily hub-call budget and adds `backfill_calls`. Running the file writes no rows and does not update `team_notices`. Row level security stays on. `public`, `anon`, and `authenticated` have no grant. The service role keeps the table. Run it after 051. It is safe to run again. Until it has been run, the stored daily cap stays at the 045 check. `046`, `047`, and `049` stay reserved. `004` stays unused. `025` and `026` stay reserved.
+
+`053_drop_strava.sql` drops the stored Strava tables `strava_tokens`, `strava_activities`, `strava_oauth`, and `run_hr_streams`, the Strava-only column `bike_sessions.strava_id`, and the Strava touch functions. It redefines `coach_row_is_strava` so the coach gate still inspects JSON rows and no longer looks up the dropped tables. Running the file writes no rows and does not update `team_notices`. It does not drop `intervals_*` tables, `intervals_activities.strava_stub`, or `manual_activities`. `strava_prompt_seen` stays in Auth user metadata. Run it after 052. It is safe to run again. `046`, `047`, and `049` stay reserved. `004` stays unused. `025` and `026` stay reserved.
 
 `041_team_notices.sql` keeps the race and event note and adds the other in-app coach-mode notes. The sentence is chosen from the reason. The caller does not send text. Mail is not sent. Athletes read rows addressed to them. Coaches read rows addressed to them. Row level security stays on. `anon` is revoked. There is no client write policy. The backfill sets `rio.coach_write` before it updates existing rows, because the guard trigger blocks that update. Run it after 040. It is safe to run again. Until it has been run, a hosted account still stores the race and event note from 034 and does not store the other notes. `004` stays unused. `025` and `026` stay reserved.
 

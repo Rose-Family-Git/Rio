@@ -11,13 +11,10 @@ import { RequireUser } from "./RequireUser";
 import { ApiError, api, isSignedOut, previewing } from "@/lib/api";
 import {
   badgeKind,
-  formatSynced,
   heartChart,
   summaryTiles,
   shownWeeks,
-  syncEpoch,
   volumeChart,
-  zoneName,
   type ChartLabel,
 } from "@/lib/activity";
 import { useAuth } from "@/lib/auth";
@@ -131,19 +128,13 @@ function ActivityBody() {
   }
 
   const format = athlete?.prefs.date_format || "iso";
-  const zone = zoneName(athlete?.prefs.timezone, typeof Intl === "undefined" ? "" : Intl.DateTimeFormat().resolvedOptions().timeZone);
   const range =
     body?.start_date && body.goal_date
       ? `${formatDate(body.start_date, format)} — ${formatDate(body.goal_date, format)}`
       : "";
   const noticeKind = activityNotice(body?.notice);
   const cards = body?.cards || [];
-  const when = syncEpoch(body?.strava?.last_sync_at);
-  const count = body?.strava?.count;
-  const synced = namedSyncLine(
-    when !== null && typeof count === "number" ? `Last synced ${formatSynced(when, zone)}, ${count} runs imported` : "",
-    showIntervals,
-  );
+  const synced = namedSyncLine("", showIntervals);
 
   const compact = athlete?.prefs.compact === true;
   return (

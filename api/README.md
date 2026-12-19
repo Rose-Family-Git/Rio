@@ -88,7 +88,7 @@ Local accounts store the same JSON in a sealed record, `rio.api.state.v1`, which
 
 ## Activity sources
 
-RIO no longer connects to Strava. `/strava/*` is missing. Runs come from a rio manual log, a file upload, or Intervals.icu when that hub is configured. Already-stored `strava_activities` rows can still be listed to the athlete until a later migration drops those tables. A stored Strava row still does not count unless the runner confirmed it.
+RIO no longer connects to Strava. `/strava/*` is missing. Runs come from a rio manual log, a file upload, or Intervals.icu when that hub is configured. Migration `053_drop_strava.sql` drops the stored Strava tables. A leftover JSON row marked Strava still does not count unless the runner confirmed it.
 
 ## Coach mode
 
@@ -139,7 +139,7 @@ Migration `024_coach_writes.sql` stores the write rows. Each function records th
 
 Health toggles default off. Coach responses omit `heart_rate`, `injury_areas`, `injury_completions`, and `sore_spots`.
 
-Every coach response omits Strava. That includes `strava_tokens`, `strava_oauth`, `strava_activities`, `run_hr_streams`, a bike row's `strava_id`, and the measurements a Strava ride wrote onto that bike row. It also includes any completion, recap, chart, or total built from a Strava row. `/strava/*` is missing for every caller.
+Every coach response omits Strava. That includes a leftover JSON row marked Strava, a bike measurement a Strava ride wrote, and any completion, recap, chart, or total built from a Strava row. `/strava/*` is missing for every caller. The stored Strava tables are dropped by `053_drop_strava.sql`.
 
 Marks on a coach response come from `judge`: `on_track`, `not_hitting`, or `smashing`. The 3.0 percent line stays on track. A body or response with `score`, `probability`, or `readiness` is rejected. `reject_score` stays that check.
 

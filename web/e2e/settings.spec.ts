@@ -59,7 +59,6 @@ async function install(
   if (options.hosted) user.kind = "hosted";
   const patches: Record<string, unknown>[] = [];
   const posts: { path: string; body: unknown }[] = [];
-  let connected = options.strava === "on";
   let intervalsConnected = options.intervals === "connected";
   await page.route("**/*", async (route) => {
     const url = new URL(route.request().url());
@@ -132,27 +131,6 @@ async function install(
       return json(route, { reset: true });
     }
     if (path === "/auth/sign-out") return json(route, { ok: true });
-    if (path === "/strava/status") {
-      if (options.strava === "on" || options.strava === "off") {
-        return json(route, {
-          configured: true,
-          connected,
-          athlete_name: connected ? "Ada Run" : "",
-          last_sync_at: null,
-        });
-      }
-      return json(route, { configured: false, connected: false, athlete_name: "", last_sync_at: null });
-    }
-    if (path === "/strava/connect") return json(route, { url: "https://www.strava.com/oauth/authorize?state=test" });
-    if (path === "/strava/disconnect") {
-      connected = false;
-      return json(route, { connected: false });
-    }
-    if (path === "/strava/sync" && method === "POST") {
-      const body = route.request().postDataJSON() as { scope?: string };
-      posts.push({ path, body });
-      return json(route, { synced: true, notice: null, count: 2, scope: body.scope || "all" });
-    }
     if (path === "/intervals/status") {
       if (options.intervals === "open" || options.intervals === "connected") {
         return json(route, {

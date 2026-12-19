@@ -268,7 +268,7 @@ def test_disconnecting_strava_changes_no_number_except_the_run_list(monkeypatch)
         raise AssertionError(before_activities.text)
     before_body = before_activities.json()
     listed = [card.get("id") for card in before_body.get("cards") or [] if isinstance(card, dict)]
-    if "strava-11" not in listed:
+    if "strava-11" in listed:
         raise AssertionError(listed)
     if sum(before_body.get("weekly_meters") or []) != 0:
         raise AssertionError(before_body.get("weekly_meters"))
@@ -276,8 +276,6 @@ def test_disconnecting_strava_changes_no_number_except_the_run_list(monkeypatch)
         raise AssertionError(before_body.get("heart"))
     if before_body.get("summary", {}).get("runs") != 0:
         raise AssertionError(before_body.get("summary"))
-    if REASON_STRAVA_EXCLUDED not in (before_body.get("reason_codes") or []):
-        raise AssertionError(before_body.get("reason_codes"))
     hand = date.fromisoformat(hand_day)
     sunday = hand - timedelta(days=(hand.weekday() + 1) % 7)
     saturday = sunday + timedelta(days=6)
@@ -302,7 +300,7 @@ def test_disconnecting_strava_changes_no_number_except_the_run_list(monkeypatch)
         raise AssertionError(after_activities.text)
     after_body = after_activities.json()
     after_listed = [card.get("id") for card in after_body.get("cards") or [] if isinstance(card, dict)]
-    if "strava-11" not in after_listed:
+    if "strava-11" in after_listed:
         raise AssertionError(after_listed)
     after = _numbers(client)
     if after != before:

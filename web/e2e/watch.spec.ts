@@ -70,9 +70,6 @@ async function install(page: Page, options: { intervals: "open" | "closed" | "co
       }
       return json(route, { connected: false, access_token: "must-not-render" });
     }
-    if (path === "/strava/status") {
-      return json(route, { configured: true, connected: options.strava === true, athlete_name: "", last_sync_at: null });
-    }
     if (path === "/intervals/connect") {
       if (options.connect === "leak") return json(route, { detail: "access_token=secret" }, 500);
       return json(route, { url: AUTHORIZE, access_token: "must-not-render" });
@@ -166,7 +163,6 @@ test("sign-in with no pace and no source opens the watch step", async ({ page })
       return json(route, athlete);
     }
     if (path === "/intervals/status") return json(route, { connected: false });
-    if (path === "/strava/status") return json(route, { configured: true, connected: false, athlete_name: "", last_sync_at: null });
     if (path === "/seasons/current") return json(route, { detail: "No current season." }, 404);
     return json(route, { detail: "Not mocked." }, 404);
   });

@@ -157,7 +157,6 @@ test("a closed guard is missing and a connected source skips the step", async ()
   await withFetch(async (url) => {
     const path = String(url);
     if (path.endsWith("/intervals/status")) return json(200, { connected: false });
-    if (path.endsWith("/strava/status")) return json(200, { configured: true, connected: true, athlete_name: "" });
     return json(404, { detail: "Not Found" });
   }, async () => {
     forgetReads();
@@ -167,7 +166,6 @@ test("a closed guard is missing and a connected source skips the step", async ()
   await withFetch(async (url) => {
     const path = String(url);
     if (path.endsWith("/intervals/status")) return json(200, { connected: false });
-    if (path.endsWith("/strava/status")) return json(200, { configured: true, connected: false, athlete_name: "" });
     return json(404, { detail: "Not Found" });
   }, async () => {
     forgetReads();

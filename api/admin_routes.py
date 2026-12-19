@@ -59,12 +59,11 @@ def _admin(request: Request):
 
 def _tools(request: Request, who):
     directory = request.app.state.directory
-    if isinstance(directory, MemoryDirectory):
-        strava = request.app.state.memory_strava
-    else:
-        from ui.stored_runs import current_stored_runs
+    strava = getattr(request.app.state, "memory_strava", None)
+    if strava is None:
+        from ui.stored_runs import memory_stored_runs
 
-        strava = current_stored_runs()
+        strava = memory_stored_runs()
     return directory, strava, service_key_for(directory), who.user_id, who.email
 
 

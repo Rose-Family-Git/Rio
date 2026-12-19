@@ -33,7 +33,7 @@ const season = {
   digest: "digest-1",
 };
 
-function activities(options: { connected?: boolean; notice?: string | null; cards?: boolean; last?: number | null; garmin?: string }) {
+function activities(options: { connected?: boolean; notice?: string | null; cards?: boolean; garmin?: string }) {
   const card: {
     id: string;
     date: string;
@@ -76,14 +76,6 @@ function activities(options: { connected?: boolean; notice?: string | null; card
     start_date: "2026-04-19",
     goal_date: "2027-03-19",
     notice: options.notice ?? (options.connected ? null : "Strava is not configured."),
-    strava: {
-      configured: true,
-      connected: options.connected === true,
-      athlete_name: options.connected ? "Ada Lovelace" : "",
-      last_sync_at: options.last === undefined ? null : options.last,
-      count: options.connected ? 1 : undefined,
-      redirect_uri: "http://localhost:3000/strava/callback",
-    },
     logged: [],
   };
 }
@@ -110,12 +102,6 @@ async function install(
 ) {
   let signed = false;
   const calls: string[] = [];
-  const lastSync =
-    options.lastSyncAt !== undefined
-      ? options.lastSyncAt
-      : options.connected
-        ? 1794295800
-        : null;
   await page.route("**/*", async (route) => {
     const url = new URL(route.request().url());
     if (url.port !== "8000") {
@@ -140,26 +126,6 @@ async function install(
       if (options.season === "bad") return json(route, { ...season, plan: { season_length_weeks: 0 } });
       return json(route, season);
     }
-    if (path === "/strava/status") {
-      return json(route, {
-        configured: options.configured !== false,
-        connected: options.connected === true,
-        athlete_name: options.connected ? "Ada Lovelace" : "",
-        last_sync_at: lastSync,
-        count: options.connected ? 1 : undefined,
-        redirect_uri: "http://localhost:3000/strava/callback",
-      });
-    }
-    if (path === "/strava/sync") {
-      if (options.delaySync) await options.delaySync;
-      if (options.sync) return json(route, options.sync.body, options.sync.status);
-      return json(route, { synced: true, notice: null, count: 1, scope: "recent" });
-    }
-    if (path === "/strava/connect") {
-      return json(route, { url: "https://www.strava.com/oauth/authorize?client_id=test&redirect_uri=http%3A%2F%2Flocalhost%3A3000%2Fstrava%2Fcallback&response_type=code&scope=read%2Cactivity%3Aread_all&state=strava%3Aada", redirect_uri: "http://localhost:3000/strava/callback" });
-    }
-    if (path === "/strava/disconnect") return json(route, { connected: false });
-    if (path === "/strava/callback") return json(route, { connected: true, athlete_name: "Ada Lovelace" });
     if (path === "/intervals/status") {
       if (options.intervals) {
         return json(route, {
@@ -175,7 +141,7 @@ async function install(
     }
     if (path === "/activities") {
       if (options.season === "none") return json(route, { detail: "No current season." }, 404);
-      return json(route, activities({ connected: options.connected, notice: options.notice, cards: options.cards, last: lastSync, garmin: options.garmin }));
+      return json(route, activities({ connected: options.connected, notice: options.notice, cards: options.cards, garmin: options.garmin }));
     }
     if (path === "/fixtures") return json(route, { fixtures: ["race_800"] });
     if (path === "/fixtures/session") {

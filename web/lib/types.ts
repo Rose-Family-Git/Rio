@@ -403,7 +403,6 @@ export type BikeLog = {
   minutes: number | null;
   distance_m: number | null;
   avg_hr: number | null;
-  strava_id: string | null;
   zones: number[] | null;
 };
 
@@ -506,15 +505,6 @@ export type WeekGroup = {
   cards: RunCard[];
 };
 
-export type StravaStatus = {
-  configured: boolean;
-  connected: boolean;
-  athlete_name: string;
-  last_sync_at: number | string | null;
-  redirect_uri?: string;
-  count?: number;
-};
-
 export type ActivitiesResponse = {
   rows: ActivityRow[];
   all: ActivityRow[];
@@ -533,7 +523,6 @@ export type ActivitiesResponse = {
   start_date?: string;
   goal_date?: string;
   notice?: string | null;
-  strava?: StravaStatus;
   logged?: LoggedActivity[];
   preview?: TestPreview;
 };

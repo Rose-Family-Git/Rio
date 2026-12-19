@@ -12,7 +12,7 @@ test("privacy and terms are public pages with footer links", async ({ page }) =>
   await expect(page.getByText("Short notes from a model")).toHaveCount(0);
   await expect(page.getByText("Jay")).toHaveCount(0);
   await expect(page.getByRole("heading", { name: "Privacy policy" })).toBeVisible();
-  await expect(page.getByText("Updated December 5, 2026.")).toBeVisible();
+  await expect(page.getByText("Updated December 19, 2026.")).toBeVisible();
   await expect(page.getByText("Chase Rose, an individual")).toBeVisible();
   await expect(page.getByText("riorunning.app@gmail.com").first()).toBeVisible();
   await expect(page.getByText("The governing law chosen here is the law of the State of California.")).toBeVisible();
@@ -44,7 +44,7 @@ test("privacy and terms are public pages with footer links", async ({ page }) =>
   await expect(page.getByText("Short notes from a model")).toHaveCount(0);
   await expect(page.getByText("Jay")).toHaveCount(0);
   await expect(page.getByRole("heading", { name: "Terms" })).toBeVisible();
-  await expect(page.getByText("Updated December 5, 2026.").first()).toBeVisible();
+  await expect(page.getByText("Updated December 19, 2026.").first()).toBeVisible();
   await expect(page.getByText(ONE_MESSAGE).first()).toBeVisible();
   await expect(page.getByText("Users must be at least 13.")).toBeVisible();
   await expect(page.getByText("Chase Rose, an individual")).toBeVisible();

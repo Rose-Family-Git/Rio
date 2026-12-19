@@ -195,12 +195,8 @@ async function install(page: Page, options: { showIds?: boolean; compact?: boole
         start_date: "2026-11-08",
         goal_date: "2027-04-18",
         notice: null,
-        strava: { configured: false, connected: false, athlete_name: "", last_sync_at: null },
         logged: [],
       });
-    }
-    if (path === "/strava/status") {
-      return json(route, { configured: false, connected: false, athlete_name: "", last_sync_at: null, redirect_uri: "" });
     }
     if (path.startsWith("/sessions/")) return json(route, session);
     return json(route, { detail: "Not mocked." }, 404);

@@ -34,7 +34,6 @@ export function BikeCard({
   const [problem, setProblem] = useState("");
   const unitLabel = units === "km" ? "km" : "mi";
   const zone = offer.zone2;
-  const logged = offer.log?.minutes || offer.log?.strava_id;
 
   async function send(body: { swap?: boolean; minutes?: number; distance_m?: number | null; avg_hr?: number | null }) {
     if (busy || previewing()) return;
@@ -96,7 +95,6 @@ export function BikeCard({
       {offer.suggest_first ? (
         <p className="rio-note">Suggested while a shin, Achilles, or foot area is rebuilding.</p>
       ) : null}
-      {logged && offer.log?.strava_id ? <p className="rio-note">This ride came in from Strava.</p> : null}
       {offer.swapped ? (
         <form onSubmit={save}>
           <label htmlFor={`bike-minutes-${offer.date}`}>Minutes</label>

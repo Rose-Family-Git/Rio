@@ -162,7 +162,6 @@ async function install(page: Page) {
     if (path.startsWith("/sessions/")) return json(route, session);
     if (path === "/library") return json(route, library);
     if (path === "/activities") return json(route, { connected: false, rows: [], all: [], weeks: [] });
-    if (path === "/strava/status") return json(route, { connected: false });
     if (path === "/profile") {
       return json(route, {
         ready: true,

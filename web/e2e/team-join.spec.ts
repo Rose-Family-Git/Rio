@@ -69,9 +69,6 @@ async function install(page: Page) {
     if (path === "/auth/sign-out") return json(route, { ok: true });
     if (path === "/username") return json(route, { username: "ada", can_change: true, next_change_on: null });
     if (path === "/seasons/current") return json(route, { detail: "No current season." }, 404);
-    if (path === "/strava/status") {
-      return json(route, { configured: false, connected: false, athlete_name: "", last_sync_at: null });
-    }
     const membership = {
       team_id: "team-1",
       coach_id: "coach-1",

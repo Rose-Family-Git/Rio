@@ -72,7 +72,6 @@ def _row(raw: dict) -> dict | None:
         "minutes": _int(raw.get("minutes")),
         "distance_m": _int(raw.get("distance_m")),
         "avg_hr": _int(raw.get("avg_hr")),
-        "strava_id": raw.get("strava_id") if isinstance(raw.get("strava_id"), str) and raw.get("strava_id") else None,
         "zones": _zones(raw.get("zones") if raw.get("zones") is not None else raw.get("zone_seconds")),
     }
 
@@ -93,7 +92,7 @@ def _public(rows: list[dict]) -> list[dict]:
 
 
 def _logged(row: dict) -> bool:
-    return (isinstance(row.get("minutes"), int) and row["minutes"] > 0) or bool(row.get("strava_id"))
+    return isinstance(row.get("minutes"), int) and row["minutes"] > 0
 
 
 def week_bounds(day: date) -> tuple[date, date]:
@@ -175,7 +174,7 @@ def _hosted_rows(directory, token: str) -> list[dict]:
         user_id = directory._token_user(client, token)
         loaded = _rows_of(
             client.table("bike_sessions")
-            .select("done_on,minutes,distance_m,avg_hr,strava_id,zone_seconds")
+            .select("done_on,minutes,distance_m,avg_hr,zone_seconds")
             .eq("user_id", user_id)
             .execute()
         )
@@ -201,7 +200,6 @@ def _save_hosted(directory, token: str, row: dict | None, day: str) -> None:
                 "minutes": row.get("minutes"),
                 "distance_m": row.get("distance_m"),
                 "avg_hr": row.get("avg_hr"),
-                "strava_id": row.get("strava_id"),
                 "zone_seconds": row.get("zones"),
             },
             on_conflict="user_id,done_on",
@@ -270,7 +268,7 @@ def ensure_swap(principal: Principal, directory, day: date, *, easy: bool, befor
         raise ApiError(400, "That easy day cannot be a bike.")
     if already:
         return rows
-    row = {"date": iso, "minutes": None, "distance_m": None, "avg_hr": None, "strava_id": None, "zones": None}
+    row = {"date": iso, "minutes": None, "distance_m": None, "avg_hr": None, "zones": None}
     return _write(principal, directory, _replace(rows, row), row, iso)
 
 
@@ -314,44 +312,7 @@ def save_log(
         "minutes": logged,
         "distance_m": distance,
         "avg_hr": heart,
-        "strava_id": current.get("strava_id"),
         "zones": current.get("zones"),
-    }
-    return _write(principal, directory, _replace(rows, row), row, iso)
-
-
-def save_ride(
-    principal: Principal,
-    directory,
-    day: date,
-    *,
-    easy: bool,
-    before_race: bool,
-    minutes: int,
-    distance_m: int | None,
-    avg_hr: int | None,
-    strava_id: str,
-    zones: list[int] | None,
-) -> list[dict]:
-    """A Strava ride fills an empty swap. A hand log stays."""
-    rows = load_rows(principal, directory)
-    iso = day.isoformat()
-    current = _find(rows, iso)
-    if current is not None and current.get("strava_id") not in (None, strava_id) and _logged(current):
-        return rows
-    if current is not None and current.get("strava_id") is None and isinstance(current.get("minutes"), int):
-        return rows
-    already = current is not None
-    used = swaps_in_week(rows, day, skip=iso)
-    if not can_swap(easy=easy, before_race=before_race, swaps_already=used, already=already):
-        return rows
-    row = {
-        "date": iso,
-        "minutes": minutes,
-        "distance_m": distance_m,
-        "avg_hr": avg_hr,
-        "strava_id": strava_id,
-        "zones": zones,
     }
     return _write(principal, directory, _replace(rows, row), row, iso)
 

@@ -230,7 +230,6 @@ def cloud_sign_out() -> None:
         "rio_cloud_saved_hash",
         "rio_intro_seen",
         "rio_intro_force",
-        "rio_strava_prompt_seen",
         "rio_strava_offer",
         "rio_role_synced",
         "rio_cookie_write",
@@ -398,8 +397,6 @@ def _apply_bundle(bundle: dict) -> None:
             st.session_state["rio_no_watch_saved"] = settings["no_watch"]
         if "intro_seen" in profile:
             st.session_state["rio_intro_seen"] = profile.get("intro_seen") is True
-        if "strava_prompt_seen" in profile:
-            st.session_state["rio_strava_prompt_seen"] = profile.get("strava_prompt_seen") is True
         from engines.pace import canonical_easy_pace
 
         easy_text = canonical_easy_pace(profile.get("easy_pace"))

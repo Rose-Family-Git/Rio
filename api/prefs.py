@@ -69,20 +69,15 @@ def account_prefs(principal: Principal, directory) -> dict:
         if isinstance(local.get("name"), str) and local.get("name"):
             principal.display_name = str(local.get("name"))
     intro_seen = None
-    strava_prompt_seen = False
     preferred = ""
     if principal.kind == "hosted":
         if "intro_seen" in profile:
             intro_seen = profile.get("intro_seen") is True
-        if "strava_prompt_seen" in profile:
-            strava_prompt_seen = profile.get("strava_prompt_seen") is True
         if isinstance(profile.get("preferred"), str):
             preferred = profile["preferred"]
     else:
         if isinstance(raw.get("intro_seen"), bool):
             intro_seen = raw["intro_seen"]
-        if "strava_prompt_seen" in raw:
-            strava_prompt_seen = raw.get("strava_prompt_seen") is True
         local_preferred = raw.get("preferred") if principal.accounts_path is None else None
         if principal.accounts_path is not None:
             local_row = read_local(principal.accounts_path, principal.email) or {}
@@ -116,7 +111,6 @@ def account_prefs(principal: Principal, directory) -> dict:
         "usual_long_note": usual_long_note(usual),
         "profile": profile,
         "intro_seen": intro_seen,
-        "strava_prompt_seen": strava_prompt_seen,
         "preferred": preferred,
     }
 
@@ -138,7 +132,6 @@ def prefs_payload(resolved: dict) -> dict:
         "today": today.isoformat() if isinstance(today, date) else "",
         "logging": "done" if prefs.get("no_watch") is True else "times",
         "intro_seen": resolved.get("intro_seen"),
-        "strava_prompt_seen": resolved.get("strava_prompt_seen") is True,
         "preferred": resolved.get("preferred") or "",
         "show_ids": prefs.get("show_ids") is True,
         "compact": prefs.get("compact") is True,
