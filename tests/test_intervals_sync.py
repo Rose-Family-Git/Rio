@@ -23,8 +23,7 @@ if str(ROOT) not in sys.path:
 from fastapi.testclient import TestClient
 
 from api.errors import ApiError
-from api.intervals_backfill import DAY_CAP
-from api.intervals_client import DAILY_BUDGET, MSG_BUSY, MSG_NOT, MSG_SPENT, IntervalsClient, MemoryBudget
+from api.intervals_client import MSG_BUSY, MSG_NOT, MSG_SPENT, IntervalsClient, MemoryBudget, daily_cap
 from api.intervals_config import CREDENTIAL_NAMES, ENV_FLAG
 from api.intervals_flow import attempt_sync, status
 from api.main import create_app
@@ -243,24 +242,24 @@ def test_t12_test_sync_respects_the_rate_gate(monkeypatch, tmp_path: Path) -> No
     if transport.n != 6 or hub.budget.count != 6 or get_budget(store)["calls"] != 6:
         raise AssertionError((transport.n, hub.budget.count, get_budget(store)))
 
-    hub.budget.count = DAILY_BUDGET
+    hub.budget.count = daily_cap()
     spent = attempt_sync(app, OWNER, {})
     if spent["status"] != 429 or spent["content"] != {"detail": MSG_SPENT}:
         raise AssertionError(spent)
-    if transport.n != 6 or hub.budget.count != DAILY_BUDGET:
+    if transport.n != 6 or hub.budget.count != daily_cap():
         raise AssertionError((transport.n, hub.budget.count))
     for _ in range(5):
         extra = attempt_sync(app, OWNER, {})
-        if extra["content"] != {"detail": MSG_SPENT} or transport.n != 6 or hub.budget.count != DAILY_BUDGET:
+        if extra["content"] != {"detail": MSG_SPENT} or transport.n != 6 or hub.budget.count != daily_cap():
             raise AssertionError((extra, transport.n, hub.budget.count))
 
     hub.budget.count = 0
     hub.budget.sent = []
-    put_budget(store, calls=DAY_CAP, calls_day="2026-06-01")
+    put_budget(store, calls=daily_cap(), calls_day="2026-06-01")
     capped = attempt_sync(app, OWNER, {})
     if capped["content"] != {"detail": MSG_SPENT} or transport.n != 6:
         raise AssertionError((capped, transport.n))
-    if get_budget(store)["calls"] != DAY_CAP:
+    if get_budget(store)["calls"] != daily_cap():
         raise AssertionError(get_budget(store))
 
     put_backfill(store, OWNER, {"cursor_day": "2026-06-01", "mode": "poll", "last_polled_at": STAMP})

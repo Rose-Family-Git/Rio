@@ -13,23 +13,21 @@ import json
 import re
 from datetime import datetime, timezone
 
-from api.intervals_backfill import DAY_CAP
 from api.intervals_client import (
-    DAILY_BUDGET,
     MSG_BUSY,
     MSG_DOWN,
     MSG_NOT,
     MSG_SPENT,
     IntervalsClient,
     IntervalsClientError,
+    daily_cap,
+    read_shared_budget,
 )
 from ui.intervals_store import (
     IntervalsStoreError,
     connection_prefs,
     get_backfill,
     get_oauth,
-    get_budget,
-    put_budget,
 )
 
 _ATHLETE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_-]{0,79}$")
@@ -186,49 +184,28 @@ def _count(hub) -> int:
         return 0
     if isinstance(count, bool) or not isinstance(count, int) or count < 0:
         return 0
-    if count > DAILY_BUDGET:
-        return DAILY_BUDGET
+    cap = daily_cap()
+    if count > cap:
+        return cap
     return count
 
 
 def _room(store, now: datetime) -> int:
     """How many calls today's shared cap still allows. A missing read allows none."""
-    try:
-        row = get_budget(store)
-    except IntervalsStoreError:
+    row = read_shared_budget(store, now)
+    if row is None:
         return 0
-    today = now.astimezone(timezone.utc).strftime("%Y-%m-%d")
-    calls = 0
-    if isinstance(row, dict) and row.get("calls_day") == today:
-        found = row.get("calls")
-        if isinstance(found, bool) or not isinstance(found, int) or found < 0:
-            return 0
-        calls = found
-    if calls >= DAY_CAP:
+    cap = daily_cap()
+    calls = row["calls"]
+    if calls >= cap:
         return 0
-    return DAY_CAP - calls
+    return cap - calls
 
 
 def _charge(store, now: datetime, delta: int) -> None:
-    if isinstance(delta, bool) or not isinstance(delta, int) or delta <= 0:
-        return
-    today = now.astimezone(timezone.utc).strftime("%Y-%m-%d")
-    try:
-        row = get_budget(store)
-    except IntervalsStoreError:
-        return
-    calls = 0
-    if isinstance(row, dict) and row.get("calls_day") == today:
-        found = row.get("calls")
-        if isinstance(found, int) and not isinstance(found, bool) and found > 0:
-            calls = found
-    calls += delta
-    if calls > DAY_CAP:
-        calls = DAY_CAP
-    try:
-        put_budget(store, calls=calls, calls_day=today)
-    except IntervalsStoreError:
-        return
+    """The hub client already counted the call on the shared total."""
+    del store, now, delta
+    return
 
 
 def _remember(app, message: str) -> None:

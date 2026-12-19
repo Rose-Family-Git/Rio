@@ -380,31 +380,62 @@ def put_backfill(client, user_id: str, fields: dict) -> None:
     )
 
 
+_BUDGET_MAX = 2_147_483_647
+
+
 def get_budget(client) -> dict:
     """The shared daily call count. No athlete id and no token."""
     rows = _read(client, TABLE_BUDGET, [("id", BUDGET_ID)])
     if not rows:
-        return {"id": BUDGET_ID, "calls": 0, "calls_day": ""}
+        return {"id": BUDGET_ID, "calls": 0, "backfill_calls": 0, "calls_day": ""}
     row = rows[0]
     calls = row.get("calls")
     if isinstance(calls, bool) or not isinstance(calls, int) or calls < 0:
         calls = 0
-    if calls > 1000:
-        calls = 1000
-    return {"id": BUDGET_ID, "calls": calls, "calls_day": _day_out(row.get("calls_day"))}
+    if calls > _BUDGET_MAX:
+        calls = _BUDGET_MAX
+    backfill_calls = row.get("backfill_calls", 0)
+    if isinstance(backfill_calls, bool) or not isinstance(backfill_calls, int) or backfill_calls < 0:
+        backfill_calls = 0
+    if backfill_calls > _BUDGET_MAX:
+        backfill_calls = _BUDGET_MAX
+    return {
+        "id": BUDGET_ID,
+        "calls": calls,
+        "backfill_calls": backfill_calls,
+        "calls_day": _day_out(row.get("calls_day")),
+    }
 
 
-def put_budget(client, *, calls: int, calls_day: str) -> None:
+def put_budget(client, *, calls: int, calls_day: str, backfill_calls: int | None = None) -> None:
     """Store the shared daily call count. The row is not an athlete."""
-    if isinstance(calls, bool) or not isinstance(calls, int) or calls < 0 or calls > 1000:
+    if isinstance(calls, bool) or not isinstance(calls, int) or calls < 0 or calls > _BUDGET_MAX:
         raise IntervalsStoreError("io")
+    day = _day_in(calls_day)
+    kept = 0
+    if backfill_calls is None:
+        current = get_budget(client)
+        if current.get("calls_day") == (calls_day or ""):
+            found = current.get("backfill_calls", 0)
+            if isinstance(found, int) and not isinstance(found, bool) and found > 0:
+                kept = found
+    else:
+        if (
+            isinstance(backfill_calls, bool)
+            or not isinstance(backfill_calls, int)
+            or backfill_calls < 0
+            or backfill_calls > _BUDGET_MAX
+        ):
+            raise IntervalsStoreError("io")
+        kept = backfill_calls
     _write(
         client,
         TABLE_BUDGET,
         {
             "id": BUDGET_ID,
             "calls": calls,
-            "calls_day": _day_in(calls_day),
+            "backfill_calls": kept,
+            "calls_day": day,
             "updated_at": _now(),
         },
     )

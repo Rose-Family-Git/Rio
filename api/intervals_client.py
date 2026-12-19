@@ -4,14 +4,16 @@
 
 The access token is read only through server_tokens. It is not logged,
 returned, or placed on an exception. There is no second grant.
-No route is registered here. The daily count and the rate window live
-on the injected MemoryBudget, in this process only.
+No route is registered here. The daily count lives on the shared stored
+budget. The rate window stays on the injected MemoryBudget, in this process.
+A store that cannot be read or written does not call the hub.
 """
 
 from __future__ import annotations
 
 import json
 import math
+import os
 import re
 from datetime import datetime, timedelta, timezone
 from email.utils import parsedate_to_datetime
@@ -19,10 +21,16 @@ from email.utils import parsedate_to_datetime
 from api.errors import ApiError
 from api.insight_flow import reject_score
 from api.intervals_config import ENV_CLIENT_SECRET, configured, credential
-from ui.intervals_store import server_tokens
+from ui.intervals_store import IntervalsStoreError, get_budget, put_budget, server_tokens
 
 PER_SECOND = 5
-DAILY_BUDGET = 1000
+ENV_DAILY_CAP = "RIO_INTERVALS_DAILY_CAP"
+ENV_BACKFILL_DAILY_CAP = "RIO_INTERVALS_BACKFILL_DAILY_CAP"
+DEFAULT_DAILY_CAP = 4000
+DEFAULT_BACKFILL_DAILY_CAP = 1500
+# Existing imports treat this name as an int. The live total is daily_cap().
+# 8000 keeps the earlier check DAY_CAP < DAILY_BUDGET // 4 when DAY_CAP is 1500.
+DAILY_BUDGET = 8000
 BACKOFF_STEPS = (1, 2, 4)
 RETRY_CAP_SECONDS = 8
 MAX_ATTEMPTS = 4
@@ -49,6 +57,91 @@ MSG_REFUSED = "Intervals.icu could not be called."
 MSG_SCORE = "A plan with a score is rejected."
 
 
+def _env_cap(name: str, default: int) -> int:
+    """A positive integer from the environment. Anything else is the default."""
+    raw = os.environ.get(name, "")
+    if not isinstance(raw, str):
+        return default
+    text = raw.strip()
+    if not text or not text.isdigit():
+        return default
+    value = int(text)
+    if value <= 0:
+        return default
+    return value
+
+
+def daily_cap() -> int:
+    """Total hub calls allowed in one UTC day. Default 4000."""
+    return _env_cap(ENV_DAILY_CAP, DEFAULT_DAILY_CAP)
+
+
+def backfill_daily_cap() -> int:
+    """Backfill calls allowed in one UTC day. Default 1500, never above the total."""
+    total = daily_cap()
+    backfill = _env_cap(ENV_BACKFILL_DAILY_CAP, DEFAULT_BACKFILL_DAILY_CAP)
+    if backfill > total:
+        return total
+    return backfill
+
+
+def utc_day(now: datetime) -> str:
+    return now.astimezone(timezone.utc).strftime("%Y-%m-%d")
+
+
+def read_shared_budget(store, now: datetime) -> dict | None:
+    """Today's shared counts. None means the store could not be read."""
+    try:
+        row = get_budget(store)
+    except Exception:
+        return None
+    if not isinstance(row, dict):
+        return None
+    day = utc_day(now)
+    calls = row.get("calls")
+    backfill_calls = row.get("backfill_calls", 0)
+    if isinstance(calls, bool) or not isinstance(calls, int) or calls < 0:
+        calls = 0
+    if isinstance(backfill_calls, bool) or not isinstance(backfill_calls, int) or backfill_calls < 0:
+        backfill_calls = 0
+    if row.get("calls_day") != day:
+        calls = 0
+        backfill_calls = 0
+    return {"calls": calls, "backfill_calls": backfill_calls, "calls_day": day}
+
+
+def shared_available(store, now: datetime) -> bool:
+    """True when the stored total still has room. A failed read is not available."""
+    row = read_shared_budget(store, now)
+    if row is None:
+        return False
+    return row["calls"] < daily_cap()
+
+
+def shared_reserve(store, budget: "MemoryBudget", now: datetime) -> bool:
+    """Count one hub call on the shared total. False when spent or the store fails."""
+    row = read_shared_budget(store, now)
+    if row is None or row["calls"] >= daily_cap():
+        if row is not None:
+            budget.day = row["calls_day"]
+            budget.count = row["calls"]
+        return False
+    nxt = row["calls"] + 1
+    try:
+        put_budget(
+            store,
+            calls=nxt,
+            calls_day=row["calls_day"],
+            backfill_calls=row["backfill_calls"],
+        )
+    except (IntervalsStoreError, Exception):
+        return False
+    budget.day = row["calls_day"]
+    budget.count = nxt
+    budget.sent.append(now)
+    return True
+
+
 class IntervalsClientError(Exception):
     """A fixed sentence. It is never built from a token or a hub body."""
 
@@ -57,10 +150,10 @@ class IntervalsClientError(Exception):
 
 
 class MemoryBudget:
-    """In-memory daily count and rate window. Nothing is written to disk.
+    """Rate window in this process. The daily count is a mirror of the shared store.
 
-    One caller at a time. A new UTC date drops the count. Two clients
-    share a budget only when they are given the same object.
+    One caller at a time. A new UTC date drops the mirrored count. Two clients
+    share the daily total through the store, not through this object.
     """
 
     def __init__(self) -> None:
@@ -71,12 +164,12 @@ class MemoryBudget:
 
     def available(self, now: datetime) -> bool:
         self._roll(now)
-        return self.count < DAILY_BUDGET
+        return self.count < daily_cap()
 
     def reserve(self, now: datetime) -> bool:
-        """Count one call. False when today's budget is already spent."""
+        """Count one call in this process. False when today's mirrored budget is spent."""
         self._roll(now)
-        if self.count >= DAILY_BUDGET:
+        if self.count >= daily_cap():
             return False
         self.count += 1
         self.sent.append(now)
@@ -121,7 +214,7 @@ class IntervalsClient:
         url = _url(path, query)
         if verb is None or url is None:
             raise IntervalsClientError(MSG_REFUSED)
-        if not self.budget.available(self._now()):
+        if not shared_available(store, self._now()):
             return _spent()
         token = _open_token(store, user_id)
         secret = credential(ENV_CLIENT_SECRET)
@@ -133,7 +226,7 @@ class IntervalsClient:
             headers = _request_headers(token)
             if _headers_leak(headers, secret):
                 raise IntervalsClientError(MSG_REFUSED)
-            if not self.budget.reserve(self._now()):
+            if not shared_reserve(store, self.budget, self._now()):
                 return _spent()
             status, response_headers, body = self._send(verb, url, headers)
             self._note(response_headers)

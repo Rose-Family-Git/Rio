@@ -17,7 +17,7 @@ import re
 from datetime import date, datetime, timedelta, timezone
 
 from api.errors import ApiError
-from api.intervals_client import IntervalsClientError
+from api.intervals_client import IntervalsClientError, backfill_daily_cap, daily_cap, read_shared_budget
 from api.intervals_config import configured
 from api.strava_flow import recent_sync_due
 from api.intervals_import import import_activities
@@ -26,7 +26,6 @@ from ui.intervals_store import (
     IntervalsStoreError,
     connection_prefs,
     get_backfill,
-    get_budget,
     list_activities,
     put_backfill,
     put_budget,
@@ -36,10 +35,11 @@ from ui.intervals_store import (
 RECENT_DAYS = 84
 OLDER_DAYS = 365
 CHUNK_DAYS = 7
-# One step, one catch-up, and one UTC day. Each is far under the daily budget.
+# One step stays small. The live day and run caps come from backfill_daily_cap().
+# DAY_CAP and RUN_CAP stay ints at the default so earlier imports keep working.
 STEP_CAP = 8
-RUN_CAP = 160
-DAY_CAP = 160
+RUN_CAP = 1500
+DAY_CAP = 1500
 CATCH_UP_SECONDS = 600
 
 REASON_FLAG_OFF = "activity_intervals_flag_off"
@@ -130,7 +130,8 @@ class Backfill:
         started = self._moment()
         total = 0
         last = _result(REASON_DONE, 0, "", 0)
-        while total < RUN_CAP:
+        run_cap = backfill_daily_cap()
+        while total < run_cap:
             if (self._moment() - started).total_seconds() >= CATCH_UP_SECONDS:
                 break
             last = self.step(user_id)
@@ -276,46 +277,58 @@ class Backfill:
     def _hub(self, user_id: str, path: str, query: dict | None = None):
         if self._blocked():
             return None, "budget"
-        before = self.hub.budget.count
+        before_row = read_shared_budget(self.store, self._moment())
+        if before_row is None:
+            return None, "paused"
+        before = before_row["calls"]
         failed = False
         result = None
         try:
             result = self.hub.call(self.store, user_id, "GET", path, query=query)
         except (IntervalsClientError, ApiError):
             failed = True
-        delta = self.hub.budget.count - before
+        after_row = read_shared_budget(self.store, self._moment())
+        if after_row is None:
+            return None, "paused"
+        delta = after_row["calls"] - before
         if delta < 0:
             delta = 0
-        self._charge(delta)
+        self._charge_backfill(delta)
         self.step_calls += delta
         if failed or not isinstance(result, dict) or result.get("ok") is not True:
             return None, "paused"
         return result.get("body"), "ok"
 
     def _blocked(self) -> bool:
-        if self._persisted() >= DAY_CAP:
+        cap = backfill_daily_cap()
+        if self._persisted() >= cap:
             return True
-        if self.hub.budget.count >= DAY_CAP:
+        row = read_shared_budget(self.store, self._moment())
+        if row is None:
             return True
-        return not self.hub.budget.available(self._moment())
+        if row["calls"] >= daily_cap():
+            return True
+        return False
 
     def _persisted(self) -> int:
-        row = get_budget(self.store)
-        if row.get("calls_day") != self._today().isoformat():
-            return 0
-        calls = row.get("calls")
-        if isinstance(calls, bool) or not isinstance(calls, int):
-            return 0
-        return calls
+        row = read_shared_budget(self.store, self._moment())
+        if row is None:
+            return backfill_daily_cap()
+        return row["backfill_calls"]
 
-    def _charge(self, delta: int) -> None:
+    def _charge_backfill(self, delta: int) -> None:
         if delta <= 0:
             return
-        today = self._today().isoformat()
-        calls = self._persisted() + delta
-        if calls > 1000:
-            calls = 1000
-        put_budget(self.store, calls=calls, calls_day=today)
+        row = read_shared_budget(self.store, self._moment())
+        if row is None:
+            raise IntervalsStoreError("io")
+        backfill_calls = row["backfill_calls"] + delta
+        put_budget(
+            self.store,
+            calls=row["calls"],
+            calls_day=row["calls_day"],
+            backfill_calls=backfill_calls,
+        )
 
     def _load(self, user_id: str) -> dict:
         today = self._today()

@@ -28,7 +28,6 @@ from fastapi.testclient import TestClient
 from api.errors import ApiError
 from api.intervals_client import (
     BACKOFF_STEPS,
-    DAILY_BUDGET,
     HEADER_LIMIT,
     HEADER_REMAINING,
     HEADER_RESET,
@@ -44,6 +43,7 @@ from api.intervals_client import (
     IntervalsClient,
     IntervalsClientError,
     MemoryBudget,
+    daily_cap,
 )
 from api.intervals_config import CREDENTIAL_NAMES, ENV_CLIENT_SECRET, ENV_FLAG
 from api.main import create_app
@@ -51,6 +51,7 @@ from ui.intervals_permission import INTERVALS_SCOPE
 from ui.intervals_store import (
     ENV_TOKEN_KEY,
     TABLE_ACTIVITIES,
+    TABLE_BUDGET,
     TABLE_CONNECTIONS,
     TABLE_OAUTH,
     activity_counts,
@@ -115,6 +116,7 @@ class MemoryClient:
             TABLE_OAUTH: [],
             TABLE_CONNECTIONS: [],
             TABLE_ACTIVITIES: [],
+            TABLE_BUDGET: [],
         }
 
     def table(self, name: str) -> "_Query":
@@ -163,6 +165,8 @@ class _Query:
 def _same(table: str, item: dict, row: dict) -> bool:
     if table == TABLE_ACTIVITIES:
         return item.get("user_id") == row.get("user_id") and item.get("activity_id") == row.get("activity_id")
+    if table == TABLE_BUDGET:
+        return item.get("id") == row.get("id")
     return item.get("user_id") == row.get("user_id")
 
 
@@ -399,16 +403,18 @@ def _phase_retry(store) -> None:
 
 
 def _phase_budget(monkeypatch, store) -> None:
+    store.tables[TABLE_BUDGET] = []
     clock = Clock()
     transport = Transport(clock, _ok)
     budget = MemoryBudget()
     client = _client(clock, transport, budget)
-    for _ in range(DAILY_BUDGET):
+    cap = daily_cap()
+    for _ in range(cap):
         result = client.call(store, OWNER, "GET", PATH)
         if result.get("ok") is not True:
             raise AssertionError(result)
     spent_at = transport.n
-    if spent_at != DAILY_BUDGET or budget.count != DAILY_BUDGET:
+    if spent_at != cap or budget.count != cap:
         raise AssertionError((spent_at, budget.count))
     refused = client.call(store, OWNER, "GET", PATH)
     if refused != {"ok": False, "refused": True, "detail": MSG_SPENT}:
@@ -434,22 +440,23 @@ def _phase_budget(monkeypatch, store) -> None:
     if nxt.get("ok") is not True or transport.n != spent_at + 1 or budget.count != 1:
         raise AssertionError((nxt, transport.n, budget.count))
 
+    store.tables[TABLE_BUDGET] = []
     clock = Clock()
     budget = MemoryBudget()
 
     def wall(n: int):
-        if n <= DAILY_BUDGET - 2:
+        if n <= daily_cap() - 2:
             return (200, {}, {"id": "act-1"})
         return (429, {}, {"error": "later"})
 
     transport = Transport(clock, wall)
     client = _client(clock, transport, budget)
-    for _ in range(DAILY_BUDGET - 2):
+    for _ in range(daily_cap() - 2):
         client.call(store, OWNER, "GET", PATH)
     result = client.call(store, OWNER, "GET", PATH)
-    if result != refused or transport.n != DAILY_BUDGET:
+    if result != refused or transport.n != daily_cap():
         raise AssertionError((result, transport.n))
-    if client.call(store, OWNER, "GET", PATH) != refused or transport.n != DAILY_BUDGET:
+    if client.call(store, OWNER, "GET", PATH) != refused or transport.n != daily_cap():
         raise AssertionError("the refusal called the hub")
 
 
