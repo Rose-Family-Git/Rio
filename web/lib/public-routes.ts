@@ -26,6 +26,7 @@ export function isPublicPath(pathname: string): boolean {
 export const PRIVATE_PREFIXES = [
   "/activity",
   "/admin",
+  "/coach-signup",
   "/api",
   "/core",
   "/creators",

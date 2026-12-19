@@ -1,7 +1,9 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useState } from "react";
 import { ApiError, api } from "@/lib/api";
+import { useAuth } from "@/lib/auth";
 import { coachChangeHeading, shareFromStored, type TeamMine } from "@/lib/team";
 import { ErrorText } from "./ErrorText";
 import { Expander } from "./Expander";
@@ -15,6 +17,7 @@ export function YourTeam({ framed = true, teams = false }: { framed?: boolean; t
   const [closed, setClosed] = useState(false);
   const [busy, setBusy] = useState(false);
   const [leaveOk, setLeaveOk] = useState(false);
+  const { athlete } = useAuth();
 
   useEffect(() => {
     if (!teams) return;
@@ -108,6 +111,11 @@ export function YourTeam({ framed = true, teams = false }: { framed?: boolean; t
       {note ? <p className="rio-settings-note">{note}</p> : null}
       {loading ? <p className="rio-wait">Loading</p> : null}
       {!loading && closed ? <p className="rio-settings-note">Team join is not available.</p> : null}
+      {athlete?.role !== "coach" && athlete?.role !== "admin" ? (
+        <p className="rio-settings-note">
+          <Link href="/coach-signup">Coach sign-up</Link>
+        </p>
+      ) : null}
       {!loading && !closed && member == null ? (
         <JoinTeam
           onJoined={() => {

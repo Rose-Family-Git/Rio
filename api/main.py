@@ -18,6 +18,8 @@ from api.account_routes import router as account_router
 from api.account_routes import username_router
 from api.bike_routes import router as bike_router
 from api.admin_routes import router as admin_router
+from api.coach_request_routes import admin_router as coach_request_admin_router
+from api.coach_request_routes import router as coach_request_router
 from api.email_routes import router as email_router
 from api.errors import ApiError
 from api.fixture_routes import router as fixture_router
@@ -111,6 +113,10 @@ def create_app(
             path == "/teams"
             or path.startswith("/teams/")
             or path in ("/admin/membership", "/admin/role")
+            or path == "/coach-requests"
+            or path.startswith("/coach-requests/")
+            or path == "/admin/coach-requests"
+            or path.startswith("/admin/coach-requests/")
         ):
             response.headers["Cache-Control"] = "no-store"
         return response
@@ -130,6 +136,8 @@ def create_app(
     app.include_router(review_admin_router)
     app.include_router(season_router)
     app.include_router(admin_router)
+    app.include_router(coach_request_router)
+    app.include_router(coach_request_admin_router)
     app.include_router(fixture_router)
     app.include_router(strava_router)
     app.include_router(insight_router)

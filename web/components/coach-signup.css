@@ -1,0 +1,221 @@
+/* CS-ENG live coach sign-up. Matches the approved CS-01 to CS-03 layout.
+   Type sizes 16/24/32/48, 16px rhythm, 44px targets. */
+
+.rio-cs {
+  min-height: 100%;
+  background: var(--surface);
+  color: var(--ink);
+}
+
+.rio-cs-main {
+  padding: 32px var(--gutter) 48px;
+  max-width: 72rem;
+}
+
+.rio-cs h1,
+.rio-cs h2,
+.rio-cs p {
+  margin: 0;
+}
+
+.rio-cs h1 {
+  font-family: var(--display);
+  font-weight: 800;
+  letter-spacing: -0.04em;
+  font-size: var(--fs-32);
+  line-height: 32px;
+}
+
+@media (min-width: 768px) {
+  .rio-cs h1 {
+    font-size: var(--fs-48);
+    line-height: 48px;
+  }
+}
+
+.rio-cs h2 {
+  font-size: var(--fs-24);
+  line-height: 32px;
+  font-weight: 700;
+}
+
+.rio-cs-lede,
+.rio-cs-main > p,
+.rio-cs-card p,
+.rio-cs-empty {
+  margin-top: 16px;
+}
+
+.rio-cs-lede {
+  max-width: 40rem;
+  color: var(--ink-2);
+}
+
+.rio-cs-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  margin-top: 16px;
+}
+
+.rio-cs-form {
+  max-width: 40rem;
+  margin-top: 16px;
+}
+
+.rio-cs-field {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  margin-top: 16px;
+}
+
+.rio-cs-label-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 16px;
+}
+
+.rio-cs label {
+  font-size: var(--fs-16);
+  line-height: 24px;
+  font-weight: 700;
+}
+
+.rio-cs-label-row span,
+.rio-cs-check span {
+  font-weight: 400;
+}
+
+.rio-cs input[type="text"],
+.rio-cs textarea {
+  width: 100%;
+  min-height: 44px;
+  padding: 16px;
+  border: 1px solid var(--line-input);
+  border-radius: var(--radius-input);
+  background: var(--raised);
+  color: var(--ink);
+  font-size: var(--fs-16);
+  line-height: 24px;
+}
+
+.rio-cs textarea {
+  min-height: 144px;
+  resize: vertical;
+}
+
+.rio-cs-check {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  min-height: 44px;
+  font-weight: 400;
+}
+
+.rio-cs-check input {
+  width: 44px;
+  height: 44px;
+  min-width: 44px;
+  min-height: 44px;
+  margin: 0;
+  accent-color: var(--button);
+}
+
+.rio-cs-error {
+  margin: 0;
+  color: var(--danger);
+  font-size: var(--fs-16);
+  line-height: 24px;
+}
+
+.rio-cs-primary,
+.rio-cs-secondary,
+.rio-cs-banner a {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  min-width: 44px;
+  padding: 0 16px;
+  font-size: var(--fs-16);
+  line-height: 24px;
+}
+
+.rio-cs-primary {
+  margin-top: 16px;
+  border: 0;
+  background: var(--button);
+  color: #fff;
+  cursor: pointer;
+}
+
+.rio-cs-primary:hover {
+  background: var(--button-hover);
+}
+
+.rio-cs-primary:active {
+  background: var(--button-active);
+}
+
+.rio-cs-secondary {
+  cursor: pointer;
+  border: 1px solid var(--line-input);
+  background: var(--raised);
+  color: var(--ink);
+}
+
+.rio-cs-actions .rio-cs-primary,
+.rio-cs-actions .rio-cs-secondary {
+  margin-top: 0;
+}
+
+.rio-cs-card {
+  margin-top: 16px;
+  padding: 16px;
+  border: var(--hairline);
+  border-radius: var(--radius-card);
+  background: var(--surface);
+}
+
+.rio-cs-queue {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.rio-cs-status-approved {
+  color: var(--success);
+  font-weight: 700;
+}
+
+.rio-cs-status-declined {
+  color: var(--danger);
+  font-weight: 700;
+}
+
+.rio-cs-status-pending {
+  color: var(--ink-2);
+  font-weight: 700;
+}
+
+.rio-cs-banner {
+  margin-top: 16px;
+  padding: 16px;
+  border: var(--hairline);
+  border-radius: var(--radius-card);
+  background: var(--surface);
+}
+
+.rio-cs-banner a {
+  margin-top: 16px;
+  border: 0;
+  background: var(--button);
+  color: #fff;
+  text-decoration: none;
+}
+
+.page-admin .rio-cs-queue-wrap {
+  margin-top: 16px;
+}
