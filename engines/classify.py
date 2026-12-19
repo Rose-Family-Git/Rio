@@ -17,6 +17,7 @@ from datetime import date, datetime
 from decimal import Decimal, InvalidOperation
 from pathlib import Path
 
+from engines.normalize import prepare_classify_payload
 from engines.pace import family_fraction, reference_800
 from engines.pace_config import get_pace_config
 from engines.pace_config import print_ontology_version as print_pace_ontology
@@ -109,14 +110,15 @@ def classify(payload: dict | list, athlete: object = None, on: object = None) ->
     A session matches one family or none.
     """
     get_pace_config()
-    laps = normalize(payload)["laps"]
+    prepared, merged, original = prepare_classify_payload(payload)
+    laps = normalize(prepared)["laps"]
 
     if not laps:
-        return _result("unsure", ["no_pattern"])
+        return _kept(_result("unsure", ["no_pattern"]), merged, original)
 
     # If rest is missing, family = unsure. Do not guess.
     if _interval_rests(laps) is None:
-        return _result("unsure", ["rest_missing"])
+        return _kept(_result("unsure", ["rest_missing"]), merged, original)
 
     ratios, reference_s = _ratios_against_reference(laps, payload, athlete, on)
     anaerobic = _anaerobic_codes(laps, ratios)
@@ -191,15 +193,15 @@ def classify(payload: dict | list, athlete: object = None, on: object = None) ->
         matched.append(_result("race_readiness", ["single_800m", "race_effort"]))
 
     if len(matched) == 1:
-        return matched[0]
+        return _kept(matched[0], merged, original)
     # Two rules fired. Do not guess.
     if len(matched) > 1:
-        return _result("unsure", ["conflicting_rules"])
+        return _kept(_result("unsure", ["conflicting_rules"]), merged, original)
     # One continuous run. The bands meet, so the pace names one family.
     covered = _continuous_from_band(laps, reference_s)
     if covered is not None:
-        return covered
-    return _result("unsure", ["no_pattern"])
+        return _kept(covered, merged, original)
+    return _kept(_result("unsure", ["no_pattern"]), merged, original)
 
 
 def _ratios_against_reference(
@@ -277,6 +279,19 @@ def _result(family: str, reason_codes: list[str]) -> dict:
         "confidence": confidence,
         "ontology_version": ONTOLOGY_VERSION,
     }
+
+
+def _kept(result: dict, merged: bool, original: list) -> dict:
+    """Record an auto-lap merge and keep the laps as they arrived."""
+    if not merged:
+        return result
+    codes = list(result.get("reason_codes") or [])
+    if "auto_laps_merged" not in codes:
+        codes.append("auto_laps_merged")
+    kept = dict(result)
+    kept["reason_codes"] = codes
+    kept["original_laps"] = original
+    return kept
 
 
 def _pace_ratios(laps: list[dict], reference_pace: float) -> list[float] | None:

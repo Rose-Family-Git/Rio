@@ -241,6 +241,10 @@ def _hub_from_row(row: dict) -> dict:
                 item["distance"] = step["distance_m"]
             if step.get("seconds") is not None:
                 item["elapsed_time"] = step["seconds"]
+            if isinstance(step.get("trigger"), int) and not isinstance(step.get("trigger"), bool):
+                item["trigger"] = step["trigger"]
+            if isinstance(step.get("wkt_step"), int) and not isinstance(step.get("wkt_step"), bool):
+                item["wkt_step"] = step["wkt_step"]
             if item:
                 intervals.append(item)
         if intervals:

@@ -175,6 +175,9 @@ def _finish(row: dict, athlete: dict | None) -> dict:
         "reason_codes": list(found.get("reason_codes") or []),
         "ontology_version": found.get("ontology_version"),
     }
+    if done.get("auto_laps_undo") is True:
+        payload = dict(payload)
+        payload["auto_laps_undo"] = True
     labeled = classify(payload, athlete, done["date"])
     done["classification"] = {
         "family": labeled.get("family"),
@@ -182,6 +185,8 @@ def _finish(row: dict, athlete: dict | None) -> dict:
         "confidence": labeled.get("confidence"),
         "ontology_version": labeled.get("ontology_version"),
     }
+    if isinstance(labeled.get("original_laps"), list):
+        done["original_laps"] = labeled.get("original_laps")
     version = labeled.get("ontology_version")
     if version in ("v0.1", "rio/v0.3"):
         done["ontology_version"] = version
@@ -385,6 +390,8 @@ def _splits(raw: object) -> list:
             continue
         step = {}
         role = item.get("type")
+        if not isinstance(role, str):
+            role = item.get("role")
         if isinstance(role, str):
             folded = role.strip().lower().replace(" ", "_").replace("-", "_")
             if folded == "work":
@@ -394,14 +401,42 @@ def _splits(raw: object) -> list:
             elif folded and len(folded) <= 40 and folded.replace("_", "").isalnum():
                 step["role"] = folded
         distance = _positive(item.get("distance"), whole=False)
+        if distance is None:
+            distance = _positive(item.get("distance_m"), whole=False)
         if distance is not None:
             step["distance_m"] = distance
         seconds = _split_seconds(item.get("elapsed_time"))
+        if seconds is None:
+            seconds = _split_seconds(item.get("seconds"))
         if seconds is not None:
             step["seconds"] = seconds
+        trigger = _lap_index(item.get("trigger"))
+        if trigger is None:
+            trigger = _lap_index(item.get("lap_trigger"))
+        if trigger is not None:
+            step["trigger"] = trigger
+        wkt_step = _lap_index(item.get("wkt_step"))
+        if wkt_step is None:
+            wkt_step = _lap_index(item.get("wkt_step_index"))
+        if wkt_step is not None:
+            step["wkt_step"] = wkt_step
+        if item.get("manual") is True or trigger == 0:
+            step["trigger"] = 0
         if step:
             steps.append(step)
     return steps
+
+
+def _lap_index(value: object) -> int | None:
+    if isinstance(value, bool) or value is None:
+        return None
+    if isinstance(value, int) and value >= 0:
+        return value
+    if isinstance(value, float) and value == int(value) and value >= 0:
+        return int(value)
+    if isinstance(value, str) and value.strip().isdigit():
+        return int(value.strip())
+    return None
 
 
 def _split_seconds(value: object):
@@ -539,6 +574,70 @@ def _scored(value: object) -> bool:
     if isinstance(value, list):
         return any(_scored(item) for item in value)
     return False
+
+
+def session_device_view(store, user_id: str, day: str, athlete: object, *, undo: bool = False) -> dict | None:
+    """Lap roles and the classification for one day's hub or upload row."""
+    if not isinstance(day, str) or len(day) < 10:
+        return None
+    chosen = None
+    for row in list_activities(store, user_id):
+        if not isinstance(row, dict):
+            continue
+        start = row.get("start_local")
+        if not isinstance(start, str) or start[:10] != day[:10]:
+            continue
+        splits = row.get("splits")
+        if not isinstance(splits, list) or not splits:
+            continue
+        chosen = row
+        break
+    if chosen is None:
+        return None
+    laps = []
+    for step in chosen.get("splits") or []:
+        if not isinstance(step, dict):
+            continue
+        item = {"role": _display_role(step.get("role"))}
+        if step.get("distance_m") is not None:
+            item["distance_m"] = step.get("distance_m")
+        if step.get("seconds") is not None:
+            item["seconds"] = step.get("seconds")
+        if isinstance(step.get("trigger"), int) and not isinstance(step.get("trigger"), bool):
+            item["trigger"] = step.get("trigger")
+        if isinstance(step.get("wkt_step"), int) and not isinstance(step.get("wkt_step"), bool):
+            item["wkt_step"] = step.get("wkt_step")
+        laps.append(item)
+    payload = {"intervals": chosen.get("splits"), "date": day[:10]}
+    if undo:
+        payload["auto_laps_undo"] = True
+    who = _athlete(athlete)
+    labeled = classify(payload, who, day[:10]) if who is not None else _unsure("no_pattern")
+    codes = list(labeled.get("reason_codes") or [])
+    return {
+        "activity_id": chosen.get("activity_id") or "",
+        "device_laps": laps,
+        "auto_laps_merged": (not undo) and "auto_laps_merged" in codes,
+        "auto_laps_undo": undo is True,
+        "classification": {
+            "family": labeled.get("family"),
+            "reason_codes": codes,
+            "confidence": labeled.get("confidence"),
+            "ontology_version": labeled.get("ontology_version"),
+        },
+        "original_laps": list(chosen.get("splits") or []),
+    }
+
+
+def _display_role(role: object) -> str:
+    text = str(role or "work").strip().lower().replace("-", "_").replace(" ", "_")
+    if text in {"rest", "recovery", "recover"}:
+        return "rest"
+    if text in {"warmup", "warm_up"}:
+        return "warmup"
+    if text in {"cooldown", "cool_down"}:
+        return "cooldown"
+    return "work"
 
 
 def _log(activity_id: str) -> None:

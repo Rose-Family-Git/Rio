@@ -259,6 +259,7 @@ function SessionBody({ initialDate }: { initialDate: string }) {
         {mode === "activity" && extra ? <ActivityCard row={extra} /> : null}
         {mode === "ready" && session ? (
           <Workout
+            key={`${session.date}:${session.digest}`}
             session={session}
             units={athlete?.prefs.units === "km" ? "km" : "miles"}
             today={athlete?.today || ""}
@@ -347,6 +348,8 @@ function Workout({
   onSaved: () => void;
 }) {
   const [offer, setOffer] = useState<BikeOffer | null>(null);
+  const [lapsUndone, setLapsUndone] = useState(session.auto_laps_undo === true);
+  const [lapView, setLapView] = useState(session);
   const prescription = session.prescription;
   const note = session.note && session.viewed !== true ? session.note : null;
   const active = offer != null && (offer.offer || offer.swapped);
@@ -376,13 +379,28 @@ function Workout({
       ? null
       : session.logging === "done"
         ? (
-          <Watchless session={session} onSaved={onSaved} />
+          <Watchless session={session} onSaved={onSaved} lapsUndone={lapsUndone} />
         )
         : session.boxes > 0
           ? (
-            <ResultForm key={`${session.digest}:${session.summary}`} session={session} onSaved={onSaved} />
+            <ResultForm
+              key={`${session.digest}:${session.summary}`}
+              session={session}
+              onSaved={onSaved}
+              lapsUndone={lapsUndone}
+            />
           )
           : null;
+  const deviceLaps = (
+    <DeviceLaps
+      session={lapView}
+      undone={lapsUndone}
+      onUndo={(next) => {
+        setLapsUndone(next.auto_laps_undo === true);
+        setLapView({ ...session, ...next });
+      }}
+    />
+  );
   const adjust = hideRun ? null : (
     <SessionAdjust
       date={session.date}
@@ -461,6 +479,7 @@ function Workout({
               <Field label="Target outcome" value={session.target || "—"} />
             </Disclosure>
           ) : null}
+          {deviceLaps}
           {log}
           {adjust}
           <LogRun date={session.date} lockDate showReps={session.quality} />
@@ -620,7 +639,81 @@ function PrepBody({ block }: { block: PrepBlock }) {
   );
 }
 
-function ResultForm({ session, onSaved }: { session: SessionResponse; onSaved: () => void }) {
+const LAP_ROLE_LABEL: Record<string, string> = {
+  work: "work",
+  rest: "rest",
+  warmup: "warm-up",
+  cooldown: "cool-down",
+};
+
+function DeviceLaps({
+  session,
+  undone,
+  onUndo,
+}: {
+  session: SessionResponse;
+  undone: boolean;
+  onUndo: (next: {
+    device_laps?: SessionResponse["device_laps"];
+    auto_laps_merged?: boolean;
+    auto_laps_undo?: boolean;
+    classification?: SessionResponse["classification"];
+    original_laps?: SessionResponse["original_laps"];
+  }) => void;
+}) {
+  const laps = session.device_laps || [];
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  if (!laps.length) return null;
+  const merged = session.auto_laps_merged === true && !undone;
+  return (
+    <div className="rio-confirm">
+      <p className="rio-mark-label">Confirm reps</p>
+      <ul className="rio-device-laps" aria-label="Lap roles">
+        {laps.map((lap, index) => (
+          <li key={`${lap.role || "work"}-${index}`}>
+            Lap {index + 1} · {LAP_ROLE_LABEL[lap.role || "work"] || "work"}
+          </li>
+        ))}
+      </ul>
+      {merged ? (
+        <>
+          <p className="rio-settings-note">Auto-laps combined into one run</p>
+          <button
+            type="button"
+            className="rio-secondary"
+            disabled={busy || previewing()}
+            onClick={() => {
+              if (previewing()) return;
+              setBusy(true);
+              setError("");
+              void api
+                .autoLaps(session.date, true)
+                .then((body) => onUndo(body))
+                .catch((caught: unknown) => {
+                  setError(caught instanceof ApiError ? caught.message : "Those laps could not be restored.");
+                })
+                .finally(() => setBusy(false));
+            }}
+          >
+            Undo
+          </button>
+        </>
+      ) : null}
+      {error ? <ErrorText>{error}</ErrorText> : null}
+    </div>
+  );
+}
+
+function ResultForm({
+  session,
+  onSaved,
+  lapsUndone,
+}: {
+  session: SessionResponse;
+  onSaved: () => void;
+  lapsUndone: boolean;
+}) {
   const count = session.boxes;
   const seeded = (session.seed || []).map((slot) => (slot == null ? "" : String(slot)));
   while (seeded.length < count) seeded.push("");
@@ -687,7 +780,10 @@ function ResultForm({ session, onSaved }: { session: SessionResponse; onSaved: (
     const flight = queue.current.push({ text, slots }, mode, async (next) => {
       setError("");
       try {
-        const saved = await api.postResult({ date: session.date, text: next.text, slots: next.slots }, digestRef.current);
+        const saved = await api.postResult(
+          { date: session.date, text: next.text, slots: next.slots, auto_laps_undo: lapsUndone },
+          digestRef.current,
+        );
         if (saved.digest) digestRef.current = saved.digest;
         setPending(null);
         setAcknowledged(Boolean(next.text));
@@ -842,7 +938,15 @@ function ResultForm({ session, onSaved }: { session: SessionResponse; onSaved: (
   );
 }
 
-function Watchless({ session, onSaved }: { session: SessionResponse; onSaved: () => void }) {
+function Watchless({
+  session,
+  onSaved,
+  lapsUndone,
+}: {
+  session: SessionResponse;
+  onSaved: () => void;
+  lapsUndone: boolean;
+}) {
   const saved = session.actual;
   const same = saved && saved.template_id === session.session.template_id ? saved : null;
   const [time, setTime] = useState("");
@@ -866,7 +970,13 @@ function Watchless({ session, onSaved }: { session: SessionResponse; onSaved: ()
       setError("");
       try {
         const spoken = postelOutbound(time);
-        await api.watchless({ date: session.date, outcome: "", time: spoken === null ? time : spoken, missed: flag });
+        await api.watchless({
+          date: session.date,
+          outcome: "",
+          time: spoken === null ? time : spoken,
+          missed: flag,
+          auto_laps_undo: lapsUndone,
+        });
         setPending(false);
         onSaved();
       } catch (caught) {
