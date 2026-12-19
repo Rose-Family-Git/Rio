@@ -343,13 +343,49 @@ def _whole(raw: str) -> int | None:
     return int(raw)
 
 
-def _low_pause_seconds(headers: dict) -> int | None:
-    """Seconds to wait when remaining is under 10% of limit. None means no pause."""
-    limit = _whole(_header(headers, HEADER_LIMIT))
-    remaining = _whole(_header(headers, HEADER_REMAINING))
-    if limit is None or remaining is None or limit <= 0:
+def _windows(raw: str) -> tuple[int, ...] | None:
+    """One integer, or a comma pair. None means missing or unusable.
+
+    Intervals.icu documents X-RateLimit-Limit as '<15m limit>,<daily limit>'
+    and X-RateLimit-Remaining as the matching remaining counts. Spaces around
+    the comma are trimmed. A plain single integer keeps the earlier parse.
+    """
+    if not raw:
         return None
-    if remaining * 10 >= limit:
+    if "," not in raw:
+        value = _whole(raw)
+        if value is None:
+            return None
+        return (value,)
+    parts = [part.strip() for part in raw.split(",")]
+    if len(parts) != 2:
+        return None
+    first = _whole(parts[0])
+    second = _whole(parts[1])
+    if first is None or second is None:
+        return None
+    return (first, second)
+
+
+def _window_low(limit: int, remaining: int) -> bool:
+    """True when remaining is under 10% of a positive limit."""
+    if limit <= 0:
+        return False
+    return remaining * 10 < limit
+
+
+def _low_pause_seconds(headers: dict) -> int | None:
+    """Seconds to wait when remaining is under 10% of limit. None means no pause.
+
+    A comma pair pauses when either window is under 10%. A missing, empty,
+    or unparseable Limit or Remaining header means no pause. X-RateLimit-Reset
+    is optional: a missing or unusable value still pauses for one second.
+    """
+    limits = _windows(_header(headers, HEADER_LIMIT))
+    remaining = _windows(_header(headers, HEADER_REMAINING))
+    if limits is None or remaining is None or len(limits) != len(remaining):
+        return None
+    if not any(_window_low(limit, left) for limit, left in zip(limits, remaining)):
         return None
     reset = _whole(_header(headers, HEADER_RESET))
     if reset is not None and 1 <= reset <= LOW_PAUSE_CAP:

@@ -38,6 +38,30 @@ export default defineConfig({
         NEXT_PUBLIC_GA_ID: E2E_GA_ID,
       },
     },
+    {
+      command: "npm run dev -- --hostname 127.0.0.1 --port 3017",
+      url: "http://127.0.0.1:3017/sign-in",
+      reuseExistingServer: !process.env.CI,
+      timeout: 120_000,
+      env: {
+        NEXT_PUBLIC_RIO_API_URL: "http://localhost:8000",
+        NEXT_PUBLIC_PASSWORD_RESET_ENABLED: "true",
+        NEXT_PUBLIC_RIO_TEAMS_ENABLED: "true",
+        NEXT_PUBLIC_GA_ID: E2E_GA_ID,
+        RIO_NEXT_DIST_DIR: ".next/coach-signup",
+      },
+    },
   ],
-  projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"] } }],
+  projects: [
+    {
+      name: "chromium",
+      testIgnore: ["**/team-home-layout.spec.ts", "**/coach-signup.spec.ts"],
+      use: { ...devices["Desktop Chrome"] },
+    },
+    {
+      name: "coach-signup",
+      testMatch: "coach-signup.spec.ts",
+      use: { ...devices["Desktop Chrome"], baseURL: "http://127.0.0.1:3017" },
+    },
+  ],
 });

@@ -596,6 +596,186 @@ def test_closed_flag_and_a_missing_token_do_not_call(monkeypatch) -> None:
         raise AssertionError("a refused path called the hub")
 
 
+def _two_replies(first: dict):
+    def respond(n: int):
+        if n == 1:
+            return (200, first, {"id": "act-1"})
+        return (200, {}, {"id": "act-1"})
+
+    return respond
+
+
+def test_f2_comma_pair_rate_limit_headers(monkeypatch) -> None:
+    """Documented Intervals.icu headers are comma pairs. A single integer still pauses."""
+    _guard(monkeypatch)
+    _env(monkeypatch)
+    store = _store()
+
+    healthy = _pause_sleeps(
+        store,
+        _two_replies({HEADER_LIMIT: "2500,5000", HEADER_REMAINING: "2000,4000"}),
+    )
+    if healthy:
+        raise AssertionError(healthy)
+
+    fifteen = _pause_sleeps(
+        store,
+        _two_replies({HEADER_LIMIT: "2500,5000", HEADER_REMAINING: "249,4000"}),
+    )
+    if fifteen != [1]:
+        raise AssertionError(fifteen)
+
+    daily = _pause_sleeps(
+        store,
+        _two_replies({HEADER_LIMIT: "2500,5000", HEADER_REMAINING: "2000,499"}),
+    )
+    if daily != [1]:
+        raise AssertionError(daily)
+
+    both_low = _pause_sleeps(
+        store,
+        _two_replies({HEADER_LIMIT: "2500,5000", HEADER_REMAINING: "1,1"}),
+    )
+    if both_low != [1]:
+        raise AssertionError(both_low)
+
+    spaced = _pause_sleeps(
+        store,
+        _two_replies({HEADER_LIMIT: "2500 , 5000", HEADER_REMAINING: " 249 , 4000 "}),
+    )
+    if spaced != [1]:
+        raise AssertionError(spaced)
+
+    spaced_ok = _pause_sleeps(
+        store,
+        _two_replies({HEADER_LIMIT: "2500, 5000", HEADER_REMAINING: "250, 500"}),
+    )
+    if spaced_ok:
+        raise AssertionError(spaced_ok)
+
+    exact = _pause_sleeps(
+        store,
+        _two_replies({HEADER_LIMIT: "2500,5000", HEADER_REMAINING: "250,500"}),
+    )
+    if exact:
+        raise AssertionError(exact)
+
+    fallback = _pause_sleeps(store, _two_replies({HEADER_LIMIT: "100", HEADER_REMAINING: "9"}))
+    if fallback != [1]:
+        raise AssertionError(fallback)
+
+    fallback_ok = _pause_sleeps(store, _two_replies({HEADER_LIMIT: "100", HEADER_REMAINING: "10"}))
+    if fallback_ok:
+        raise AssertionError(fallback_ok)
+
+    missing = _pause_sleeps(store, _two_replies({}))
+    if missing:
+        raise AssertionError(missing)
+
+    empty = _pause_sleeps(store, _two_replies({HEADER_LIMIT: "", HEADER_REMAINING: ""}))
+    if empty:
+        raise AssertionError(empty)
+
+    limit_only = _pause_sleeps(store, _two_replies({HEADER_LIMIT: "2500,5000"}))
+    if limit_only:
+        raise AssertionError(limit_only)
+
+    remaining_only = _pause_sleeps(store, _two_replies({HEADER_REMAINING: "1,1"}))
+    if remaining_only:
+        raise AssertionError(remaining_only)
+
+    malformed = (
+        {HEADER_LIMIT: "2500,abc", HEADER_REMAINING: "1,1"},
+        {HEADER_LIMIT: "2500,5000", HEADER_REMAINING: "249,nope"},
+        {HEADER_LIMIT: "2500,", HEADER_REMAINING: "1,1"},
+        {HEADER_LIMIT: ",5000", HEADER_REMAINING: "1,1"},
+        {HEADER_LIMIT: "2500,5000,9000", HEADER_REMAINING: "1,1,1"},
+        {HEADER_LIMIT: "2500.0,5000", HEADER_REMAINING: "1,1"},
+        {HEADER_LIMIT: "2500,5000", HEADER_REMAINING: "249"},
+        {HEADER_LIMIT: "100", HEADER_REMAINING: "9,9"},
+        {HEADER_LIMIT: "not-a-number", HEADER_REMAINING: "9"},
+    )
+    for headers in malformed:
+        slept = _pause_sleeps(store, _two_replies(headers))
+        if slept:
+            raise AssertionError((headers, slept))
+
+    no_reset = _pause_sleeps(
+        store,
+        _two_replies({HEADER_LIMIT: "2500,5000", HEADER_REMAINING: "249,4000"}),
+    )
+    if no_reset != [1]:
+        raise AssertionError(no_reset)
+
+    with_reset = _pause_sleeps(
+        store,
+        _two_replies(
+            {
+                HEADER_LIMIT: "2500,5000",
+                HEADER_REMAINING: "249,4000",
+                HEADER_RESET: "2",
+            }
+        ),
+    )
+    if with_reset != [2]:
+        raise AssertionError(with_reset)
+
+    bad_reset = _pause_sleeps(
+        store,
+        _two_replies(
+            {
+                HEADER_LIMIT: "2500,5000",
+                HEADER_REMAINING: "2000,499",
+                HEADER_RESET: "later",
+            }
+        ),
+    )
+    if bad_reset != [1]:
+        raise AssertionError(bad_reset)
+
+    clock = Clock()
+
+    def once(n: int):
+        if n == 1:
+            return (
+                429,
+                {
+                    "Retry-After": "3",
+                    HEADER_LIMIT: "2500,5000",
+                    HEADER_REMAINING: "0,0",
+                },
+                {"error": "later"},
+            )
+        return (200, {}, [{"id": "act-1"}])
+
+    transport = Transport(clock, once)
+    result = _client(clock, transport).call(store, OWNER, "GET", PATH)
+    if result != {"ok": True, "status": 200, "body": [{"id": "act-1"}]}:
+        raise AssertionError(result)
+    if clock.slept != [3] or transport.n != 2:
+        raise AssertionError((clock.slept, transport.n))
+    _hidden(result, TOKEN)
+
+    clock = Clock()
+
+    def capped(_n: int):
+        return (
+            429,
+            {
+                "Retry-After": "100",
+                HEADER_LIMIT: "2500,5000",
+                HEADER_REMAINING: "0,0",
+            },
+            {},
+        )
+
+    transport = Transport(clock, capped)
+    result = _client(clock, transport).call(store, OWNER, "GET", PATH)
+    if result["detail"] != MSG_BUSY or clock.slept != [RETRY_CAP_SECONDS] * (MAX_ATTEMPTS - 1):
+        raise AssertionError((result, clock.slept))
+    _hidden(result, TOKEN)
+
+
 def test_client_is_not_a_route_and_writes_no_mark(monkeypatch) -> None:
     def _boom(*_args, **_kwargs):
         raise AssertionError("network")

@@ -660,6 +660,67 @@ export const api = {
       body: JSON.stringify({ email, role }),
     }),
 
+  coachRequestMe: () =>
+    request<{
+      request: {
+        id: string;
+        status: string;
+        full_name: string;
+        team_or_club: string;
+        confirmed_adult_18_plus: boolean;
+        coaching_goals: string;
+        created_at: string;
+        reviewed_at: string | null;
+      } | null;
+      reason_code: string;
+    }>("/coach-requests/me"),
+
+  submitCoachRequest: (body: {
+    full_name: string;
+    team_or_club: string;
+    confirmed_adult_18_plus: boolean;
+    coaching_goals: string;
+  }) =>
+    request<{
+      request: {
+        id: string;
+        status: string;
+        full_name: string;
+        team_or_club: string;
+        confirmed_adult_18_plus: boolean;
+        coaching_goals: string;
+        created_at: string;
+        reviewed_at: string | null;
+      };
+      reason_code: string;
+    }>("/coach-requests", { method: "POST", body: JSON.stringify(body) }),
+
+  adminCoachRequests: () =>
+    request<{
+      requests: {
+        id: string;
+        email: string;
+        full_name: string;
+        team_or_club: string;
+        coaching_goals: string;
+        status: string;
+        created_at: string;
+        reviewed_at: string | null;
+      }[];
+    }>("/admin/coach-requests"),
+
+  approveCoachRequest: (id: string) =>
+    request<{ request: { id: string; status: string }; reason_code: string }>(
+      `/admin/coach-requests/${encodeURIComponent(id)}/approve`,
+      { method: "POST" },
+    ),
+
+  declineCoachRequest: (id: string) =>
+    request<{ request: { id: string; status: string }; reason_code: string }>(
+      `/admin/coach-requests/${encodeURIComponent(id)}/decline`,
+      { method: "POST" },
+    ),
+
   adminReviews: () => request<{ reviews: AdminReview[]; total: number }>("/admin/reviews"),
 
   publishReview: (id: string, confirm: boolean) =>

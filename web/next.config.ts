@@ -7,6 +7,7 @@ import { staticAssetHeaders } from "./lib/static-cache";
 
 const nextConfig: NextConfig = {
   /* config options here */
+  distDir: process.env.RIO_NEXT_DIST_DIR || ".next",
   cacheComponents: true,
   partialPrefetching: true,
   async rewrites() {

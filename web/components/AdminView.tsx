@@ -11,7 +11,9 @@ import { ApiError, api, startPreview } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { useReviewsEnabled } from "@/lib/reviews-flag";
 import { VIS15, adminActionClass } from "@/lib/vis-15";
+import { teamsEnabled } from "@/lib/flags";
 import { ErrorText } from "./ErrorText";
+import { CoachRequestsQueue } from "./CoachRequestsQueue";
 import "./vis-15.css";
 
 type Account = { email: string; display_name: string; role: string };
@@ -196,6 +198,7 @@ function AdminBody() {
             </>
           ) : null}
         </header>
+        {teamsEnabled() ? <CoachRequestsQueue /> : null}
         <section className="rio-card">
           <p className="rio-mark-label">Accounts</p>
           {!available ? <p className="rio-note">The account list isn&apos;t available on this server yet.</p> : null}
