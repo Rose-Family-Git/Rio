@@ -292,10 +292,10 @@ def test_t3_cancel_stores_nothing(monkeypatch) -> None:
 def test_t11_expiry_stores_nothing(monkeypatch) -> None:
     live = _offline(monkeypatch)
     client, stub, clock, _body = _start(monkeypatch)
-    if client.tables[TABLE_OAUTH][0]["expires_at"] != "2026-06-01T12:10:00Z":
+    if client.tables[TABLE_OAUTH][0]["expires_at"] != "2026-06-01T12:05:00Z":
         raise AssertionError(client.tables[TABLE_OAUTH][0]["expires_at"])
     state = client.tables[TABLE_OAUTH][0]["state"]
-    clock.moment = FIXED + timedelta(minutes=10)
+    clock.moment = FIXED + timedelta(minutes=5)
     try:
         _callback(client, stub, clock, state)
     except ApiError as exc:
@@ -311,7 +311,7 @@ def test_t11_expiry_stores_nothing(monkeypatch) -> None:
     sealed = client.tables[TABLE_CONNECTIONS][0]["access_token"]
     begin_connect(client, OWNER, now=clock, reconnect=True)
     state = client.tables[TABLE_OAUTH][0]["state"]
-    clock.moment = FIXED + timedelta(minutes=10)
+    clock.moment = FIXED + timedelta(minutes=5)
     try:
         _callback(client, stub, clock, state)
     except ApiError as exc:
@@ -325,6 +325,46 @@ def test_t11_expiry_stores_nothing(monkeypatch) -> None:
         raise AssertionError("the stored token changed")
     if len(stub.calls) != 1:
         raise AssertionError("expiry called the hub")
+    if live:
+        raise AssertionError("network")
+
+
+def test_integer_athlete_id_is_stored_as_text(monkeypatch) -> None:
+    live = _offline(monkeypatch)
+    client, stub, clock, _body = _start(monkeypatch)
+    refused = (True, False, 1.0, " 42", "42 ", "", "x" * 81, 10**80, None)
+    for bad in refused:
+        state = client.tables[TABLE_OAUTH][0]["state"]
+        stub.token_body = _token_body(TOKEN)
+        stub.token_body["athlete"] = {"id": bad}
+        try:
+            _callback(client, stub, clock, state)
+        except ApiError as exc:
+            if str(exc) != MSG_FAIL or TOKEN in str(exc):
+                raise AssertionError("a bad athlete id was accepted or leaked")
+        else:
+            raise AssertionError(type(bad).__name__)
+        if client.tables[TABLE_CONNECTIONS] or client.tables[TABLE_OAUTH]:
+            raise AssertionError("a bad athlete id stored a row")
+        begin_connect(client, OWNER, now=clock, reconnect=False)
+    stub.token_body = _token_body(TOKEN)
+    stub.token_body["athlete"] = {"id": 42}
+    prefs = _callback(client, stub, clock, client.tables[TABLE_OAUTH][0]["state"])
+    if prefs["athlete_id"] != "42" or tuple(prefs) != PREFS_KEYS:
+        raise AssertionError(prefs)
+    if client.tables[TABLE_CONNECTIONS][0]["athlete_id"] != "42":
+        raise AssertionError("the integer id was not stored as text")
+    _hidden(prefs, TOKEN)
+    if "Example" in json.dumps(prefs):
+        raise AssertionError("the athlete name was returned")
+    begin_connect(client, OWNER, now=clock, reconnect=True)
+    stub.token_body = _token_body(ROTATED)
+    stub.token_body["athlete"] = {"id": 0}
+    again = _callback(client, stub, clock, client.tables[TABLE_OAUTH][0]["state"])
+    if again["athlete_id"] != "0" or client.tables[TABLE_CONNECTIONS][0]["athlete_id"] != "0":
+        raise AssertionError(again.get("athlete_id"))
+    _hidden(again, TOKEN)
+    _hidden(again, ROTATED)
     if live:
         raise AssertionError("network")
 
@@ -634,7 +674,7 @@ def test_routes_hide_tokens_and_stay_missing_when_closed(tmp_path: Path, monkeyp
     _hidden(started.text, TOKEN)
     if started.headers.get("location"):
         raise AssertionError(started.headers.get("location"))
-    clock.moment = FIXED + timedelta(minutes=10)
+    clock.moment = FIXED + timedelta(minutes=5)
     expired = client.get("/intervals/callback", params={"code": CODE, "state": oauth["state"]})
     if expired.status_code != 400 or expired.json() != {"detail": MSG_EXPIRED}:
         raise AssertionError(expired.text)

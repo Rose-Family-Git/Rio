@@ -41,7 +41,9 @@ from ui.intervals_store import (
 
 # 32 bytes, unpadded url-safe base64: 43 characters. RFC 7636 allows 43 to 128.
 _RANDOM_BYTES = 32
-_OAUTH_MINUTES = 10
+# Intervals.icu requires the code to be exchanged within 2 minutes of the
+# redirect, which the callback already does in the same request.
+_OAUTH_MINUTES = 5
 _CODE_LIMIT = 128
 _READ_LIMIT = 65536
 _HTTP_TIMEOUT = 20
@@ -360,8 +362,8 @@ def _exchange(client, user_id: str, code: str, verifier: str, redirect: str, htt
     if not isinstance(athlete, dict):
         raise ApiError(400, MSG_FAIL)
     _refuse_banned(athlete)
-    ident = athlete.get("id")
-    if not _token_ok(token) or not isinstance(ident, str) or ident.strip() != ident or not ident or len(ident) > 80:
+    ident = _athlete_id(athlete.get("id"))
+    if not _token_ok(token) or not ident:
         raise ApiError(400, MSG_FAIL)
     secret = credential(ENV_CLIENT_SECRET)
     if token == secret or token == ident:
@@ -446,6 +448,21 @@ def _banned_key(key: str) -> bool:
     if folded in _BANNED_KEYS:
         return True
     return "score" in folded or "probability" in folded or "readiness" in folded
+
+
+def _athlete_id(ident: object) -> str:
+    """A string or an integer, stored as text. A bool is not an integer."""
+    if isinstance(ident, bool):
+        return ""
+    if isinstance(ident, int):
+        text = str(ident)
+    elif isinstance(ident, str):
+        text = ident
+    else:
+        return ""
+    if text.strip() != text or not text or len(text) > 80:
+        return ""
+    return text
 
 
 def _token_ok(token: object) -> bool:
