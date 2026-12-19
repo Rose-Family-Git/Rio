@@ -36,11 +36,16 @@ test("page transitions use the View Transitions API and stay under the ceiling",
   expect(Number(opacity)).toBeGreaterThan(0.9);
 });
 
-test("a primary button springs up on hover and scales on press", async ({ page }) => {
+test("a primary button stays put on hover and scales on press", async ({ page }) => {
   await page.goto("/sign-in");
   const button = page.getByRole("button", { name: "Log in" });
+  const before = await button.boundingBox();
   await button.hover();
-  await expect.poll(async () => button.evaluate((el) => getComputedStyle(el).transform)).toBe("matrix(1, 0, 0, 1, 0, -4)");
+  await expect.poll(async () => button.evaluate((el) => getComputedStyle(el).transform)).toMatch(/^none$|^matrix\(1, 0, 0, 1, 0, 0\)$/);
+  const after = await button.boundingBox();
+  expect(before && after).toBeTruthy();
+  expect(Math.abs((after?.y || 0) - (before?.y || 0))).toBeLessThan(0.5);
+  expect(Math.abs((after?.height || 0) - (before?.height || 0))).toBeLessThan(0.5);
   await page.mouse.down();
   await expect.poll(async () => button.evaluate((el) => getComputedStyle(el).transform)).toBe("matrix(0.96, 0, 0, 0.96, 0, 0)");
   await page.mouse.up();

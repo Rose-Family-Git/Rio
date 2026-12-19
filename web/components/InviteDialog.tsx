@@ -2,6 +2,7 @@
 
 import { useEffect, useId, useRef, useState } from "react";
 import { ErrorText } from "./ErrorText";
+import { feedbackSurface } from "@/lib/feedback";
 import { ApiError, api } from "@/lib/api";
 import { inviteExpiry, type TeamInvite } from "@/lib/team-home";
 
@@ -63,7 +64,7 @@ export function InviteDialog({
   return (
     <div className="rio-invite">
       <button type="button" className="rio-invite-backdrop" aria-label="Dismiss invite" onClick={onClose} />
-      <div className="rio-invite-panel" role="dialog" aria-modal="true" aria-labelledby={titleId} data-testid="invite-dialog">
+      <div className="rio-invite-panel" role="dialog" aria-modal="true" data-surface={feedbackSurface("choice")} aria-labelledby={titleId} data-testid="invite-dialog">
         <h2 id={titleId}>Invite an athlete</h2>
         <p className="rio-note">The athlete confirms they are 18 or older when they join. A new code replaces the last one.</p>
         {invite?.code ? (

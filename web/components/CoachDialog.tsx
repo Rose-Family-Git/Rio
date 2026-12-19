@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useId, useRef, type ReactNode } from "react";
+import { feedbackSurface } from "@/lib/feedback";
 
 /** The same dialog shell as the invite code. Escape and the backdrop dismiss it. */
 export function CoachDialog({
@@ -40,6 +41,7 @@ export function CoachDialog({
         className="rio-invite-panel"
         role="dialog"
         aria-modal="true"
+        data-surface={feedbackSurface("choice")}
         aria-labelledby={titleId}
         data-testid={testId}
         tabIndex={-1}

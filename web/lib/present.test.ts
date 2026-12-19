@@ -20,7 +20,8 @@ test("exclusive choices use one segmented control", () => {
   assert.match(settings, /legend>Pace units<\/legend>\s*<div className="rio-segments">/);
   assert.match(settings, /legend>Default start date<\/legend>\s*<div className="rio-segments">/);
   assert.match(settings, /legend>Date format<\/legend>\s*<div className="rio-segments">/);
-  assert.match(settings, /role="status"/);
+  assert.match(settings, /<Toast text=\{choiceSaved \? "Saved" : ""\} \/>/);
+  assert.match(readFileSync(new URL("../components/Toast.tsx", import.meta.url), "utf8"), /role="status"/);
   assert.match(enhance, /\.rio-v3 \.rio-segments label:has\(input:checked\)/);
   assert.equal(session.includes('aria-label="How it felt"'), false);
   assert.equal(home.includes('aria-label="How it felt"'), false);

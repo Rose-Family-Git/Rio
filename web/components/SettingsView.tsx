@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Expander } from "./Expander";
+import { Toast } from "./Toast";
 import { SecretField } from "./SecretField";
 import { Footer } from "./Footer";
 import { Nav } from "./Nav";
@@ -618,6 +619,7 @@ function SettingsBody({ teams }: { teams: boolean }) {
 
   return (
     <div className={compact ? `page-settings rio-v3 ${VIS15} is-compact` : `page-settings rio-v3 ${VIS15}`}>
+      <Toast text={choiceSaved ? "Saved" : ""} />
       <Nav active="More" />
       <main className={rise ? "rio-stagger" : undefined}>
         <header className="rio-hero">
@@ -721,9 +723,6 @@ function SettingsBody({ teams }: { teams: boolean }) {
         </Expander>
 
         <Expander id="toc-preferences" title="Preferences">
-          <p className="rio-save-status" role="status">
-            {choiceSaved ? "Saved" : ""}
-          </p>
           <fieldset className="rio-choice-set">
             <legend>Appearance</legend>
             <div className="rio-appearance" role="presentation">

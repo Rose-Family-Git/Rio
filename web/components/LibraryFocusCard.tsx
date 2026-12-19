@@ -2,6 +2,7 @@
 
 import { useEffect, useId, useRef } from "react";
 import { PosterPlay } from "./PosterPlay";
+import { feedbackSurface } from "@/lib/feedback";
 import { focusPurposeWord } from "@/lib/library";
 import type { LibraryFocus } from "@/lib/types";
 
@@ -42,7 +43,7 @@ export function LibraryFocusCard({ card, index, total, onClose, onPrev, onNext }
   return (
     <div className="rio-lib-focus" role="presentation">
       <button type="button" className="rio-lib-focus-backdrop" aria-label="Dismiss overlay" onClick={onClose} />
-      <div className="rio-lib-focus-panel" role="dialog" aria-modal="true" aria-labelledby={titleId} data-testid="library-focus">
+      <div className="rio-lib-focus-panel" role="dialog" aria-modal="true" data-surface={feedbackSurface("choice")} aria-labelledby={titleId} data-testid="library-focus">
         <span className="rio-lib-focus-handle" aria-hidden="true" />
         <div className="rio-lib-focus-toolbar">
           <button type="button" className="rio-primary" onClick={onClose} ref={closeRef}>Close</button>

@@ -14,6 +14,7 @@ import { VISIT_BOOT } from "@/lib/sign-in-loading";
 import { THEME_BOOT } from "@/lib/theme";
 import "./globals.css";
 import "./enhance.css";
+import "./vis-07.css";
 
 const description = SITE_DESCRIPTION;
 
