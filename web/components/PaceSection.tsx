@@ -8,7 +8,7 @@ import { EasyPaceChart } from "./EasyPaceChart";
 import { MarksChart } from "./MarksChart";
 import { RepTargetChart } from "./RepTargetChart";
 
-/** Activity pace section. A 404 (flag off) draws nothing and raises no error. */
+/** Activity pace section. Flag off is an empty 200 and draws nothing. */
 export function PaceSection() {
   const [body, setBody] = useState<PaceCharts | null>(null);
 
