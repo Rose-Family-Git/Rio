@@ -31,6 +31,7 @@ test("robots and the sitemap name only the public site", async ({ page }) => {
   expect(robotsText).toContain("Sitemap: https://www.riorunning.com/sitemap.xml");
   expect(robotsText).toContain("Disallow: /home");
   expect(robotsText).toContain("Disallow: /plan");
+  expect(robotsText).toContain("Disallow: /auth");
   expect(robotsText).not.toContain("Disallow: /about");
   expect(robotsText).not.toContain("Disallow: /sign-in");
   expect(robotsText).not.toContain("Disallow: /privacy");
@@ -44,6 +45,35 @@ test("robots and the sitemap name only the public site", async ({ page }) => {
   expect(xml).toContain("https://www.riorunning.com/terms");
   expect(xml).not.toContain("https://www.riorunning.com/home");
   expect(xml).not.toContain("https://www.riorunning.com/library");
+  for (const path of [
+    "/create-account/thanks",
+    "/forgot-password",
+    "/reset-password",
+    "/update-password",
+    "/confirm",
+    "/unsubscribe",
+  ]) {
+    expect(xml).not.toContain(`https://www.riorunning.com${path}`);
+  }
+});
+
+test("auth and utility pages are noindex, and /auth/callback is private", async ({ request }) => {
+  for (const path of [
+    "/create-account/thanks",
+    "/forgot-password",
+    "/reset-password",
+    "/update-password",
+    "/confirm",
+    "/unsubscribe",
+  ]) {
+    const response = await request.get(path);
+    expect(response.status(), path).toBe(200);
+    const html = await response.text();
+    expect(html, path).toMatch(/name="robots" content="noindex,\s*nofollow"/);
+  }
+  const callback = await request.get("/auth/callback");
+  expect(callback.status()).toBe(200);
+  expect(callback.headers()["cache-control"] || "").toMatch(/no-store/);
 });
 
 test("the page uses one family and two font preloads", async ({ page }) => {

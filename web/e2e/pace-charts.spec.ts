@@ -53,7 +53,7 @@ const weeks = [
 type PaceMode = "off" | "empty" | "rio_only" | "all";
 
 function paceBody(mode: PaceMode): { status: number; body: unknown } {
-  if (mode === "off") return { status: 404, body: { detail: "Not Found" } };
+  if (mode === "off") return { status: 200, body: { mode: "off", points: [], weeks: [] } };
   if (mode === "empty") {
     return { status: 200, body: { mode: "rio_only", ontology_version: "rio/v0.3", points: [], weeks: [] } };
   }
@@ -132,7 +132,7 @@ async function openActivity(page: Page) {
 
 const BANNED = ["score", "grade", "percent", "probability", "readiness"];
 
-test("a 404 leaves the pace section out", async ({ page }) => {
+test("an off chart leaves the pace section out", async ({ page }) => {
   await install(page, "off");
   await sign(page);
   await openActivity(page);

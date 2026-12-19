@@ -13,10 +13,13 @@ test("the sitemap list is only the public pages", () => {
   for (const path of PUBLIC_PATHS) {
     assert.equal(PRIVATE_PREFIXES.some((prefix) => path === prefix || path.startsWith(`${prefix}/`)), false, path);
   }
-  for (const blocked of ["/home", "/plan", "/library", "/api"]) {
+  for (const blocked of ["/home", "/plan", "/library", "/api", "/auth"]) {
     assert.equal(PUBLIC_PATHS.includes(blocked as (typeof PUBLIC_PATHS)[number]), false);
     assert.ok(PRIVATE_PREFIXES.includes(blocked as (typeof PRIVATE_PREFIXES)[number]));
   }
+  const storedAuth = privateNoStoreRoutes();
+  assert.ok(storedAuth.some((item) => item.source === "/auth" && item.headers[0]?.value === PRIVATE_CACHE));
+  assert.ok(storedAuth.some((item) => item.source === "/auth/:path*" && item.headers[0]?.value === PRIVATE_CACHE));
   assert.equal(PRIVATE_PREFIXES.includes("/about" as (typeof PRIVATE_PREFIXES)[number]), false);
   assert.equal(isPublicPath("/sign-in"), true);
   assert.equal(isPublicPath("/home"), false);

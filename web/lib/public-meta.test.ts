@@ -4,10 +4,13 @@ import { PRIVACY, TERMS } from "./legal-copy.ts";
 import { LIVE_ORIGIN } from "./old-host.ts";
 import { PUBLIC_PATHS } from "./public-routes.ts";
 import {
+  INDEXABLE_PATHS,
   LANDING_HEADLINE,
+  NOINDEX_PUBLIC_PATHS,
   PUBLIC_PAGE,
   canonicalUrl,
   publicJsonLd,
+  publicMetadata,
   serializeJsonLd,
   sitemapEntries,
 } from "./public-meta.ts";
@@ -43,16 +46,36 @@ test("every public page has its own description and canonical", () => {
   assert.equal(PUBLIC_PAGE["/terms"].description, TERMS.description);
 });
 
-test("the sitemap lists each public canonical once", () => {
+test("the sitemap lists each indexable public canonical once", () => {
   const entries = sitemapEntries();
   assert.deepEqual(
+    [...INDEXABLE_PATHS],
+    ["/", "/about", "/reviews", "/sign-in", "/create-account", "/privacy", "/terms", "/tools/800"],
+  );
+  assert.deepEqual(
     entries.map((entry) => entry.url),
-    PUBLIC_PATHS.map((path) => canonicalUrl(path)),
+    INDEXABLE_PATHS.map((path) => canonicalUrl(path)),
   );
   assert.equal(entries[0]?.changeFrequency, "weekly");
   assert.equal(entries[0]?.priority, 1);
   assert.ok(entries.slice(1).every((entry) => entry.changeFrequency === "monthly" && entry.priority === 0.5));
   assert.equal(entries.some((entry) => entry.url.includes("/home")), false);
+  for (const path of NOINDEX_PUBLIC_PATHS) {
+    assert.equal(
+      entries.some((entry) => entry.url === canonicalUrl(path)),
+      false,
+      path,
+    );
+  }
+});
+
+test("auth and utility pages are noindex and stay out of the sitemap", () => {
+  for (const path of NOINDEX_PUBLIC_PATHS) {
+    assert.deepEqual(publicMetadata(path).robots, { index: false, follow: false });
+  }
+  for (const path of INDEXABLE_PATHS) {
+    assert.deepEqual(publicMetadata(path).robots, { index: true, follow: true });
+  }
 });
 
 test("JSON-LD names the site, the page, and the landing headline", () => {

@@ -1,6 +1,6 @@
 # pace_charts.py — GET /pace-charts. Nothing is written.
 
-"""The flag RIO_PACE_CHARTS defaults off. Off is a missing path.
+"""The flag RIO_PACE_CHARTS defaults off. Off is an empty 200 chart.
 
 rio_only and all read the open season and return the chart from
 ui.pace_charts. all is accepted here and is not the default.
@@ -35,7 +35,9 @@ def _empty(mode: str) -> dict:
 def read_pace_charts(request: Request) -> dict:
     mode = pace_charts_mode()
     if mode == MODE_OFF:
-        raise ApiError(404, "Not Found")
+        body = {"mode": MODE_OFF, "points": [], "weeks": []}
+        reject_score(body)
+        return body
     who, resolved = _resolved(request)
     try:
         season = open_season(who, request.app.state.directory, resolved["today"])

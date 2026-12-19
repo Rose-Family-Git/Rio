@@ -8,6 +8,21 @@ import { PUBLIC_PATHS } from "./public-routes.ts";
 
 export type PublicPath = (typeof PUBLIC_PATHS)[number];
 
+/** Auth and utility pages that stay reachable and stay out of the index. */
+export const NOINDEX_PUBLIC_PATHS = [
+  "/create-account/thanks",
+  "/forgot-password",
+  "/reset-password",
+  "/update-password",
+  "/confirm",
+  "/unsubscribe",
+] as const;
+
+const NOINDEX_PUBLIC = new Set<string>(NOINDEX_PUBLIC_PATHS);
+
+/** Indexable public pages. The sitemap lists only these. */
+export const INDEXABLE_PATHS = PUBLIC_PATHS.filter((path) => !NOINDEX_PUBLIC.has(path));
+
 export const SITE_TITLE = "RIO · Runner Intelligence Owned";
 
 export { SITE_DESCRIPTION };
@@ -90,7 +105,7 @@ export function publicMetadata(path: PublicPath): Metadata {
     title: page.title,
     description: page.description,
     alternates: { canonical: url },
-    robots: { index: true, follow: true },
+    robots: NOINDEX_PUBLIC.has(path) ? { index: false, follow: false } : { index: true, follow: true },
     openGraph: {
       title: page.title,
       description: page.description,
@@ -147,7 +162,7 @@ export function serializeJsonLd(data: unknown): string {
 }
 
 export function sitemapEntries() {
-  return PUBLIC_PATHS.map((path) => ({
+  return INDEXABLE_PATHS.map((path) => ({
     url: canonicalUrl(path),
     changeFrequency: path === "/" ? ("weekly" as const) : ("monthly" as const),
     priority: path === "/" ? 1 : 0.5,

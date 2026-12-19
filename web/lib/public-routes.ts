@@ -28,6 +28,7 @@ export const PRIVATE_PREFIXES = [
   "/admin",
   "/coach-signup",
   "/api",
+  "/auth",
   "/core",
   "/creators",
   "/decisions",

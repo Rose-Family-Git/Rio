@@ -26,6 +26,16 @@ test("every public page has a description, a canonical, and JSON-LD", async ({ r
     expect(html, path).toContain("application/ld+json");
     expect(html, path).not.toContain('"readiness"');
     expect(html, path).not.toContain('"probability"');
+    if (
+      path === "/create-account/thanks" ||
+      path === "/forgot-password" ||
+      path === "/reset-password" ||
+      path === "/update-password" ||
+      path === "/confirm" ||
+      path === "/unsubscribe"
+    ) {
+      expect(html, path).toMatch(/name="robots" content="noindex,\s*nofollow"/);
+    }
   }
 
   const home = await (await request.get("/home")).text();

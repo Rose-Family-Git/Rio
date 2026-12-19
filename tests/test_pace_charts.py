@@ -1,6 +1,6 @@
 # test_pace_charts.py — NF-26. Pace-chart facts, the route, and the flag.
 
-"""Flag off is a missing path. rio_only leaves Strava and a waiting fill out.
+"""Flag off is an empty 200 chart. rio_only leaves Strava and a waiting fill out.
 
 all is accepted by the code and is not the default. No personal data.
 """
@@ -284,7 +284,7 @@ def _client(directory: MemoryDirectory) -> TestClient:
     return TestClient(app, base_url="https://testserver")
 
 
-def test_the_route_is_missing_until_the_flag_is_on() -> None:
+def test_the_route_is_empty_until_the_flag_is_on() -> None:
     previous = os.environ.get("RIO_PACE_CHARTS")
     directory = MemoryDirectory()
     directory.sign_up("ada@example.com", "correct-horse", "Ada")
@@ -292,17 +292,20 @@ def test_the_route_is_missing_until_the_flag_is_on() -> None:
     signed = client.post("/auth/sign-in", json={"email": "ada@example.com", "password": "correct-horse"})
     if signed.status_code != 200:
         raise AssertionError(signed.text)
+    empty_off = {"mode": MODE_OFF, "points": [], "weeks": []}
     try:
         os.environ.pop("RIO_PACE_CHARTS", None)
         closed = client.get("/pace-charts")
-        if closed.status_code != 404 or "points" in closed.text or "weeks" in closed.text:
+        if closed.status_code != 200 or closed.json() != empty_off:
             raise AssertionError(closed.text)
-        if closed.json().get("detail") != "Not Found":
-            raise AssertionError(closed.json())
         os.environ["RIO_PACE_CHARTS"] = "off"
-        if client.get("/pace-charts").status_code != 404:
+        off = client.get("/pace-charts")
+        if off.status_code != 200 or off.json() != empty_off:
             raise AssertionError("off still showed a chart")
         guest = _client(directory)
+        guest_off = guest.get("/pace-charts")
+        if guest_off.status_code != 200 or guest_off.json() != empty_off:
+            raise AssertionError(guest_off.text)
         os.environ["RIO_PACE_CHARTS"] = "rio_only"
         if guest.get("/pace-charts").status_code != 401:
             raise AssertionError(guest.get("/pace-charts").text)

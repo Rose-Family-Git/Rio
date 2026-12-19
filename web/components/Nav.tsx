@@ -198,8 +198,8 @@ export function Nav({
       })
       .catch(() => {
         if (!live) return;
-        rememberLanding("/start");
-        setBrand("/start");
+        // Transient errors, aborts, and 5xx keep the cached landing. Default is /home.
+        setBrand(rememberedLanding() ?? "/home");
       });
     return () => {
       live = false;
