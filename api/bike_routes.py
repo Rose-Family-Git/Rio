@@ -57,6 +57,8 @@ def _run_seconds(season, day: date, template: str, easy_pace: str, easy_unit: st
     from engines.pace import workout_times
 
     try:
+        from ui.season_efforts import pace_kwargs_for
+
         found = workout_times(
             template,
             current_mark=season.inputs[0],
@@ -67,6 +69,15 @@ def _run_seconds(season, day: date, template: str, easy_pace: str, easy_unit: st
             logs=_pace_logs(season, easy_pace, easy_unit),
             easy_pace=easy_pace or None,
             easy_unit=easy_unit or "mi",
+            **pace_kwargs_for(
+                start_mark=season.inputs[0],
+                goal_mark=season.inputs[2],
+                start=season.inputs[1],
+                goal_date=season.inputs[3],
+                on=day,
+                actuals=season.actuals,
+                activities=season.activities,
+            ),
         )
     except (ValueError, TypeError):
         return None

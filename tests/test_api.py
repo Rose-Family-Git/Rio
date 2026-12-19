@@ -260,6 +260,8 @@ def _result_text(session: dict, want: str) -> str:
         start=INPUTS["start_date"],
         goal_date=INPUTS["goal_date"],
         on=session["date"],
+        actuals={},
+        activities=[],
     )
     if not shown:
         raise AssertionError(session["template_id"])
@@ -349,6 +351,8 @@ def test_a_result_matches_the_judge_contract_and_does_not_wait_on_the_model(monk
         start=INPUTS["start_date"],
         goal_date=INPUTS["goal_date"],
         on=day,
+        actuals={},
+        activities=[],
     )
     expected = judge(matches[0]["template_id"], judged["text"], goal, shown)
     saved = body["actuals"][day]
@@ -448,6 +452,8 @@ def test_watchless_done_uses_the_same_adapt_as_a_timed_mark() -> None:
         start=INPUTS["start_date"],
         goal_date=INPUTS["goal_date"],
         on=tuesday["date"],
+        actuals={},
+        activities=[],
     )
     graded = judge(tuesday["template_id"], "1:12.4", goal, shown)
     if not isinstance(graded, dict):

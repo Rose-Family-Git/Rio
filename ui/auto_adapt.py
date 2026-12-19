@@ -169,6 +169,8 @@ def _pending(
             logs=logs,
             easy_pace=easy_pace,
             easy_unit=easy_unit,
+            actuals=actuals,
+            activities=activities,
         )
         row = _result_row(template_id, activity, goal, targets)
         if row is None:
@@ -307,6 +309,8 @@ def unconfirmed_fills(
             logs=logs,
             easy_pace=easy_pace,
             easy_unit=easy_unit,
+            actuals=actuals,
+            activities=activities,
         )
         row = _result_row(template_id, activity, goal, targets)
         if row is None or row.get("unconfirmed") is not True:
