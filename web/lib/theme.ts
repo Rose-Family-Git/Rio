@@ -35,7 +35,7 @@ export function resolvedTheme(pref: ThemePref): "light" | "dark" {
   return window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
 }
 
-/** fade is the 200ms crossfade. The first correction after load passes false. */
+/** The class is held for 220ms. Colors snap so a mix cannot drop contrast. The first correction after load passes false. */
 export function applyTheme(pref: ThemePref, fade: boolean) {
   const root = document.documentElement;
   const next = resolvedTheme(pref);

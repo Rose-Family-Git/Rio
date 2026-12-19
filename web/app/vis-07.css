@@ -1,0 +1,194 @@
+/* VIS-07. Button hover, toast, and the theme control.
+   One hover: fine pointer only, color only, no shift.
+   Cards and calendar days keep the SV17 lift.
+   A toast confirms a finished action. A modal is a choice.
+   Theme colors snap. A mix of the two themes drops contrast mid-fade. */
+
+html button.rio-primary:hover:not(:active):not(.rio-race-button),
+html a.rio-primary:hover:not(:active):not(.rio-race-button),
+html button.rio-secondary:hover:not(:active),
+html a.rio-secondary:hover:not(:active),
+html button.rio-phase:hover:not(:active),
+html .rio-v3 button.rio-phase:hover:not(:active),
+html a.rio-start-session:hover:not(:active),
+html .page-settings button.rio-settings-button:hover:not(:active),
+html .page-settings button.rio-danger-button:hover:not(:active),
+html .page-settings .rio-intervals-panel button.rio-intervals-connect:hover:not(:active),
+html .rio-appearance label:hover,
+html .rio-segments label:hover {
+  transform: none;
+}
+
+html button.rio-primary:hover:not(:active):not(.rio-race-button),
+html a.rio-primary:hover:not(:active):not(.rio-race-button) {
+  background-color: var(--button);
+  border-color: var(--button);
+  color: #fff;
+}
+
+html button.rio-secondary:hover:not(:active),
+html a.rio-secondary:hover:not(:active) {
+  background: var(--surface);
+  border-color: var(--line);
+  color: var(--ink);
+}
+
+html .rio-v3 a.rio-primary.rio-race-button:hover:not(:active) {
+  background: var(--race);
+  border-color: var(--race);
+  color: var(--on-race);
+  transform: none;
+}
+
+html a.rio-start-session:hover:not(:active) {
+  background: var(--button) !important;
+}
+
+html .page-settings button.rio-settings-button:hover:not(:active) {
+  background: transparent;
+  color: var(--ink);
+}
+
+html .page-settings button.rio-danger-button:hover:not(:active) {
+  background: transparent;
+  color: var(--danger);
+}
+
+html .page-settings .rio-intervals-panel button.rio-intervals-connect:hover:not(:active) {
+  background: var(--button);
+  border-color: var(--button);
+  color: #fff;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  html button.rio-primary:hover:not(:active):not(:disabled):not(.rio-race-button),
+  html a.rio-primary:hover:not(:active):not(.rio-race-button) {
+    background-color: var(--button-hover);
+    border-color: var(--button-hover);
+    color: #fff;
+    transform: none;
+  }
+
+  html button.rio-secondary:hover:not(:active):not(:disabled),
+  html a.rio-secondary:hover:not(:active) {
+    background: var(--tag);
+    border-color: var(--ink);
+    color: var(--ink);
+    transform: none;
+  }
+
+  html .rio-v3 a.rio-primary.rio-race-button:hover:not(:active) {
+    background: color-mix(in srgb, var(--race) 88%, var(--on-race));
+    border-color: color-mix(in srgb, var(--race) 88%, var(--on-race));
+    color: var(--on-race);
+    transform: none;
+  }
+
+  html a.rio-start-session:hover:not(:active) {
+    background: var(--button-hover) !important;
+    transform: none;
+  }
+
+  html .page-settings button.rio-settings-button:hover:not(:active):not(:disabled) {
+    background: var(--tag);
+    color: var(--ink);
+    transform: none;
+  }
+
+  html .page-settings button.rio-danger-button:hover:not(:active):not(:disabled) {
+    background: color-mix(in srgb, var(--danger) 14%, transparent);
+    color: var(--danger);
+    transform: none;
+  }
+
+  html .page-settings .rio-intervals-panel button.rio-intervals-connect:hover:not(:active):not(:disabled) {
+    background: var(--button-hover);
+    border-color: var(--button-hover);
+    color: #fff;
+    transform: none;
+  }
+
+  html button.rio-phase:hover:not(:active):not(:disabled):not(.is-now):not(.rio-phase-now) {
+    background: var(--tag);
+    color: var(--ink);
+    transform: none;
+  }
+
+  html button.rio-phase.is-now:hover:not(:active):not(:disabled),
+  html button.rio-phase.rio-phase-now:hover:not(:active):not(:disabled) {
+    background: var(--button-hover);
+    border-color: var(--button-hover);
+    color: #fff;
+    transform: none;
+  }
+
+  html .rio-segments label:hover:not(:has(input:checked)):not(.is-selected),
+  html .page-settings .rio-appearance label:hover:not(:has(input:checked)) {
+    background: var(--tag);
+    color: var(--ink);
+    transform: none;
+  }
+}
+
+/* Appearance uses the same segment metrics as the other preference controls. */
+html .page-settings .rio-appearance {
+  display: flex;
+  width: 100%;
+  max-width: 28rem;
+  min-height: 44px;
+  margin: 0;
+  padding: 4px;
+  border: var(--hairline);
+  border-radius: var(--radius-pill);
+  background: var(--surface);
+}
+
+html .page-settings .rio-appearance label {
+  flex: 1 1 0;
+  justify-content: center;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 14px;
+  font-size: var(--fs-16);
+  font-weight: 600;
+  line-height: 24px;
+}
+
+/* Toast. Ink stays opaque, so contrast holds on every frame. */
+.rio-toast {
+  position: fixed;
+  z-index: 55;
+  left: 50%;
+  bottom: 16px;
+  translate: -50% 0;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  max-width: min(28rem, calc(100vw - 32px));
+  margin: 0;
+  padding: 0 16px;
+  border-radius: var(--radius-pill);
+  background: var(--nav);
+  color: var(--on-nav);
+  font-size: var(--fs-16);
+  font-weight: 600;
+  line-height: 24px;
+  pointer-events: none;
+  animation: rio-toast-in var(--rio-dur-fade) linear;
+}
+
+@keyframes rio-toast-in {
+  from { translate: -50% var(--rio-rise-sm); }
+  to { translate: -50% 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rio-toast { animation: none; }
+}
+
+html.theme-fade,
+html.theme-fade * {
+  transition: none !important;
+}

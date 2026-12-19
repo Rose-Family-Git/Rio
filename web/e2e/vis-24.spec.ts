@@ -1,7 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 
 const ACCENT = "rgb(226, 90, 50)";
-const LIFT = "matrix(1, 0, 0, 1, 0, -4)";
 
 async function tabTo(page: Page, selector: string) {
   for (let i = 0; i < 24; i += 1) {
@@ -31,17 +30,27 @@ async function ring(page: Page) {
   });
 }
 
-test("primary and secondary share one hover lift", async ({ page }) => {
+test("primary and secondary share one hover and do not move", async ({ page }) => {
   await page.goto("/sign-in");
   const login = page.getByRole("button", { name: "Log in" });
   const create = page.getByRole("link", { name: "Create account" });
   await expect(login).toBeVisible();
   await expect(create).toBeVisible();
+  const loginBox = await login.boundingBox();
+  const createBox = await create.boundingBox();
+  const loginRest = await login.evaluate((el) => getComputedStyle(el).backgroundColor);
+  const createRest = await create.evaluate((el) => getComputedStyle(el).backgroundColor);
   await login.hover();
-  await expect.poll(async () => login.evaluate((el) => getComputedStyle(el).transform)).toBe(LIFT);
+  await expect.poll(async () => login.evaluate((el) => getComputedStyle(el).backgroundColor)).not.toBe(loginRest);
+  const loginHover = await login.boundingBox();
+  expect(Math.abs((loginHover?.y || 0) - (loginBox?.y || 0))).toBeLessThan(0.5);
+  expect(Math.abs((loginHover?.height || 0) - (loginBox?.height || 0))).toBeLessThan(0.5);
   await create.hover();
-  await expect.poll(async () => create.evaluate((el) => getComputedStyle(el).transform)).toBe(LIFT);
-  await expect.poll(async () => login.evaluate((el) => getComputedStyle(el).transform)).not.toBe(LIFT);
+  await expect.poll(async () => create.evaluate((el) => getComputedStyle(el).backgroundColor)).not.toBe(createRest);
+  const createHover = await create.boundingBox();
+  expect(Math.abs((createHover?.y || 0) - (createBox?.y || 0))).toBeLessThan(0.5);
+  expect(Math.abs((createHover?.height || 0) - (createBox?.height || 0))).toBeLessThan(0.5);
+  await expect.poll(async () => login.evaluate((el) => getComputedStyle(el).backgroundColor)).toBe(loginRest);
 });
 
 test("a text link does not take the shared lift", async ({ page }) => {

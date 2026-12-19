@@ -8,6 +8,7 @@ import { SkeletonBlocks } from "./PageSkeleton";
 import { RequireUser } from "./RequireUser";
 import { ApiError, api, isSignedOut } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
+import { feedbackSurface } from "@/lib/feedback";
 import { capacityClass, countLabel, libraryGroups } from "@/lib/library";
 import { STAGGER_HOLD_MS, staggerPlays } from "@/lib/motion";
 import type { LibraryFocus, LibraryResponse } from "@/lib/types";
@@ -269,7 +270,7 @@ function LibraryBody() {
       {focusIndex !== null && focusProblem ? (
         <div className="rio-lib-focus" role="presentation">
           <button type="button" className="rio-lib-focus-backdrop" aria-label="Dismiss overlay" onClick={closeFocus} />
-          <div className="rio-lib-focus-panel" role="dialog" aria-modal="true" aria-label="Workout">
+          <div className="rio-lib-focus-panel" role="dialog" aria-modal="true" data-surface={feedbackSurface("choice")} aria-label="Workout">
             <span className="rio-lib-focus-handle" aria-hidden="true" />
             <p className="rio-error">{focusProblem}</p>
             <button type="button" className="rio-primary" onClick={closeFocus}>Close</button>
