@@ -15,6 +15,7 @@ import { THEME_BOOT } from "@/lib/theme";
 import "./globals.css";
 import "./enhance.css";
 import "./vis-07.css";
+import "./vis-09.css";
 
 const description = SITE_DESCRIPTION;
 

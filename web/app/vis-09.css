@@ -1,0 +1,74 @@
+/* VIS-09. Small polish.
+   Text that is still being read stays opaque, so a fade cannot drop contrast.
+   Travel stays on transform and translate. The splash bar, the celebration,
+   and the rep ring keep the fades their tests already lock.
+   A button color change snaps. A crossfade mixes two inks. */
+
+@keyframes rio-rise {
+  from { opacity: 1; transform: translate3d(0, var(--rio-rise), 0); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes rio-page {
+  from { opacity: 1; }
+  to { opacity: 1; }
+}
+@keyframes rio-daycard-in {
+  from { opacity: 1; transform: translate3d(0, var(--rio-rise), 0); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes rio-slide-next {
+  from { opacity: 1; translate: var(--rio-slide) 0; }
+  to { opacity: 1; translate: 0 0; }
+}
+@keyframes rio-slide-prev {
+  from { opacity: 1; translate: calc(-1 * var(--rio-slide)) 0; }
+  to { opacity: 1; translate: 0 0; }
+}
+@keyframes rio-vt-out {
+  to { opacity: 1; translate: 0 calc(-1 * var(--rio-rise-sm)); }
+}
+@keyframes rio-vt-in {
+  from { opacity: 1; translate: 0 var(--rio-rise); }
+  to { opacity: 1; translate: 0 0; }
+}
+@keyframes rio-focus-sheet {
+  from { opacity: 1; transform: translateY(var(--rio-slide)); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes rio-focus-card {
+  from { opacity: 1; transform: translateY(var(--rio-rise)); }
+  to { opacity: 1; transform: none; }
+}
+
+button,
+a,
+input,
+.rio-primary,
+.rio-secondary,
+.rio-phase,
+button:hover,
+button:active,
+a:hover,
+a:active,
+input:hover,
+input:active,
+.rio-primary:hover,
+.rio-primary:active,
+.rio-secondary:hover,
+.rio-secondary:active,
+.rio-phase:hover,
+.rio-phase:active {
+  transition-property: transform;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    transition-property: none !important;
+    transition-duration: 0s !important;
+  }
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
+    opacity: 1 !important;
+  }
+}

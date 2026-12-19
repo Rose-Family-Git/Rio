@@ -11,7 +11,11 @@
 }
 
 .rio-tool-top {
-  padding: 8.8px var(--gutter) 0;
+  display: flex;
+  align-items: center;
+  height: 48px;
+  min-height: 48px;
+  padding: 0 var(--gutter);
 }
 
 .rio-tool-top a {
@@ -22,11 +26,12 @@
   font-family: var(--display);
   font-weight: 800;
   letter-spacing: -0.04em;
-  font-size: 1.05rem;
+  font-size: var(--fs-16);
+  line-height: 24px;
 }
 
 .page-tool-800 main {
-  padding: 22.4px var(--gutter) 56px;
+  padding: 32px var(--gutter) 48px;
   max-width: 72rem;
 }
 
@@ -35,43 +40,50 @@
   font-family: var(--display);
   font-weight: 800;
   letter-spacing: -0.04em;
-  line-height: 0.95;
-  font-size: clamp(2.6rem, 6vw, 4.2rem);
+  line-height: 32px;
+  font-size: var(--fs-32);
+}
+@media (min-width: 768px) {
+  .page-tool-800 h1 {
+    font-size: var(--fs-48);
+    line-height: 48px;
+  }
 }
 
 .rio-tool-lede {
-  margin: 13.6px 0 0;
+  margin: 16px 0 0;
   max-width: 40rem;
   color: var(--ink-2);
-  font-size: 1.05rem;
-  line-height: 1.5;
+  font-size: var(--fs-16);
+  line-height: 24px;
 }
 
 .rio-tool-index {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.45rem;
-  margin: 20px 0 0;
+  gap: 16px;
+  margin: 16px 0 0;
 }
 
 .rio-tool-index a {
   display: inline-flex;
   align-items: center;
   min-height: 44px;
-  padding: 0 13.6px;
+  padding: 0 16px;
   border: var(--hairline);
   border-radius: var(--radius-pill);
   background: var(--surface);
   color: var(--ink);
   font-variant-numeric: tabular-nums;
   font-weight: 400;
-  font-size: 0.92rem;
+  font-size: var(--fs-16);
+  line-height: 24px;
   text-decoration: none;
 }
 
 .rio-tool-scroll {
   overflow-x: auto;
-  margin-top: 22.4px;
+  margin-top: 16px;
 }
 
 .rio-tool-table {
@@ -84,17 +96,20 @@
 .rio-tool-table caption {
   caption-side: top;
   text-align: left;
-  margin: 0 0 8.8px;
+  margin: 0 0 8px;
   color: var(--muted);
-  font-size: 0.95rem;
+  font-size: var(--fs-16);
+  line-height: 24px;
 }
 
 .rio-tool-table th,
 .rio-tool-table td {
   text-align: left;
-  padding: 5.6px 7.2px;
+  padding: 8px;
   border-bottom: 1px solid var(--line);
   color: var(--ink);
+  font-size: var(--fs-16);
+  line-height: 24px;
   white-space: nowrap;
 }
 
