@@ -17,6 +17,7 @@ import { ErrorText } from "./ErrorText";
 import { Footer } from "./Footer";
 import { Nav } from "./Nav";
 import { PageSkeleton } from "./PageSkeleton";
+import { WatchChecklist } from "./WatchChecklist";
 import "./watch-step.css";
 
 export function WatchStep() {
@@ -50,6 +51,8 @@ function WatchChooser({ athleteId }: { athleteId: string }) {
   const left = useRef(false);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const [brandId, setBrandId] = useState("");
+  const chosen = WATCH_BRANDS.find((brand) => brand.id === brandId) ?? null;
 
   function leave(href: typeof EASY_PACE_HREF | typeof NO_WATCH_HREF) {
     left.current = true;
@@ -78,13 +81,27 @@ function WatchChooser({ athleteId }: { athleteId: string }) {
       <main>
         <section className="rio-watch">
           <h1>Which watch?</h1>
-          <div className="rio-watch-grid">
-            {WATCH_BRANDS.map((brand) => (
-              <button key={brand.id} type="button" className="rio-watch-tile" disabled={busy} onClick={() => void choose()}>
-                {brand.label}
-              </button>
-            ))}
-          </div>
+          {chosen ? (
+            <WatchChecklist
+              brand={chosen}
+              busy={busy}
+              onConnect={() => void choose()}
+              onUpload={() => leave(NO_WATCH_HREF)}
+              onBack={() => {
+                if (busy || left.current) return;
+                setBrandId("");
+                setError("");
+              }}
+            />
+          ) : (
+            <div className="rio-watch-grid">
+              {WATCH_BRANDS.map((brand) => (
+                <button key={brand.id} type="button" className="rio-watch-tile" disabled={busy} onClick={() => setBrandId(brand.id)}>
+                  {brand.label}
+                </button>
+              ))}
+            </div>
+          )}
           <div className="rio-watch-actions">
             <button type="button" className="rio-secondary" onClick={() => leave(NO_WATCH_HREF)}>
               No watch

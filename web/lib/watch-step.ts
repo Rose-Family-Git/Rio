@@ -19,7 +19,7 @@ export type WatchStore = {
   setItem(key: string, value: string): void;
 };
 
-/** Phone chrome at 375px wide. The chooser, including both actions, has to fit. */
+/** Phone chrome at 375px wide. The full table fits a 667px-tall phone, including both actions. */
 export const WATCH_FOLD = {
   width: 375,
   topNav: 52,
