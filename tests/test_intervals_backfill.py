@@ -603,8 +603,12 @@ def test_migration_is_service_role_only_and_the_module_stays_on_the_server(monke
     if "recent_sync_due" not in source:
         raise AssertionError("the poll cooldown was rebuilt")
     blueprint = (ROOT / "render.yaml").read_text(encoding="utf-8")
-    if "intervals_backfill" in blueprint:
-        raise AssertionError("render.yaml gained a backfill cron")
+    if "name: rio-intervals-backfill" not in blueprint:
+        raise AssertionError("render.yaml is missing the backfill cron")
+    if "python scripts/intervals_backfill.py" not in blueprint:
+        raise AssertionError("render.yaml is missing the backfill command")
+    if "RIO_INTERVALS_TOKEN_KEY\n        value:" in blueprint:
+        raise AssertionError("a token key value was written into render.yaml")
     names = sorted(path.name for path in (ROOT / "supabase" / "migrations").glob("*.sql"))
     numbers = [int(name.split("_", 1)[0]) for name in names]
     if numbers != sorted(numbers) or len(numbers) != len(set(numbers)) or 4 in numbers:

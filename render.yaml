@@ -1,10 +1,13 @@
-# Render blueprint for the FastAPI process and the review digest cron.
+# Render blueprint for the FastAPI process, the review digest cron,
+# and the Intervals backfill cron.
 # The live site is https://www.riorunning.com.
 # RIO_FRONTEND_ORIGIN and RIO_CALLBACK_BASE_URL are that origin.
 # Names only. Values are entered in the Render dashboard (sync: false).
 # No persistent disk: explain spend belongs in Supabase (migration 011),
 # and the hero JSON ships in the repo. See docs/migration/deploy-test.md.
 # The digest cron runs at minute 0. The script also sends at most once an hour.
+# The backfill cron runs every 5 minutes. RIO_FEATURE_INTERVALS defaults off
+# in code, so that job does nothing until the flag and the credentials are set.
 
 services:
   - type: web
@@ -51,6 +54,18 @@ services:
         sync: false
       - key: REVIEWS_REVALIDATE_SECRET
         sync: false
+      - key: RIO_FEATURE_INTERVALS
+        sync: false
+      - key: RIO_INTERVALS_CLIENT_ID
+        sync: false
+      - key: RIO_INTERVALS_CLIENT_SECRET
+        sync: false
+      - key: RIO_INTERVALS_WEBHOOK_SECRET
+        sync: false
+      - key: RIO_INTERVALS_REDIRECT_URI
+        sync: false
+      - key: RIO_INTERVALS_TOKEN_KEY
+        sync: false
 
   - type: cron
     name: rio-reviews-digest
@@ -79,4 +94,31 @@ services:
       - key: NEW_ACCOUNT_DAYS
         sync: false
       - key: RIO_REVIEWS_DIGEST_KEY
+        sync: false
+
+  - type: cron
+    name: rio-intervals-backfill
+    runtime: python
+    plan: starter
+    schedule: "*/5 * * * *"
+    buildCommand: pip install -r requirements.txt
+    startCommand: python scripts/intervals_backfill.py
+    envVars:
+      - key: PYTHON_VERSION
+        value: "3.12.11"
+      - key: RIO_SUPABASE_URL
+        sync: false
+      - key: RIO_SUPABASE_SERVICE_ROLE_KEY
+        sync: false
+      - key: RIO_FEATURE_INTERVALS
+        sync: false
+      - key: RIO_INTERVALS_CLIENT_ID
+        sync: false
+      - key: RIO_INTERVALS_CLIENT_SECRET
+        sync: false
+      - key: RIO_INTERVALS_WEBHOOK_SECRET
+        sync: false
+      - key: RIO_INTERVALS_REDIRECT_URI
+        sync: false
+      - key: RIO_INTERVALS_TOKEN_KEY
         sync: false

@@ -12,6 +12,17 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 
+# On the web service and the backfill cron. sync: false, no value.
+# .env.example already lists each one empty. deploy-test.md is not in this change.
+INTERVALS_KEYS = [
+    "RIO_FEATURE_INTERVALS",
+    "RIO_INTERVALS_CLIENT_ID",
+    "RIO_INTERVALS_CLIENT_SECRET",
+    "RIO_INTERVALS_WEBHOOK_SECRET",
+    "RIO_INTERVALS_REDIRECT_URI",
+    "RIO_INTERVALS_TOKEN_KEY",
+]
+
 
 def _yaml() -> str:
     return (ROOT / "render.yaml").read_text(encoding="utf-8")
@@ -62,6 +73,7 @@ def test_blueprint_has_names_and_no_secret_values() -> None:
         "RIO_FEATURE_TEAMS",
         "RIO_FEATURE_TEAMS_USERS",
         "REVIEWS_REVALIDATE_SECRET",
+        *INTERVALS_KEYS,
     ]
     for left_out in (
         "RIO_HERO_PATH",
@@ -76,7 +88,7 @@ def test_blueprint_has_names_and_no_secret_values() -> None:
         if left_out in text:
             raise AssertionError(left_out)
     values = re.findall(r"(?m)^ +value: +(.+)$", text)
-    if values != ['"3.12.11"', '"3.12.11"']:
+    if values != ['"3.12.11"', '"3.12.11"', '"3.12.11"']:
         raise AssertionError(values)
     cron_keys = [
         "PYTHON_VERSION",
@@ -90,12 +102,29 @@ def test_blueprint_has_names_and_no_secret_values() -> None:
         "NEW_ACCOUNT_DAYS",
         "RIO_REVIEWS_DIGEST_KEY",
     ]
-    if keys != required + cron_keys:
+    backfill_keys = [
+        "PYTHON_VERSION",
+        "RIO_SUPABASE_URL",
+        "RIO_SUPABASE_SERVICE_ROLE_KEY",
+        *INTERVALS_KEYS,
+    ]
+    if keys != required + cron_keys + backfill_keys:
         raise AssertionError(keys)
     if 'schedule: "0 * * * *"' not in text or "python scripts/reviews_digest.py" not in text:
         raise AssertionError("the review digest cron is missing")
-    if "type: web" not in text or "type: cron" not in text:
-        raise AssertionError("the blueprint is missing the web service or the digest cron")
+    if "name: rio-intervals-backfill" not in text:
+        raise AssertionError("the backfill cron is missing")
+    if 'schedule: "*/5 * * * *"' not in text or "python scripts/intervals_backfill.py" not in text:
+        raise AssertionError("the backfill cron command is missing")
+    if text.count("\n    buildCommand: pip install -r requirements.txt\n") != 2:
+        raise AssertionError("the cron build command does not match the review digest")
+    if text.count("type: web") != 1 or text.count("type: cron") != 2:
+        raise AssertionError("the blueprint is missing the web service or a cron")
+    for key in INTERVALS_KEYS:
+        if text.count(f"- key: {key}\n") != 2:
+            raise AssertionError(key)
+        if f"{key}\n        value:" in text:
+            raise AssertionError(key)
     lowered = text.lower()
     for banned in ("eyj", "supabase.co", "sk-", "begin ", "password"):
         if banned in lowered:
@@ -104,7 +133,12 @@ def test_blueprint_has_names_and_no_secret_values() -> None:
 
 def test_checklist_names_every_blueprint_variable_and_the_proxy() -> None:
     doc = (ROOT / "docs" / "migration" / "deploy-test.md").read_text(encoding="utf-8")
+    example = (ROOT / ".env.example").read_text(encoding="utf-8").splitlines()
     for key in _keys(_yaml()):
+        if key in INTERVALS_KEYS:
+            if f"{key}=" not in example:
+                raise AssertionError(key)
+            continue
         if key not in doc:
             raise AssertionError(key)
     for name in (
