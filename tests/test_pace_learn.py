@@ -11,7 +11,7 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 from engines.heart_rate import zones_for
-from engines.heart_targets import CREATING_NOTE, heart_overlay
+from engines.heart_targets import heart_overlay
 from engines.pace import workout_times
 from engines.pace_learn import learn_ranges
 
@@ -74,8 +74,12 @@ def test_a_trusted_range_replaces_the_provisional_easy_pace() -> None:
         easy_unit="mi",
     )
     creating = heart_overlay("aer_8000_r0_x1", times, profile, "mi")
-    if creating is None or creating["pace_note"] != CREATING_NOTE:
+    if creating is None or creating["pace_note"] or creating["estimate"] != "creating":
         raise AssertionError(creating)
+    if "still creating" in str(creating) or "of 6 runs" in str(creating):
+        raise AssertionError(creating)
+    if creating["pace_low"] == creating["pace_high"] or "\u2013" not in creating["pace_line"]:
+        raise AssertionError(creating["pace_line"])
     learned = {2: {"count": 6, "ready": True, "low": 430, "high": 470}}
     trusted = heart_overlay("aer_8000_r0_x1", times, profile, "mi", learned)
     if trusted is None or trusted["estimate"] != "ready":
@@ -86,5 +90,9 @@ def test_a_trusted_range_replaces_the_provisional_easy_pace() -> None:
         raise AssertionError(trusted["pace_note"])
     partial = {2: {"count": 4, "ready": False, "low": None, "high": None}}
     still = heart_overlay("aer_8000_r0_x1", times, profile, "mi", partial)
-    if still is None or not still["pace_note"].startswith(CREATING_NOTE) or "4 of 6" not in still["pace_note"]:
+    if still is None or still["pace_note"] or still["estimate"] != "creating":
         raise AssertionError(still)
+    if "still creating" in str(still) or "of 6 runs" in str(still) or "4 of 6" in str(still):
+        raise AssertionError(still)
+    if still["pace_low"] == still["pace_high"] or "\u2013" not in still["pace_line"]:
+        raise AssertionError(still["pace_line"])

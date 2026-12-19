@@ -8,12 +8,13 @@ that family would be a lower zone than threshold's Zone 4, so the
 ordering rule withholds it. No faster family is given a lower zone than
 a slower family.
 
-A heart-rate day still shows a pace range, never one pace. Until enough
-Zone 2 or Zone 4 runs exist, that range is marked as still being created.
+A heart-rate day still shows a pace range, never one pace. Until a learned
+range is ready, that range is the current pace widened by a fixed band.
 Pace on those days is not used to move later workouts.
 
 qualifying_for_zone stays at zero until pace learning reads heart-rate
-streams. The display already asks for the count.
+streams. The creating note is retired: the range stays, and the runner is
+not told that an estimate is still being created.
 """
 
 from __future__ import annotations
@@ -43,7 +44,9 @@ HR_ZONE_NOT_BELOW_SLOWER = "hr_zone_not_below_slower_family"
 HR_AEROBIC_POWER_NO_ZONE = "hr_aerobic_power_no_zone"
 # About 5–6 runs. Trust starts at 6.
 QUALIFYING_NEEDED = 6
-CREATING_NOTE = "still creating your estimate"
+# Retired. A missing learned range no longer promises that an estimate is
+# still being created, and it no longer counts runs toward six.
+PACE_ESTIMATE_NOTE = ""
 EFFORT_NOTE = "Stay in the zone. Pace can move with heat and hills."
 # Seconds of pace either side of the current target, per mile.
 RANGE_HALF_MILE = Decimal(20)
@@ -159,7 +162,7 @@ def heart_overlay(
         if center is None:
             return None
         low, high = _widen(center, chosen)
-        note = CREATING_NOTE if count <= 0 else f"{CREATING_NOTE} · {count} of {QUALIFYING_NEEDED} runs"
+        note = PACE_ESTIMATE_NOTE
     if low >= high:
         high = low + 1
     low_text = _clock(low)

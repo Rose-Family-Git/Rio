@@ -21,7 +21,6 @@ from api.screen_routes import attach_zone_reasons
 from engines.heart_rate import zones_for
 from engines.heart_targets import (
     BASE_ZONE_BY_FAMILY,
-    CREATING_NOTE,
     EFFORT_NOTE,
     HR_AEROBIC_POWER_NO_ZONE,
     HR_ZONE_NOT_BELOW_SLOWER,
@@ -130,7 +129,9 @@ def test_a_heart_day_shows_a_pace_range_and_the_zone() -> None:
         raise AssertionError(easy["pace_line"])
     if easy["pace_low"] == easy["pace_high"]:
         raise AssertionError("a single pace")
-    if easy["pace_note"] != CREATING_NOTE or easy["estimate"] != "creating":
+    if easy["pace_note"] or easy["estimate"] != "creating":
+        raise AssertionError(easy)
+    if "still creating" in str(easy) or "of 6 runs" in str(easy):
         raise AssertionError(easy)
     if easy["effort"] != EFFORT_NOTE or "not medical advice" not in easy["safety"]:
         raise AssertionError(easy)
@@ -233,8 +234,31 @@ def test_home_uses_the_zone_after_heart_rate_is_saved_and_pace_when_it_is_not(tm
     if not any("Zone 2" in line and "132\u2013144 bpm" in line for line in zoned):
         raise AssertionError(zoned)
     notes = _notes(after.json())
-    if CREATING_NOTE not in notes or "7:05\u20137:45 per mile" not in notes:
+    if "still creating" in notes or "of 6 runs" in notes:
         raise AssertionError(notes)
+    if "7:05\u20137:45 per mile" not in notes:
+        raise AssertionError(notes)
+    plan = client.get("/plan")
+    if plan.status_code != 200:
+        raise AssertionError(plan.text)
+    plan_text = plan.text
+    if "still creating" in plan_text or "of 6 runs" in plan_text:
+        raise AssertionError(plan_text)
+    session_day = None
+    for card in plan.json().get("sessions") or []:
+        if not isinstance(card, dict):
+            continue
+        heart = ((card.get("prescription") or {}) if isinstance(card.get("prescription"), dict) else {}).get("heart")
+        if isinstance(heart, dict) and heart.get("zone") == 2:
+            session_day = str(card.get("date") or "")
+            break
+    if not session_day:
+        raise AssertionError("the season has no Zone 2 day")
+    opened = client.get(f"/sessions/{session_day}")
+    if opened.status_code != 200:
+        raise AssertionError(opened.text)
+    if "still creating" in opened.text or "of 6 runs" in opened.text:
+        raise AssertionError(opened.text)
     if any(line.startswith("Run at 7:25") for line in zoned):
         raise AssertionError(zoned)
     off = client.put("/heart-rate", json={"no_monitor": True})
