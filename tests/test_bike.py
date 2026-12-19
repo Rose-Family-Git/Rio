@@ -18,7 +18,6 @@ from fastapi.testclient import TestClient
 
 from api.identity import Principal
 from api.main import create_app
-from api.strava_flow import _keep_rides
 from engines.bike import (
     bike_minutes,
     bike_zones,
@@ -32,8 +31,6 @@ from engines.bike import (
 from engines.heart_rate import zones_for
 from engines.zone_time import zone_report
 from ui.cloud_store import MemoryDirectory
-from ui.strava import RateGate, import_runs, import_training
-
 ORIGIN = "http://localhost:3000"
 INPUTS = {
     "current_time": "2:02.9",
@@ -148,79 +145,6 @@ def test_migration_020_scopes_bike_rows_to_auth_uid() -> None:
             raise AssertionError(path.name)
 
 
-def test_a_ride_stays_out_of_the_run_list_and_keeps_its_heart_rate_stream() -> None:
-    listed = [
-        {
-            "id": 5,
-            "name": "Easy",
-            "sport_type": "Run",
-            "start_date_local": "2026-11-11T08:00:00",
-            "distance": 5000,
-            "moving_time": 1500,
-            "elapsed_time": 1600,
-            "average_heartrate": 140,
-        },
-        {
-            "id": 6,
-            "name": "Spin",
-            "sport_type": "VirtualRide",
-            "start_date_local": "2026-11-11T18:00:00",
-            "distance": 12000,
-            "moving_time": 3000,
-            "elapsed_time": 3100,
-            "average_heartrate": 130,
-        },
-    ]
-    stream = {"time": {"data": [0, 30, 60]}, "heartrate": {"data": [130, 130, 130]}}
-
-    def get(url, query, access):
-        if str(url).endswith("/streams"):
-            return stream
-        if str(url).endswith("/activities"):
-            return listed
-        return listed[0]
-
-    def post(url, form):
-        return {
-            "access_token": "access",
-            "refresh_token": "refresh",
-            "expires_at": 1_700_000_000 + 10_000,
-            "athlete": {"firstname": "Ada", "lastname": "R"},
-        }
-
-    token = {"access_token": "a", "refresh_token": "r", "expires_at": 1_700_000_000 + 10_000, "athlete_name": "Ada"}
-    fresh, runs, rides = import_training(
-        token,
-        now=1_700_000_000,
-        last_sync=None,
-        get=get,
-        post=post,
-        gate=RateGate(),
-    )
-    if len(runs) != 1 or runs[0]["sport_type"] != "Run":
-        raise AssertionError(runs)
-    if len(rides) != 1 or rides[0]["sport_type"] != "VirtualRide" or rides[0]["hr_stream"]["hr"] != [130, 130, 130]:
-        raise AssertionError(rides)
-    if fresh.get("detail_skips") not in (0, None) and not isinstance(fresh.get("detail_skips"), int):
-        raise AssertionError(fresh)
-    again, only_runs = import_runs(
-        token,
-        now=1_700_000_000,
-        last_sync=None,
-        get=get,
-        post=post,
-        gate=RateGate(),
-    )
-    if len(only_runs) != 1 or any(row.get("sport_type") == "VirtualRide" for row in only_runs):
-        raise AssertionError(only_runs)
-    if again.get("access_token") != fresh.get("access_token"):
-        raise AssertionError("the run import used a different token")
-    bands = bike_zones(zones_for(60, 180)["zones"])
-    report = zone_report(rides[0]["hr_stream"], bands, None)
-    if report is None or report["zones"][1]["seconds"] != 60:
-        raise AssertionError(report)
-
-
 def test_easy_day_swap_log_and_a_third_day_is_refused() -> None:
     directory = MemoryDirectory()
     ada = _sign_up(directory)
@@ -294,80 +218,6 @@ def test_easy_day_swap_log_and_a_third_day_is_refused() -> None:
     other = bob.get(f"/bike?day={first}")
     if other.status_code != 200 or other.json()["swapped"] is not False or other.json()["log"] is not None:
         raise AssertionError(other.text)
-
-
-def test_a_strava_ride_fills_an_easy_day_and_a_hand_log_wins() -> None:
-    directory = MemoryDirectory()
-    opened = directory.sign_up("ada@example.com", "correct-horse", "Ada")
-    who = _principal(opened)
-    directory.api_heart_rate = {
-        opened["user_id"]: {"no_monitor": False, "resting_hr": "60", "max_hr": "180", "zones": None}
-    }
-    day = "2026-11-11"
-    season = SimpleNamespace(
-        plan={
-            "sessions": [
-                {"date": day, "template_id": "aer_5000_r0_x1", "day_of_week": "Wednesday", "reason_codes": []},
-                {"date": "2026-11-12", "template_id": "se_400_r90_x6", "day_of_week": "Thursday", "reason_codes": []},
-            ]
-        },
-        activities=[],
-    )
-    rides = [
-        {
-            "id": "strava-9",
-            "date": day,
-            "start_local": "2026-11-11T07:00:00",
-            "moving_seconds": 3000,
-            "distance_m": 15000,
-            "average_hr": 128,
-            "hr_stream": {"time": [0, 30, 60], "hr": [130, 130, 130]},
-        },
-        {
-            "id": "strava-8",
-            "date": "2026-11-12",
-            "start_local": "2026-11-12T07:00:00",
-            "moving_seconds": 1800,
-            "distance_m": 8000,
-            "average_hr": 128,
-        },
-    ]
-    _keep_rides(None, who, directory, date(2026, 11, 11), season, rides)
-    from api.bike_store import load_rows, save_log
-
-    rows = load_rows(who, directory)
-    if len(rows) != 1 or rows[0]["date"] != day or rows[0]["strava_id"] != "strava-9":
-        raise AssertionError(rows)
-    if rows[0]["zones"] != [0, 60, 0, 0, 0]:
-        raise AssertionError(rows[0]["zones"])
-    if season.activities != []:
-        raise AssertionError("a ride was stored as a run")
-    save_log(
-        who,
-        directory,
-        date(2026, 11, 18),
-        easy=True,
-        before_race=False,
-        minutes=45,
-        distance_m=10000,
-        avg_hr=120,
-    )
-    later = {
-        "id": "strava-10",
-        "date": "2026-11-18",
-        "start_local": "2026-11-18T07:00:00",
-        "moving_seconds": 4000,
-        "distance_m": 20000,
-        "average_hr": 140,
-    }
-    season.plan["sessions"].append(
-        {"date": "2026-11-18", "template_id": "aer_5000_r0_x1", "day_of_week": "Wednesday", "reason_codes": []}
-    )
-    _keep_rides(None, who, directory, date(2026, 11, 18), season, [later])
-    kept = load_rows(who, directory)
-    hand = next(row for row in kept if row["date"] == "2026-11-18")
-    if hand["minutes"] != 45 or hand["strava_id"] is not None:
-        raise AssertionError(hand)
 
 
 def test_bike_zone_seconds_join_a_week_with_no_run_stream() -> None:

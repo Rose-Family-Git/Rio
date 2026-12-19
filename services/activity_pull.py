@@ -1,19 +1,14 @@
-# activity_pull.py — decide whether this page should say Strava is missing.
+# activity_pull.py — restore stored runs onto the page.
 
 """The check behind Dashboard, Plan, Weekly, Session, Progress, and Activity.
 
-A test-season preview does not run. Past seasons does not run. When Strava
-is not connected, stored runs stay and the page says Strava is not
-configured. A connected account restores stored rows and does not fetch
-them again here. Strava is the only activity source.
-
-The Strava restore and the session writes are passed in. This module does
-not import the UI shell.
+A test-season preview does not run. Past seasons does not run. Stored runs
+are restored. This module does not fetch a source and does not import the
+UI shell.
 """
 
 from __future__ import annotations
 
-from ui.activities import NOT_CONNECTED_NOTICE
 from ui.load_gate import pull_again
 
 # The names are the page functions the shell wraps. Keep this tuple in
@@ -44,11 +39,7 @@ def run_activity_pull(
     on_loaded,
     pull_pages: tuple[str, ...] = PULL_PAGES,
 ) -> None:
-    """Restore stored runs, or say Strava is not connected.
-
-    `strava_connected` is a callable. Looking up the token writes session
-    flags, so it runs only after the early returns.
-    """
+    """Restore stored runs. The connected and gate callables stay for the shell."""
     if test_preview:
         return
     if page_name == "page_past_seasons":
@@ -64,9 +55,8 @@ def run_activity_pull(
     trigger = page_name if opened else "load"
     if not refresh and activities_trigger == trigger:
         return
+    del strava_connected, on_notice
     if not refresh and strava_gate_pending():
         return
-    if not strava_connected():
-        on_notice(NOT_CONNECTED_NOTICE)
     restore_rows()
     on_loaded(trigger)

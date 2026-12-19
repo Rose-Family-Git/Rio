@@ -10,7 +10,7 @@ const athlete = {
   prefs: { easy_pace: "7:45", easy_pace_unit: "mi", intro_seen: true, no_watch: false, preferred: "" },
 };
 
-const THIN = "Connect Strava, or log the hard day, so next week's note can talk about trending.";
+const THIN = "Log the hard day so next week's note can talk about trending.";
 const THIN_OPEN = "Connect Intervals.icu, or log the hard day, so next week's note can talk about trending.";
 
 async function json(route: Route, body: unknown, status = 200) {
@@ -94,28 +94,29 @@ async function install(page: Page, options: { intervals?: boolean; page?: "guide
   });
 }
 
-test("a closed guard keeps today's Strava sentences on guide, heart rate, and home", async ({ page }) => {
+test("a closed guard uses log and upload sentences on guide, heart rate, and home", async ({ page }) => {
   await install(page, {});
   await signIn(page);
   await page.goto("/guide");
-  await expect(page.getByText("Strava is the only place runs are imported from")).toBeVisible();
-  await expect(page.getByText("Settings holds your name, time zone, pace units, and Strava.")).toBeVisible();
-  await expect(page.getByText("Activity shows Strava runs, distance, and heart rate.")).toBeVisible();
+  await expect(page.getByText("Log a run on Activity, or upload a file in Settings.")).toBeVisible();
+  await expect(page.getByText("Settings holds your name, time zone, and pace units.")).toBeVisible();
+  await expect(page.getByText("Activity shows logged, uploaded, and confirmed runs, distance, and heart rate.")).toBeVisible();
   await expect(page.getByText("Intervals.icu brings the runs in")).toHaveCount(0);
+  await expect(page.getByText("Connect Strava")).toHaveCount(0);
 
   await page.goto("/heart-rate");
-  await expect(page.getByText("Filled from Strava. Check it before you save.")).toBeVisible();
+  await expect(page.getByText("Filled from a stored run. Check it before you save.")).toBeVisible();
   await expect(page.getByText("Filled from Intervals.icu. Check it before you save.")).toHaveCount(0);
 
   await page.goto("/home");
   await expect(page.getByText(THIN)).toBeVisible();
-  await expect(page.getByText("Connect Strava so your runs show up.")).toBeVisible();
+  await expect(page.getByText("Connect Strava so your runs show up.")).toHaveCount(0);
   await expect(page.getByText(THIN_OPEN)).toHaveCount(0);
 
   await page.goto("/intro");
-  await expect(page.getByText("In Settings, connect Strava so your runs show up.")).toBeVisible();
+  await expect(page.getByText("On Activity, log a run, or upload a file in Settings.")).toBeVisible();
   await page.getByRole("button", { name: "What this page means" }).click();
-  await expect(page.getByText("The intro points you to Start, Strava, and Plan.")).toBeVisible();
+  await expect(page.getByText("The intro points you to Start, logging, and Plan.")).toBeVisible();
 });
 
 test("an open guard names Intervals and keeps a Strava line that is still about Strava", async ({ page }) => {
@@ -124,7 +125,7 @@ test("an open guard names Intervals and keeps a Strava line that is still about 
   await page.goto("/guide");
   await expect(page.getByText("Intervals.icu brings the runs in, and those runs are only visible to you.")).toBeVisible();
   await expect(page.getByText("Strava is the only place runs are imported from")).toHaveCount(0);
-  await expect(page.getByText("Strava runs stay listed to you.")).toBeVisible();
+  await expect(page.getByText("Imported runs stay listed to you.")).toBeVisible();
   await expect(page.getByText("Activity shows Intervals.icu runs, distance, and heart rate.")).toBeVisible();
   await expect(page.getByText("Settings holds your name, time zone, pace units, and Intervals.icu.")).toBeVisible();
   await page.getByText("How a mark is stored").click();
@@ -133,7 +134,7 @@ test("an open guard names Intervals and keeps a Strava line that is still about 
 
   await page.goto("/heart-rate");
   await expect(page.getByText("Filled from Intervals.icu. Check it before you save.")).toBeVisible();
-  await expect(page.getByText("Filled from Strava. Check it before you save.")).toHaveCount(0);
+  await expect(page.getByText("Filled from a stored run. Check it before you save.")).toHaveCount(0);
 
   await page.goto("/home");
   await expect(page.getByText(THIN_OPEN)).toBeVisible();

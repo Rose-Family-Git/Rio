@@ -15,7 +15,6 @@ import {
   heartChart,
   summaryTiles,
   shownWeeks,
-  stravaSyncDue,
   syncEpoch,
   volumeChart,
   zoneName,
@@ -23,10 +22,10 @@ import {
 } from "@/lib/activity";
 import { useAuth } from "@/lib/auth";
 import { chartAttribution } from "@/lib/garmin-chart";
-import { INTERVALS_EMPTY, STRAVA_EMPTY, activitySource, namedSyncLine } from "@/lib/activity-source";
+import { INTERVALS_EMPTY, LOG_EMPTY, activitySource, namedSyncLine } from "@/lib/activity-source";
 import { intervalsProbe } from "@/lib/intervals-client";
 import { activityNotice, displayDistance, formatDate } from "@/lib/plan";
-import type { ActivitiesResponse, RunCard, StravaStatus } from "@/lib/types";
+import type { ActivitiesResponse, RunCard } from "@/lib/types";
 import { ErrorText } from "./ErrorText";
 import { SourceLabel } from "./SourceLabel";
 import { LogRun } from "./LogRun";
@@ -52,13 +51,11 @@ function ActivityBody() {
   const [mode, setMode] = useState<Mode>("loading");
   const [body, setBody] = useState<ActivitiesResponse | null>(null);
   const [problem, setProblem] = useState("");
-  const [stravaProblem, setStravaProblem] = useState("");
   const [busy, setBusy] = useState(false);
-  const [syncing, setSyncing] = useState(false);
   const [rise, setRise] = useState(false);
   const [showIntervals, setShowIntervals] = useState(false);
 
-  async function load(scope: "recent" | "read", options: { force?: boolean } = {}) {
+  async function load(scope: "recent" | "read") {
     if (typeof window !== "undefined" && new URLSearchParams(window.location.search).get("preview") === "test") {
       window.sessionStorage.setItem("rio_test_preview", "1");
     }
@@ -94,49 +91,17 @@ function ActivityBody() {
     }
     const probe = await intervalsProbe();
     setShowIntervals(activitySource(probe).showIntervals);
-    // Stored runs go on screen before the Strava pull. The pull still runs and then refreshes them.
     if (first) {
       setBody(first);
-      if (!first.strava?.connected) setStravaProblem("");
       setMode("ready");
     }
-    let strava: StravaStatus | null = first?.strava ?? null;
-    let pulled = false;
-    if (scope !== "read") {
-      if (!strava) strava = await api.stravaStatus();
-      if (strava.connected) {
-        const due = options.force === true || stravaSyncDue(strava.last_sync_at);
-        if (due) {
-          setSyncing(true);
-          try {
-            const outcome = await api.stravaSync("recent");
-            setStravaProblem(stravaSentence(outcome.notice || ""));
-            pulled = true;
-          } catch (caught) {
-            const message = caught instanceof ApiError ? caught.message : "Strava could not be reached.";
-            setStravaProblem(stravaSentence(message) || message);
-            pulled = true;
-          } finally {
-            setSyncing(false);
-          }
-        } else {
-          setStravaProblem("");
-        }
-      } else {
-        setStravaProblem("");
-        setSyncing(false);
-      }
-    }
     if (first && scope === "read") return;
-    if (first && scope !== "read" && !strava?.connected) return;
-    if (first && scope !== "read" && !pulled) return;
     const next = await api.activities();
     if (typeof next.length === "number" && next.length <= 0) {
       setMode("bad");
       return;
     }
     setBody(next);
-    if (!strava?.connected && !next.strava?.connected) setStravaProblem("");
     setMode("ready");
   }
 
@@ -157,8 +122,7 @@ function ActivityBody() {
     setBusy(true);
     setProblem("");
     try {
-      // Quiet Refresh asks for a recent pull. Full history lives in Settings.
-      await load("recent", { force: true });
+      await load("recent");
     } catch (caught) {
       fail(caught, setMode, setProblem);
     } finally {
@@ -172,13 +136,12 @@ function ActivityBody() {
     body?.start_date && body.goal_date
       ? `${formatDate(body.start_date, format)} — ${formatDate(body.goal_date, format)}`
       : "";
-  const connected = body?.strava?.connected === true;
   const noticeKind = activityNotice(body?.notice);
   const cards = body?.cards || [];
   const when = syncEpoch(body?.strava?.last_sync_at);
   const count = body?.strava?.count;
   const synced = namedSyncLine(
-    connected && when !== null && typeof count === "number" ? `Last synced ${formatSynced(when, zone)}, ${count} runs imported` : "",
+    when !== null && typeof count === "number" ? `Last synced ${formatSynced(when, zone)}, ${count} runs imported` : "",
     showIntervals,
   );
 
@@ -209,14 +172,14 @@ function ActivityBody() {
         {mode === "bad" ? <p className="rio-empty">—</p> : null}
         {mode === "ready" && body ? (
           <>
-            {connected ? (
+            {cards.length ? (
               <section className="rio-activity-sync" aria-live="polite">
                 <p className="rio-note">
-                  {syncing ? "Syncing" : synced || "Runs update when you open this page."}
-                  {busy || syncing ? null : (
+                  {synced || "Runs update when you open this page."}
+                  {busy ? null : (
                     <>
                       {" "}
-                      <button type="button" className="rio-text-link rio-activity-refresh" disabled={busy || syncing} onClick={() => void refresh()}>
+                      <button type="button" className="rio-text-link rio-activity-refresh" disabled={busy} onClick={() => void refresh()}>
                         Refresh
                       </button>
                     </>
@@ -237,12 +200,12 @@ function ActivityBody() {
                   </>
                 ) : (
                   <>
-                    <p className="rio-mark-label">{STRAVA_EMPTY.label}</p>
+                    <p className="rio-mark-label">{LOG_EMPTY.label}</p>
                     <p className="rio-note">
-                      <strong>{STRAVA_EMPTY.lead}</strong> {STRAVA_EMPTY.rest}
+                      <strong>{LOG_EMPTY.lead}</strong> {LOG_EMPTY.rest}
                     </p>
                     <p className="rio-strava-settings">
-                      <Link href="/settings">{STRAVA_EMPTY.link}</Link>
+                      <Link href="/settings">{LOG_EMPTY.link}</Link>
                     </p>
                   </>
                 )}
@@ -258,7 +221,6 @@ function ActivityBody() {
                 <p className="rio-note">Runs could not be loaded. Try Refresh in a moment.</p>
               </div>
             ) : null}
-            {stravaProblem ? <ErrorText>{stravaProblem}</ErrorText> : null}
             <LogRun date={athlete?.today || ""} showReps />
             <PaceSection />
             {body.preview?.status ? <p className="rio-note">{body.preview.status}</p> : null}
@@ -296,15 +258,6 @@ function ActivityBody() {
                 />
                 <Heart points={body.heart || []} attribution={chartCredit(cards, "heart")} />
               </>
-            ) : connected ? (
-              <div className="rio-card rio-card-tight">
-                <p className="rio-mark-label">No runs yet</p>
-                <p className="rio-note">
-                  {syncing
-                    ? "Syncing. This week&apos;s runs, distance, and heart rate will show up here."
-                    : "Open this page again after a run, or import full history in Settings."}
-                </p>
-              </div>
             ) : null}
             {(body.groups || [])
               .filter((group) => group.open)
@@ -353,12 +306,6 @@ function fail(caught: unknown, setMode: (mode: Mode) => void, setProblem: (text:
   }
   setProblem(caught instanceof ApiError ? caught.message : "Runs could not be loaded. Try Refresh in a moment.");
   setMode("error");
-}
-
-function stravaSentence(notice: string | null | undefined): string {
-  const text = (notice || "").trim();
-  if (!text || !text.startsWith("Strava")) return "";
-  return text;
 }
 
 function sourceLabel(card: RunCard): string {

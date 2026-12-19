@@ -18,8 +18,7 @@ Settings come from the environment. A `.env` file in the repository root is read
 | Name | What it is |
 | --- | --- |
 | `RIO_FRONTEND_ORIGIN` | The one browser origin allowed to call this API. Default `http://localhost:3000`. A wildcard is refused. |
-| `RIO_CALLBACK_BASE_URL` | Public origin of the Next.js app. When `RIO_STRAVA_REDIRECT_URI` is unset, the Strava redirect is `{base}/strava/callback`. Unset keeps the Streamlit callback. |
-| `RIO_STRAVA_REDIRECT_URI` | Full Strava redirect. It wins over `RIO_CALLBACK_BASE_URL`. |
+| `RIO_CALLBACK_BASE_URL` | Public origin of the Next.js app. |
 | `RIO_SUPABASE_URL` | Hosted accounts. When this and the anon key are set, sign-in uses Supabase. |
 | `RIO_SUPABASE_ANON_KEY` | The anon key. It stays on the server. |
 | `RIO_SUPABASE_SERVICE_ROLE_KEY` | Required for the hosted session table. It is not sent to the browser. |
@@ -87,15 +86,9 @@ That is the order `auto_adapt` already uses. A later week is not adapted twice.
 
 Local accounts store the same JSON in a sealed record, `rio.api.state.v1`, which is not a plan key. The plan key is written after it so Streamlit still opens the plan. If the sealed record cannot hold every base, the bases are left empty and the next request rebuilds them in the order above.
 
-## Strava
+## Activity sources
 
-`GET /strava/connect` stores a nonce on the server and returns the authorize URL. `GET /strava/callback` accepts the code only when that nonce matches. Tokens are written with the service role and are not in the JSON.
-
-`RIO_STRAVA_REDIRECT_URI` is the redirect this process sends. When it is unset, the redirect is the Streamlit callback (`RIO_APP_URL` + `/`), so that registration keeps working. The new site sets the variable when its own callback is registered.
-
-`POST /strava/sync` with `{"scope": "recent"}` or `{"scope": "all"}` imports runs. Marks from that import use the stored quality base. A failed import does not move `last_sync_at`. When Strava is not connected, the same route uses the Intervals fallback.
-
-Run `supabase/migrations/010_strava_oauth.sql` before a hosted connect. The Streamlit app does not read that table.
+RIO no longer connects to Strava. `/strava/*` is missing. Runs come from a rio manual log, a file upload, or Intervals.icu when that hub is configured. Already-stored `strava_activities` rows can still be listed to the athlete until a later migration drops those tables. A stored Strava row still does not count unless the runner confirmed it.
 
 ## Coach mode
 
@@ -146,7 +139,7 @@ Migration `024_coach_writes.sql` stores the write rows. Each function records th
 
 Health toggles default off. Coach responses omit `heart_rate`, `injury_areas`, `injury_completions`, and `sore_spots`.
 
-Every coach response omits Strava. That includes `strava_tokens`, `strava_oauth`, `strava_activities`, `run_hr_streams`, a bike row's `strava_id`, and the measurements a Strava ride wrote onto that bike row. It also includes any completion, recap, chart, or total built from a Strava row. `GET /strava/connect`, `GET /strava/callback`, and `POST /strava/sync` stay the athlete's routes. A coach call does not run them and does not receive their bodies.
+Every coach response omits Strava. That includes `strava_tokens`, `strava_oauth`, `strava_activities`, `run_hr_streams`, a bike row's `strava_id`, and the measurements a Strava ride wrote onto that bike row. It also includes any completion, recap, chart, or total built from a Strava row. `/strava/*` is missing for every caller.
 
 Marks on a coach response come from `judge`: `on_track`, `not_hitting`, or `smashing`. The 3.0 percent line stays on track. A body or response with `score`, `probability`, or `readiness` is rejected. `reject_score` stays that check.
 

@@ -338,7 +338,7 @@ test("strava-filled reps do not save until the runner confirms them", async ({ p
   await signIn(page);
   await page.goto("/session?date=2026-11-10");
   await expect(page.getByLabel("Rep 1")).toHaveValue("70");
-  await expect(page.getByText("Filled from Strava. Confirm these reps before they set a mark.")).toBeVisible();
+  await expect(page.getByText("Filled from a stored run. Confirm these reps before they set a mark.")).toBeVisible();
   await expect.poll(() => posted.count).toBe(0);
   await page.getByRole("button", { name: "Confirm reps" }).click();
   await expect.poll(() => posted.count).toBe(1);
@@ -351,7 +351,7 @@ test("an open Intervals guard names Intervals on a filled rep", async ({ page })
   await signIn(page);
   await page.goto("/session?date=2026-11-10");
   await expect(page.getByText("Filled from Intervals.icu. Confirm these reps before they set a mark.")).toBeVisible();
-  await expect(page.getByText("Filled from Strava. Confirm these reps before they set a mark.")).toHaveCount(0);
+  await expect(page.getByText("Filled from a stored run. Confirm these reps before they set a mark.")).toHaveCount(0);
   await expect.poll(() => posted.count).toBe(0);
   await page.getByRole("button", { name: "Confirm reps" }).click();
   await expect.poll(() => posted.count).toBe(1);

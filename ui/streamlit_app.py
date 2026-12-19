@@ -1420,19 +1420,12 @@ _PULL_PAGES = (
 
 
 def _pull_for(page_name: str) -> None:
-    """Those pages restore stored runs. Strava is the only activity source.
-
-    A test-season preview does not pull. The TEST runs are already stored.
-
-    When Strava is not connected the page says so. A connected account
-    restores stored rows. Marks are applied when Strava syncs, not from
-    another activity service.
-    """
+    """Those pages restore stored runs. A test-season preview does not pull."""
     if st.session_state.get("rio_test_preview"):
         return
     if page_name == "page_past_seasons":
         return
-    from ui.strava_ui import restore_rows, strava_connected, strava_gate_pending
+    from ui.stored_runs import load_into_session, restore_rows
 
     def _notice(text: str) -> None:
         st.session_state["activities_notice"] = text
@@ -1442,6 +1435,10 @@ def _pull_for(page_name: str) -> None:
         st.session_state["activities_loaded"] = True
         st.session_state["rio_activities_checked"] = True
 
+    def _restore() -> None:
+        load_into_session()
+        restore_rows()
+
     run_activity_pull(
         page_name=page_name,
         test_preview=bool(st.session_state.get("rio_test_preview")),
@@ -1450,9 +1447,9 @@ def _pull_for(page_name: str) -> None:
         activities_loaded=st.session_state.get("activities_loaded"),
         activities_trigger=st.session_state.get("activities_trigger"),
         plan=st.session_state.get("season_plan"),
-        strava_connected=strava_connected,
-        strava_gate_pending=strava_gate_pending,
-        restore_rows=restore_rows,
+        strava_connected=lambda: True,
+        strava_gate_pending=lambda: False,
+        restore_rows=_restore,
         on_notice=_notice,
         on_loaded=_loaded,
         pull_pages=_PULL_PAGES,
@@ -1864,7 +1861,7 @@ def _strava_prompt_dismissed() -> bool:
 
 
 def _intervals_hub() -> bool:
-    """True when Intervals.icu is the connect option. A closed guard stays Strava."""
+    """True when Intervals.icu is the connect option."""
     from api.activity_sources import activity_sources
     from api.intervals_config import configured as intervals_configured
 
@@ -1872,50 +1869,18 @@ def _intervals_hub() -> bool:
 
 
 def _arm_strava_prompt() -> None:
-    """After a successful generate, offer Strava once if it is not connected."""
-    from api.activity_sources import strava_offer_for
-    from api.intervals_config import configured as intervals_configured
-    from ui.strava_ui import strava_connected
-
-    _remember_strava_connected()
-    if strava_offer_for(
-        just_generated=True,
-        connected=strava_connected(),
-        dismissed=_strava_prompt_dismissed(),
-        intervals_configured=intervals_configured(),
-    ):
-        st.session_state["rio_strava_offer"] = True
+    """The Strava connect card is gone."""
+    st.session_state["rio_strava_offer"] = False
 
 
 def _maybe_strava_prompt() -> None:
-    """The card on the page that opens right after Generate."""
-    from api.activity_sources import strava_offer_for
-    from api.intervals_config import configured as intervals_configured
-    from ui.strava_ui import render_plan_prompt, strava_connected
-
-    _remember_strava_connected()
-    if st.session_state.get("rio_strava_offer") is not True:
-        return
-    if not strava_offer_for(
-        just_generated=True,
-        connected=strava_connected(),
-        dismissed=_strava_prompt_dismissed(),
-        intervals_configured=intervals_configured(),
-    ):
-        st.session_state["rio_strava_offer"] = False
-        return
-    if render_plan_prompt():
-        _store_strava_prompt_seen()
-        st.rerun()
+    """The Strava connect card is gone."""
+    st.session_state["rio_strava_offer"] = False
 
 
 def _remember_strava_connected() -> None:
-    """A connected account does not see the card again, even after a disconnect."""
-    from ui.strava_ui import strava_connected
-
-    if _strava_prompt_dismissed() or not strava_connected():
-        return
-    _store_strava_prompt_seen()
+    """The Strava connect card is gone."""
+    return
 
 
 def _store_strava_prompt_seen() -> None:
@@ -2567,10 +2532,12 @@ def _activities_notice() -> None:
                     query_params=_link_params(),
                 )
             return
+        from api.activity_sources import PLAN_LOG_NOTE
+
         st.markdown(
             '<div class="rio-card rio-card-tight">'
-            "<p class=\"rio-mark-label\">Strava isn't connected</p>"
-            '<p class="rio-note">Connect Strava in Settings to see your runs here.</p>'
+            "<p class=\"rio-mark-label\">No runs yet</p>"
+            f'<p class="rio-note">{_esc(PLAN_LOG_NOTE)}</p>'
             "</div>",
             unsafe_allow_html=True,
         )
@@ -3042,9 +3009,9 @@ def _render_result(plan: dict, session: dict, generation: int) -> None:
         text = filled_times(entered)
         handled = str(st.session_state.get(handled_key) or "")
         if strava_seed and text and text == handled:
-            from api.activity_sources import FILLED_CONFIRM_INTERVALS, FILLED_CONFIRM_STRAVA
+            from api.activity_sources import FILLED_CONFIRM_INTERVALS, FILLED_CONFIRM_LOG
 
-            filled = FILLED_CONFIRM_INTERVALS if _intervals_hub() else FILLED_CONFIRM_STRAVA
+            filled = FILLED_CONFIRM_INTERVALS if _intervals_hub() else FILLED_CONFIRM_LOG
             st.markdown(
                 f'<p class="rio-settings-note">{_esc(filled)}</p>',
                 unsafe_allow_html=True,
@@ -4235,11 +4202,9 @@ def _render_this_week(plan: dict, goal: date, sessions: list) -> bool:
             text = str(code)
             if len(text) == 7 and text.startswith("phase_") and text[6] in "12345678":
                 phase = int(text[6])
-    from ui.strava_ui import strava_connected
-
     logged = st.session_state.get("season_actuals")
     has_log = isinstance(logged, dict) and bool(logged)
-    thin = not has_log and not strava_connected()
+    thin = not has_log
     story = None
     if phase is not None and isinstance(week, int) and not isinstance(week, bool):
         story = phase_story(phase=phase, week=week, sessions=sessions, thin=thin)
@@ -5431,17 +5396,14 @@ def page_activity() -> None:
         )
     units = _prefs()["units"]
     pace = _pace_unit()
-    from ui.strava_ui import strava_connected
-
-    if strava_connected():
-        with st.container(key="rio-activity-refresh"):
-            st.markdown(
-                '<p class="rio-mark-label">Refresh from Strava</p>'
-                '<p class="rio-note">Pulls the latest runs.</p>',
-                unsafe_allow_html=True,
-            )
-            st.button("Refresh", key="activity-refresh")
-    elif _intervals_hub():
+    with st.container(key="rio-activity-refresh"):
+        st.markdown(
+            '<p class="rio-mark-label">Refresh</p>'
+            '<p class="rio-note">Reloads stored runs.</p>',
+            unsafe_allow_html=True,
+        )
+        st.button("Refresh", key="activity-refresh")
+    if _intervals_hub():
         from api.activity_sources import INTERVALS_EMPTY_LEAD, INTERVALS_EMPTY_LINK, INTERVALS_EMPTY_REST
 
         st.markdown(
@@ -5461,20 +5423,22 @@ def page_activity() -> None:
                         icon="",
                     )
     else:
+        from api.activity_sources import PLAN_LOG_NOTE
+
         st.markdown(
             '<p class="rio-note"><strong>No runs yet.</strong> '
-            "Connect Strava and your runs will show up here, matched to your plan.</p>",
+            + _esc(PLAN_LOG_NOTE)
+            + "</p>",
             unsafe_allow_html=True,
         )
         for _label_text, _settings_page in _MORE_PAGES:
             if _label_text == "Settings":
-                with st.container(key="rio-strava-settings"):
+                with st.container(key="rio-log-settings"):
                     st.page_link(
                         _settings_page,
-                        label="Connect Strava in Settings",
+                        label="Open Settings",
                         icon="",
                     )
-    # The missing-key card is set while Strava is disconnected. Draw it then too.
     _activities_notice()
     from ui.activity_board import (
         activity_style,
@@ -5487,10 +5451,9 @@ def page_activity() -> None:
         week_summary,
         weekly_meters,
     )
-    from ui.strava_ui import prepare_activity, status_html
+    from ui.stored_runs import load_into_session
 
-    prepare_activity()
-    st.markdown(status_html(), unsafe_allow_html=True)
+    load_into_session()
     activities = _stored_activities()
     actuals = st.session_state.get("season_actuals")
     stored_actuals = actuals if isinstance(actuals, dict) else {}
@@ -5528,11 +5491,11 @@ def page_activity() -> None:
     if cards:
         st.markdown(_activity_figures(meters, points, units), unsafe_allow_html=True)
         st.markdown(activity_style() + summary_html(week_summary(cards, _athlete_today(), pace)), unsafe_allow_html=True)
-    elif strava_connected():
+    elif not cards:
         st.markdown(
             '<div class="rio-card rio-card-tight">'
             '<p class="rio-mark-label">No runs yet</p>'
-            '<p class="rio-note">Refresh from Strava. '
+            '<p class="rio-note">Log a run, or upload a file in Settings. '
             "This week's runs, distance, and heart rate will show up here.</p>"
             "</div>",
             unsafe_allow_html=True,
@@ -6288,13 +6251,6 @@ def page_settings() -> None:
                     unsafe_allow_html=True,
                 )
 
-    with st.container(key="rio-settings-strava"):
-        with st.expander("Strava", expanded=False):
-            from ui.strava_ui import render_settings
-
-            render_settings()
-            _remember_strava_connected()
-
     with st.container(key="rio-settings-danger"):
         st.markdown(
             '<p class="rio-danger-kicker">Danger zone</p>'
@@ -6360,7 +6316,6 @@ def page_settings() -> None:
                         st.session_state["rio_settings_error"] = "Confirm with your email to delete this account."
                         st.rerun()
                     from ui.accounts import authenticate
-                    from ui.strava_ui import revoke_before_account_delete
 
                     if authenticate(accounts_path(), email, delete_pw) is None:
                         try:
@@ -6374,7 +6329,6 @@ def page_settings() -> None:
                             st.session_state["rio_settings_error"] = str(exc)
                             st.rerun()
                         st.rerun()
-                    revoke_before_account_delete()
                     try:
                         delete_account(
                             accounts_path(),
@@ -7267,9 +7221,6 @@ if (
     st.stop()
 _restore_session()
 _open_restored_session(_session_was_open)
-from ui.strava_ui import boot_strava
-
-boot_strava()
 st.markdown(
     '<style>@import url("' + _APP_CSS_HREF + '");</style>',
     unsafe_allow_html=True,

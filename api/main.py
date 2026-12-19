@@ -38,7 +38,6 @@ from api.review_routes import router as review_router
 from api.routes import auth_router, health_router, season_router
 from api.screen_routes import router as screen_router
 from api.settings import load_settings
-from api.strava_routes import router as strava_router
 from api.stretch_routes import router as stretch_router
 from api.support_routes import router as support_router
 from api.team_routes import router as team_router
@@ -78,14 +77,10 @@ def create_app(
     app.state.oauth_nonces = {}
     app.state.insight_jobs = {}
     app.state.insight_dates = {}
-    from ui.strava import RateGate
-    from ui.strava_store import MemoryStrava
+    from ui.stored_runs import MemoryStoredRuns
 
-    app.state.memory_strava = MemoryStrava()
+    app.state.memory_strava = MemoryStoredRuns()
     app.state.strava_service_key = "memory-service"
-    app.state.strava_gate = RateGate()
-    app.state.strava_post = None
-    app.state.strava_get = None
     hero = os.environ.get("RIO_HERO_PATH", "").strip()
     if hero:
         app.state.hero_path = Path(hero)
@@ -139,7 +134,6 @@ def create_app(
     app.include_router(coach_request_router)
     app.include_router(coach_request_admin_router)
     app.include_router(fixture_router)
-    app.include_router(strava_router)
     app.include_router(insight_router)
     app.include_router(screen_router)
     app.include_router(stretch_router)

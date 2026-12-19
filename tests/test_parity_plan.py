@@ -362,22 +362,12 @@ def test_locked_settings_sentences_match_streamlit() -> None:
         "Confirm clear",
         "Confirm reset",
         "Type your email to confirm",
-        "Strava data is only visible to you.",
     )
     # The two hosted/local notes live in the Python helpers, not only the page.
     app = app + "\n" + (ROOT / "ui" / "streamlit_app.py").read_text(encoding="utf-8")
     missing = [sentence for sentence in sentences if sentence not in app or sentence not in web]
-    # Strava's privacy line is drawn by the Strava panel, not SettingsView itself.
-    strava = (ROOT / "ui" / "strava_ui.py").read_text(encoding="utf-8")
-    strava_web = (ROOT / "web" / "components" / "StravaSettings.tsx").read_text(encoding="utf-8")
-    still = []
-    for sentence in missing:
-        left = sentence in app or sentence in strava
-        right = sentence in web or sentence in strava_web
-        if not left or not right:
-            still.append(sentence)
-    if still:
-        raise AssertionError(still)
+    if missing:
+        raise AssertionError(missing)
 
 
 def test_papers_have_one_copy_and_both_apps_load_it() -> None:

@@ -82,7 +82,7 @@ _HARD_DAYS = (
     "at phase 7, or uses a harder session from the menu when the phase cannot "
     "advance. Phase 8 stays the taper.",
     "Not hitting wins when more than one mark applies, then smashing. A "
-    "matched run sets a mark after the runner confirms the reps. Unconfirmed Strava laps do not. "
+    "matched run sets a mark after the runner confirms the reps. Unconfirmed imported laps do not. "
     "Later weeks are what change.",
 )
 
@@ -187,7 +187,7 @@ def about_sections() -> list[dict]:
             "paragraphs": [
                 "RIO plans an 800 m season from rules.",
                 "You enter the 800 you can run now, the day this season starts, the time you want, and the day of the race.",
-                "The plan is built from those four values and from the runs you log. Strava can bring the runs in. A result you save can change the weeks after it.",
+                "The plan is built from those four values and from the runs you log. Intervals.icu can bring the runs in when it is connected. A result you save can change the weeks after it.",
                 "The full details are in the Guide after you sign in.",
             ],
             "rows": [],

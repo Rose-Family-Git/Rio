@@ -19,7 +19,7 @@ from datetime import date, datetime, timedelta, timezone
 from api.errors import ApiError
 from api.intervals_client import IntervalsClientError, backfill_daily_cap, daily_cap, read_shared_budget
 from api.intervals_config import configured
-from api.strava_flow import recent_sync_due
+from api.sync_cooldown import recent_sync_due
 from api.intervals_import import import_activities
 from api.intervals_season import season_pair
 from ui.intervals_store import (

@@ -18,10 +18,8 @@ if str(ROOT) not in sys.path:
 from fastapi.testclient import TestClient
 
 from api.main import create_app
-from api.strava_flow import redirect_for_api
 from ui.accounts import create_account
 from ui.settings import local_today
-from ui.strava import redirect_uri
 
 INPUTS = {
     "current_time": "2:02.9",
@@ -43,24 +41,6 @@ def _signed(path: Path, email: str = "ada@example.com") -> TestClient:
     if signed.status_code != 200:
         raise AssertionError(signed.text)
     return client
-
-
-def test_callback_base_is_configurable_and_streamlit_keeps_its_root(monkeypatch) -> None:
-    monkeypatch.setenv("RIO_APP_URL", "https://riotraining.streamlit.app")
-    monkeypatch.delenv("RIO_STRAVA_REDIRECT_URI", raising=False)
-    monkeypatch.delenv("RIO_CALLBACK_BASE_URL", raising=False)
-    if redirect_uri() != "https://riotraining.streamlit.app/":
-        raise AssertionError(redirect_uri())
-    if redirect_for_api() != "https://riotraining.streamlit.app/":
-        raise AssertionError(redirect_for_api())
-    monkeypatch.setenv("RIO_CALLBACK_BASE_URL", "https://rio.example/")
-    if redirect_for_api() != "https://rio.example/strava/callback":
-        raise AssertionError(redirect_for_api())
-    monkeypatch.setenv("RIO_STRAVA_REDIRECT_URI", "https://override.example/custom")
-    if redirect_for_api() != "https://override.example/custom":
-        raise AssertionError("a full redirect did not win")
-    if redirect_uri() != "https://riotraining.streamlit.app/":
-        raise AssertionError("Streamlit's own redirect changed")
 
 
 def test_activity_uses_the_settings_zone_and_keeps_rows(tmp_path: Path) -> None:

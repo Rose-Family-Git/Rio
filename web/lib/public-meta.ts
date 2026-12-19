@@ -23,7 +23,7 @@ export const PUBLIC_PAGE = {
   "/about": {
     title: "About · RIO",
     description:
-      "RIO plans an 800 m season from the times you enter and the runs you log. Strava can bring the runs in.",
+      "RIO plans an 800 m season from the times you enter and the runs you log.",
   },
   "/reviews": {
     title: "Reviews · RIO",

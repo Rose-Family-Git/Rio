@@ -25,7 +25,7 @@ test("privacy and terms are public pages with footer links", async ({ page }) =>
     page.getByText("Google's sign-in script loads only after you tap Continue with Google"),
   ).toBeVisible();
   await expect(page.getByText("mailing address")).toHaveCount(0);
-  await expect(page.getByText("activity:read_all").first()).toBeVisible();
+  await expect(page.getByText("RIO no longer connects to Strava").first()).toBeVisible();
   await expect(page.getByRole("heading", { name: "Intervals.icu" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Teams" })).toBeVisible();
   await expect(page.getByText("both confirm that you are 18 or older")).toBeVisible();

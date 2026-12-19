@@ -125,35 +125,15 @@ export const PRIVACY: LegalPage = {
       blocks: [
         {
           kind: "p",
-          text: "Connecting Strava is optional. Home or Settings sends you to Strava's authorization page. The scope requested is activity:read_all, which is read access to your activities, including ones marked private on Strava. RIO does not request write access, and it does not upload your plan, email, or name to Strava.",
+          text: "RIO no longer connects to Strava. There is no Strava connect, sync, or disconnect in the app. Runs come from a log you type, a file you upload, or Intervals.icu when that connection is on.",
         },
         {
           kind: "p",
-          text: "After you approve, RIO keeps the token fields it parses: access token, refresh token, expiry, Strava athlete id, the athlete's first and last name as one name, and the scope. Those tokens are stored where the signed-in account cannot read them. The server reads them with a privileged role. A short-lived connect nonce is stored the same way until the callback finishes.",
+          text: "Rows that were stored from an earlier Strava connection may still be listed to you until a later change removes those stored tables. This page does not say that those stored rows have already been deleted. A stored Strava row still does not count toward a mark, a recap, a chart, or a total unless you confirmed it. A coach does not see a Strava row.",
         },
         {
           kind: "p",
-          text: "A sync reads Strava's activity list at /athlete/activities. When a summary has no laps, it also reads /activities/{id}. It keeps runs: sport type Run, TrailRun, or VirtualRun, or a Workout whose name reads as a run and not a walk. A Ride or VirtualRide on an easy plan day can be stored as that day's bike: the day, the minutes, the distance, an optional average heart rate, and time in each heart-rate zone. Other sports are dropped. For each kept run it stores the activity id, name, sport type, local start, distance, moving time, elapsed time, pace, average heart rate, max heart rate, and laps (distance, moving time, elapsed time, pace, and average heart rate). It also stores whether that local date matches a planned session, and that session's template id.",
-        },
-        {
-          kind: "p",
-          text: "A recent sync continues from the last successful sync. A full sync ignores that time. The window goes back to the season start when that is earlier, and always at least 120 days. Imported runs are visible to the signed-in athlete. Strava data for one athlete is not shown to another account.",
-        },
-        {
-          kind: "p",
-          text: "Disconnect is in Settings, under Strava. It calls Strava's deauthorize endpoint and then deletes that athlete's stored token and imported activities.",
-        },
-        {
-          kind: "p",
-          text: "Strava's API Policy asks for this statement: Strava may monitor and collect usage data about this application's calls to the Strava API, and may use that usage data for any business purpose, internal or external, including improvements to the Strava API or the Strava platform, developer or user support, checking compliance with Strava's agreement, or otherwise.",
-        },
-        {
-          kind: "p",
-          text: "Strava's privacy policy is at https://www.strava.com/legal/privacy. Strava's API Policy says that policy controls if it conflicts with this one. This page does not change Strava's privacy policy. Strava's own terms apply to the Strava account.",
-        },
-        {
-          kind: "p",
-          text: "Imported runs stay in RIO until you disconnect Strava or delete the account. Delete my account calls Strava's deauthorize endpoint with the stored token before that token and those runs are removed. If Strava cannot be reached, the account is still deleted and the stored token is removed with it. You can also revoke RIO in the Strava account settings.",
+          text: "If a watch sends runs to Strava, and Strava sends them to Intervals.icu, Rio does not get those runs.",
         },
       ],
     },
@@ -371,11 +351,11 @@ export const TERMS: LegalPage = {
       blocks: [
         {
           kind: "p",
-          text: "What is stored, including the Strava read and the Intervals.icu ACTIVITY:READ permission, is described in the privacy policy. Other athletes are not given your rows. A coach you have linked with can see only the team fields the privacy policy lists. You can export a season as JSON from Settings.",
+          text: "What is stored, including the Intervals.icu ACTIVITY:READ permission, is described in the privacy policy. Other athletes are not given your rows. A coach you have linked with can see only the team fields the privacy policy lists. You can export a season as JSON from Settings.",
         },
         {
           kind: "p",
-          text: "You can delete one season from Past seasons, including the season you are training on. Reset plan, in Settings, removes stored seasons and leaves the account. Disconnect, under Strava in Settings, tells Strava to deauthorize and deletes the imported runs stored here. Delete my account, in Settings, removes the account as the privacy policy describes, then the app returns you to sign-in.",
+          text: "You can delete one season from Past seasons, including the season you are training on. Reset plan, in Settings, removes stored seasons and leaves the account. Delete my account, in Settings, removes the account as the privacy policy describes, then the app returns you to sign-in.",
         },
         {
           kind: "p",
@@ -389,7 +369,7 @@ export const TERMS: LegalPage = {
       blocks: [
         {
           kind: "p",
-          text: "Connecting Strava is optional and happens on Strava's site. RIO reads runs with the activity:read_all scope and does not write activities back. Strava's terms and privacy policy apply to your Strava account. This page does not change them. Strava's privacy policy is at https://www.strava.com/legal/privacy.",
+          text: "RIO no longer connects to Strava. Strava's terms and privacy policy still apply to a Strava account you hold. This page does not change them.",
         },
       ],
     },

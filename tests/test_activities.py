@@ -229,8 +229,8 @@ def test_pages_do_not_fetch_another_activity_source() -> None:
         raise AssertionError("refresh does not read activities again")
     if "sync_recent(" in pull_for or "sync_all(" in pull_for:
         raise AssertionError("opening a page still syncs another source")
-    if "NOT_CONNECTED_NOTICE" not in pull_for:
-        raise AssertionError("a disconnected account does not say Strava is missing")
+    if "restore_rows()" not in pull_for:
+        raise AssertionError("opening a page does not restore stored runs")
     if "_pull_for(" not in wrapper or "run_activity_pull(" not in pull_shell:
         raise AssertionError("opening a page does not restore runs")
     if wrapper.index("_pull_for(") > wrapper.index("_sync_browser_store("):

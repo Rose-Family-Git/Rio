@@ -431,7 +431,6 @@ def delete_account_for(
         )
 
         restore = begin_account_delete_review(directory, principal.user_id, keep=keep_review is True)
-        _release_strava(app, principal)
         key = service_key_for(directory)
         try:
             directory.delete_user(principal.token, key)
@@ -453,25 +452,10 @@ def delete_account_for(
         except AccountError as exc:
             raise_auth(exc)
         return
-    _release_strava(app, principal)
     try:
         delete_account(principal.accounts_path, principal.email, principal.seal, password)
     except AccountError as exc:
         raise_auth(exc)
-
-
-def _release_strava(app, principal: Principal) -> None:
-    """Revoke the Strava token, then delete the stored token and imported runs.
-
-    Both steps ignore their own failures. The account delete that follows
-    still removes the profile, and a refused password never reaches here.
-    """
-    if app is None:
-        return
-    from api.strava_flow import purge_connection, revoke_connection
-
-    revoke_connection(app, principal)
-    purge_connection(app, principal)
 
 
 def reset_seasons_for(principal: Principal, directory) -> None:

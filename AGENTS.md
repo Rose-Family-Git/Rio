@@ -1,4 +1,4 @@
-- A rio-owned manual run counts (E6). Intervals.icu is the activity hub, behind a flag. Strava stays connected and is demoted.
+- A rio-owned manual run counts (E6). Intervals.icu is the activity hub, behind a flag. RIO no longer connects to Strava.
 - Only a rio record, or a row the runner confirmed, counts. Nothing derived from Strava counts toward a mark, a completion, a recap, a chart, or a total (F6).
 - AI writes prose only. Classification is rules, not a model.
 - Every classification stores ontology_version. The pace contract tag is rio/v0.3 (`docs/pace-bands.md`). Load-cap season rows use `rio/v0.3` (`docs/load-caps.md`).
@@ -16,5 +16,5 @@
 - Coach reads are the plan, typed results, rules marks, and what the coach wrote. Coach writes are prescribed exercises, races and events, coach-picked workouts, and removing an athlete from the team.
 - Marks stay rules. A coach exercise never changes a mark. No score, probability, or readiness key.
 - `adapt()` leaves a locked day, a race day, and a typed-result day as written.
-- No Strava row reaches a coach (D1 option a), and nothing built from a Strava row does either. See `docs/strava-terms.md`.
+- No Strava row reaches a coach (D1 option a), and nothing built from a Strava row does either. `docs/strava-terms.md` is historical.
 - Coach mode stays behind `RIO_FEATURE_TEAMS`, optional `RIO_FEATURE_TEAMS_USERS`, and `NEXT_PUBLIC_RIO_TEAMS_ENABLED`.

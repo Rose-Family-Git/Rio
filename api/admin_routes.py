@@ -62,9 +62,9 @@ def _tools(request: Request, who):
     if isinstance(directory, MemoryDirectory):
         strava = request.app.state.memory_strava
     else:
-        from ui.strava_store import current_strava_store
+        from ui.stored_runs import current_stored_runs
 
-        strava = current_strava_store()
+        strava = current_stored_runs()
     return directory, strava, service_key_for(directory), who.user_id, who.email
 
 

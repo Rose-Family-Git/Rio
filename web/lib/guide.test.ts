@@ -34,7 +34,7 @@ test("the guide states the week, the paces, and the lines from the season rules"
   assert.ok(words <= 1850, `guide is ${words} words`);
   assert.ok(words >= 700, `guide is ${words} words`);
   assert.match(text, /9\.5 km/);
-  assert.match(text, /Strava runs stay listed to you/);
+  assert.match(text, /Imported runs stay listed to you/);
   assert.match(text, /500 m/);
   assert.match(text, /20 km/);
   assert.match(text, /at most 10%/);
@@ -48,7 +48,7 @@ test("the guide states the week, the paces, and the lines from the season rules"
   assert.match(text, /On track/);
   assert.match(text, /Not hitting/);
   assert.match(text, /Smashing/);
-  assert.match(text, /Strava is the only place runs are imported from/);
+  assert.match(text, /Log a run on Activity, or upload a file in Settings/);
   assert.match(text, /Workouts logged|workouts logged/);
   assert.match(text, /Classification is rules, not AI/);
   assert.match(text, /times 10/);

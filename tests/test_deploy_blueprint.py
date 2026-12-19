@@ -62,8 +62,6 @@ def test_blueprint_has_names_and_no_secret_values() -> None:
         "RIO_FRONTEND_ORIGIN",
         "RIO_CALLBACK_BASE_URL",
         "RIO_ADMIN_EMAIL",
-        "RIO_STRAVA_CLIENT_ID",
-        "RIO_STRAVA_CLIENT_SECRET",
         "RIO_EXPLAIN_API_KEY",
         "RIO_EXPLAIN_MODEL",
         "RIO_EXPLAIN_BASE_URL",

@@ -65,7 +65,7 @@ def write_manual(body: ManualBody, request: Request) -> dict:
             "ontology_version": version,
         },
     )
-    from api.strava_flow import commit_manual_marks
+    from api.activity_merge import commit_manual_marks
 
     commit_manual_marks(request.app, who, request.app.state.directory, resolved["today"])
     return _payload(saved)

@@ -19,7 +19,7 @@ from engines.pace import PACE_MILE, format_span, pace_unit, workout_recipe
 from ui.calendar import LONG_IDS
 from ui.progress import week_sunday
 from ui.settings import format_date
-from ui.strava import earlier_logs, planned_vs_actual
+from ui.activity_match import earlier_logs, planned_vs_actual
 
 _CODE = re.compile(
     r"[A-Za-z]+_(?:(?:py|up)_)?\d+(?:to\d+)?_r\d+_x\d+",

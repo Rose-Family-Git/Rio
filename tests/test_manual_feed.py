@@ -11,7 +11,7 @@ ROOT = Path(__file__).resolve().parent.parent
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from api.strava_flow import drop_strava, manual_activity_rows, merge_sources, merge_strava
+from api.activity_merge import drop_strava, manual_activity_rows, merge_sources, merge_strava
 from engines.season import sequence
 from services.season_commit import apply_activity_marks
 from ui.activities import with_matched_distances
@@ -209,9 +209,9 @@ def test_disconnect_merge_keeps_the_manual_run() -> None:
 def test_logging_a_quality_run_marks_the_week_and_disconnect_keeps_it(monkeypatch) -> None:
     """Acceptance: reps auto-mark the week, recap volume counts the run, disconnect keeps it."""
     from tests.test_api import _generate
-    from tests.test_api_step2b import _callback, _connect, _install_transport, _run, _signed, _strava_env
+    from tests.test_api_step2b import _signed, seed_stored_run
 
-    _strava_env(monkeypatch)
+    del monkeypatch
     _directory, client = _signed("manual-feed@example.com")
     _generate(client)
     plan = client.get("/plan")
@@ -229,11 +229,7 @@ def test_logging_a_quality_run_marks_the_week_and_disconnect_keeps_it(monkeypatc
     )
     if body.get("marks"):
         raise AssertionError(body.get("marks"))
-    _install_transport(client, [_run(str(easy["date"]), 11)])
-    _callback(client, _connect(client)["url"])
-    synced = client.post("/strava/sync", json={"scope": "all"})
-    if synced.status_code != 200 or synced.json().get("count") != 1:
-        raise AssertionError(synced.text)
+    seed_stored_run(client, _directory, "manual-feed@example.com", str(easy["date"]), 11)
     if client.get("/plan").json().get("marks"):
         raise AssertionError("an unconfirmed Strava run marked the week")
     saved = client.post(
@@ -305,17 +301,12 @@ def test_logging_a_quality_run_marks_the_week_and_disconnect_keeps_it(monkeypatc
         raise AssertionError(listed)
     if manual_row.get("reason_codes") != ["activity_manual_run"] or manual_row.get("matched") is not True:
         raise AssertionError(manual_row)
-    gone = client.post("/strava/disconnect")
-    if gone.status_code != 200 or gone.json().get("connected") is not False:
-        raise AssertionError(gone.text)
     after = client.get("/activities")
     if after.status_code != 200:
         raise AssertionError(after.text)
     after_ids = [card.get("id") for card in after.json().get("cards") or [] if isinstance(card, dict)]
-    if logged["id"] not in after_ids or "strava-11" in after_ids:
+    if logged["id"] not in after_ids or "strava-11" not in after_ids:
         raise AssertionError(after_ids)
-    if after.json().get("strava", {}).get("connected") is not False:
-        raise AssertionError(after.json().get("strava"))
     still = client.get("/plan")
     if still.status_code != 200:
         raise AssertionError(still.text)

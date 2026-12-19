@@ -39,7 +39,6 @@ from services.season_store import (
     save_local_season,
 )
 from ui.accounts import AccountError, create_account, read_record
-from ui.activities import NOT_CONNECTED_NOTICE
 from ui.cloud_store import CloudAuthError, MemoryDirectory
 from ui.plan_store import storage_key
 from ui.result import goal_seconds
@@ -587,15 +586,13 @@ def test_pull_branches() -> None:
     if calls["restore"] != 1 or calls["connected"] or loaded or notices:
         raise AssertionError(calls)
     calls, notices, loaded = _run()
-    if calls["connected"] != 1 or calls["restore"] != 1 or loaded != ["page_dashboard"]:
-        raise AssertionError((calls, loaded))
-    if notices != [NOT_CONNECTED_NOTICE]:
-        raise AssertionError(notices)
+    if calls["restore"] != 1 or loaded != ["page_dashboard"] or notices:
+        raise AssertionError((calls, loaded, notices))
     calls, notices, loaded = _run(page_name="page_activity", refresh=True, already_pulled=True)
-    if loaded != ["page_activity"] or notices != [NOT_CONNECTED_NOTICE]:
+    if loaded != ["page_activity"] or notices:
         raise AssertionError((loaded, notices))
     calls, notices, loaded = _run(page_name="page_library")
-    if loaded != ["load"] or notices != [NOT_CONNECTED_NOTICE]:
+    if loaded != ["load"] or notices:
         raise AssertionError((calls, loaded, notices))
     calls, notices, loaded = _run(
         page_name="page_library",

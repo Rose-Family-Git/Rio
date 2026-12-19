@@ -30,7 +30,7 @@ from api.screens import (
     session_view,
 )
 from api.season_service import open_named, open_season, parse_inputs
-from api.strava_flow import attach_activities, status
+from api.activity_merge import attach_activities, streams_for
 
 router = APIRouter(tags=["screens"])
 
@@ -119,16 +119,13 @@ def home(request: Request, just_generated: bool = False) -> dict:
                 athlete["prefs"] = {**prefs, "preferred": ""}
         return _stamp(body, runs)
     season = _open(request, who, resolved["today"])
-    found = status(request.app, who)
-    from api.strava_flow import streams_for
-
     return home_view(
         who,
         request.app.state.directory,
         resolved["today"],
         season,
-        connected=found["connected"] is True,
-        strava=found,
+        connected=False,
+        strava={"connected": False, "configured": False, "athlete_name": "", "last_sync_at": None},
         just_generated=just_generated is True,
         streams=streams_for(request.app, who),
     )
@@ -179,7 +176,6 @@ def plan(
     season = named if named is not None else open_season(who, request.app.state.directory, resolved["today"])
     attach_activities(request.app, who, season)
     from api.heart_rate_store import training_profile
-    from api.strava_flow import streams_for
     from engines.activity_source import counting_rows, stamp_reason, strava_left_out
     from engines.pace_learn import ranges_for_activities
 
@@ -345,9 +341,8 @@ def activities(request: Request) -> dict:
         body["notice"] = None
         return _stamp(body, runs)
     season = open_season(who, request.app.state.directory, resolved["today"])
-    found = status(request.app, who)
     season.activities, notice = connection_notice(
-        found["connected"] is True,
+        False,
         season.activities,
     )
     attach_activities(request.app, who, season)
@@ -365,7 +360,12 @@ def activities(request: Request) -> dict:
         )
     finally:
         season.activities = held
-    body["strava"] = found
+    body["strava"] = {
+        "configured": False,
+        "connected": False,
+        "athlete_name": "",
+        "last_sync_at": None,
+    }
     body["notice"] = notice
     return body
 
@@ -429,13 +429,13 @@ def _zone_breakdown(request: Request, who, found: dict, heart: dict | None) -> d
     if not isinstance(activity_id, str) or not activity_id:
         return None
     session = found.get("session") if isinstance(found.get("session"), dict) else {}
-    from api.strava_flow import _backend
+    from api.activity_merge import stored_backend
     from engines.heart_targets import zone_assignment
     from engines.zone_time import zone_report
 
     zone, codes = zone_assignment(str(session.get("template_id") or ""))
     try:
-        store, _key, _nonce = _backend(request.app, who)
+        store, _key = stored_backend(request.app, who)
         streams = store.get_streams(who.user_id) if hasattr(store, "get_streams") else {}
     except Exception:
         return None
@@ -456,7 +456,6 @@ def one_session(day: str, request: Request) -> dict:
     heart = None if preview is not None else training_profile(who, request.app.state.directory)
     learned = None
     if heart is not None:
-        from api.strava_flow import streams_for
         from engines.activity_source import counting_rows
         from engines.pace_learn import ranges_for_activities
 

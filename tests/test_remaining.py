@@ -13,7 +13,6 @@ from types import SimpleNamespace
 
 from ui.cloud_store import CloudAuthError, SupabaseDirectory, _log_store
 from ui.settings import TIME_ZONES, suggested_timezone
-from ui.strava import make_state, state_matches
 from ui.startup import startup_html
 
 
@@ -54,20 +53,6 @@ def test_a_store_error_is_a_cloud_auth_error() -> None:
     else:
         raise AssertionError("a load failure was not shown")
     _log_store("save", RuntimeError("secret-token"))
-
-
-def test_strava_state_is_not_a_supabase_code() -> None:
-    state = make_state("user-1", "nonce-1")
-    if not state.startswith("strava:"):
-        raise AssertionError(state)
-    if not state_matches(state, "user-1", "nonce-1"):
-        raise AssertionError("the prefixed state did not match")
-    if state_matches(state[len("strava:") :], "user-1", "nonce-1") is not True:
-        raise AssertionError("an older state stopped matching")
-    ui = (ROOT / "ui" / "cloud_ui.py").read_text(encoding="utf-8")
-    callback = ui[ui.index("def _consume_callback(") : ui.index("def _render_sign_in(")]
-    if 'startswith("strava:")' not in callback:
-        raise AssertionError("a Strava return can be exchanged as a login code")
 
 
 def test_timezone_goal_note_and_hidden_copy() -> None:

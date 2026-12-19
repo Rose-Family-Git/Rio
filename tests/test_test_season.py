@@ -12,8 +12,8 @@ if str(ROOT) not in sys.path:
 
 from engines.pace import workout_times
 from ui.cloud_store import reset_memory_directory
-from ui.strava import earlier_logs, planned_vs_actual
-from ui.strava_store import reset_memory_strava
+from ui.activity_match import earlier_logs, planned_vs_actual
+from ui.stored_runs import reset_memory_stored_runs as reset_memory_strava
 from ui.sample_season import (
     CUTOFF,
     START,
@@ -124,7 +124,6 @@ def test_load_replaces_and_leaves_the_other_account() -> None:
             "plans": [{"current_time": "2:02.0", "plan": {"sessions": [{"date": "2026-09-01"}]}}],
         },
     )
-    store.put_token(admin["user_id"], {"access_token": "admin-token", "refresh_token": "admin-refresh"}, KEY)
     store.put_activities(admin["user_id"], [{"id": "real-run", "name": "Real", "date": "2026-10-01"}])
     goal_before = directory.goals[admin["user_id"]]
     plan_before = directory.plans[admin["user_id"]]
@@ -159,13 +158,8 @@ def test_load_replaces_and_leaves_the_other_account() -> None:
     built = build_test_season()
     if len(ids) != len(built["runs"]) or "poison" in ids:
         raise AssertionError(ids)
-    if store.get_token(test_id, KEY) is not None:
-        raise AssertionError("the test athlete was given a token")
     if directory.goals[admin["user_id"]] != goal_before or directory.plans[admin["user_id"]] != plan_before:
         raise AssertionError("this login's season changed")
-    token = store.get_token(admin["user_id"], KEY)
-    if token is None or token.get("access_token") != "admin-token":
-        raise AssertionError(token)
     admin_ids = [row.get("id") for row in store.get_activities(admin["user_id"])]
     if admin_ids != ["real-run"]:
         raise AssertionError(admin_ids)
@@ -208,8 +202,6 @@ def test_load_replaces_and_leaves_the_other_account() -> None:
         raise AssertionError("this login was removed")
     if directory.goals[admin["user_id"]] != goal_before:
         raise AssertionError("delete changed this login")
-    if store.get_token(admin["user_id"], KEY).get("access_token") != "admin-token":
-        raise AssertionError("delete cleared this login's token")
     try:
         load_test_season(directory, store, "", caller_id=admin["user_id"], caller_email=admin["email"])
     except TestSeasonError:
@@ -243,10 +235,6 @@ def test_admin_page_keeps_the_gate() -> None:
     persist = cloud[cloud.index("def persist_cloud_season(") : cloud.index("\ndef ", cloud.index("def persist_cloud_season(") + 1)]
     if "rio_test_preview" not in persist:
         raise AssertionError("a preview still writes this login")
-    sync = (ROOT / "ui" / "strava_ui.py").read_text(encoding="utf-8")
-    once = sync[sync.index("def sync_once(") : sync.index("\ndef ", sync.index("def sync_once(") + 1)]
-    if "rio_test_preview" not in once:
-        raise AssertionError("a preview still imports")
     hosted = (ROOT / "ui" / "cloud_store.py").read_text(encoding="utf-8")
     create = hosted[hosted.rindex("def create_confirmed_user(") : hosted.index("\n    def ", hosted.rindex("def create_confirmed_user(") + 1)]
     if "email_confirm" not in create or "sign_up" in create or "invite" in create.lower():

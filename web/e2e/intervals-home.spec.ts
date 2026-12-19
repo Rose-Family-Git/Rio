@@ -150,11 +150,11 @@ async function settled(page: Page) {
   await page.waitForLoadState("networkidle");
 }
 
-test("a closed guard keeps the Strava offer and hides the Intervals card", async ({ page }) => {
+test("a closed guard hides the Intervals card and does not offer Strava", async ({ page }) => {
   await install(page, "closed");
   await signIn(page);
   await settled(page);
-  await expect(page.getByText("Connect Strava so your runs show up.")).toBeVisible();
+  await expect(page.getByText("Connect Strava so your runs show up.")).toHaveCount(0);
   await expect(page.getByRole("region", { name: "Intervals.icu" })).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Connect Intervals.icu" })).toHaveCount(0);
   await expect(page.getByText(TOKEN)).toHaveCount(0);

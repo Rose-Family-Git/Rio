@@ -55,7 +55,7 @@ export const PAGE_MEANINGS = {
   },
   activity: {
     section: "pages",
-    sentences: ["Activity is the runs Strava brought in for this season. Opening the page syncs newer ones."],
+    sentences: ["Activity is the runs you logged, uploaded, or confirmed for this season."],
   },
   "past-seasons": {
     section: "pages",
@@ -92,7 +92,7 @@ export const PAGE_MEANINGS = {
   },
   settings: {
     section: "pages",
-    sentences: ["Settings holds your name, pace units, heart rate, and Strava. The danger zone clears the plan or the account."],
+    sentences: ["Settings holds your name, pace units, and heart rate. The danger zone clears the plan or the account."],
   },
   about: {
     section: "phases",
@@ -132,7 +132,7 @@ export const PAGE_MEANINGS = {
   },
   intro: {
     section: "getting-started",
-    sentences: ["The intro points you to Start, Strava, and Plan. Done and Skip both save that you have seen it."],
+    sentences: ["The intro points you to Start, logging, and Plan. Done and Skip both save that you have seen it."],
   },
   admin: {
     section: "getting-started",
@@ -171,8 +171,8 @@ export const GUIDE_SECTIONS: readonly GuideSection[] = [
       "Name, email, and a password of at least 8 characters. On riorunning.com, RIO emails you a link to confirm your account.",
       "Easy pace is minutes and seconds, like 7:25, per mile or per kilometer.",
       "On Start, enter today's 800, the start date, the goal 800 m time, the race date, and your current weekly distance. Times use minutes:seconds.tenths, like 2:05.0. Generate season plan opens Home.",
-      "Connect Strava on Home or in Settings. Strava is the only place runs are imported from, and those runs are only visible to you.",
-      "Strava runs stay listed to you.",
+      "Log a run on Activity, or upload a file in Settings. Those runs are only visible to you.",
+      "Imported runs stay listed to you.",
       "A total, a count, an average, a trend, time in zone, and a learned pace come from a run you log in RIO.",
     ],
   },
@@ -291,7 +291,7 @@ export const GUIDE_SECTIONS: readonly GuideSection[] = [
         paragraphs: [
           "A hard day is a Tuesday or Thursday that is not an easy run. A result within 3% of the target is on_track. Slower or shorter is not_hitting. Faster or longer is smashing. The week mark comes from those logged results.",
           "The marked week stays as written. On track leaves the later weeks. Not hitting moves them back one phase, or makes the next week easy when the phase cannot move back. Smashing moves them forward one phase and stops at phase 7, or uses a harder session from the menu when the phase cannot advance. Phase 8 stays the taper.",
-          "Not hitting wins when more than one mark applies, then smashing. A matched run sets a mark after the runner confirms the reps. Unconfirmed Strava laps do not. Later weeks are what change.",
+          "Not hitting wins when more than one mark applies, then smashing. A matched run sets a mark after the runner confirms the reps. Unconfirmed imported laps do not. Later weeks are what change.",
         ],
       },
     ],
@@ -319,13 +319,13 @@ export const GUIDE_SECTIONS: readonly GuideSection[] = [
     paragraphs: ["Each of these is one job."],
     bullets: [
       "Plan shows the weeks from the start date to the goal date, as Calendar, This week, or Full season.",
-      "Activity shows Strava runs, distance, and heart rate. Opening the page syncs newer runs.",
+      "Activity shows logged, uploaded, and confirmed runs, distance, and heart rate.",
       "Library is every workout RIO can put in your plan. Search, or filter by what it trains and by phase.",
       "Recovery, under Library, is injury prevention by body part. Mark an area to rebuild it three days a week, off hard days and the long run. The 14 days before a race stay at an easy dose and leave the jumps out.",
       "Core, under Library, rotates anti-extension, anti-rotation, lateral, flexion, and running-specific work.",
       "Foam rolling, under Library, follows a hard day or a long run, and stays optional on other days.",
       "Past seasons lists each saved season by start date, goal date, and goal time. Open plan loads it. Delete shows what will be removed, including workouts logged, and asks you to confirm.",
-      "Settings holds your name, time zone, pace units, and Strava. The danger zone clears marks, the plan, or the account.",
+      "Settings holds your name, time zone, and pace units. The danger zone clears marks, the plan, or the account.",
       "Profile keeps the easy pace and the season from Start. Saving a new goal 800 m time does not rebuild the season.",
       "About is a short public note on what RIO is. More links to Past seasons, When to start, Profile, Settings, Guide, About, and Review Rio.",
     ],

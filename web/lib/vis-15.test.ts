@@ -75,9 +75,8 @@ test("one primary per state, and the 404 heading stays", () => {
   assert.equal(aboutAccountClass(false, "create"), "rio-secondary");
   assert.equal(profileSaveClass("pace"), "rio-primary");
   assert.equal(profileSaveClass("goal"), "rio-secondary");
-  assert.equal(settingsSubmitClass("password", false), "rio-primary");
-  assert.equal(settingsSubmitClass("email", false), "rio-secondary");
-  assert.equal(settingsSubmitClass("password", true), "rio-secondary");
+  assert.equal(settingsSubmitClass("password"), "rio-primary");
+  assert.equal(settingsSubmitClass("email"), "rio-secondary");
   assert.equal(adminActionClass("season"), "rio-primary");
   assert.equal(adminActionClass("photos"), "rio-secondary");
   assert.equal(reviewPublishClass(0), "rio-primary");

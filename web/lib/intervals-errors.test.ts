@@ -192,12 +192,12 @@ test("a Strava-only status uses the existing warning", () => {
   });
 });
 
-test("the home card stays secondary and the closed guard keeps today's Strava offer", () => {
+test("the home card stays secondary and a closed guard shows no Strava offer", () => {
   const home = readFileSync(new URL("../components/HomeView.tsx", import.meta.url), "utf8");
   const card = readFileSync(new URL("../components/IntervalsHomeCard.tsx", import.meta.url), "utf8");
   const css = readFileSync(new URL("../components/intervals-home.css", import.meta.url), "utf8");
   const lib = readFileSync(new URL("./intervals-errors.ts", import.meta.url), "utf8");
-  assert.match(home, /offer && !showIntervals \? <StravaOffer/);
+  assert.equal(home.includes("StravaOffer"), false);
   assert.match(home, /showIntervals \? <IntervalsHomeCard accountId=\{home\.athlete\.id\} \/> : null/);
   assert.match(home, /controlClass\(action, "workout", button\.tone === "race"\)/);
   assert.equal(card.includes("rio-primary"), false);

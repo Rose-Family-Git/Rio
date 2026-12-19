@@ -398,14 +398,15 @@ test("a stored week mark is read-only", async ({ page }) => {
   await expect(page.getByText("Confirm Not hitting before the plan changes.")).toHaveCount(0);
 });
 
-test("a disconnected account shows the Strava card, and another pull failure does not", async ({ page }) => {
+test("a closed guard shows the log card, and another pull failure does not", async ({ page }) => {
   await installApi(page, { season: true, notice: "Strava is not configured." });
   await signIn(page);
   await page.goto("/plan");
   await page.getByRole("radio", { name: "This week" }).click();
-  await expect(page.getByText("Strava isn't connected")).toBeVisible();
-  await expect(page.getByText("Connect Strava in Settings to see your runs here.")).toBeVisible();
+  await expect(page.getByText("No runs yet", { exact: true })).toBeVisible();
+  await expect(page.getByText("Log a run on Activity, or upload a file in Settings, to see your runs here.")).toBeVisible();
   await expect(page.getByRole("link", { name: "Open Settings" })).toHaveAttribute("href", "/settings");
+  await expect(page.getByText("Connect Strava in Settings to see your runs here.")).toHaveCount(0);
 
   await installApi(page, { season: true, notice: "the activity service returned 429" });
   await signIn(page);

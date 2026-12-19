@@ -13,7 +13,8 @@ from decimal import Decimal, ROUND_HALF_UP
 
 from ui.accounts import normalize_email
 from ui.cloud_store import CloudAuthError
-from ui.strava import match_runs, to_stored_activity
+from ui.activity_match import match_runs
+from ui.stored_runs import to_stored_activity
 
 TEST_EMAIL = "test+rio@example.invalid"
 TEST_NAME = "TEST Athlete"

@@ -284,18 +284,17 @@ test("an open Intervals guard points the empty week at Intervals", async ({ page
   await expect(page.getByText("Activity is the runs Strava brought in for this season. Opening the page syncs newer ones.")).toHaveCount(0);
 });
 
-test("a disconnected account shows the empty line and the Strava card", async ({ page }) => {
+test("a closed guard shows the empty line and the log card", async ({ page }) => {
   await install(page, { notice: "Strava is not configured." });
   await sign(page);
   await page.goto("/activity");
   await expect(page.getByText("2026-04-19 — 2027-03-19")).toBeVisible();
   await expect(page.getByText("No runs yet.")).toBeVisible();
-  await expect(page.getByRole("link", { name: "Connect Strava in Settings" })).toHaveAttribute("href", "/settings");
-  await expect(page.getByText("Strava isn't connected")).toHaveCount(1);
+  await expect(page.getByRole("link", { name: "Open Settings" })).toHaveAttribute("href", "/settings");
+  await expect(page.getByText("Connect Strava in Settings")).toHaveCount(0);
   await page.getByRole("button", { name: "What this page means" }).click();
-  await expect(page.getByText("Activity is the runs Strava brought in for this season. Opening the page syncs newer ones.")).toBeVisible();
+  await expect(page.getByText("Activity is the runs you logged, uploaded, or confirmed for this season.")).toBeVisible();
   await expect(page.getByText("Intervals.icu")).toHaveCount(0);
-  await expect(page.getByRole("link", { name: "Open Settings" })).toHaveCount(0);
   await expect(page.getByText("Strava is not configured.")).toHaveCount(0);
   await expect(page.getByText("Refresh from Strava")).toHaveCount(0);
   await expect(page.locator(".rio-mark-label").first()).toHaveCSS("color", "rgb(95, 91, 85)");
@@ -314,49 +313,39 @@ test("a pull failure stays off the raw sentence and keeps the stored runs", asyn
   await expect(page.getByText("Heart rate · bpm")).toBeVisible();
 });
 
-test("a connected empty week names the sync in the saved zone", async ({ page }) => {
+test("an empty week offers log and upload, not Strava", async ({ page }) => {
   await install(page, { connected: true, notice: null, cards: false });
   await sign(page);
   await page.goto("/activity");
-  await expect(page.getByRole("button", { name: "Refresh" })).toBeVisible();
   await expect(page.getByText("Refresh from Strava")).toHaveCount(0);
-  await expect(page.getByText("Pulls the latest runs.", { exact: true })).toHaveCount(0);
-  await expect(page.getByText(/Last synced Nov 9,/)).toBeVisible();
-  await expect(page.getByText(/Last synced Nov 9,/)).not.toContainText("from Strava");
   await expect(page.getByText("No runs yet", { exact: true })).toBeVisible();
-  await expect(page.getByText("Open this page again after a run, or import full history in Settings.")).toBeVisible();
+  await expect(page.getByRole("link", { name: "Open Settings" })).toHaveAttribute("href", "/settings");
+  await expect(page.getByText("Connect Strava")).toHaveCount(0);
   await expect(page.getByText("TEST season")).toHaveCount(0);
 });
 
-test("an open guard names the Strava sync on a connected account", async ({ page }) => {
+test("an open guard does not name a Strava sync", async ({ page }) => {
   await install(page, { connected: true, notice: null, cards: false, intervals: true });
   await sign(page);
   await page.goto("/activity");
-  await expect(page.getByText(/Last synced Nov 9, .* from Strava/)).toBeVisible();
-  await expect(page.getByText("Intervals.icu isn't connected")).toHaveCount(0);
+  await expect(page.getByText(/from Strava/)).toHaveCount(0);
+  await expect(page.getByText("Intervals.icu isn't connected")).toBeVisible();
 });
 
-test("stored runs show while Strava sync is still running", async ({ page }) => {
-  let release = () => {};
-  const held = new Promise<void>((resolve) => {
-    release = resolve;
-  });
-  await install(page, { connected: true, notice: null, cards: true, delaySync: held });
-  await sign(page);
-  await page.goto("/activity");
-  await expect(page.getByRole("heading", { name: "6 × 400 m" })).toBeVisible();
-  await expect(page.getByText("Syncing", { exact: true })).toBeVisible();
-  release();
-  await expect(page.getByRole("button", { name: "Refresh" })).toBeVisible();
-});
-
-test("a second open inside five minutes makes no Strava sync call", async ({ page }) => {
-  const recent = Math.floor(Date.now() / 1000) - 60;
-  const calls = await install(page, { connected: true, notice: null, cards: true, lastSyncAt: recent });
+test("stored runs show without a Strava sync", async ({ page }) => {
+  await install(page, { connected: true, notice: null, cards: true });
   await sign(page);
   await page.goto("/activity");
   await expect(page.getByRole("heading", { name: "6 × 400 m" })).toBeVisible();
   await expect(page.getByText("Syncing", { exact: true })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Refresh" })).toBeVisible();
+});
+
+test("opening Activity makes no Strava sync call", async ({ page }) => {
+  const calls = await install(page, { connected: true, notice: null, cards: true });
+  await sign(page);
+  await page.goto("/activity");
+  await expect(page.getByRole("heading", { name: "6 × 400 m" })).toBeVisible();
   expect(calls.filter((call) => call === "POST /strava/sync")).toEqual([]);
 });
 
@@ -364,9 +353,8 @@ test("a manual-only athlete sees no syncing chrome", async ({ page }) => {
   const calls = await install(page, { connected: false, notice: "Strava is not configured." });
   await sign(page);
   await page.goto("/activity");
-  await expect(page.getByText("Strava isn't connected")).toBeVisible();
+  await expect(page.getByText("No runs yet", { exact: true })).toBeVisible();
   await expect(page.getByText("Syncing", { exact: true })).toHaveCount(0);
-  await expect(page.getByRole("button", { name: "Refresh" })).toHaveCount(0);
   expect(calls.some((call) => call.includes("/strava/sync"))).toBe(false);
 });
 
@@ -386,38 +374,11 @@ test("runs, the heart chart, and the hidden tables", async ({ page }) => {
   await expect(legacy.getByText("Sessions")).toBeHidden();
 });
 
-test("Strava busy stays the busy sentence", async ({ page }) => {
-  await install(page, { connected: true, notice: null, cards: false, sync: { status: 429, body: { detail: "Strava is busy. Try again in a few minutes." } } });
-  await sign(page);
-  await page.goto("/activity");
-  await expect(page.getByText("Strava is busy. Try again in a few minutes.")).toBeVisible();
-});
-
-test("connect opens Strava and disconnect clears the name", async ({ page }) => {
-  await install(page, { configured: true, connected: false });
-  await page.route("https://www.strava.com/**", async (route) => {
-    await route.fulfill({ status: 200, contentType: "text/html", body: "<title>Strava</title><p>Authorize</p>" });
-  });
-  await sign(page);
-  await page.goto("/settings");
-  await page.locator("summary", { hasText: "Strava" }).click();
-  await expect(page.getByText("Strava data is only visible to you.")).toBeVisible();
-  await expect(page.getByRole("button", { name: "Connect with Strava" })).toBeVisible();
-  const strava = page.locator("details", { has: page.locator("summary", { hasText: /^Strava$/ }) });
-  await expect(strava.locator("summary")).toHaveText("Strava");
-  await expect(strava.locator(".rio-mark-label", { hasText: /^Strava$/ })).toHaveCount(0);
-  await page.getByRole("button", { name: "Connect with Strava" }).click();
-  await page.waitForURL(/strava\.com\/oauth\/authorize/);
-  expect(page.url()).toContain("redirect_uri=");
-  expect(page.url()).not.toContain("access_token");
-});
-
-test("the callback exchanges the code and lands on settings", async ({ page }) => {
+test("the Strava callback page is missing", async ({ page }) => {
   await install(page, { connected: true });
   await sign(page);
-  await page.goto("/strava/callback?code=test-code&state=strava:ada");
-  await page.waitForURL(/\/settings\?strava=connected/);
-  await expect(page.getByText("Connected as Ada Lovelace.")).toBeVisible();
+  const response = await page.goto("/strava/callback?code=test-code&state=strava:ada");
+  expect(response?.status()).toBe(404);
 });
 
 test("a non-admin is sent home from Last Session", async ({ page }) => {

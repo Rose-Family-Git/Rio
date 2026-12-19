@@ -531,13 +531,13 @@ def test_routes_stay_missing_and_strava_is_unchanged(monkeypatch) -> None:
     routes = (ROOT / "api" / "routes.py").read_text(encoding="utf-8")
     season = (ROOT / "api" / "season_service.py").read_text(encoding="utf-8")
     guard = (ROOT / "api" / "intervals_routes.py").read_text(encoding="utf-8")
-    strava = (ROOT / "ui" / "strava_store.py").read_text(encoding="utf-8")
+    stored = (ROOT / "ui" / "stored_runs.py").read_text(encoding="utf-8")
     for label, source in (
         ("main", main),
         ("routes", routes),
         ("season", season),
         ("guard", guard),
-        ("strava", strava),
+        ("stored", stored),
     ):
         if "intervals_store" in source or "server_tokens" in source:
             raise AssertionError(label)

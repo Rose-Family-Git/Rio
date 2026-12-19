@@ -39,7 +39,6 @@ import type {
   RaceAdjustment,
   SeasonWrite,
   SessionResponse,
-  StravaStatus,
 } from "./types";
 
 export class ApiError extends Error {
@@ -527,14 +526,6 @@ export const api = {
     return request<HomeResponse>(`/home?${params.toString()}`);
   },
 
-  dismissStrava: () =>
-    request<Athlete>("/settings", {
-      method: "PATCH",
-      body: JSON.stringify({ strava_prompt_seen: true }),
-    }),
-
-  stravaConnect: () => request<{ url: string }>("/strava/connect"),
-
   viewNote: (date: string, note: object) =>
     request("/seasons/current/notes", {
       method: "POST",
@@ -776,16 +767,6 @@ export const api = {
 
   goalFixture: () => request<Record<string, unknown>>("/fixtures/goal"),
 
-  stravaStatus: () => request<StravaStatus>("/strava/status"),
-
-  stravaSync: (scope: "recent" | "all") =>
-    request<{ synced?: boolean; notice?: string | null; count?: number; strava?: StravaStatus }>("/strava/sync", {
-      method: "POST",
-      body: JSON.stringify({ scope }),
-    }),
-
-  stravaDisconnect: () => request<{ connected: boolean }>("/strava/disconnect", { method: "POST" }),
-
   stretch: () => request<StretchState>("/stretch"),
 
   stretchComplete: (routineId: string, done: boolean) =>
@@ -949,12 +930,6 @@ export const api = {
     request<{ date: string; template_id: string; locked: boolean; reason_code: string }>(
       `/teams/${encodeURIComponent(teamId)}/athletes/${encodeURIComponent(athleteId)}/days/${encodeURIComponent(day)}/session`,
       { method: "DELETE" },
-    ),
-
-  stravaCallback: (code: string, state: string) =>
-    request<{ connected?: boolean; athlete_name?: string }>(
-      `/strava/callback?code=${encodeURIComponent(code)}&state=${encodeURIComponent(state)}`,
-      { headers: { "X-RIO-Response": "json" } },
     ),
 
   quickCheck: (answer: "legs" | "sleep" | "sick" | "fine") =>

@@ -140,15 +140,13 @@ def test_small_fixes_keep_every_control() -> None:
         raise AssertionError("Behind lost the white-on-button-orange fill")
     if "stIconMaterial" not in css or "keyboard_arrow_right" in css:
         raise AssertionError("the arrow words are still the icon")
-    if "rio-strava-settings" not in css or "text-decoration: underline" not in css:
-        raise AssertionError("the Strava line is not a link")
+    if "text-decoration: underline" not in css:
+        raise AssertionError("the settings line is not a link")
     if _contrast("#A63C1A", "#FFFCF7") < 4.5:
         raise AssertionError(_contrast("#A63C1A", "#FFFCF7"))
     app = (ROOT / "ui" / "streamlit_app.py").read_text(encoding="utf-8")
-    marker = 'label="Connect Strava in Settings"'
-    activity = app[app.index(marker) - 280 : app.index(marker) + 120]
-    if "rio-strava-settings" not in activity or 'icon=""' not in activity:
-        raise AssertionError(activity)
+    if "Connect Strava" in app:
+        raise AssertionError("Activity still offers Strava")
     easy = (ROOT / "ui" / "easy_pace.py").read_text(encoding="utf-8")
     if "max-width: 36rem" in easy or "margin: -0.35rem" in easy:
         raise AssertionError("the easy-pace card is still the narrow tight one")

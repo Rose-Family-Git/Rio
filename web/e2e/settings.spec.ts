@@ -202,7 +202,6 @@ test("settings shows every section, and the hidden leftovers stay hidden", async
     "Email",
     "Privacy",
     "About",
-    "Strava",
     "Danger zone",
   ]);
   await expect(page.getByRole("heading", { name: "Settings" })).toBeVisible();
@@ -357,7 +356,7 @@ test("hosted email success can ask for a confirmation mail", async ({ page }) =>
   await expect(page.locator(".rio-settings-flash")).toHaveText("Check your email to confirm the new address.");
 });
 
-test("about is the version, and strava shows connect or disconnect", async ({ page }) => {
+test("about is the version, and Settings has no Strava panel", async ({ page }) => {
   await install(page, { strava: "missing" });
   await openSettings(page);
   await expect(page.getByText("Intervals.icu")).toHaveCount(0);
@@ -365,11 +364,11 @@ test("about is the version, and strava shows connect or disconnect", async ({ pa
   await expect(page.getByRole("button", { name: "Connect Intervals.icu" })).toHaveCount(0);
   await page.locator("summary", { hasText: "About" }).click();
   await expect(page.getByText("RIO 0.1")).toBeVisible();
-  await page.locator("summary", { hasText: "Strava" }).click();
-  await expect(page.getByText("Strava is not set up on this server yet.")).toBeVisible();
+  await expect(page.locator("summary", { hasText: "Strava" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Connect with Strava" })).toHaveCount(0);
 });
 
-test("a closed Intervals guard keeps Strava as the connect option", async ({ page }) => {
+test("a closed Intervals guard does not offer Strava", async ({ page }) => {
   await install(page, { strava: "off", intervals: "off" });
   await openSettings(page);
   await expect(page.getByText("Intervals.icu")).toHaveCount(0);
@@ -384,15 +383,12 @@ test("a closed Intervals guard keeps Strava as the connect option", async ({ pag
     "Email",
     "Privacy",
     "About",
-    "Strava",
     "Danger zone",
   ]);
-  await page.locator("summary", { hasText: "Strava" }).click();
-  await expect(page.getByRole("button", { name: "Connect with Strava" })).toBeVisible();
-  await expect(page.getByText("Strava data is only visible to you.")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Connect with Strava" })).toHaveCount(0);
 });
 
-test("an open Intervals guard sits above Strava and does not offer Strava", async ({ page }) => {
+test("an open Intervals guard does not offer Strava", async ({ page }) => {
   const state = await install(page, { strava: "off", intervals: "open" });
   await page.route("https://intervals.icu/**", async (route) => {
     await route.fulfill({ status: 200, contentType: "text/html", body: "<title>Intervals</title><p>Authorize</p>" });
@@ -400,20 +396,14 @@ test("an open Intervals guard sits above Strava and does not offer Strava", asyn
   await openSettings(page);
   const summaries = page.locator(".page-settings summary");
   await expect(summaries.filter({ hasText: "Intervals.icu" })).toBeVisible();
-  const names = await summaries.allTextContents();
-  const intervalsAt = names.indexOf("Intervals.icu");
-  const stravaAt = names.indexOf("Strava");
-  expect(intervalsAt).toBeGreaterThan(-1);
-  expect(stravaAt).toBe(intervalsAt + 1);
+  await expect(page.locator("summary", { hasText: "Strava" })).toHaveCount(0);
   await page.locator("summary", { hasText: "Intervals.icu" }).click();
   await expect(page.getByText("RIO asks only for ACTIVITY:READ")).toBeVisible();
   await expect(page.getByRole("link", { name: "Privacy policy" })).toHaveAttribute("href", "/privacy#intervals");
   await expect(page.getByText("must-not-render")).toHaveCount(0);
   await expect(page.getByText("access_token")).toHaveCount(0);
   await expect(page.getByText("athlete-1")).toHaveCount(0);
-  await page.locator("summary", { hasText: "Strava" }).click();
   await expect(page.getByRole("button", { name: "Connect with Strava" })).toHaveCount(0);
-  await expect(page.getByText("Strava data is only visible to you.")).toBeVisible();
   await page.getByRole("button", { name: "Connect Intervals.icu" }).click();
   await page.waitForURL(/intervals\.icu\/oauth\/authorize/);
   expect(page.url()).toContain("state=test-state");
@@ -428,9 +418,7 @@ test("a connected Intervals account can disconnect without showing a token", asy
   await expect(page.getByText("Connected.", { exact: true })).toBeVisible();
   await expect(page.getByText("must-not-render")).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Connect Intervals.icu" })).toHaveCount(0);
-  await page.locator("summary", { hasText: "Strava" }).click();
-  await expect(page.getByText("Connected as Ada Run.")).toBeVisible();
-  await expect(page.getByRole("button", { name: "Import full history" })).toBeVisible();
+  await expect(page.locator("summary", { hasText: "Strava" })).toHaveCount(0);
   const intervals = page.locator("details", { has: page.locator("summary", { hasText: "Intervals.icu" }) });
   await intervals.getByRole("button", { name: "Disconnect" }).click();
   await expect(page.getByRole("button", { name: "Connect Intervals.icu" })).toBeVisible();
@@ -438,31 +426,6 @@ test("a connected Intervals account can disconnect without showing a token", asy
   expect(state.posts.some((post) => post.path === "/intervals/disconnect")).toBeTruthy();
   const body = state.posts.find((post) => post.path === "/intervals/disconnect")?.body;
   expect(JSON.stringify(body)).not.toContain("token");
-});
-
-test("a configured strava account can disconnect", async ({ page }) => {
-  await install(page, { strava: "on" });
-  await openSettings(page);
-  await page.locator("summary", { hasText: "Strava" }).click();
-  await expect(page.getByText("Connected as Ada Run.")).toBeVisible();
-  await expect(page.getByText("Strava data is only visible to you.")).toBeVisible();
-  await page.getByRole("button", { name: "Disconnect" }).click();
-  await expect(page.getByRole("button", { name: "Connect with Strava" })).toBeVisible();
-});
-
-test("settings imports the full Strava history", async ({ page }) => {
-  const state = await install(page, { strava: "on" });
-  await openSettings(page);
-  await page.locator("summary", { hasText: "Strava" }).click();
-  await expect(page.getByText("Import full history pulls every stored run. Activity only syncs recent ones.")).toBeVisible();
-  await page.getByRole("button", { name: "Import full history" }).click();
-  await expect(page.getByText("Imported 2 runs.")).toBeVisible();
-  expect(
-    state.posts.some((post) => {
-      const body = post.body as { scope?: string };
-      return post.path === "/strava/sync" && body.scope === "all";
-    }),
-  ).toBeTruthy();
 });
 
 test("danger actions ask before they run", async ({ page }) => {

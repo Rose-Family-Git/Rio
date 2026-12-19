@@ -97,10 +97,8 @@ def test_fixture_pages_and_the_startup_line() -> None:
     if "_fixture_allowed()" not in result:
         raise AssertionError("every athlete still sees the file picker")
     notice = _function(app, "_activities_notice")
-    if "Strava isn't connected" not in notice or "Open Settings" not in notice:
+    if "Open Settings" not in notice or "No runs yet" not in notice:
         raise AssertionError(notice)
-    if ("Intervals" + ".icu") in notice:
-        raise AssertionError("the activity notice still names Intervals")
     if HEADLINE != "RIO headline goes here":
         raise AssertionError(HEADLINE)
     html = startup_html()

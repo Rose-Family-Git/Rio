@@ -37,7 +37,7 @@ from ui.activity_board import (
 from ui.cloud_store import reset_memory_directory
 from ui.sample_season import build_test_season
 from ui.settings import DEFAULTS, normalize
-from ui.strava import to_stored_activity
+from ui.stored_runs import to_stored_activity
 
 TODAY = date(2026, 11, 4)
 START = date(2026, 1, 1)

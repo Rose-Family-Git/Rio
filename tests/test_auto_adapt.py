@@ -362,8 +362,8 @@ def test_live_pages_pull_recent_and_judge() -> None:
     )
     if "_apply_activity_marks(" in pull or "sync_recent(" in pull or "sync_all(" in pull:
         raise AssertionError("opening a page fetches or judges from another activity source")
-    if "NOT_CONNECTED_NOTICE" not in pull:
-        raise AssertionError("a disconnected account does not say Strava is missing")
+    if "restore_rows()" not in pull:
+        raise AssertionError("opening a page does not restore stored runs")
     if 'st.session_state.get("activity-refresh") is True' not in pull_shell:
         raise AssertionError("refresh does not read activities again")
     if "run_activity_pull(" not in pull_shell:
