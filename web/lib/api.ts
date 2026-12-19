@@ -540,7 +540,20 @@ export const api = {
   saveHeartRate: (body: Record<string, unknown>) =>
     request<HeartRateProfile>("/heart-rate", { method: "PUT", body: JSON.stringify(body) }),
 
-  watchless: (body: { date: string; outcome?: string; time?: string; missed?: boolean }) =>
+  autoLaps: (date: string, undo: boolean) =>
+    request<{
+      date: string;
+      device_laps: SessionResponse["device_laps"];
+      auto_laps_merged: boolean;
+      auto_laps_undo: boolean;
+      classification: SessionResponse["classification"];
+      original_laps: SessionResponse["original_laps"];
+    }>(`/sessions/${encodeURIComponent(date)}/auto-laps`, {
+      method: "POST",
+      body: JSON.stringify({ undo }),
+    }),
+
+  watchless: (body: { date: string; outcome?: string; time?: string; missed?: boolean; auto_laps_undo?: boolean }) =>
     request("/seasons/current/watchless", { method: "POST", body: JSON.stringify(body) }),
 
   tooHard: (body: { date: string }) =>
@@ -623,7 +636,7 @@ export const api = {
     ),
 
   postResult: (
-    body: { date: string; text: string; slots?: (number | null)[] | null },
+    body: { date: string; text: string; slots?: (number | null)[] | null; auto_laps_undo?: boolean },
     digest: string,
   ) =>
     request<ResultWrite>("/seasons/current/results", {

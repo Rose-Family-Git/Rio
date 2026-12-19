@@ -94,6 +94,7 @@ async function install(
     summary?: string;
     stravaSeed?: boolean;
     intervals?: boolean;
+    autoLaps?: boolean;
   },
 ) {
   let signed = false;
@@ -121,6 +122,22 @@ async function install(
     if (path === "/seasons/current") {
       if (options.session === "missing") return json(route, { detail: "No current season." }, 404);
       return json(route, { today: athlete.today, inputs: {}, digest: "digest-1" });
+    }
+    if (path.endsWith("/auto-laps") && route.request().method() === "POST") {
+      return json(route, {
+        date: "2026-11-10",
+        device_laps: [
+          { role: "warmup" },
+          { role: "work" },
+          { role: "rest" },
+          { role: "work" },
+          { role: "cooldown" },
+        ],
+        auto_laps_merged: false,
+        auto_laps_undo: true,
+        classification: { family: "unsure", reason_codes: ["no_pattern"], confidence: "unsure", ontology_version: "v0.1" },
+        original_laps: [],
+      });
     }
     if (path.startsWith("/sessions/")) {
       if (options.hold) {
@@ -174,6 +191,19 @@ async function install(
         body.seed = [70, 71, 72, 73, 74, 75];
         body.seed_from_strava = true;
         body.confirm_adapt = false;
+      }
+      if (options.autoLaps) {
+        Object.assign(body, {
+          device_laps: [
+            { role: "warmup" },
+            { role: "work" },
+            { role: "rest" },
+            { role: "work" },
+            { role: "cooldown" },
+          ],
+          auto_laps_merged: true,
+          auto_laps_undo: false,
+        });
       }
       return json(route, body);
     }
@@ -508,6 +538,20 @@ test("pasted splits show as chips and do not save until they are confirmed", asy
   await expect(page.getByText("This workout has 6 reps.")).toBeVisible();
   await expect(page.getByRole("button", { name: "Confirm splits" })).toBeDisabled();
   await expect.poll(() => posted.count).toBe(2);
+});
+
+test("confirm reps shows lap roles and undo restores the original laps", async ({ page }) => {
+  await install(page, { session: "quality", autoLaps: true });
+  await signIn(page);
+  await page.goto("/session?date=2026-11-10");
+  await expect(page.getByText("Lap 1 · warm-up")).toBeVisible();
+  await expect(page.getByText("Lap 2 · work")).toBeVisible();
+  await expect(page.getByText("Lap 3 · rest")).toBeVisible();
+  await expect(page.getByText("Lap 5 · cool-down")).toBeVisible();
+  await expect(page.getByText("Auto-laps combined into one run")).toBeVisible();
+  await page.getByRole("button", { name: "Undo" }).click();
+  await expect(page.getByText("Auto-laps combined into one run")).toHaveCount(0);
+  await expect(page.getByText("Lap 1 · warm-up")).toBeVisible();
 });
 
 test("an extra activity has no Done form", async ({ page }) => {

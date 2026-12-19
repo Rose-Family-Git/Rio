@@ -71,6 +71,7 @@ class ResultBody(BaseModel):
     slots: list | None = None
     intervals: str | None = None
     note: dict | None = None
+    auto_laps_undo: bool | None = None
 
 
 class WatchlessBody(BaseModel):
@@ -79,6 +80,7 @@ class WatchlessBody(BaseModel):
     time: str = ""
     note: dict | None = None
     missed: bool = False
+    auto_laps_undo: bool | None = None
 
 
 class EaseBody(BaseModel):
@@ -439,6 +441,7 @@ def post_result(body: ResultBody, request: Request, background: BackgroundTasks)
         body.slots,
         body.intervals,
         body.note,
+        body.auto_laps_undo,
     )
     payload = _body(request, who, resolved, season, committed=changed, note_saved=note_saved)
     if changed:
@@ -470,6 +473,7 @@ def post_watchless(body: WatchlessBody, request: Request, background: Background
             body.outcome,
             body.time,
             body.note,
+            body.auto_laps_undo,
         )
     payload = _body(request, who, resolved, season, committed=changed, note_saved=note_saved)
     if changed:

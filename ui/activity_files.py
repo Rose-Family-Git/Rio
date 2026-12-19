@@ -64,7 +64,8 @@ _SESSION_FIELDS = {
     25: "u16",
     26: "u16",
 }
-_LAP_FIELDS = {7: "u32", 8: "u32", 9: "u32"}
+_LAP_FIELDS = {7: "u32", 8: "u32", 9: "u32", 23: "u8", 24: "u8", 71: "u16"}
+_INTENSITY_ROLE = {1: "recovery", 2: "warmup", 3: "cooldown", 4: "recovery"}
 _KEEP_ATTRS = ("lat", "lon", "Sport", "StartTime")
 _ZIP_MAGIC = (b"PK\x03\x04", b"PK\x05\x06", b"PK\x07\x08")
 
@@ -504,11 +505,19 @@ def _lap_step(lap: dict) -> dict | None:
     meters = _scaled_meters(lap.get(9))
     if seconds is None and meters is None:
         return None
-    step: dict = {"type": "work"}
+    intensity = lap.get(23)
+    role = _INTENSITY_ROLE.get(intensity, "work") if isinstance(intensity, int) else "work"
+    step: dict = {"type": role}
     if meters is not None:
         step["distance"] = meters
     if seconds is not None:
         step["elapsed_time"] = seconds
+    trigger = lap.get(24)
+    if isinstance(trigger, int) and not isinstance(trigger, bool):
+        step["trigger"] = trigger
+    wkt_step = lap.get(71)
+    if isinstance(wkt_step, int) and not isinstance(wkt_step, bool):
+        step["wkt_step"] = wkt_step
     return step
 
 
@@ -624,7 +633,7 @@ def _tcx_lap(lap: _XmlNode) -> dict | None:
     if seconds is None and meters is None:
         return None
     intensity = _child_text(lap, "Intensity").strip().lower()
-    step: dict = {"type": "recovery" if intensity == "rest" else "work"}
+    step: dict = {"type": "recovery" if intensity in ("rest", "resting") else "work"}
     if meters is not None:
         step["distance"] = meters
     if seconds is not None:

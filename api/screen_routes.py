@@ -466,9 +466,68 @@ def one_session(day: str, request: Request) -> dict:
         else:
             found["zones"] = _zone_breakdown(request, who, found, heart)
         stamp_reason(found, strava_left_out(activities))
+        _attach_device_laps(request, who, season, found, undo=_saved_undo(season, day))
     if found is None:
         raise ApiError(404, "That day is not in this season.")
     return found
+
+
+class AutoLapsBody(BaseModel):
+    undo: bool = False
+
+
+@router.post("/sessions/{day}/auto-laps")
+def session_auto_laps(day: str, body: AutoLapsBody, request: Request) -> dict:
+    """Undo restores the original laps and classifies them again."""
+    who, resolved = _resolved(request)
+    season = open_season(who, request.app.state.directory, resolved["today"])
+    found = session_view(season, day, resolved)
+    if found is None:
+        raise ApiError(404, "That day is not in this season.")
+    _attach_device_laps(request, who, season, found, undo=body.undo is True)
+    return {
+        "date": day,
+        "device_laps": found.get("device_laps") or [],
+        "auto_laps_merged": found.get("auto_laps_merged") is True,
+        "auto_laps_undo": found.get("auto_laps_undo") is True,
+        "classification": found.get("classification"),
+        "original_laps": found.get("original_laps") or [],
+    }
+
+
+def _saved_undo(season, day: str) -> bool:
+    actuals = season.actuals if isinstance(getattr(season, "actuals", None), dict) else {}
+    saved = actuals.get(day)
+    return isinstance(saved, dict) and saved.get("auto_laps_undo") is True
+
+
+def _attach_device_laps(request: Request, who, season, found: dict, *, undo: bool) -> None:
+    from api.intervals_flow import store_for
+    from api.intervals_import import session_device_view
+    from api.intervals_season import season_pair
+    from ui.intervals_store import IntervalsStoreError
+
+    try:
+        store = store_for(request.app)
+        _sessions, athlete = season_pair(
+            request.app.state.directory,
+            store,
+            who.user_id,
+            None,
+        )
+        view = session_device_view(store, who.user_id, str(found.get("date") or ""), athlete, undo=undo)
+    except (ApiError, IntervalsStoreError):
+        return
+    except Exception:
+        return
+    if not isinstance(view, dict):
+        return
+    found["device_laps"] = view.get("device_laps") or []
+    found["auto_laps_merged"] = view.get("auto_laps_merged") is True
+    found["auto_laps_undo"] = view.get("auto_laps_undo") is True
+    found["classification"] = view.get("classification")
+    found["original_laps"] = view.get("original_laps") or []
+    found["device_activity_id"] = view.get("activity_id") or ""
 
 
 @router.patch("/settings")

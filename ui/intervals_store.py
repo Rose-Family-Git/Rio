@@ -60,7 +60,7 @@ _ACTIVITY_KEYS = (
     "hub_source",
     "strava_stub",
 )
-_SPLIT_KEYS = ("role", "distance_m", "seconds")
+_SPLIT_KEYS = ("role", "distance_m", "seconds", "trigger", "wkt_step")
 _BACKFILL_MODES = ("recent", "older", "poll")
 _DAY = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 _STAMP = re.compile(r"^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\+00:00$")
@@ -630,10 +630,20 @@ def _stored_splits(value: object) -> list | None:
             item["distance_m"] = _measure(step.get("distance_m"), whole=False)
         if "seconds" in step and step.get("seconds") is not None:
             item["seconds"] = _measure(step.get("seconds"), whole=False)
+        if "trigger" in step and step.get("trigger") is not None:
+            item["trigger"] = _lap_index(step.get("trigger"))
+        if "wkt_step" in step and step.get("wkt_step") is not None:
+            item["wkt_step"] = _lap_index(step.get("wkt_step"))
         if not item:
             raise IntervalsStoreError("activity")
         cleaned.append(item)
     return cleaned
+
+
+def _lap_index(value: object) -> int:
+    if isinstance(value, bool) or not isinstance(value, int) or value < 0 or value > 65535:
+        raise IntervalsStoreError("activity")
+    return value
 
 
 def _public_splits(value: object) -> list | None:

@@ -267,6 +267,27 @@ def test_fit_gpx_and_tcx_match_to_row() -> None:
         raise AssertionError(dumped)
     if tcx_row["splits"][1]["role"] != "rest" or tcx_row["splits"][0]["role"] != "work":
         raise AssertionError(tcx_row["splits"])
+    resting = _one_row(_tcx_intensity("Resting"), "run.tcx")
+    if [step["role"] for step in resting["splits"]] != ["work", "rest"]:
+        raise AssertionError(resting["splits"])
+    legacy = _one_row(_tcx_intensity("Rest"), "run.tcx")
+    if [step["role"] for step in legacy["splits"]] != ["work", "rest"]:
+        raise AssertionError(legacy["splits"])
+
+
+def test_fit_probe_keeps_watch_lap_roles_trigger_and_step() -> None:
+    row = _one_row(_fit_probe(), "probe.fit")
+    roles = [step.get("role") for step in row["splits"]]
+    if roles != ["work", "rest", "work", "rest", "work"]:
+        raise AssertionError(row["splits"])
+    triggers = [step.get("trigger") for step in row["splits"]]
+    steps = [step.get("wkt_step") for step in row["splits"]]
+    if triggers != [0, 0, 0, 0, 2] or steps != [0, 1, 2, 3, 4]:
+        raise AssertionError(row["splits"])
+    _private(row)
+    dumped = _dump(row)
+    if LAT_SENTINEL in dumped or str(HR_SENTINEL) in dumped:
+        raise AssertionError(dumped)
 
 
 def test_zip_and_gz_match_the_inner_file() -> None:
@@ -457,6 +478,50 @@ def _lap_payload(local: int, seconds: int, distance: int) -> bytes:
     return bytes([local]) + ms + ms + dist
 
 
+_LAP_PROBE = ((7, 4, 0x86), (8, 4, 0x86), (9, 4, 0x86), (23, 1, 0x00), (24, 1, 0x00), (71, 2, 0x84))
+
+
+def _fit_probe() -> bytes:
+    laps = (
+        (90, 400, 0, 0, 0),
+        (60, 200, 1, 0, 1),
+        (88, 400, 0, 0, 2),
+        (70, 200, 4, 0, 3),
+        (300, 1000, 0, 2, 4),
+    )
+    parts = _definition(1, 19, _LAP_PROBE)
+    for seconds, distance, intensity, trigger, step in laps:
+        parts += _lap_probe_payload(1, seconds, distance, intensity, trigger, step)
+    parts += _definition(2, 18, _SESSION)
+    parts += _session_payload_laps(2, sport=1, elapsed=608, moving=608, distance=2200, laps=5)
+    return _wrap(parts)
+
+
+def _session_payload_laps(
+    local: int,
+    *,
+    sport: int,
+    elapsed: int,
+    moving: int,
+    distance: int,
+    laps: int,
+) -> bytes:
+    payload = RAW_START.to_bytes(4, "little")
+    payload += bytes([sport])
+    payload += (elapsed * 1000).to_bytes(4, "little")
+    payload += (moving * 1000).to_bytes(4, "little")
+    payload += (distance * 100).to_bytes(4, "little")
+    payload += (0).to_bytes(2, "little")
+    payload += laps.to_bytes(2, "little")
+    return bytes([local]) + payload
+
+
+def _lap_probe_payload(local: int, seconds: int, distance: int, intensity: int, trigger: int, step: int) -> bytes:
+    ms = (seconds * 1000).to_bytes(4, "little")
+    dist = (distance * 100).to_bytes(4, "little")
+    return bytes([local]) + ms + ms + dist + bytes([intensity, trigger]) + step.to_bytes(2, "little")
+
+
 def _wrap(data: bytes, *, header_size: int = 12, crc: bool = False) -> bytes:
     head = bytes([header_size, 0x20]) + (2132).to_bytes(2, "little") + len(data).to_bytes(4, "little") + b".FIT"
     if header_size == 14:
@@ -480,6 +545,10 @@ def _gpx() -> bytes:
 
 
 def _tcx() -> bytes:
+    return _tcx_intensity("Resting")
+
+
+def _tcx_intensity(intensity: str) -> bytes:
     return (
         '<?xml version="1.0"?>'
         '<TrainingCenterDatabase xmlns="http://www.garmin.com/xmlschemas/TrainingCenterDatabase/v2" '
@@ -491,6 +560,7 @@ def _tcx() -> bytes:
         '<Lap StartTime="2026-06-01T12:00:00Z">'
         "<TotalTimeSeconds>400</TotalTimeSeconds>"
         "<DistanceMeters>2000</DistanceMeters>"
+        "<Intensity>Active</Intensity>"
         f"<HeartRateBpm><Value>{HR_SENTINEL}</Value></HeartRateBpm>"
         "<Track><Trackpoint><Position>"
         f"<LatitudeDegrees>{LAT_SENTINEL}</LatitudeDegrees>"
@@ -499,7 +569,7 @@ def _tcx() -> bytes:
         '<Lap StartTime="2026-06-01T12:06:40Z">'
         "<TotalTimeSeconds>500.0</TotalTimeSeconds>"
         "<DistanceMeters>2500</DistanceMeters>"
-        "<Intensity>Rest</Intensity></Lap>"
+        f"<Intensity>{intensity}</Intensity></Lap>"
         "</Activity></Activities></TrainingCenterDatabase>"
     ).encode()
 

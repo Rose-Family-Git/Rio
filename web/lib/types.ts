@@ -605,6 +605,7 @@ export type SessionResponse = {
     text?: string;
     numbers?: unknown[];
     slots?: unknown[];
+    auto_laps_undo?: boolean;
   } | null;
   quality: boolean;
   note: { headline?: string; body?: string; carry_forward?: string } | null;
@@ -626,6 +627,11 @@ export type SessionResponse = {
   boxes: number;
   seed: (number | null)[];
   seed_from_strava?: boolean;
+  device_laps?: { role?: string; distance_m?: number; seconds?: number | null; trigger?: number; wkt_step?: number }[];
+  auto_laps_merged?: boolean;
+  auto_laps_undo?: boolean;
+  classification?: { family?: string; reason_codes?: string[]; confidence?: string; ontology_version?: string } | null;
+  original_laps?: { role?: string; distance_m?: number; seconds?: number | null }[];
   summary: string;
   match: { reps: string; work: string; heart_rate: string } | null;
   heart_rate: string;

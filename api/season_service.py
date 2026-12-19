@@ -1355,6 +1355,7 @@ def commit_text(
     slots: list | None,
     intervals: str | None,
     note: object,
+    auto_laps_undo: bool | None = None,
 ) -> tuple[OpenSeason, bool, bool | None]:
     season = open_season(principal, directory, today)
     session = _session_on(season.plan, day)
@@ -1391,6 +1392,10 @@ def commit_text(
     changed = _commit_fields(season, outcome)
     note_saved = None
     if changed:
+        if auto_laps_undo is not None:
+            saved = season.actuals.get(day) if isinstance(season.actuals, dict) else None
+            if isinstance(saved, dict):
+                saved["auto_laps_undo"] = auto_laps_undo is True
         if _graded_now(season, session):
             _release_week(season, session)
         _refresh_digest(season)
@@ -1672,6 +1677,7 @@ def commit_done(
     outcome_choice: str,
     time_text: str,
     note: object,
+    auto_laps_undo: bool | None = None,
 ) -> tuple[OpenSeason, bool, bool | None]:
     season = open_season(principal, directory, today)
     session = _session_on(season.plan, day)
@@ -1720,6 +1726,10 @@ def commit_done(
         changed = True
     note_saved = None
     if changed:
+        if auto_laps_undo is not None:
+            saved = season.actuals.get(str(session.get("date"))) if isinstance(season.actuals, dict) else None
+            if isinstance(saved, dict):
+                saved["auto_laps_undo"] = auto_laps_undo is True
         if _graded_now(season, session):
             _release_week(season, session)
         _refresh_digest(season)
