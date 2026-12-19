@@ -3,12 +3,14 @@
 """No network. The hub, the clock, and the store are injected.
 
 T4 stores an analyzed activity once, unconfirmed. T5 waits 180 seconds
-after an upload, then the backfill step fetches it. A wrong secret is
-401 and does not write.
+after an upload, then the backfill step fetches it. The payload is the
+Intervals.icu cookbook shape: secret, then events with a nested activity.
+A wrong or missing body secret is 401 and does not write.
 """
 
 from __future__ import annotations
 
+import asyncio
 import json
 import logging
 import sys
@@ -26,12 +28,14 @@ from api.intervals_backfill import REASON_WAIT, REASON_WORK, Backfill
 from api.intervals_client import IntervalsClient
 from api.intervals_config import CREDENTIAL_NAMES, ENV_FLAG, ENV_WEBHOOK_SECRET
 from api.intervals_webhook import (
+    BODY_CAP,
     CSRF_EXEMPT,
     DEFER_SECONDS,
     HEADER_SECRET,
     LOGGER_NAME,
     SESSION_EXEMPT,
     WEBHOOK_PATH,
+    _capped_body,
 )
 from api.main import create_app
 from ui.intervals_permission import INTERVALS_SCOPE
@@ -200,16 +204,36 @@ def _wire(store, hub: Hub, clock: Clock):
     return web, job
 
 
-def _post(web: TestClient, body: dict, secret: str = "x"):
-    return web.post(
-        WEBHOOK_PATH,
-        json=body,
-        headers={HEADER_SECRET: secret, "origin": ORIGIN},
-    )
+def _post(web: TestClient, body: dict, secret: str = "x", header: str | None = None):
+    payload = dict(body)
+    payload["secret"] = secret
+    headers = {"origin": ORIGIN}
+    if header is not None:
+        headers[HEADER_SECRET] = header
+    return web.post(WEBHOOK_PATH, json=payload, headers=headers)
 
 
-def _event(event_type: str, activity_id: str) -> dict:
-    return {"type": event_type, "athlete_id": ATHLETE, "activity_id": activity_id}
+def _sized_body(size: int) -> bytes:
+    prefix = b'{"secret":"x","events":[]'
+    suffix = b"}"
+    pad = size - len(prefix) - len(suffix)
+    if pad < 0:
+        raise AssertionError(size)
+    return prefix + (b" " * pad) + suffix
+
+
+def _event(event_type: str, activity_id: str, athlete_id: object = ATHLETE) -> dict:
+    """Cookbook delivery, without the secret. The secret is added by _post."""
+    return {
+        "events": [
+            {
+                "athlete_id": athlete_id,
+                "type": event_type,
+                "timestamp": "2026-06-01T12:00:00.000+00:00",
+                "activity": {"id": activity_id},
+            }
+        ]
+    }
 
 
 def _capture():
@@ -242,7 +266,7 @@ def _hidden(text: str) -> None:
 
 
 def test_t4_activity_analyzed_stores_an_unconfirmed_row(monkeypatch) -> None:
-    """T4. One analyzed event is fetched once and does not count."""
+    """T4. One cookbook analyzed event is fetched once and does not count."""
     _env(monkeypatch)
     if SESSION_EXEMPT is not True or CSRF_EXEMPT is not True:
         raise AssertionError("the webhook path is not exempt")
@@ -281,7 +305,7 @@ def test_t4_activity_analyzed_stores_an_unconfirmed_row(monkeypatch) -> None:
             raise AssertionError(row.get("strava_stub"))
         if hub.urls != ["https://intervals.icu/api/v1/activity/" + ACTIVITY]:
             raise AssertionError(hub.urls)
-        second = _post(web, _event("ACTIVITY_ANALYZED", ACTIVITY))
+        second = _post(web, _event("ACTIVITY_ANALYZED", ACTIVITY), header="x")
         if second.status_code != 200 or second.json() != {"ok": True}:
             raise AssertionError(second.text)
         if hub.urls != ["https://intervals.icu/api/v1/activity/" + ACTIVITY]:
@@ -305,7 +329,7 @@ def test_t4_activity_analyzed_stores_an_unconfirmed_row(monkeypatch) -> None:
 
 
 def test_t5_uploaded_fetches_after_three_minutes(monkeypatch) -> None:
-    """T5. An upload waits 180 seconds. The backfill step fetches it then."""
+    """T5. A cookbook upload waits 180 seconds. The backfill step fetches it then."""
     _env(monkeypatch)
     if DEFER_SECONDS != 180:
         raise AssertionError(DEFER_SECONDS)
@@ -405,11 +429,49 @@ def test_wrong_secret_is_401_and_writes_nothing(monkeypatch) -> None:
         raise AssertionError(refused.text)
     if json.dumps(store.tables, sort_keys=True, default=str) != before or hub.urls:
         raise AssertionError("a wrong secret wrote")
+    header_only = web.post(
+        WEBHOOK_PATH,
+        json=_event("ACTIVITY_ANALYZED", ACTIVITY),
+        headers={HEADER_SECRET: "x", "origin": ORIGIN},
+    )
+    if header_only.status_code != 401 or header_only.json() != {"detail": "Unauthorized"}:
+        raise AssertionError(header_only.text)
+    if json.dumps(store.tables, sort_keys=True, default=str) != before or hub.urls:
+        raise AssertionError("a header without a body secret wrote")
+    both = _post(web, _event("ACTIVITY_ANALYZED", ACTIVITY), secret="y", header="x")
+    if both.status_code != 401 or both.json() != {"detail": "Unauthorized"}:
+        raise AssertionError(both.text)
+    if json.dumps(store.tables, sort_keys=True, default=str) != before or hub.urls:
+        raise AssertionError("a wrong body secret wrote")
+    wrong_header = _post(web, _event("ACTIVITY_ANALYZED", ACTIVITY), secret="x", header="y")
+    if wrong_header.status_code != 401 or wrong_header.json() != {"detail": "Unauthorized"}:
+        raise AssertionError(wrong_header.text)
+    if json.dumps(store.tables, sort_keys=True, default=str) != before or hub.urls:
+        raise AssertionError("a wrong header wrote")
     missing = web.post(WEBHOOK_PATH, content=b"{", headers={"content-type": "application/json", "origin": ORIGIN})
     if missing.status_code != 401 or missing.json() != {"detail": "Unauthorized"}:
         raise AssertionError(missing.text)
     if json.dumps(store.tables, sort_keys=True, default=str) != before:
         raise AssertionError("a missing secret wrote")
+    padded = _sized_body(BODY_CAP + 1)
+    over = web.post(
+        WEBHOOK_PATH,
+        content=padded,
+        headers={"content-type": "application/json", "origin": ORIGIN},
+    )
+    if over.status_code != 401 or over.json() != {"detail": "Unauthorized"}:
+        raise AssertionError(over.text)
+    if json.dumps(store.tables, sort_keys=True, default=str) != before or hub.urls:
+        raise AssertionError("an oversize body wrote")
+    exact = web.post(
+        WEBHOOK_PATH,
+        content=_sized_body(BODY_CAP),
+        headers={"content-type": "application/json", "origin": ORIGIN},
+    )
+    if exact.status_code != 200 or exact.json() != {"ok": True} or hub.urls:
+        raise AssertionError(exact.text)
+    if json.dumps(store.tables, sort_keys=True, default=str) != before:
+        raise AssertionError("an empty capped body wrote")
     monkeypatch.setenv(ENV_WEBHOOK_SECRET, "   ")
     closed = web.post(WEBHOOK_PATH, json=_event("ACTIVITY_ANALYZED", ACTIVITY), headers={HEADER_SECRET: "x"})
     if closed.status_code != 404 or closed.json() != {"detail": "Not Found"}:
@@ -424,29 +486,38 @@ def test_wrong_secret_is_401_and_writes_nothing(monkeypatch) -> None:
         raise AssertionError("an empty event wrote")
 
 
-def test_secret_is_compared_before_the_body_and_the_store(monkeypatch) -> None:
+def test_secret_is_compared_before_the_store(monkeypatch) -> None:
     _env(monkeypatch)
     app = create_app(directory=None, frontend_origin="http://localhost:3000", load_env=False)
     app.state.intervals_client = Boom()
     web = TestClient(app, base_url="https://testserver")
     refused = web.post(
         WEBHOOK_PATH,
-        content=b"{",
-        headers={"content-type": "application/json", HEADER_SECRET: "y", "origin": ORIGIN},
+        content=b'{"secret":"y","events":[]}',
+        headers={"content-type": "application/json", HEADER_SECRET: "x", "origin": ORIGIN},
     )
     if refused.status_code != 401 or refused.json() != {"detail": "Unauthorized"}:
         raise AssertionError(refused.text)
+    broken = web.post(
+        WEBHOOK_PATH,
+        content=b"{",
+        headers={"content-type": "application/json", HEADER_SECRET: "y", "origin": ORIGIN},
+    )
+    if broken.status_code != 401 or broken.json() != {"detail": "Unauthorized"}:
+        raise AssertionError(broken.text)
     monkeypatch.delenv(ENV_FLAG, raising=False)
-    hidden = web.post(WEBHOOK_PATH, json={"n": "x"}, headers={HEADER_SECRET: "x"})
+    hidden = web.post(WEBHOOK_PATH, json={"secret": "x"}, headers={HEADER_SECRET: "x"})
     if hidden.status_code != 404 or hidden.json() != {"detail": "Not Found"}:
         raise AssertionError(hidden.text)
     source = (ROOT / "api" / "intervals_webhook.py").read_text(encoding="utf-8")
     if "hmac.compare_digest" not in source:
         raise AssertionError("compare_digest")
     fn = source.split("async def accept", 1)[1].split("\ndef ", 1)[0]
-    if fn.index("_matches(") > fn.index("request.body("):
-        raise AssertionError("the body was read first")
-    if "store_for(" in fn.split("request.body(", 1)[0]:
+    if fn.index("_capped_body(") > fn.index("_matches("):
+        raise AssertionError("the secret was compared before the body")
+    if fn.index("_matches(") > fn.index("store_for("):
+        raise AssertionError("the store was touched first")
+    if "store_for(" in fn.split("_matches(", 1)[0]:
         raise AssertionError("the store was touched first")
     route = (ROOT / "api" / "intervals_routes.py").read_text(encoding="utf-8")
     handler = route.split("async def intervals_webhook", 1)[1].split("@router.", 1)[0]
@@ -454,6 +525,66 @@ def test_secret_is_compared_before_the_body_and_the_store(monkeypatch) -> None:
         raise AssertionError("the webhook requires a session")
     if "intervals_backfill" in route or "api.intervals_client" in route or "intervals_store" in route:
         raise AssertionError("the route reached past the webhook module")
+
+
+def test_stream_over_the_cap_is_empty() -> None:
+    """A body with no Content-Length is still stopped at BODY_CAP."""
+
+    class _Stream:
+        headers: dict[str, str] = {}
+
+        async def stream(self):
+            yield b"{" + (b"x" * BODY_CAP)
+
+    raw = asyncio.run(_capped_body(_Stream()))
+    if raw != b"":
+        raise AssertionError(len(raw))
+
+
+def test_flat_activity_id_is_the_fallback(monkeypatch) -> None:
+    """A flat activity_id is used only when activity.id is missing. The nested id wins."""
+    _env(monkeypatch)
+    store = MemoryClient()
+    _connect(store)
+    clock = Clock()
+    hub = Hub()
+    web, _job = _wire(store, hub, clock)
+    flat = {
+        "events": [
+            {
+                "athlete_id": ATHLETE,
+                "type": "ACTIVITY_ANALYZED",
+                "timestamp": "2026-06-01T12:00:00.000+00:00",
+                "activity_id": ACTIVITY,
+            }
+        ]
+    }
+    posted = _post(web, flat)
+    if posted.status_code != 200 or posted.json() != {"ok": True}:
+        raise AssertionError(posted.text)
+    if hub.urls != ["https://intervals.icu/api/v1/activity/" + ACTIVITY]:
+        raise AssertionError(hub.urls)
+    both = {
+        "events": [
+            {
+                "athlete_id": ATHLETE,
+                "type": "ACTIVITY_ANALYZED",
+                "activity_id": ACTIVITY,
+                "activity": {"id": LATER},
+            }
+        ]
+    }
+    nested = _post(web, both)
+    if nested.status_code != 200:
+        raise AssertionError(nested.text)
+    if hub.urls != [
+        "https://intervals.icu/api/v1/activity/" + ACTIVITY,
+        "https://intervals.icu/api/v1/activity/" + LATER,
+    ]:
+        raise AssertionError(hub.urls)
+    rows = {row["activity_id"] for row in list_activities(store, OWNER)}
+    if rows != {ACTIVITY, LATER}:
+        raise AssertionError(rows)
 
 
 def test_analyzed_leaves_a_confirmed_row(monkeypatch) -> None:

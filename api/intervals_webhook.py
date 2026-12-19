@@ -1,10 +1,15 @@
-# intervals_webhook.py — Intervals.icu webhook. The secret is checked first.
+# intervals_webhook.py — Intervals.icu webhook. The body secret is checked first.
 
 """POST /intervals/webhook has no session cookie and no origin check.
 
-The shared secret is compared with hmac.compare_digest before the body
-is read and before the store is touched. An empty secret keeps the
-route missing, because configured() is false.
+The body is read with the same 1_000_000 byte cap as the hub read in
+this file. The JSON field secret is compared with hmac.compare_digest
+before the store is touched. A present X-RIO-Webhook-Secret header is
+checked as well. An empty server secret keeps the route missing,
+because configured() is false.
+
+The activity id is activity.id on each event. A flat activity_id is
+used only when that object has no id. athlete_id may be a string.
 
 ACTIVITY_ANALYZED fetches that activity through the hub client and
 stores an unconfirmed row. ACTIVITY_UPLOADED waits 180 seconds. The
@@ -40,6 +45,7 @@ from ui.intervals_store import (
 
 WEBHOOK_PATH = "/intervals/webhook"
 HEADER_SECRET = "X-RIO-Webhook-Secret"
+BODY_CAP = 1_000_000
 DEFER_SECONDS = 180
 MAX_EVENTS = 20
 LOGGER_NAME = "rio.intervals"
@@ -55,10 +61,12 @@ async def accept(request) -> dict:
     """One delivery. A closed flag is 404. A bad secret is 401 and writes nothing."""
     if not configured():
         raise ApiError(404, "Not Found")
-    if not _matches(request.headers.get(HEADER_SECRET)):
+    raw = await _capped_body(request)
+    secret, events = _delivery(raw)
+    if not _matches(secret):
         raise ApiError(401, "Unauthorized")
-    raw = await request.body()
-    events = _events(raw)
+    if not _header_ok(request.headers.get(HEADER_SECRET)):
+        raise ApiError(401, "Unauthorized")
     if not events:
         return {"ok": True}
     app = request.app
@@ -124,7 +132,7 @@ def drain_pending(job, user_id: str, athlete_id: str) -> int:
 
 
 def _matches(provided: object) -> bool:
-    """Constant-time compare. A missing header is an empty value and does not match."""
+    """Constant-time compare. A missing value is empty and does not match."""
     expected = credential(ENV_WEBHOOK_SECRET)
     if not expected:
         return False
@@ -135,13 +143,54 @@ def _matches(provided: object) -> bool:
     return hmac.compare_digest(got, expected.encode("utf-8"))
 
 
-def _events(raw: object) -> list[dict]:
+def _header_ok(provided: object) -> bool:
+    """A blank header is absent. A present header has to match as well."""
+    if not isinstance(provided, str) or provided == "":
+        return True
+    return _matches(provided)
+
+
+async def _capped_body(request) -> bytes:
+    """At most BODY_CAP bytes. A longer body is empty, so the secret does not match."""
+    if _declared_over(request):
+        return b""
+    chunks: list[bytes] = []
+    total = 0
+    async for chunk in request.stream():
+        if not isinstance(chunk, (bytes, bytearray)):
+            return b""
+        piece = bytes(chunk)
+        total += len(piece)
+        if total > BODY_CAP:
+            return b""
+        chunks.append(piece)
+    return b"".join(chunks)
+
+
+def _declared_over(request) -> bool:
+    raw = request.headers.get("content-length")
+    if not isinstance(raw, str) or not raw.strip():
+        return False
+    try:
+        size = int(raw)
+    except ValueError:
+        return False
+    return size > BODY_CAP
+
+
+def _delivery(raw: object) -> tuple[object, list[dict]]:
+    """The body secret and the events. A body that does not parse has no secret."""
     if not isinstance(raw, (bytes, bytearray)) or not raw.strip():
-        return []
+        return None, []
     try:
         payload = json.loads(raw)
     except Exception:
-        return []
+        return None, []
+    secret = payload.get("secret") if isinstance(payload, dict) else None
+    return secret, _events(payload)
+
+
+def _events(payload: object) -> list[dict]:
     if isinstance(payload, dict) and isinstance(payload.get("events"), list):
         source = payload["events"]
     elif isinstance(payload, dict):
@@ -167,10 +216,20 @@ def _one(item: object) -> dict | None:
     if event_type not in _TYPES:
         return None
     athlete_id = _ident(item.get("athlete_id"))
-    activity_id = _ident(item.get("activity_id"))
+    activity_id = _activity_id(item)
     if athlete_id is None or activity_id is None:
         return None
     return {"type": event_type, "athlete_id": athlete_id, "activity_id": activity_id}
+
+
+def _activity_id(item: dict) -> str | None:
+    """activity.id when the nested object has one, otherwise the flat activity_id."""
+    activity = item.get("activity")
+    if isinstance(activity, dict):
+        nested = _ident(activity.get("id"))
+        if nested is not None:
+            return nested
+    return _ident(item.get("activity_id"))
 
 
 def _ident(value: object) -> str | None:
@@ -364,7 +423,7 @@ def _live_transport(method, url, headers):
     outgoing = urllib.request.Request(url, method=method, headers=safe)
     try:
         with urllib.request.urlopen(outgoing, timeout=20) as response:
-            raw = response.read(1_000_000)
+            raw = response.read(BODY_CAP)
             body = json.loads(raw.decode("utf-8")) if raw else {}
             listed = {key: value for key, value in response.headers.items()}
             return response.status, listed, body
