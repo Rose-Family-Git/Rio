@@ -213,7 +213,7 @@ def project_athlete(source: dict, *, team_id: str, today: date) -> dict:
     if not isinstance(source, dict):
         source = {}
     share = _share(source.get("share"))
-    strava_ids = _strava_ids(source.get("strava_activities"))
+    strava_ids = _strava_ids(_json_strava_rows(source))
     excluded = _strava_present(source, strava_ids)
     sessions, internals = _sessions(source.get("sessions"), source.get("ontology_version"), share["plan"])
     actuals = _actuals(source.get("actuals"), strava_ids) if share["results"] else {}
@@ -423,6 +423,14 @@ def _strava_ids(rows: object) -> set[str]:
     for row in rows[:_CAP]:
         if not isinstance(row, dict):
             continue
+        ident = row.get("id")
+        looks_strava = (
+            str(row.get("source") or "") == "strava"
+            or bool(_strava_token(row.get("strava_id")))
+            or (isinstance(ident, str) and ident.startswith("strava-"))
+        )
+        if not looks_strava:
+            continue
         for key in ("id", "strava_id", "activity_id"):
             token = _strava_token(row.get(key))
             if not token:
@@ -453,9 +461,20 @@ def _is_strava_actual(row: object, strava_ids: set[str]) -> bool:
     return False
 
 
+def _json_strava_rows(source: dict) -> list:
+    """JSON rows that still look like a Strava import. Tables are not read."""
+    found = []
+    actuals = source.get("actuals")
+    if isinstance(actuals, dict):
+        found.extend(row for row in actuals.values() if isinstance(row, dict))
+    manuals = source.get("manual_activities")
+    if isinstance(manuals, list):
+        found.extend(row for row in manuals if isinstance(row, dict))
+    return found
+
+
 def _strava_present(source: dict, strava_ids: set[str]) -> bool:
-    activities = source.get("strava_activities")
-    if isinstance(activities, list) and any(isinstance(row, dict) for row in activities):
+    if any(_is_strava_actual(row, strava_ids) for row in _json_strava_rows(source)):
         return True
     bikes = source.get("bike_sessions")
     if isinstance(bikes, list) and any(isinstance(row, dict) for row in bikes):
@@ -1032,7 +1051,6 @@ def _memory_source(directory, row: dict, strava) -> dict:
         source["actuals"] = _merge_results(directory, athlete_id, actuals)
         source["marks"] = plan_row.get("marks") if isinstance(plan_row.get("marks"), dict) else {}
         source["manual_activities"] = _memory_manual(directory, athlete_id)
-        source["strava_activities"] = _strava_rows(strava, athlete_id)
     if share["health"]:
         source["health"] = _memory_health(directory, athlete_id)
     return source
@@ -1102,19 +1120,6 @@ def _memory_health(directory, athlete_id: str) -> dict:
         "injury_completions": injury_row.get("completions") if isinstance(injury_row, dict) else [],
         "sore_spots": stretch_row.get("spots") if isinstance(stretch_row, dict) else [],
     }
-
-
-def _strava_rows(store, athlete_id: str) -> list:
-    if store is None or not athlete_id:
-        return []
-    getter = getattr(store, "get_activities", None)
-    if not callable(getter):
-        return []
-    try:
-        rows = getter(athlete_id)
-    except Exception:
-        return []
-    return rows if isinstance(rows, list) else []
 
 
 def _hosted_sources(directory, token: str, team_id: str, strava, *, athlete_id: str | None) -> list:
@@ -1194,7 +1199,6 @@ def _hosted_source(client, team_id: str, row: dict, strava) -> dict:
         source["actuals"] = actuals
         source["marks"] = weeks if isinstance(weeks, list) else []
         source["manual_activities"] = _hosted_runs(client, athlete_id)
-        source["strava_activities"] = _strava_rows(strava, athlete_id) if not _hosted_store(strava) else []
     if share["health"]:
         health = _rpc_data(_rpc(client, "coach_read_health", {"p_athlete_id": athlete_id}))
         source["health"] = health if isinstance(health, dict) else {}
@@ -1213,11 +1217,6 @@ def _hosted_runs(client, athlete_id: str) -> list:
     if not isinstance(data, list):
         return []
     return [row for row in data if isinstance(row, dict)]
-
-
-def _hosted_store(strava) -> bool:
-    """A hosted activity list is not the in-memory stand-in. Leave it unread."""
-    return strava is not None and not hasattr(strava, "activities")
 
 
 def _hosted_table(client, table: str, columns: str, team_id: str, athlete_id: str) -> list:

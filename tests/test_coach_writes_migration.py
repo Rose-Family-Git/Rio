@@ -255,8 +255,6 @@ def _load_fixture() -> None:
             '{{}}'::jsonb,
             '{{}}'::jsonb
           );
-        insert into public.strava_activities (user_id, activity_id) values
-          ('{ATHLETE}', 'act-024-excluded');
         """
     )
 
@@ -274,7 +272,7 @@ def _plan_stamp() -> str:
     return _psql(
         f"""
         select md5(plan::text || marks::text || actuals::text || goal_date || goal_time)
-          || '|' || (select count(*)::text from public.strava_activities)
+          || '|' || (select (to_regclass('public.strava_activities') is null)::text)
           || '|' || (select count(*)::text from public.profiles)
         from public.plans
         where user_id = '{ATHLETE}';

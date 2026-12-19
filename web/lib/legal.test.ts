@@ -50,6 +50,8 @@ test("the privacy draft matches the account, cookie, and activity sources", () =
     "Supabase",
     "Delete my account",
     "RIO no longer connects to Strava",
+    "The stored Strava tables are removed",
+    "file you upload",
     "does not send an email that the delete finished",
     "sessionStorage",
     "800",

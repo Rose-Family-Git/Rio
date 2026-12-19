@@ -79,9 +79,6 @@ async function install(page: Page, posted: PostedRun[]) {
     if (path === "/auth/sign-out") return json(route, { ok: true });
     if (path === "/home") return json(route, { today: athlete.today, athlete, hello: "Hey Ada", strava_offer: false, copy: "", season: null });
     if (path === "/seasons/current") return json(route, season);
-    if (path === "/strava/status") {
-      return json(route, { configured: true, connected: false, athlete_name: "", last_sync_at: null, count: 0 });
-    }
     if (path === "/activities") {
       return json(route, {
         rows: [],
@@ -96,7 +93,6 @@ async function install(page: Page, posted: PostedRun[]) {
         start_date: "2026-04-19",
         goal_date: "2027-03-19",
         notice: "Strava is not configured.",
-        strava: { configured: true, connected: false, athlete_name: "", last_sync_at: null },
         logged: [],
       });
     }

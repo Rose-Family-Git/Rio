@@ -267,7 +267,7 @@ def test_logging_a_quality_run_marks_the_week_and_disconnect_keeps_it(monkeypatc
         raise AssertionError(activities.text)
     activity_body = activities.json()
     card_ids = [card.get("id") for card in activity_body.get("cards") or [] if isinstance(card, dict)]
-    if logged["id"] not in card_ids or "strava-11" not in card_ids:
+    if logged["id"] not in card_ids or "strava-11" in card_ids:
         raise AssertionError(card_ids)
     counted = {
         row.get("date"): row
@@ -305,7 +305,7 @@ def test_logging_a_quality_run_marks_the_week_and_disconnect_keeps_it(monkeypatc
     if after.status_code != 200:
         raise AssertionError(after.text)
     after_ids = [card.get("id") for card in after.json().get("cards") or [] if isinstance(card, dict)]
-    if logged["id"] not in after_ids or "strava-11" not in after_ids:
+    if logged["id"] not in after_ids or "strava-11" in after_ids:
         raise AssertionError(after_ids)
     still = client.get("/plan")
     if still.status_code != 200:

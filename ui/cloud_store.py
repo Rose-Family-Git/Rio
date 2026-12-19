@@ -437,16 +437,6 @@ class MemoryDirectory:
             raise CloudAuthError("The intro guide could not be saved.")
         user["intro_seen"] = seen
 
-    def save_strava_prompt_seen(self, access_token: object, seen: object) -> None:
-        """Remember that this athlete dismissed the Strava card, or connected."""
-        user_id = self.user_id(access_token)
-        if not isinstance(seen, bool):
-            raise CloudAuthError("The Strava prompt could not be saved.")
-        user = self.users.get(user_id)
-        if user is None:
-            raise CloudAuthError("The Strava prompt could not be saved.")
-        user["strava_prompt_seen"] = seen
-
     def save_no_watch(self, access_token: object, enabled: object) -> None:
         """Remember Done-only logging on this athlete. The other account stays."""
         user_id = self.user_id(access_token)
@@ -1339,11 +1329,9 @@ class SupabaseDirectory:
         easy = easy_pace_from_metadata(record)
         zone = _zone_from_metadata(record)
         watch = no_watch_value(record)
-        prompt = _prompt_seen_value(record)
         if isinstance(profile, dict) and (
             pace
             or intro is not None
-            or prompt is not None
             or easy is not None
             or zone
             or watch is not None
@@ -1353,8 +1341,6 @@ class SupabaseDirectory:
                 profile["pace_units"] = pace
             if intro is not None:
                 profile["intro_seen"] = intro
-            if prompt is not None:
-                profile["strava_prompt_seen"] = prompt
             if easy is not None:
                 profile["easy_pace"] = easy[0]
                 profile["easy_pace_unit"] = easy[1]
@@ -1464,19 +1450,6 @@ class SupabaseDirectory:
             raise
         except Exception:
             raise CloudAuthError("The intro guide could not be saved.") from None
-
-    def save_strava_prompt_seen(self, access_token: object, seen: object) -> None:
-        """Store the Strava prompt flag on the auth user, next to intro_seen."""
-        if not isinstance(seen, bool):
-            raise CloudAuthError("The Strava prompt could not be saved.")
-        if not isinstance(access_token, str) or not access_token:
-            raise CloudAuthError("Sign in again.")
-        try:
-            self._auth_user_update(access_token, {"strava_prompt_seen": seen})
-        except CloudAuthError:
-            raise
-        except Exception:
-            raise CloudAuthError("The Strava prompt could not be saved.") from None
 
     def save_no_watch(self, access_token: object, enabled: object) -> None:
         """Store Done-only logging on the auth user, next to pace units. No new table."""
@@ -2066,8 +2039,6 @@ def _public_user(user: dict) -> dict:
         row["easy_pace_unit"] = easy[1]
     if isinstance(user.get("intro_seen"), bool):
         row["intro_seen"] = user["intro_seen"]
-    if isinstance(user.get("strava_prompt_seen"), bool):
-        row["strava_prompt_seen"] = user["strava_prompt_seen"]
     if isinstance(user.get("no_watch"), bool):
         row["no_watch"] = user["no_watch"]
     row["weekly_email"] = user.get("weekly_email") is True
@@ -2163,14 +2134,6 @@ def intro_seen_value(user: object) -> bool | None:
     if meta is None or "intro_seen" not in meta:
         return None
     return meta.get("intro_seen") is True
-
-
-def _prompt_seen_value(user: object) -> bool | None:
-    """True when this athlete already dismissed the old connect card. None if unset."""
-    meta = _metadata_dict(user)
-    if meta is None or "strava_prompt_seen" not in meta:
-        return None
-    return meta.get("strava_prompt_seen") is True
 
 
 def no_watch_value(user: object) -> bool | None:

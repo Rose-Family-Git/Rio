@@ -98,7 +98,6 @@ test("sunday start, generate errors, a scored plan, and a failed link stay on St
       dismissed = true;
       return json(route, athlete);
     }
-    if (path === "/strava/connect") return json(route, { detail: "Strava is not configured." }, 503);
     return json(route, { detail: "Not mocked." }, 404);
   });
 

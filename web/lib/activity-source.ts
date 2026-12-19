@@ -34,15 +34,14 @@ export type IntervalsProbe =
 export type ActivitySource = {
   primary: "none" | "intervals";
   showIntervals: boolean;
-  offerStravaConnect: boolean;
 };
 
 /** A closed probe shows no hub. An open probe leads with Intervals.icu. */
 export function activitySource(probe: IntervalsProbe): ActivitySource {
   if (!probe.configured) {
-    return { primary: "none", showIntervals: false, offerStravaConnect: false };
+    return { primary: "none", showIntervals: false };
   }
-  return { primary: "intervals", showIntervals: true, offerStravaConnect: false };
+  return { primary: "intervals", showIntervals: true };
 }
 
 export function introStep(showIntervals: boolean): readonly [string, string] {

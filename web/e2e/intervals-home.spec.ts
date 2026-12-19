@@ -130,8 +130,6 @@ async function install(page: Page, mode: Mode) {
       calls.push(path);
       return json(route, { url: "https://intervals.icu/oauth/authorize?state=reconnect-state", access_token: TOKEN });
     }
-    if (path === "/strava/status") return json(route, { configured: true, connected: false });
-    if (path === "/strava/connect") return json(route, { url: "https://www.strava.com/oauth/authorize?state=test" });
     return json(route, { detail: "Not mocked." }, 404);
   });
   return calls;

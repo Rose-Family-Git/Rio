@@ -128,7 +128,6 @@ async function signedIn(page: Page) {
         strava_prefill: { resting_hr: null, max_hr: null, available: false, note: "" },
       });
     }
-    if (path === "/strava/status") return json(route, { connected: false });
     return json(route, { detail: "Not mocked." }, 404);
   });
 }

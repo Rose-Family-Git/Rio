@@ -12,7 +12,7 @@ import { GOOGLE_PRIVACY_SENTENCE } from "./google-auth.ts";
 import { INTERVALS_DISCONNECT, INTERVALS_NOT_OFFERED, INTERVALS_PERMISSION } from "./intervals-permission.ts";
 import { KEEP_REVIEW_LABEL, KEEP_REVIEW_NOTE } from "./review-privacy.ts";
 
-export const LEGAL_UPDATED = "December 5, 2026";
+export const LEGAL_UPDATED = "December 19, 2026";
 
 export type LegalBlock =
   | { kind: "p"; text: string }
@@ -35,7 +35,7 @@ export const PRIVACY: LegalPage = {
   path: "/privacy",
   title: "Privacy policy",
   description:
-    "What RIO stores: your account, a public username, one review, training you enter, Strava runs, and the session cookie.",
+    "What RIO stores: your account, a public username, one review, training you enter, uploaded and Intervals.icu activities, and the session cookie.",
   sections: [
     {
       id: "what-this-is",
@@ -45,8 +45,8 @@ export const PRIVACY: LegalPage = {
           kind: "ul",
           items: [
             `RIO is ${ONE_MESSAGE}.`,
-            "RIO stores your account, your plan, the workouts you log, Strava runs if you connect them, and Intervals.icu activities if you connect them.",
-            "Strava is where runs are imported from today. Those runs are visible only to you. Connecting Intervals.icu, when that connection is turned on, reads completed activities with ACTIVITY:READ only.",
+            "RIO stores your account, your plan, the workouts you log, runs from a file you upload (.fit, .tcx, or .gpx), and Intervals.icu activities if you connect them.",
+            "RIO no longer connects to Strava. The stored Strava tables are removed. Runs come from a log you type, a file you upload, or Intervals.icu. Connecting Intervals.icu, when that connection is turned on, reads completed activities with ACTIVITY:READ only.",
             GOOGLE_PRIVACY_SENTENCE,
             "Vercel and Render keep hosting request logs, including IP addresses, for the public site and the API.",
           ],
@@ -125,11 +125,11 @@ export const PRIVACY: LegalPage = {
       blocks: [
         {
           kind: "p",
-          text: "RIO no longer connects to Strava. There is no Strava connect, sync, or disconnect in the app. Runs come from a log you type, a file you upload, or Intervals.icu when that connection is on.",
+          text: "RIO no longer connects to Strava. There is no Strava connect, sync, or disconnect in the app. Runs come from a log you type, a file you upload (.fit, .tcx, or .gpx), or Intervals.icu when that connection is on.",
         },
         {
           kind: "p",
-          text: "Rows that were stored from an earlier Strava connection may still be listed to you until a later change removes those stored tables. This page does not say that those stored rows have already been deleted. A stored Strava row still does not count toward a mark, a recap, a chart, or a total unless you confirmed it. A coach does not see a Strava row.",
+          text: "The stored Strava tables are removed. A leftover plan or result row marked Strava still does not count toward a mark, a recap, a chart, or a total unless you confirmed it. A coach does not see a Strava-derived value.",
         },
         {
           kind: "p",
@@ -180,7 +180,7 @@ export const PRIVACY: LegalPage = {
         },
         {
           kind: "p",
-          text: "Strava runs, tokens, and anything built from a Strava run are not shown to a coach. That includes a completion, a recap, a chart, or a total that came from a Strava run, and a bike row a Strava ride filled. Your own screens are unchanged.",
+          text: "Strava-derived values are not shown to a coach. That includes a completion, a recap, a chart, or a total that came from a Strava run, and a bike row a Strava ride filled. Your own screens are unchanged.",
         },
         {
           kind: "p",
@@ -198,11 +198,11 @@ export const PRIVACY: LegalPage = {
       blocks: [
         {
           kind: "p",
-          text: "The public site stores accounts and training rows in Supabase (Auth and Postgres). Row level security limits each signed-in athlete to their own rows. Session rows, Strava tokens, and the Strava connect nonce are not readable by the signed-in account. An Intervals.icu token and the activities kept from ACTIVITY:READ, when that connection is on, are stored the same way and are not shown to another athlete.",
+          text: "The public site stores accounts and training rows in Supabase (Auth and Postgres). Row level security limits each signed-in athlete to their own rows. Session rows are not readable by the signed-in account. The stored Strava tables are removed. An Intervals.icu token and the activities kept from ACTIVITY:READ, when that connection is on, are stored the same way and are not shown to another athlete.",
         },
         {
           kind: "p",
-          text: "What is stored: the profile (email, display name, role, and when the account was created), the public username, one review (the text and an optional self-reported 800), the 800 meter goal, the plan and the logged days, season notes, stretch completions, sore spots, injury-prevention areas and the days those exercises were marked done, core done marks, foam-rolling done marks, Strava tokens, imported Strava runs, the connect nonce, and the session. When Intervals.icu is connected, that token and those activities are stored too, including a device name when one is sent.",
+          text: "What is stored: the profile (email, display name, role, and when the account was created), the public username, one review (the text and an optional self-reported 800), the 800 meter goal, the plan and the logged days, season notes, stretch completions, sore spots, injury-prevention areas and the days those exercises were marked done, core done marks, foam-rolling done marks, uploaded activity files, and the session. When Intervals.icu is connected, that token and those activities are stored too, including a device name when one is sent.",
         },
       ],
     },
@@ -248,15 +248,15 @@ export const PRIVACY: LegalPage = {
       blocks: [
         {
           kind: "p",
-          text: "Past seasons, under More, can delete one season, including the season you are training on. You confirm on that page. The delete removes that season's plan, its season-state row, and logged results tied to that season. It does not delete the account, the Strava activities, the Intervals.icu activities, or the stretch rows. The page says the delete cannot be undone.",
+          text: "Past seasons, under More, can delete one season, including the season you are training on. You confirm on that page. The delete removes that season's plan, its season-state row, and logged results tied to that season. It does not delete the account, the Intervals.icu activities, the uploaded runs, or the stretch rows. The page says the delete cannot be undone.",
         },
         {
           kind: "p",
-          text: "Settings, Danger zone, Reset plan removes stored seasons: plans, logged results, and season state. The account stays. It does not, by itself, delete Strava activities or Intervals.icu activities. You confirm with a checkbox. The page says reset removes stored seasons and the account stays.",
+          text: "Settings, Danger zone, Reset plan removes stored seasons: plans, logged results, and season state. The account stays. It does not, by itself, delete Intervals.icu activities or uploaded runs. You confirm with a checkbox. The page says reset removes stored seasons and the account stays.",
         },
         {
           kind: "p",
-          text: "Settings, Danger zone, Delete my account asks you to check “I understand this permanently deletes my season and runs”. On the hosted site that checkbox is the confirmation. A local file account also asks for the email and the password. The server then deletes the session rows, the logged results, the plans, the goal row, and the profile, and then deletes the Supabase Auth user. Rows that reference the profile are removed with it, including Strava tokens and activities, Intervals.icu tokens and activities, stretch completions, sore spots, injury-prevention areas and done marks, core done marks, foam-rolling done marks, season state, and the Strava connect nonce, where those records are present. The public username is removed with the account.",
+          text: "Settings, Danger zone, Delete my account asks you to check “I understand this permanently deletes my season and runs”. On the hosted site that checkbox is the confirmation. A local file account also asks for the email and the password. The server then deletes the session rows, the logged results, the plans, the goal row, and the profile, and then deletes the Supabase Auth user. Rows that reference the profile are removed with it, including Intervals.icu tokens and activities, uploaded runs, stretch completions, sore spots, injury-prevention areas and done marks, core done marks, foam-rolling done marks, and season state, where those records are present. The stored Strava tables are already removed. The public username is removed with the account.",
         },
         {
           kind: "p",
@@ -297,7 +297,7 @@ export const TERMS: LegalPage = {
       blocks: [
         {
           kind: "p",
-          text: "You create an account, enter an 800 meter time you can run now, a start date, a goal time, and a race date. The app builds a plan from rules. You log workouts. You can connect Strava. The only scored event in this version is the 800 meters.",
+          text: "You create an account, enter an 800 meter time you can run now, a start date, a goal time, and a race date. The app builds a plan from rules. You log workouts. You can upload a run file or connect Intervals.icu when that connection is on. RIO no longer connects to Strava. The only scored event in this version is the 800 meters.",
         },
         {
           kind: "p",
@@ -369,7 +369,7 @@ export const TERMS: LegalPage = {
       blocks: [
         {
           kind: "p",
-          text: "RIO no longer connects to Strava. Strava's terms and privacy policy still apply to a Strava account you hold. This page does not change them.",
+          text: "RIO no longer connects to Strava. The stored Strava tables are removed. Strava's terms and privacy policy still apply to a Strava account you hold. This page does not change them. A coach does not see a Strava-derived value.",
         },
       ],
     },

@@ -28,6 +28,7 @@ APP_ROOTS = (
     ROOT / "web" / "lib",
     ROOT / "services",
     ROOT / "scripts",
+    ROOT / "engines",
 )
 BANNED_IMPORTS = (
     "api.strava_flow",
@@ -50,6 +51,8 @@ def _files() -> list[Path]:
                 continue
             if "node_modules" in path.parts or ".next" in path.parts:
                 continue
+            if path.name.endswith(".test.ts") or path.name.endswith(".test.tsx") or path.name.endswith(".spec.ts"):
+                continue
             found.append(path)
     return found
 
@@ -64,6 +67,9 @@ def test_app_code_does_not_import_a_strava_client_or_name_the_host() -> None:
         lowered = text.casefold()
         if "strava.com" in lowered:
             hits.append(f"{path.relative_to(ROOT)}: strava.com")
+        for table in ("strava_activities", "strava_tokens", "strava_oauth", "run_hr_streams"):
+            if table in text:
+                hits.append(f"{path.relative_to(ROOT)}: {table}")
         for name in BANNED_IMPORTS:
             if name in text:
                 hits.append(f"{path.relative_to(ROOT)}: {name}")

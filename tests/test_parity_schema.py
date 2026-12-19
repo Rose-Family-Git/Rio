@@ -27,24 +27,11 @@ WRITES = {
     "results": {"user_id", "logged_on", "template_id"},
     "app_sessions": {"sid_hash", "user_id"},
     "season_state": {"user_id", "current_time", "start_date", "goal_time", "goal_date", "quality_base", "workout_notes"},
-    "strava_tokens": {
-        "user_id",
-        "athlete_id",
-        "athlete_name",
-        "access_token",
-        "refresh_token",
-        "expires_at",
-        "last_sync_at",
-        "scope",
-    },
-    "strava_activities": {"user_id"},
-    "strava_oauth": {"user_id"},
     "explain_spend": set(),
     "stretch_completions": {"user_id", "done_on", "routine_id"},
     "sore_spots": {"user_id", "region", "severity", "started_on", "check_in_on", "cleared"},
     "heart_rate": {"user_id", "resting_hr", "max_hr", "no_monitor", "zones"},
-    "run_hr_streams": {"user_id", "activity_id", "sample_time", "sample_hr"},
-    "bike_sessions": {"user_id", "done_on", "minutes", "distance_m", "avg_hr", "strava_id", "zone_seconds"},
+    "bike_sessions": {"user_id", "done_on", "minutes", "distance_m", "avg_hr", "zone_seconds"},
     "support_sessions": {"user_id", "day", "part", "items", "result"},
 }
 
@@ -164,18 +151,19 @@ def test_local_catalog_has_every_column_the_app_writes() -> None:
     )
     index_names = {line.strip() for line in indexes.splitlines() if line.strip()}
     trigger_names = {line.strip() for line in triggers.splitlines() if line.strip()}
-    for required in ("strava_oauth_expires_at", "app_sessions_expires_at"):
+    for required in ("app_sessions_expires_at",):
         if required not in index_names:
             raise AssertionError(sorted(index_names))
     for required in (
         "profiles_lock_role",
         "profiles_lock_email",
-        "strava_oauth_touch_updated_at",
         "heart_rate_touch_updated_at",
-        "run_hr_streams_touch_updated_at",
     ):
         if required not in trigger_names:
             raise AssertionError(sorted(trigger_names))
+    for gone in ("strava_oauth_expires_at", "strava_oauth_touch_updated_at", "run_hr_streams_touch_updated_at"):
+        if gone in index_names or gone in trigger_names:
+            raise AssertionError(gone)
     if "heart_rate_pkey" not in index_names:
         raise AssertionError(sorted(index_names))
     policies = _psql(
@@ -184,5 +172,7 @@ def test_local_catalog_has_every_column_the_app_writes() -> None:
         "select policyname from pg_policies where schemaname = 'public' order by policyname",
     )
     policy_names = {line.strip() for line in policies.splitlines() if line.strip()}
-    if "heart_rate_own" not in policy_names or "run_hr_streams_own" not in policy_names:
+    if "heart_rate_own" not in policy_names:
+        raise AssertionError(sorted(policy_names))
+    if "run_hr_streams_own" in policy_names or "strava_activities_own" in policy_names:
         raise AssertionError(sorted(policy_names))

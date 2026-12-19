@@ -35,7 +35,6 @@ test("a closed guard shows no hub and does not offer Strava", () => {
   assert.deepEqual(activitySource({ configured: false }), {
     primary: "none",
     showIntervals: false,
-    offerStravaConnect: false,
   });
   assert.equal(introStep(false)[0], INTRO_LOG[0]);
   assert.equal(introStep(false)[1], INTRO_LOG[1]);
@@ -51,9 +50,7 @@ test("an open guard leads with Intervals and does not offer Strava", () => {
   assert.deepEqual(activitySource({ configured: true, connected: false, problem: "" }), {
     primary: "intervals",
     showIntervals: true,
-    offerStravaConnect: false,
   });
-  assert.deepEqual(activitySource({ configured: true, connected: true, problem: "" }).offerStravaConnect, false);
   assert.deepEqual(introStep(true), INTRO_INTERVALS);
   assert.equal(INTRO_INTERVALS[0], INTERVALS_CONNECT);
   const lines = withoutStravaPrompt(

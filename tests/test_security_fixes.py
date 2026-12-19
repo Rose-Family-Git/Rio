@@ -254,9 +254,8 @@ def test_migrations_and_pin_and_confirm_copy() -> None:
     if SIGNUP_CONFIRM != "Check your email to confirm your account, then log in.":
         raise AssertionError(SIGNUP_CONFIRM)
     store = (ROOT / "ui" / "stored_runs.py").read_text(encoding="utf-8")
-    writer = store[store.rindex("def put_activities(") : store.rindex("def get_activities(")]
-    if "on_conflict" not in writer or "500" not in writer or "_owner_client" not in writer:
-        raise AssertionError("activities are still written one row at a time with the server key")
+    if "strava_activities" in store or "run_hr_streams" in store or "HostedStoredRuns" in store:
+        raise AssertionError("stored_runs still names a dropped Strava table")
 
 
 def main() -> None:

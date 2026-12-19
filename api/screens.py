@@ -1778,7 +1778,11 @@ def apply_settings(principal: Principal, directory, patch: dict) -> dict:
         "weekly_email",
     )
     sent = {key: patch[key] for key in known if key in patch and patch[key] is not None}
+    # Older clients may still send the retired prompt flag. Accept and ignore it.
+    sent.pop("strava_prompt_seen", None)
     if not sent and usual_write is None:
+        if "strava_prompt_seen" in patch:
+            return account_prefs(principal, directory)
         raise ApiError(400, "Nothing to save.")
     if not sent:
         if usual_write[1]:
@@ -1792,8 +1796,6 @@ def apply_settings(principal: Principal, directory, patch: dict) -> dict:
         raise ApiError(400, "Logging could not be saved.")
     if "intro_seen" in sent and not isinstance(sent["intro_seen"], bool):
         raise ApiError(400, "The intro guide could not be saved.")
-    if "strava_prompt_seen" in sent and not isinstance(sent["strava_prompt_seen"], bool):
-        raise ApiError(400, "The Strava prompt could not be saved.")
     if "confirm_adapt" in sent and not isinstance(sent["confirm_adapt"], bool):
         raise ApiError(400, "That setting could not be saved.")
     if "show_ids" in sent and not isinstance(sent["show_ids"], bool):
@@ -1844,7 +1846,6 @@ def _write_local(principal: Principal, sent: dict, easy) -> None:
         "show_ids",
         "compact",
         "intro_seen",
-        "strava_prompt_seen",
         "theme",
         "weekly_email",
     ):
@@ -1878,8 +1879,6 @@ def _write_hosted(principal: Principal, directory, sent: dict, easy, screen: dic
             directory.save_easy_pace(token, easy[0], easy[1])
         if "intro_seen" in sent:
             directory.save_intro_seen(token, sent["intro_seen"])
-        if "strava_prompt_seen" in sent:
-            directory.save_strava_prompt_seen(token, sent["strava_prompt_seen"])
         if "weekly_email" in sent:
             directory.save_weekly_email(token, sent["weekly_email"])
     except CloudAuthError as exc:

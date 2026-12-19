@@ -106,7 +106,6 @@ async function install(page: Page) {
       return json(route, { no_monitor: true, resting_hr: null, max_hr: null, zones: [] });
     }
     if (path === "/activities") return json(route, { connected: false, rows: [], all: [], weeks: [] });
-    if (path === "/strava/status") return json(route, { connected: false });
     return json(route, { detail: "Not mocked." }, 404);
   });
 }

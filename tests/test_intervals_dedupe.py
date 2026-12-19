@@ -401,5 +401,5 @@ def test_migration_050_is_service_role_only() -> None:
     if "050_intervals_dedupe.sql" not in readme or "safe to run again" not in readme.lower():
         raise AssertionError("readme")
     names = sorted(path.name for path in (ROOT / "supabase" / "migrations").glob("*.sql"))
-    if not names[-1].startswith("052_"):
+    if not names[-1].startswith("053_"):
         raise AssertionError(names[-1])

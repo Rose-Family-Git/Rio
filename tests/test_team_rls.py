@@ -136,7 +136,6 @@ def test_two_user_coach_and_own_athlete_rls() -> None:
             select concat_ws('|',
               (select count(*) from public.plans where user_id = '{ATHLETE}')::text,
               (select count(*) from public.team_members where athlete_id = '{ATHLETE}')::text,
-              (select count(*) from public.strava_activities where user_id = '{ATHLETE}')::text,
               (select count(*) from public.manual_activities where user_id = '{ATHLETE}')::text,
               public.coach_can_read('{ATHLETE}', 'plan')::text,
               public.coach_can_write('{ATHLETE}')::text
@@ -144,7 +143,7 @@ def test_two_user_coach_and_own_athlete_rls() -> None:
             """,
         )
     )
-    if own_rows != "1|1|1|1|false|false":
+    if own_rows != "1|1|1|false|false":
         raise AssertionError(own_rows)
 
     coach_hidden = _psql(
@@ -154,18 +153,27 @@ def test_two_user_coach_and_own_athlete_rls() -> None:
             select concat_ws('|',
               (select count(*) from public.plans where user_id = '{ATHLETE}')::text,
               (select count(*) from public.results where user_id = '{ATHLETE}')::text,
-              (select count(*) from public.strava_activities where user_id = '{ATHLETE}')::text,
               (select count(*) from public.manual_activities where user_id = '{ATHLETE}')::text,
               (select count(*) from public.profiles where id = '{ATHLETE}')::text
             );
             """,
         )
     )
-    if coach_hidden != "0|0|0|0|0":
+    if coach_hidden != "0|0|0|0":
         raise AssertionError(coach_hidden)
 
-    _denied(_as(COACH, "select count(*) from public.strava_tokens;"), "permission denied")
-    _denied(_as(ATHLETE, "select count(*) from public.strava_tokens;"), "permission denied")
+    gone = _psql(
+        """
+        select concat_ws('|',
+          (to_regclass('public.strava_tokens') is null)::text,
+          (to_regclass('public.strava_activities') is null)::text,
+          (to_regclass('public.strava_oauth') is null)::text,
+          (to_regclass('public.run_hr_streams') is null)::text
+        );
+        """
+    )
+    if gone != "true|true|true|true":
+        raise AssertionError(gone)
     _denied(_anon("select count(*) from public.team_members;"), "permission denied")
     _denied(_anon("select count(*) from public.team_notices;"), "permission denied")
     _denied(_anon(f"select public.coach_can_read('{ATHLETE}', 'plan');"), "permission denied")
@@ -438,7 +446,6 @@ def test_three_user_other_team_and_stranger_rls() -> None:
               (select count(*) from public.teams where id = '{TEAM_A}')::text,
               (select count(*) from public.coach_exercises)::text,
               (select count(*) from public.plans where user_id = '{ATHLETE}')::text,
-              (select count(*) from public.strava_activities)::text,
               (select count(*) from public.manual_activities where user_id = '{ATHLETE}')::text,
               (select count(*) from public.team_notices)::text,
               (select coalesce(string_agg(body, ','), '') from public.team_notices)
@@ -446,7 +453,7 @@ def test_three_user_other_team_and_stranger_rls() -> None:
             """,
         )
     )
-    if other != "0|1|0|0|0|0|0|1|Your coach picked a workout.":
+    if other != "0|1|0|0|0|0|1|Your coach picked a workout.":
         raise AssertionError("athlete B " + other)
 
     stranger = _psql(
@@ -464,7 +471,6 @@ def test_three_user_other_team_and_stranger_rls() -> None:
               (select count(*) from public.team_consent_log)::text,
               (select count(*) from public.plans)::text,
               (select count(*) from public.results)::text,
-              (select count(*) from public.strava_activities)::text,
               (select count(*) from public.manual_activities)::text,
               public.coach_can_read('{ATHLETE}', 'plan')::text,
               public.coach_can_write('{ATHLETE}')::text,
@@ -473,10 +479,12 @@ def test_three_user_other_team_and_stranger_rls() -> None:
             """,
         )
     )
-    if stranger != "0|0|0|0|0|0|0|0|0|0|0|0|false|false|true":
+    if stranger != "0|0|0|0|0|0|0|0|0|0|0|false|false|true":
         raise AssertionError("stranger " + stranger)
 
-    _denied(_as(STRANGER, "select count(*) from public.strava_tokens;"), "permission denied", "stranger tokens")
+    gone_tables = _psql("select (to_regclass('public.strava_tokens') is null)::text;")
+    if gone_tables != "true":
+        raise AssertionError(gone_tables)
     hidden = _psql(
         _as(
             STRANGER,
@@ -753,9 +761,6 @@ def _load_fixture() -> None:
         insert into public.results (user_id, logged_on, template_id, payload) values
           ('{ATHLETE}', '2026-06-04', 'rr_800_r0_x1', '{{"numbers":[120],"mark":"on_track"}}'::jsonb),
           ('{ATHLETE}', '2026-06-03', 'aer_5000_r0_x1', '{{"numbers":[1500],"mark":"on_track","intervals":"act-strava"}}'::jsonb);
-        insert into public.strava_activities (user_id, activity_id, name) values
-          ('{ATHLETE}', 'act-strava', 'Imported run');
-        insert into public.strava_tokens (user_id) values ('{ATHLETE}');
         insert into public.manual_activities (
           user_id, activity_id, start_local, distance_m, elapsed_seconds, ontology_version
         ) values

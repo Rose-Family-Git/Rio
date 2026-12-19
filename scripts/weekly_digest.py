@@ -243,7 +243,7 @@ def load_bundles(client) -> list[dict]:
                 user_id,
             )
         )
-        bikes.extend(_user_rows(client, "bike_sessions", "user_id,done_on,strava_id", user_id))
+        bikes.extend(_user_rows(client, "bike_sessions", "user_id,done_on,minutes", user_id))
         sends.extend(_user_rows(client, "weekly_digest_sends", "user_id,week_key", user_id))
     return assemble(profiles, plans, activities, bikes, sends)
 
@@ -635,10 +635,13 @@ def _manual_activity(row: dict) -> dict:
 
 
 def _bike_row(row: dict) -> dict:
-    return {
+    found = {
         "date": _day(row.get("done_on") or row.get("date")),
-        "strava_id": row.get("strava_id"),
+        "minutes": row.get("minutes"),
     }
+    if row.get("strava_id"):
+        found["strava_id"] = row.get("strava_id")
+    return found
 
 
 def _owned(row: object, user_id: str) -> bool:

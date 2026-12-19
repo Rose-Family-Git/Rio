@@ -2,9 +2,9 @@
 
 """The check behind Dashboard, Plan, Weekly, Session, Progress, and Activity.
 
-A test-season preview does not run. Past seasons does not run. Stored runs
-are restored. This module does not fetch a source and does not import the
-UI shell.
+A test-season preview does not run. Past seasons does not run. The season
+activity list stays. This module does not fetch a source and does not import
+the UI shell.
 """
 
 from __future__ import annotations
@@ -39,7 +39,7 @@ def run_activity_pull(
     on_loaded,
     pull_pages: tuple[str, ...] = PULL_PAGES,
 ) -> None:
-    """Restore stored runs. The connected and gate callables stay for the shell."""
+    """Keep the season activity list. The connected and gate callables stay for the shell."""
     if test_preview:
         return
     if page_name == "page_past_seasons":

@@ -227,8 +227,6 @@ def _load_fixture() -> None:
           '{ATHLETE}', 'marker-current-time', '2026-01-04', 'marker-goal-time', '2026-06-01',
           '{{"2026-01-06":"season-note-marker"}}'::jsonb
         );
-        insert into public.strava_activities (user_id, activity_id) values ('{ATHLETE}', 'act-strava');
-        insert into public.strava_tokens (user_id) values ('{ATHLETE}');
         insert into public.manual_activities (user_id, activity_id, ontology_version, start_local)
         values ('{ATHLETE}', 'act-manual', 'v0.1', '2026-01-16');
         """
@@ -524,14 +522,14 @@ def test_catalog_has_rls_and_no_coach_policy_on_athlete_tables() -> None:
         from pg_policies
         where schemaname = 'public'
           and tablename in (
-            'plans', 'season_state', 'results', 'strava_tokens', 'strava_activities',
-            'strava_oauth', 'run_hr_streams', 'heart_rate', 'injury_areas',
+            'plans', 'season_state', 'results',
+            'heart_rate', 'injury_areas',
             'injury_completions', 'sore_spots', 'bike_sessions', 'manual_activities'
           )
           and (
             policyname not in (
-              'plans_own', 'season_state_own', 'results_own', 'strava_activities_own',
-              'run_hr_streams_own', 'heart_rate_own', 'injury_areas_own',
+              'plans_own', 'season_state_own', 'results_own',
+              'heart_rate_own', 'injury_areas_own',
               'injury_completions_own', 'sore_spots_own', 'bike_sessions_own',
               'manual_activities_own'
             )
@@ -553,6 +551,8 @@ def test_catalog_has_rls_and_no_coach_policy_on_athlete_tables() -> None:
           and (
             pg_get_functiondef(p.oid) ilike '%strava_tokens%'
             or pg_get_functiondef(p.oid) ilike '%strava_oauth%'
+            or pg_get_functiondef(p.oid) ilike '%strava_activities%'
+            or pg_get_functiondef(p.oid) ilike '%run_hr_streams%'
             or pg_get_functiondef(p.oid) ilike '%access_token%'
             or pg_get_functiondef(p.oid) ilike '%season_state%'
             or pg_get_functiondef(p.oid) ilike '%manual_activities%'
@@ -717,7 +717,7 @@ def test_authenticated_coach_cannot_select_plans_or_change_share() -> None:
           n bigint;
         begin
           foreach label in array array[
-            'plans', 'season_state', 'strava_activities', 'manual_activities', 'run_hr_streams'
+            'plans', 'season_state', 'manual_activities'
           ]
           loop
             execute format('select count(*) from public.%I', label) into n;
@@ -725,15 +725,12 @@ def test_authenticated_coach_cannot_select_plans_or_change_share() -> None:
               raise exception '% visible %', label, n;
             end if;
           end loop;
-          begin
-            execute 'select count(*) from public.strava_tokens' into n;
-            if n <> 0 then
-              raise exception 'strava_tokens visible %', n;
-            end if;
-          exception
-            when insufficient_privilege then
-              null;
-          end;
+          if to_regclass('public.strava_activities') is not null
+             or to_regclass('public.strava_tokens') is not null
+             or to_regclass('public.strava_oauth') is not null
+             or to_regclass('public.run_hr_streams') is not null then
+            raise exception 'a stored Strava table is still present';
+          end if;
         end $$;
         reset role;
         """
