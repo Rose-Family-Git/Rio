@@ -32,10 +32,6 @@ services:
         sync: false
       - key: RIO_ADMIN_EMAIL
         sync: false
-      - key: RIO_STRAVA_CLIENT_ID
-        sync: false
-      - key: RIO_STRAVA_CLIENT_SECRET
-        sync: false
       - key: RIO_EXPLAIN_API_KEY
         sync: false
       - key: RIO_EXPLAIN_MODEL

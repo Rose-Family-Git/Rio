@@ -210,10 +210,6 @@ def test_athlete_pages_read_the_saved_zone() -> None:
         raise AssertionError("today does not read the saved zone")
     if "suggested_timezone()" not in _function(settings, "chosen_timezone"):
         raise AssertionError("a blank zone lost the Settings suggestion")
-    strava = (ROOT / "ui" / "strava_ui.py").read_text(encoding="utf-8")
-    zone = _function(strava, "_zone_name")
-    if "session_timezone()" not in zone:
-        raise AssertionError("activity times ignore the saved zone")
     if "save_timezone(" not in _function(app, "_persist_local"):
         raise AssertionError("a hosted zone is not saved")
     cloud = (ROOT / "ui" / "cloud_ui.py").read_text(encoding="utf-8")

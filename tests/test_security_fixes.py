@@ -23,9 +23,6 @@ from ui.cloud_store import (
     SupabaseDirectory,
     reset_memory_directory,
 )
-from ui.strava_ui import connected_as_html
-
-
 def test_token_user_uses_the_given_token() -> None:
     """Two tokens interleaved still resolve to two users."""
     directory = SupabaseDirectory("https://example.supabase.co", "anon", "svc")
@@ -229,14 +226,6 @@ def test_local_seal_is_fernet_and_old_files_open() -> None:
         raise AssertionError("an old seal no longer opens")
 
 
-def test_strava_name_is_escaped() -> None:
-    html = connected_as_html('<img src=x onerror="alert(1)">')
-    if "<img" in html or "onerror" not in html:
-        raise AssertionError(html)
-    if "&lt;img" not in html:
-        raise AssertionError(html)
-
-
 def test_migrations_and_pin_and_confirm_copy() -> None:
     lock = (ROOT / "supabase" / "migrations" / "005_lock_profile_email.sql").read_text(encoding="utf-8")
     if "revoke update on table public.profiles from authenticated" not in lock:
@@ -264,7 +253,7 @@ def test_migrations_and_pin_and_confirm_copy() -> None:
         raise AssertionError("confirm email does not return to log in")
     if SIGNUP_CONFIRM != "Check your email to confirm your account, then log in.":
         raise AssertionError(SIGNUP_CONFIRM)
-    store = (ROOT / "ui" / "strava_store.py").read_text(encoding="utf-8")
+    store = (ROOT / "ui" / "stored_runs.py").read_text(encoding="utf-8")
     writer = store[store.rindex("def put_activities(") : store.rindex("def get_activities(")]
     if "on_conflict" not in writer or "500" not in writer or "_owner_client" not in writer:
         raise AssertionError("activities are still written one row at a time with the server key")
@@ -278,7 +267,6 @@ def main() -> None:
     test_profile_update_does_not_write_email()
     test_hosted_cookie_holds_no_token()
     test_local_seal_is_fernet_and_old_files_open()
-    test_strava_name_is_escaped()
     test_migrations_and_pin_and_confirm_copy()
     print("security fixes ok")
 

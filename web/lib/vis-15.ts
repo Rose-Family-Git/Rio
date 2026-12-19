@@ -21,13 +21,11 @@ export function profileSaveClass(which: "pace" | "goal"): "rio-primary" | "rio-s
 /**
  * Change password is the settings primary.
  * Change email is the second account submit.
- * When Connect with Strava is on screen, that button stays the primary.
  */
 export function settingsSubmitClass(
   which: "password" | "email",
-  stravaConnectVisible: boolean,
 ): "rio-primary" | "rio-secondary" {
-  if (which === "password" && !stravaConnectVisible) return "rio-primary";
+  if (which === "password") return "rio-primary";
   return "rio-secondary";
 }
 

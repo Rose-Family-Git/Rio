@@ -161,7 +161,7 @@ test("a closed guard is missing and a connected source skips the step", async ()
     return json(404, { detail: "Not Found" });
   }, async () => {
     forgetReads();
-    assert.equal(await loadWatchGate("ada", true, memoryStore()), "easy");
+    assert.equal(await loadWatchGate("ada", true, memoryStore()), "show");
   });
 
   await withFetch(async (url) => {

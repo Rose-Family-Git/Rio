@@ -92,12 +92,12 @@ BRIDGE = (
 )
 
 THIN = (
-    "Connect Strava, or log the hard day, so next week's note can talk about trending."
+    "Log the hard day so next week's note can talk about trending."
 )
 
 
 def thin_line() -> str:
-    """The thin-week sentence. A closed guard keeps Connect Strava."""
+    """The thin-week sentence. A closed guard asks the runner to log the hard day."""
     from api.activity_sources import thin_sentence
     from api.intervals_config import configured as intervals_configured
 

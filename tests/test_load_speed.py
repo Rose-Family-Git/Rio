@@ -17,9 +17,6 @@ from ui.cloud_session import HOSTED_PREFIX
 from ui.cloud_store import SupabaseDirectory, _http_pool
 from ui.cloud_ui import restore_hosted_cookie
 from ui.load_gate import cached_paragraph, pull_again
-from ui.strava_ui import run_deferred_strava, strava_sync_action
-
-
 def _wipe() -> None:
     for key in list(st.session_state.keys()):
         del st.session_state[key]
@@ -214,39 +211,6 @@ def test_two_users_do_not_share_a_client_or_a_token() -> None:
     ui = (ROOT / "ui" / "cloud_ui.py").read_text(encoding="utf-8")
     if "cache_resource" in store or "cache_resource" in ui or "st.cache" in store:
         raise AssertionError("a client is cached across visitors")
-
-
-def test_strava_sync_waits_for_the_next_pass() -> None:
-    """The first pass does not import. The next pass does, once a plan exists."""
-    _wipe()
-    if strava_sync_action(0) != "skip" or strava_sync_action(1) != "sync":
-        raise AssertionError("the first pass still imports")
-    import ui.strava_ui as strava_ui
-
-    seen: list[str] = []
-    original = strava_ui.sync_once
-
-    def _sync(force: bool = False) -> bool:
-        seen.append("sync")
-        st.session_state["rio_strava_notice"] = "Strava could not be saved."
-        return False
-
-    strava_ui.sync_once = _sync  # type: ignore[method-assign]
-    try:
-        st.session_state["season_plan"] = {"sessions": [{"date": "2026-01-01"}]}
-        if run_deferred_strava(0) != "skip" or seen:
-            raise AssertionError(seen)
-        if run_deferred_strava(1) != "synced" or seen != ["sync"]:
-            raise AssertionError(seen)
-        if st.session_state.get("rio_strava_notice") != "Strava could not be saved.":
-            raise AssertionError("the sync error was dropped")
-        st.session_state["season_plan"] = {}
-        seen.clear()
-        if run_deferred_strava(2) != "wait" or seen:
-            raise AssertionError("a plan-less pass imported")
-    finally:
-        strava_ui.sync_once = original  # type: ignore[method-assign]
-        _wipe()
 
 
 def test_intervals_pull_and_explain_run_once_per_session() -> None:

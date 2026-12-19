@@ -1,8 +1,10 @@
-# strava_store.py — tokens stay on the server. Activities stay with their owner.
+# stored_runs.py — already-stored activity rows. No tokens and no source client.
 
-"""The service role key can read tokens. A signed-in user cannot.
+"""Read stored activity rows for display until a later drop of those tables.
 
-Activities are stored per user. Another user's id returns nothing.
+Tokens and connect nonces are not read or written here. The TEST season
+still writes its fake runs into the stored-activity table. A signed-in
+athlete sees only their own rows.
 """
 
 from __future__ import annotations
@@ -10,27 +12,51 @@ from __future__ import annotations
 import os
 from copy import deepcopy
 
-_MEMORY: "MemoryStrava | None" = None
+from ui.garmin_attribution import label_fields
+
+_MEMORY: "MemoryStoredRuns | None" = None
 
 
-class MemoryStrava:
-    """Offline stand-in. Tokens are not returned without the server key."""
+def stored_strava(row: object) -> bool:
+    """An imported run. The id keeps the mark after a season record drops source."""
+    from engines.activity_source import strava_activity
+
+    return strava_activity(row)
+
+
+def to_stored_activity(run: dict) -> dict:
+    """The shape Activity and Home already match by date."""
+    reps = []
+    for lap in run.get("laps") or []:
+        if isinstance(lap, dict) and isinstance(lap.get("moving_seconds"), int):
+            reps.append(lap["moving_seconds"])
+    row = {
+        "id": run.get("id"),
+        "date": run.get("date"),
+        "name": run.get("name") or "Run",
+        "matched": run.get("matched") is True,
+        "work_m": run.get("distance_m"),
+        "distance": run.get("distance_m"),
+        "heart_rate": run.get("average_hr"),
+        "start": run.get("start_local") or "",
+        "reps": reps,
+        "source": "strava",
+        "template_id": run.get("template_id") or "",
+        "pace_s_per_km": run.get("pace_s_per_km"),
+        "moving_seconds": run.get("moving_seconds"),
+        "elapsed_seconds": run.get("elapsed_seconds"),
+        "max_hr": run.get("max_hr"),
+    }
+    row.update(label_fields(run))
+    return row
+
+
+class MemoryStoredRuns:
+    """Offline stand-in. Tokens are not stored."""
 
     def __init__(self) -> None:
-        self.tokens: dict[str, dict] = {}
         self.activities: dict[str, list] = {}
         self.streams: dict[str, dict] = {}
-
-    def put_token(self, user_id: str, record: dict, service_key: str) -> None:
-        if not service_key:
-            raise PermissionError("tokens stay on the server")
-        self.tokens[user_id] = deepcopy(record)
-
-    def get_token(self, user_id: str, service_key: str) -> dict | None:
-        if not service_key:
-            return None
-        found = self.tokens.get(user_id)
-        return deepcopy(found) if isinstance(found, dict) else None
 
     def put_activities(self, user_id: str, rows: list, service_key: str = "") -> None:
         del service_key
@@ -62,27 +88,26 @@ class MemoryStrava:
 
     def delete_user(self, user_id: str, service_key: str) -> None:
         if not service_key:
-            raise PermissionError("tokens stay on the server")
-        self.tokens.pop(user_id, None)
+            raise PermissionError("stored runs stay with their owner")
         self.activities.pop(user_id, None)
         self.streams.pop(user_id, None)
 
 
-def memory_strava() -> MemoryStrava:
+def memory_stored_runs() -> MemoryStoredRuns:
     global _MEMORY
     if _MEMORY is None:
-        _MEMORY = MemoryStrava()
+        _MEMORY = MemoryStoredRuns()
     return _MEMORY
 
 
-def reset_memory_strava() -> MemoryStrava:
+def reset_memory_stored_runs() -> MemoryStoredRuns:
     global _MEMORY
-    _MEMORY = MemoryStrava()
+    _MEMORY = MemoryStoredRuns()
     return _MEMORY
 
 
-class SupabaseStrava:
-    """Tokens use the service role client. Activities use the signed-in user."""
+class HostedStoredRuns:
+    """Already-stored activities and heart-rate samples. Tokens are not read."""
 
     def __init__(self, url: str, anon_key: str, service_key: str, access_token: str) -> None:
         self.url = url
@@ -119,45 +144,8 @@ class SupabaseStrava:
             raise PermissionError("activities stay with their owner")
         return str(user_id)
 
-    def put_token(self, user_id: str, record: dict, service_key: str) -> None:
-        if not service_key:
-            raise PermissionError("tokens stay on the server")
-        self._service().table("strava_tokens").upsert(
-            {
-                "user_id": user_id,
-                "athlete_id": record.get("athlete_id"),
-                "athlete_name": record.get("athlete_name") or "",
-                "access_token": record.get("access_token") or "",
-                "refresh_token": record.get("refresh_token") or "",
-                "expires_at": record.get("expires_at"),
-                "last_sync_at": record.get("last_sync_at"),
-                "scope": record.get("scope") or "",
-            }
-        ).execute()
-
-    def get_token(self, user_id: str, service_key: str) -> dict | None:
-        if not service_key:
-            return None
-        response = self._service().table("strava_tokens").select("*").eq("user_id", user_id).execute()
-        rows = getattr(response, "data", None) or []
-        if not rows:
-            return None
-        row = rows[0]
-        return {
-            "access_token": row.get("access_token") or "",
-            "refresh_token": row.get("refresh_token") or "",
-            "expires_at": row.get("expires_at"),
-            "athlete_id": row.get("athlete_id"),
-            "athlete_name": row.get("athlete_name") or "",
-            "scope": row.get("scope") or "",
-            "last_sync_at": row.get("last_sync_at"),
-        }
-
     def put_activities(self, user_id: str, rows: list, service_key: str = "") -> None:
-        """Own rows use the signed-in JWT, in batches. Tokens stay on _service().
-
-        The TEST season passes the server key and writes that athlete only.
-        """
+        """TEST season writes. Own rows use the signed-in JWT, in batches."""
         client = self._service() if self._server_write(service_key) else self._owner_client()
         if not self._server_write(service_key) and self.owner_id() != user_id:
             raise PermissionError("activities stay with their owner")
@@ -186,37 +174,6 @@ class SupabaseStrava:
         for start in range(0, len(payload), 500):
             client.table("strava_activities").upsert(
                 payload[start : start + 500],
-                on_conflict="user_id,activity_id",
-            ).execute()
-
-    def put_streams(self, user_id: str, rows: list) -> None:
-        payload = []
-        for row in rows:
-            if not isinstance(row, dict) or not row.get("id"):
-                continue
-            stream = row.get("hr_stream")
-            if not isinstance(stream, dict):
-                continue
-            times = stream.get("time")
-            rates = stream.get("hr")
-            if not isinstance(times, list) or not isinstance(rates, list) or len(times) < 2:
-                continue
-            payload.append(
-                {
-                    "user_id": user_id,
-                    "activity_id": str(row["id"]),
-                    "sample_time": times,
-                    "sample_hr": rates,
-                }
-            )
-        if not payload:
-            return
-        client = self._owner_client()
-        if self.owner_id() != user_id:
-            raise PermissionError("activities stay with their owner")
-        for start in range(0, len(payload), 100):
-            client.table("run_hr_streams").upsert(
-                payload[start : start + 100],
                 on_conflict="user_id,activity_id",
             ).execute()
 
@@ -269,16 +226,73 @@ class SupabaseStrava:
 
     def delete_user(self, user_id: str, service_key: str) -> None:
         if not service_key:
-            raise PermissionError("tokens stay on the server")
+            raise PermissionError("stored runs stay with their owner")
         client = self._service()
         client.table("strava_activities").delete().eq("user_id", user_id).execute()
-        client.table("strava_tokens").delete().eq("user_id", user_id).execute()
 
 
-def current_strava_store():
+def restore_rows() -> None:
+    """Put already-stored runs back after another pull replaces the same dates."""
+    try:
+        import streamlit as st
+    except Exception:
+        return
+    runs = st.session_state.get("rio_strava_runs")
+    if isinstance(runs, list) and runs:
+        _remember(runs)
+
+
+def _remember(runs: list[dict]) -> None:
+    import streamlit as st
+
+    st.session_state["rio_strava_runs"] = runs
+    stored = st.session_state.get("season_activities")
+    rows = list(stored) if isinstance(stored, list) else []
+    by_id = {}
+    for row in rows:
+        if isinstance(row, dict) and row.get("id") and row.get("source") != "strava":
+            by_id[str(row["id"])] = row
+    for run in runs:
+        activity = to_stored_activity(run)
+        by_id[str(activity["id"])] = activity
+    st.session_state["season_activities"] = list(by_id.values())
+
+
+def load_into_session() -> None:
+    """Read this user's saved runs and match them to the plan."""
+    try:
+        import streamlit as st
+    except Exception:
+        return
+    if st.session_state.get("rio_test_preview"):
+        return
+    from ui.activity_match import match_runs
+    from ui.cloud_config import cloud_settings
+
+    user_id = st.session_state.get("rio_cloud_user_id")
+    store = current_stored_runs()
+    settings = cloud_settings() or {}
+    service_key = str(settings.get("service_key") or "")
+    runs: list = []
+    if isinstance(user_id, str) and store is not None and service_key:
+        try:
+            loaded = store.get_activities(user_id)
+            runs = loaded if isinstance(loaded, list) else []
+        except Exception:
+            saved = st.session_state.get("rio_strava_runs")
+            runs = saved if isinstance(saved, list) else []
+    plan = st.session_state.get("season_plan")
+    sessions = plan.get("sessions") if isinstance(plan, dict) else None
+    runs = match_runs(runs, sessions if isinstance(sessions, list) else [])
+    if "rio_strava_count" not in st.session_state:
+        st.session_state["rio_strava_count"] = len(runs)
+    _remember(runs)
+
+
+def current_stored_runs():
     """The memory stand-in, or the hosted project when a server key exists."""
     if os.environ.get("RIO_AUTH_BACKEND", "").strip() == "memory":
-        return memory_strava()
+        return memory_stored_runs()
     from ui.cloud_config import cloud_settings
 
     settings = cloud_settings()
@@ -290,4 +304,4 @@ def current_strava_store():
         access = st.session_state.get("rio_cloud_access") or ""
     except Exception:
         access = ""
-    return SupabaseStrava(settings["url"], settings["anon_key"], settings["service_key"], str(access))
+    return HostedStoredRuns(settings["url"], settings["anon_key"], settings["service_key"], str(access))

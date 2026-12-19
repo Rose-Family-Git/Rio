@@ -11,7 +11,7 @@ export type ShownSource = {
 
 const CLOSED: ShownSource = { showIntervals: false, intervalsConnected: false };
 
-/** Closed until the status read returns. A 404 keeps Strava copy. */
+/** Closed until the status read returns. A 404 shows no hub. */
 export function useActivitySource(enabled = true): ShownSource {
   const [shown, setShown] = useState<ShownSource>(CLOSED);
   useEffect(() => {

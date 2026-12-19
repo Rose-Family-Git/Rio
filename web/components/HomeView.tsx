@@ -157,7 +157,6 @@ function HomeBody({ reviewsOn }: { reviewsOn: boolean }) {
   const [error, setError] = useState("");
   const [attempt, setAttempt] = useState(0);
   const [linkProblem, setLinkProblem] = useState("");
-  const [offer, setOffer] = useState(false);
   const [rise, setRise] = useState(false);
   const [readOnly, setReadOnly] = useState(false);
   const [prompt, setPrompt] = useState<"pending" | "open" | "closed">("pending");
@@ -233,7 +232,6 @@ function HomeBody({ reviewsOn }: { reviewsOn: boolean }) {
   async function load(justGenerated = false) {
     const body = await api.home(justGenerated);
     setHome(body);
-    setOffer(body.strava_offer);
     if (takeIntroMark()) void api.patchSettings({ intro_seen: true }).catch(() => undefined);
   }
 
@@ -251,7 +249,6 @@ function HomeBody({ reviewsOn }: { reviewsOn: boolean }) {
     const warm = peekHome(generated);
     if (warm) {
       setHome(warm);
-      setOffer(warm.strava_offer);
     }
     void load(generated).catch((caught) => {
       if (isSignedOut(caught) && statusRef.current !== "in") return;
@@ -307,11 +304,9 @@ function HomeBody({ reviewsOn }: { reviewsOn: boolean }) {
             ) : null}
             <HomeMain
               home={home}
-              offer={offer}
               readOnly={readOnly}
               showIntervals={source.showIntervals}
               action={action}
-              onDismiss={() => setOffer(false)}
               reload={() => void load(false)}
             />
           </div>
@@ -348,19 +343,15 @@ function HeartRatePrompt({ action, onDismiss }: { action: ReturnType<typeof home
 
 function HomeMain({
   home,
-  offer,
   readOnly,
   showIntervals,
   action,
-  onDismiss,
   reload,
 }: {
   home: HomeResponse;
-  offer: boolean;
   readOnly: boolean;
   showIntervals: boolean;
   action: ReturnType<typeof homeAction>;
-  onDismiss: () => void;
   reload: () => void;
 }) {
   const season = home.season;
@@ -413,7 +404,6 @@ function HomeMain({
 
   return (
     <>
-      {offer && !showIntervals ? <StravaOffer onDismiss={onDismiss} /> : null}
       {showIntervals ? <IntervalsHomeCard accountId={home.athlete.id} /> : null}
       <RaceDate home={home} readOnly={readOnly} onSaved={reload} />
       <header className="rio-hero rio-home-hero">
@@ -833,44 +823,3 @@ function Watchless({
   );
 }
 
-function StravaOffer({ onDismiss }: { onDismiss: () => void }) {
-  const [error, setError] = useState("");
-  const [connectUrl, setConnectUrl] = useState("");
-
-  useEffect(() => {
-    void api
-      .stravaStatus()
-      .then((status) => {
-        if (!status.configured || status.connected) return;
-        return api.stravaConnect().then((body) => {
-          if (body.url) setConnectUrl(body.url);
-        });
-      })
-      .catch(() => setConnectUrl(""));
-  }, []);
-
-  return (
-    <section className="rio-soft-card rio-strava-offer">
-      <h2>Your plan is ready.</h2>
-      <p>Connect Strava so your runs show up.</p>
-      {connectUrl ? (
-        <button type="button" className="rio-secondary" onClick={() => window.location.assign(connectUrl)}>
-          Connect Strava
-        </button>
-      ) : null}
-      <button
-        type="button"
-        className="rio-secondary"
-        onClick={() => {
-          void api
-            .dismissStrava()
-            .then(onDismiss)
-            .catch((caught) => setError(caught instanceof ApiError ? caught.message : "That could not be saved."));
-        }}
-      >
-        Not now
-      </button>
-      {error ? <ErrorText>{error}</ErrorText> : null}
-    </section>
-  );
-}

@@ -2,10 +2,9 @@
 
 """Intervals.icu is the hub only when the INT-01 guard is open.
 
-A closed guard (flag off, or any of the four env values empty) keeps Strava
-as the primary connect option. The page then shows nothing about Intervals.
-An open guard demotes Strava: a connected account still works, and a new
-runner is not offered a Strava connect. No token is a field here.
+A closed guard (flag off, or any of the four env values empty) shows
+nothing about Intervals. Runs still come from a rio manual log or a file
+upload. Strava is not a connect option. No token is a field here.
 
 GET /intervals/status is already 404 when the guard is closed, so this
 module does not add a route.
@@ -23,6 +22,8 @@ INTERVALS_EMPTY_REST = (
 INTERVALS_EMPTY_LINK = "Connect Intervals.icu in Settings"
 INTRO_INTERVALS_TITLE = INTERVALS_CONNECT
 INTRO_INTERVALS_BODY = "In Settings, connect Intervals.icu so your runs show up."
+INTRO_LOG_TITLE = "Log your runs"
+INTRO_LOG_BODY = "On Activity, log a run, or upload a file in Settings."
 
 
 def activity_sources(
@@ -32,50 +33,52 @@ def activity_sources(
     strava_connected: bool = False,
 ) -> dict:
     """The connect decision. A closed guard does not carry an Intervals connection."""
-    connected = bool(strava_connected)
+    del strava_connected
     if not intervals_configured:
         return {
-            "primary": "strava",
+            "primary": "none",
             "show_intervals": False,
-            "offer_strava": True,
-            "strava_connected": connected,
+            "offer_strava": False,
+            "strava_connected": False,
         }
     return {
         "primary": "intervals",
         "show_intervals": True,
         "offer_strava": False,
         "intervals_connected": bool(intervals_connected),
-        "strava_connected": connected,
+        "strava_connected": False,
     }
 
 
-PLAN_STRAVA_NOTE = "Connect Strava in Settings to see your runs here."
 PLAN_INTERVALS_NOTE = "Connect Intervals.icu in Settings to see your runs here."
-FILLED_CHECK_STRAVA = "Filled from Strava. Check it before you save."
+PLAN_LOG_NOTE = "Log a run on Activity, or upload a file in Settings, to see your runs here."
 FILLED_CHECK_INTERVALS = "Filled from Intervals.icu. Check it before you save."
-FILLED_CONFIRM_STRAVA = "Filled from Strava. Confirm these reps before they set a mark."
+FILLED_CHECK_LOG = "Filled from a stored run. Check it before you save."
 FILLED_CONFIRM_INTERVALS = "Filled from Intervals.icu. Confirm these reps before they set a mark."
-THIN_STRAVA = "Connect Strava, or log the hard day, so next week's note can talk about trending."
+FILLED_CONFIRM_LOG = "Filled from a stored run. Confirm these reps before they set a mark."
 THIN_INTERVALS = "Connect Intervals.icu, or log the hard day, so next week's note can talk about trending."
-ACTIVITY_PAGE_STRAVA = "Activity is the runs Strava brought in for this season. Opening the page syncs newer ones."
+THIN_LOG = "Log the hard day so next week's note can talk about trending."
 ACTIVITY_PAGE_INTERVALS = "Activity is the runs Intervals.icu brought in for this season. Opening the page syncs newer ones."
-ACTIVITY_BULLET_STRAVA = "Activity shows Strava runs, distance, and heart rate. Opening the page syncs newer runs."
+ACTIVITY_PAGE_LOG = "Activity is the runs you logged, uploaded, or confirmed for this season."
 ACTIVITY_BULLET_INTERVALS = "Activity shows Intervals.icu runs, distance, and heart rate. Opening the page syncs newer runs."
-SETTINGS_MEANING_STRAVA = "Settings holds your name, pace units, heart rate, and Strava. The danger zone clears the plan or the account."
+ACTIVITY_BULLET_LOG = "Activity shows logged, uploaded, and confirmed runs, distance, and heart rate."
 SETTINGS_MEANING_INTERVALS = "Settings holds your name, pace units, heart rate, and Intervals.icu. The danger zone clears the plan or the account."
-SETTINGS_BULLET_STRAVA = "Settings holds your name, time zone, pace units, and Strava. The danger zone clears marks, the plan, or the account."
+SETTINGS_MEANING_LOG = "Settings holds your name, pace units, and heart rate. The danger zone clears the plan or the account."
 SETTINGS_BULLET_INTERVALS = "Settings holds your name, time zone, pace units, and Intervals.icu. The danger zone clears marks, the plan, or the account."
-INTRO_MEANING_STRAVA = "The intro points you to Start, Strava, and Plan. Done and Skip both save that you have seen it."
+SETTINGS_BULLET_LOG = "Settings holds your name, time zone, and pace units. The danger zone clears marks, the plan, or the account."
 INTRO_MEANING_INTERVALS = "The intro points you to Start, Intervals.icu, and Plan. Done and Skip both save that you have seen it."
+INTRO_MEANING_LOG = "The intro points you to Start, logging, and Plan. Done and Skip both save that you have seen it."
 GUIDE_CONNECT_INTERVALS = "Connect Intervals.icu on Home or in Settings. Intervals.icu brings the runs in, and those runs are only visible to you."
+GUIDE_CONNECT_LOG = "Log a run on Activity, or upload a file in Settings. Those runs are only visible to you."
 MARK_LAPS_INTERVALS = "Unconfirmed Intervals.icu laps do not."
+MARK_LAPS_LOG = "Unconfirmed imported laps do not."
 
 
 def thin_sentence(*, intervals_configured: bool) -> str:
-    """The thin-week note. A closed guard keeps Connect Strava."""
+    """The thin-week note. A closed guard asks the runner to log the hard day."""
     if activity_sources(intervals_configured=intervals_configured)["show_intervals"]:
         return THIN_INTERVALS
-    return THIN_STRAVA
+    return THIN_LOG
 
 
 def strava_offer_for(
@@ -85,13 +88,6 @@ def strava_offer_for(
     dismissed: bool,
     intervals_configured: bool,
 ) -> bool:
-    """The Home card. The hub suppresses it. A closed guard keeps the old rule."""
-    if not activity_sources(intervals_configured=intervals_configured)["offer_strava"]:
-        return False
-    from ui.plan_strava import should_offer_strava
-
-    return should_offer_strava(
-        just_generated=just_generated,
-        connected=connected,
-        dismissed=dismissed,
-    )
+    """The Home Strava card is gone. Always false."""
+    del just_generated, connected, dismissed, intervals_configured
+    return False

@@ -1,4 +1,6 @@
-# Strava terms for coach mode
+# Strava terms for coach mode (historical)
+
+This note is historical. RIO no longer connects to Strava. The coach rule below still holds for any stored Strava row: no Strava row reaches a coach.
 
 Checked on 2026-12-04 against the public Strava API Agreement and the public Strava API Policy, both effective June 1, 2026:
 

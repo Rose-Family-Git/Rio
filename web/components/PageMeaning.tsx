@@ -9,7 +9,7 @@ import { useActivitySource } from "@/lib/use-activity-source";
 /** The same note, opened from the footer instead of a box at the bottom of the page. */
 export function PageMeaning({ page }: { page: PageMeaningId }) {
   const meaning = PAGE_MEANINGS[page];
-  const mentionsSource = meaning.sentences.some((sentence) => sentence.includes("Strava"));
+  const mentionsSource = page === "activity" || page === "settings" || page === "intro";
   const { showIntervals } = useActivitySource(mentionsSource);
   return (
     <Disclosure className="rio-page-meaning rio-meaning" title="What this page means">

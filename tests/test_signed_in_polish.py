@@ -58,7 +58,7 @@ def test_home_plan_library_and_creators_copy() -> None:
     zone_at = settings.index('st.selectbox("Time zone"')
     if not (name_at < note_at < zone_at):
         raise AssertionError("the name note is not under Name")
-    if "rio-after-hero" not in app or "Refresh from Strava" not in app:
+    if "rio-after-hero" not in app or 'st.button("Refresh", key="activity-refresh")' not in app:
         raise AssertionError("plan or activity spacing copy is missing")
     if 'st.button("Refresh", key="activity-refresh")' not in app:
         raise AssertionError("the refresh control was renamed")

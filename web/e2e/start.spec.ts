@@ -207,13 +207,8 @@ test("sunday start, generate errors, a scored plan, and a failed link stay on St
   await page.getByRole("button", { name: "Generate season plan" }).click();
   await expect(page).toHaveURL(/\/home\?/);
   await expect(page).toHaveURL(/just_generated=true/);
-  await expect(page.getByRole("heading", { name: "Your plan is ready." })).toBeVisible();
-  await expect(page.getByText("Connect Strava so your runs show up.")).toBeVisible();
+  await expect(page.getByText("Connect Strava so your runs show up.")).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Connect Strava" })).toHaveCount(0);
-  await page.getByRole("button", { name: "Not now" }).click();
-  await expect(page.getByRole("heading", { name: "Your plan is ready." })).toHaveCount(0);
-  await page.reload();
-  await expect(page.getByText("Your plan is ready.")).toHaveCount(0);
 
   failSave = true;
   await page.goto("/start?current_time=2:10.0&start_date=2026-12-06&goal_time=1:59.0&goal_date=2027-05-06");
@@ -245,7 +240,7 @@ function problemFor(body: { current_time: string; start_date: string; goal_time:
   return "";
 }
 
-test("a brand-new local account generates from Start and can dismiss Strava", async ({ page }) => {
+test("a brand-new local account generates from Start and sees no Strava offer", async ({ page }) => {
   test.setTimeout(180_000);
   const email = `start-${Date.now()}@example.com`;
   const today = await laDate();
@@ -278,7 +273,7 @@ test("a brand-new local account generates from Start and can dismiss Strava", as
   await page.getByRole("button", { name: "Save easy pace" }).click();
   await expect(page.getByRole("heading", { name: "Start here" })).toBeVisible();
   await expect(page.getByText("On Start, enter your 800 m times and choose Generate season plan.")).toBeVisible();
-  await expect(page.getByText("In Settings, connect Strava so your runs show up.")).toBeVisible();
+  await expect(page.getByText("On Activity, log a run, or upload a file in Settings.")).toBeVisible();
   await expect(page.getByText("Open Plan each day and mark how it went.")).toBeVisible();
   await page.getByRole("button", { name: "Done" }).click();
 
@@ -319,8 +314,7 @@ test("a brand-new local account generates from Start and can dismiss Strava", as
   await expect(page).toHaveURL(/\/home\?/);
   await expect(page).toHaveURL(/just_generated=true/);
   await expect(page).toHaveURL(/current_time=/);
-  await expect(page.getByRole("heading", { name: "Your plan is ready." })).toBeVisible();
-  await expect(page.getByText("Connect Strava so your runs show up.")).toBeVisible();
+  await expect(page.getByText("Connect Strava so your runs show up.")).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Connect Strava" })).toHaveCount(0);
   await expect(page.getByText("probability")).toHaveCount(0);
   await expect(page.getByText("readiness")).toHaveCount(0);
@@ -333,10 +327,8 @@ test("a brand-new local account generates from Start and can dismiss Strava", as
   });
   expect(rung).toBe(11000);
 
-  await page.getByRole("button", { name: "Not now" }).click();
   await expect(page.getByRole("heading", { name: "Your plan is ready." })).toHaveCount(0);
-  await page.reload();
-  await expect(page.getByText("Your plan is ready.")).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Not now" })).toHaveCount(0);
 
   const link = new URLSearchParams({
     current_time: "2:10.0",

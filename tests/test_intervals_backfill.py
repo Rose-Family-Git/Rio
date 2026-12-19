@@ -42,7 +42,7 @@ from api.intervals_backfill import (
 from api.intervals_client import DAILY_BUDGET, IntervalsClient, MemoryBudget
 from api.intervals_config import CREDENTIAL_NAMES, ENV_CLIENT_SECRET, ENV_FLAG
 from api.main import create_app
-from api.strava_flow import RECENT_COOLDOWN_SECONDS, recent_sync_due
+from api.sync_cooldown import RECENT_COOLDOWN_SECONDS, recent_sync_due
 from ui.intervals_permission import INTERVALS_SCOPE
 from ui.intervals_store import (
     ENV_TOKEN_KEY,

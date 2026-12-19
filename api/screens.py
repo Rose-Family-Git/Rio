@@ -676,8 +676,6 @@ def home_view(
     streams: dict | None = None,
 ) -> dict:
     from ui.accounts import home_greeting
-    from api.activity_sources import strava_offer_for
-    from api.intervals_config import configured as intervals_configured
 
     prefs = account_prefs(principal, directory)
     # The greeting is the username, then the nickname. The account name is not shown.
@@ -685,17 +683,13 @@ def home_view(
     from api.username_flow import greeting_name
 
     named, handle = greeting_name(principal, directory, prefs.get("preferred"))
+    del just_generated
     body = {
         "today": today.isoformat(),
         "athlete": athlete_payload(principal, prefs),
         "hello": home_greeting(named),
         "strava": strava,
-        "strava_offer": strava_offer_for(
-            just_generated=just_generated,
-            connected=connected,
-            dismissed=prefs.get("strava_prompt_seen") is True,
-            intervals_configured=intervals_configured(),
-        ),
+        "strava_offer": False,
         "season": None,
         "copy": no_plan_copy(),
         "next_session": None,
@@ -739,7 +733,7 @@ def home_view(
         if isinstance(session, dict) and week is not None and session.get("week_number") == week
     ]
     phase = _phase(rows)
-    thin = not season.actuals and not connected
+    thin = not season.actuals
     story = None
     if phase is not None and isinstance(week, int):
         story = phase_story(phase=phase, week=week, sessions=sessions, thin=thin)
@@ -994,23 +988,10 @@ def plan_view(
 
 
 def connection_notice(connected: bool, stored: object) -> tuple[list, str | None]:
-    """Stored runs, and a connect notice when Strava is not connected.
-
-    A connected account keeps the stored rows and no notice. Nothing is
-    fetched. The web card prints "Strava isn't connected" when the notice
-    says the account is not configured.
-    """
-    from ui.activities import NOT_CONNECTED_NOTICE
-
-    from api.activity_sources import activity_sources
-    from api.intervals_config import configured as intervals_configured
-
+    """Stored runs. Strava is not a connect option, so no connect notice is added."""
+    del connected
     rows = stored if isinstance(stored, list) else []
-    if connected:
-        return rows, None
-    if not activity_sources(intervals_configured=intervals_configured())["offer_strava"]:
-        return rows, None
-    return rows, NOT_CONNECTED_NOTICE
+    return rows, None
 
 
 _LIBRARY_ROWS: list[dict] | None = None

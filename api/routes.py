@@ -254,7 +254,7 @@ def _queue_insight(background: BackgroundTasks, request: Request, who, resolved,
 
 
 def _body(request: Request, who, resolved: dict, season, **kwargs) -> dict:
-    from api.strava_flow import attach_activities
+    from api.activity_merge import attach_activities
 
     attach_activities(request.app, who, season)
     return season_payload(season, resolved, **kwargs)
@@ -370,7 +370,7 @@ def current_recap(request: Request, phase: int | None = None) -> dict:
         raise ApiError(400, "That phase is not in this season.", reason_code="recap_phase_refused")
     who, resolved = _resolved(request)
     season = open_season(who, request.app.state.directory, resolved["today"], repair=False)
-    from api.strava_flow import attach_activities
+    from api.activity_merge import attach_activities
 
     attach_activities(request.app, who, season)
     bikes: list = []
@@ -422,17 +422,7 @@ def create_season(body: GenerateBody, request: Request) -> dict:
         body.model_dump(exclude_unset=True),
     )
     payload = _body(request, who, resolved, season, committed=True)
-    from api.activity_sources import strava_offer_for
-    from api.intervals_config import configured as intervals_configured
-    from api.strava_flow import status as strava_status
-
-    connected = strava_status(request.app, who)["connected"]
-    payload["strava_offer"] = strava_offer_for(
-        just_generated=True,
-        connected=connected,
-        dismissed=resolved.get("strava_prompt_seen") is True,
-        intervals_configured=intervals_configured(),
-    )
+    payload["strava_offer"] = False
     return payload
 
 

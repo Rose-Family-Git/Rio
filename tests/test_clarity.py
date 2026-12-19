@@ -40,8 +40,8 @@ def test_pace_status_waits_for_a_run_and_copy_branches() -> None:
     if '"What it trains"' not in app:
         raise AssertionError("library still says only capacity")
     activity = app[app.index("def page_activity(") : app.index("\ndef ", app.index("def page_activity(") + 1)]
-    if "strava_connected()" not in activity or 'st.button("Refresh", key="activity-refresh")' not in activity:
-        raise AssertionError("refresh is not limited to a connected Strava account")
+    if 'st.button("Refresh", key="activity-refresh")' not in activity:
+        raise AssertionError("the refresh control was renamed")
     if "Saved to your RIO account." not in app or "Your season stays in your account." not in app:
         raise AssertionError("hosted settings still say the account is only on this machine")
 

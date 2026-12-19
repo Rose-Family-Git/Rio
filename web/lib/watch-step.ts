@@ -1,6 +1,6 @@
 /** Whether sign-up stops on /watch, and the connect handoff from a tile. */
 
-import { API_TIMEOUT_MS, api, apiBase } from "./api.ts";
+import { API_TIMEOUT_MS, apiBase } from "./api.ts";
 import { CONNECT_FAIL, connectedFlag, connectTarget, detailOf, intervalsMessage } from "./intervals-status.ts";
 import { WATCH_BRANDS } from "./watch-brands.ts";
 
@@ -144,12 +144,6 @@ export async function loadWatchGate(athleteId: string, signedIn: boolean, store:
   if (result.status === 0 || (result.status !== 200 && result.status !== 401)) return "easy";
   if (result.status === 401 || !signedIn) return "sign-in";
   if (!athleteId || connectedFlag(result.body) || watchSeen(athleteId, store)) return "easy";
-  try {
-    const strava = await api.stravaStatus();
-    if (strava.connected === true) return "easy";
-  } catch {
-    return "easy";
-  }
   return "show";
 }
 

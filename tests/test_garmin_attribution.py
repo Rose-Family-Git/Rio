@@ -24,7 +24,7 @@ from ui.intervals_permission import (
     INTERVALS_SCOPE,
 )
 from ui.plan_store import dump_record, load_record
-from ui.strava import parse_activity, to_stored_activity
+from ui.stored_runs import to_stored_activity
 
 
 def test_scope_is_activity_read_only() -> None:
@@ -92,20 +92,19 @@ def test_a_chart_collapses_several_models_and_skips_a_row_that_does_not_count() 
 
 
 def test_device_name_survives_the_season_record_and_a_row_that_dropped_it() -> None:
-    parsed = parse_activity(
-        {
-            "id": 11,
-            "name": "Easy",
-            "sport_type": "Run",
-            "start_date_local": "2026-11-04T07:00:00",
-            "distance": 5000,
-            "moving_time": 1800,
-            "device_name": "Garmin Forerunner 265",
-        }
-    )
-    if not isinstance(parsed, dict) or parsed.get("device_name") != "Garmin Forerunner 265":
-        raise AssertionError(parsed)
-    stored = to_stored_activity({**parsed, "matched": False, "template_id": ""})
+    parsed = {
+        "id": "strava-11",
+        "name": "Easy",
+        "sport_type": "Run",
+        "date": "2026-11-04",
+        "start_local": "2026-11-04T07:00:00",
+        "distance_m": 5000,
+        "moving_seconds": 1800,
+        "device_name": "Garmin Forerunner 265",
+        "matched": False,
+        "template_id": "",
+    }
+    stored = to_stored_activity(parsed)
     if stored.get("device_name") != "Garmin Forerunner 265" or stored.get("origin") != "garmin":
         raise AssertionError(stored)
     if stored.get("source") != "strava":
@@ -122,8 +121,8 @@ def test_device_name_survives_the_season_record_and_a_row_that_dropped_it() -> N
     replaced = keep_garmin_fields(activities[0], {"id": "strava-11", "device_name": "Apple Watch", "source": "strava"})
     if garmin_attribution(replaced) is not None or replaced.get("origin") == "garmin":
         raise AssertionError(replaced)
-    flow = (ROOT / "api" / "strava_flow.py").read_text(encoding="utf-8")
-    body = flow[flow.index("def attach_activities(") : flow.index("\ndef _apply(")]
+    flow = (ROOT / "api" / "activity_merge.py").read_text(encoding="utf-8")
+    body = flow[flow.index("def attach_activities(") : flow.index("\ndef commit_manual_marks(")]
     if "keep_garmin_fields(" not in body:
         raise AssertionError("attach drops the Garmin label")
     if GARMIN_ATTRIBUTED != "garmin_attributed":

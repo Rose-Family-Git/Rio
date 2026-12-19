@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Expander } from "./Expander";
 import { Toast } from "./Toast";
@@ -11,7 +11,6 @@ import { Nav } from "./Nav";
 import { RequireUser } from "./RequireUser";
 import { HeartRateSettings } from "./HeartRateForm";
 import { IntervalsPanel } from "./IntervalsPanel";
-import { StravaPanel } from "./StravaSettings";
 import { UploadRuns } from "./UploadRuns";
 import { INTERVALS_DISCONNECT, INTERVALS_PERMISSION } from "@/lib/intervals-permission";
 import type { IntervalsProbe } from "@/lib/activity-source";
@@ -58,14 +57,13 @@ const SETTINGS_SECTIONS = [
   ["toc-email", "Email"],
   ["toc-privacy", "Privacy"],
   ["toc-about", "About"],
-  ["toc-strava", "Strava"],
   ["toc-danger-zone", "Danger zone"],
 ] as const;
 
 function settingsSections(teams: boolean, intervals: boolean): readonly (readonly [string, string])[] {
   const next: (readonly [string, string])[] = [];
   for (const item of SETTINGS_SECTIONS) {
-    if (intervals && item[0] === "toc-strava") next.push(["toc-intervals", "Intervals.icu"]);
+    if (intervals && item[0] === "toc-about") next.push(["toc-intervals", "Intervals.icu"]);
     next.push(item);
     if (teams && item[0] === "toc-account") next.push(["toc-team", "Your team"]);
   }
@@ -124,8 +122,6 @@ export function SettingsView({ teams = false }: { teams?: boolean }) {
 
 function SettingsBody({ teams }: { teams: boolean }) {
   const router = useRouter();
-  const params = useSearchParams();
-  const flag = params.get("strava") || "";
   const { athlete, status, refresh, signOut } = useAuth();
   const statusRef = useRef(status);
   useEffect(() => {
@@ -170,7 +166,6 @@ function SettingsBody({ teams }: { teams: boolean }) {
   const [hub, setHub] = useState<IntervalsProbe | null>(null);
   const choiceTimer = useRef(0);
   const showIntervals = hub?.configured === true;
-  const offerStravaConnect = hub?.configured === false;
   const sections = useMemo(() => settingsSections(teams, showIntervals), [teams, showIntervals]);
 
   function flashChoice() {
@@ -701,7 +696,7 @@ function SettingsBody({ teams }: { teams: boolean }) {
                 onChange={setNewPassword}
               />
             </label>
-            <button className={settingsSubmitClass("password", Boolean(flag) && offerStravaConnect)} type="submit" disabled={busy}>
+            <button className={settingsSubmitClass("password")} type="submit" disabled={busy}>
               Change password
             </button>
           </form>
@@ -845,7 +840,7 @@ function SettingsBody({ teams }: { teams: boolean }) {
                 onChange={setEmailPassword}
               />
             </label>
-            <button className={settingsSubmitClass("email", Boolean(flag) && offerStravaConnect)} type="submit" disabled={busy}>
+            <button className={settingsSubmitClass("email")} type="submit" disabled={busy}>
               Change email
             </button>
           </form>
@@ -874,10 +869,6 @@ function SettingsBody({ teams }: { teams: boolean }) {
             </p>
           </Expander>
         ) : null}
-
-        <Expander id="toc-strava" title="Strava" {...(flag ? { open: true } : {})}>
-          <StravaPanel flag={flag} offerConnect={offerStravaConnect} />
-        </Expander>
 
         <p className="rio-danger-kicker">Danger zone</p>
         <p className="rio-settings-note">

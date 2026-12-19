@@ -71,7 +71,7 @@ def test_this_week_fills_the_plan_and_hides_without_one() -> None:
         raise AssertionError(card["collapsed"])
     if "120 days to 1:55 on 4 April 2027" not in card["collapsed"]:
         raise AssertionError(card["collapsed"])
-    if "Connect Strava" not in card["expanded"]:
+    if "Log the hard day" not in card["expanded"]:
         raise AssertionError("a thin week hid the authored fallback")
     full = this_week_copy(
         phase=4,
@@ -80,8 +80,8 @@ def test_this_week_fills_the_plan_and_hides_without_one() -> None:
         race_date="2027-04-04",
         thin=False,
     )
-    if full is None or "Connect Strava" in full["expanded"]:
-        raise AssertionError("a logged week still asked for Strava")
+    if full is None or "Log the hard day" in full["expanded"]:
+        raise AssertionError("a logged week still asked for a log")
     thesis = season_thesis(current_mark="2:02", goal="1:55", race_date="2027-04-04")
     if thesis is None or "2:02" not in thesis["expanded"] or "1:55" not in thesis["collapsed"]:
         raise AssertionError(thesis)

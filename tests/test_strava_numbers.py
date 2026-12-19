@@ -241,9 +241,9 @@ def _numbers(client) -> dict:
 
 
 def test_disconnecting_strava_changes_no_number_except_the_run_list(monkeypatch) -> None:
-    from tests.test_api_step2b import _generate, _install_transport, _run, _signed, _strava_env
+    from tests.test_api_step2b import _generate, _signed, seed_stored_run
 
-    _strava_env(monkeypatch)
+    del monkeypatch
     _directory, client = _signed("f6a@example.com")
     _generate(client)
     plan = client.get("/plan")
@@ -256,27 +256,7 @@ def test_disconnecting_strava_changes_no_number_except_the_run_list(monkeypatch)
     ride_day = str(easy[0]["date"])
     hand_day = str(easy[1]["date"])
     run_day = next(str(row["date"]) for row in sessions if str(row.get("date")) not in {ride_day, hand_day})
-    rows = [
-        _run(run_day, 11),
-        {
-            "id": 12,
-            "name": "Easy spin",
-            "sport_type": "Ride",
-            "type": "Ride",
-            "start_date_local": f"{ride_day}T07:00:00",
-            "distance": 15000,
-            "moving_time": 3000,
-            "elapsed_time": 3100,
-            "average_heartrate": 128,
-        },
-    ]
-    _install_transport(client, rows)
-    from tests.test_api_step2b import _callback, _connect
-
-    _callback(client, _connect(client)["url"])
-    synced = client.post("/strava/sync", json={"scope": "all"})
-    if synced.status_code != 200 or synced.json().get("count") != 1:
-        raise AssertionError(synced.text)
+    seed_stored_run(client, _directory, "f6a@example.com", run_day, 11)
     logged = client.post("/bike", json={"date": hand_day, "minutes": 40, "distance_m": 8000, "avg_hr": 120})
     if logged.status_code != 200:
         raise AssertionError(logged.text)
@@ -317,16 +297,13 @@ def test_disconnecting_strava_changes_no_number_except_the_run_list(monkeypatch)
         "zone_seconds": bike_body.get("zone_seconds"),
         "dates": bike_body.get("dates"),
     }
-    gone = client.post("/strava/disconnect")
-    if gone.status_code != 200 or gone.json().get("connected") is not False:
-        raise AssertionError(gone.text)
     after_activities = client.get("/activities")
     if after_activities.status_code != 200:
         raise AssertionError(after_activities.text)
     after_body = after_activities.json()
     after_listed = [card.get("id") for card in after_body.get("cards") or [] if isinstance(card, dict)]
-    if "strava-11" in after_listed or after_body.get("strava", {}).get("count"):
-        raise AssertionError(after_body.get("strava"))
+    if "strava-11" not in after_listed:
+        raise AssertionError(after_listed)
     after = _numbers(client)
     if after != before:
         raise AssertionError((before, after))

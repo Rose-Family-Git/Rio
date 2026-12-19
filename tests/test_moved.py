@@ -97,7 +97,7 @@ def test_the_screen_links_to_the_new_home() -> None:
 
 
 def test_the_old_app_is_still_there_and_does_not_run() -> None:
-    """The stop is first. Login, startup, and Strava stay in the file."""
+    """The stop is first. Login and startup stay in the file."""
     app = (ROOT / "ui" / "streamlit_app.py").read_text(encoding="utf-8")
     boot = _boot(app)
     stop = boot.index("\nst.stop()")
@@ -109,7 +109,6 @@ def test_the_old_app_is_still_there_and_does_not_run() -> None:
         "_boot_bridge()",
         "render_startup()",
         "_restore_session()",
-        "boot_strava()",
         "_render_login()",
         "st.navigation(",
     ):
@@ -121,7 +120,6 @@ def test_the_old_app_is_still_there_and_does_not_run() -> None:
         "render_startup()",
         "_render_login()",
         "st.navigation(",
-        "boot_strava()",
     ):
         if later not in kept:
             raise AssertionError(later + " was removed")

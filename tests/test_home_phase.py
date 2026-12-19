@@ -155,7 +155,7 @@ def test_edges_omit_a_missing_neighbor_and_an_easy_day_stays_easy() -> None:
         raise AssertionError(closing)
     if "Saturday is the race." not in closing:
         raise AssertionError(closing)
-    if "Connect Strava" not in closing:
+    if "Log the hard day" not in closing:
         raise AssertionError("a thin week hid the log line")
     if phase_story(phase=0, week=1, sessions=[], thin=False) is not None:
         raise AssertionError("phase 0 still wrote a story")

@@ -1339,9 +1339,7 @@ class SupabaseDirectory:
         easy = easy_pace_from_metadata(record)
         zone = _zone_from_metadata(record)
         watch = no_watch_value(record)
-        from ui.plan_strava import prompt_seen_value
-
-        prompt = prompt_seen_value(record)
+        prompt = _prompt_seen_value(record)
         if isinstance(profile, dict) and (
             pace
             or intro is not None
@@ -2165,6 +2163,14 @@ def intro_seen_value(user: object) -> bool | None:
     if meta is None or "intro_seen" not in meta:
         return None
     return meta.get("intro_seen") is True
+
+
+def _prompt_seen_value(user: object) -> bool | None:
+    """True when this athlete already dismissed the old connect card. None if unset."""
+    meta = _metadata_dict(user)
+    if meta is None or "strava_prompt_seen" not in meta:
+        return None
+    return meta.get("strava_prompt_seen") is True
 
 
 def no_watch_value(user: object) -> bool | None:

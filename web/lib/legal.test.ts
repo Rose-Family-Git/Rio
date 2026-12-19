@@ -41,18 +41,15 @@ test("privacy and terms name the operator and carry no draft banner", () => {
   }
 });
 
-test("the privacy draft matches the account, cookie, and Strava read", () => {
+test("the privacy draft matches the account, cookie, and activity sources", () => {
   const text = legalPlainText(PRIVACY);
   for (const phrase of [
-    "activity:read_all",
     "rio_hosted",
     "HttpOnly",
     "SameSite=Lax",
     "Supabase",
     "Delete my account",
-    "deauthorize",
-    "Delete my account calls Strava's deauthorize endpoint with the stored token",
-    "Strava may monitor and collect usage data",
+    "RIO no longer connects to Strava",
     "does not send an email that the delete finished",
     "sessionStorage",
     "800",
@@ -85,7 +82,7 @@ test("the privacy draft matches the account, cookie, and Strava read", () => {
   assert.equal(text.includes("Log in and Create account load Google's sign-in script and fonts"), false);
   assert.equal(text.includes("does not load a third-party analytics script"), false);
   assert.equal(text.includes("goal probability"), true);
-  assert.equal(/account deletion does not call Strava/i.test(text), false);
+  assert.equal(/activity:read_all/.test(text), false);
   assert.equal(/we sell your data/i.test(text), false);
   for (const hidden of [
     "RIO_EXPLAIN_API_KEY",
@@ -181,7 +178,7 @@ test("the terms draft does not invent a contract", () => {
   assert.match(text, /one public review/);
   assert.match(text, /Keep my review/);
   assert.match(text, /self-reported/);
-  assert.match(text, /activity:read_all/);
+  assert.equal(text.includes("activity:read_all"), false);
   assert.match(text, new RegExp(INTERVALS_SCOPE));
   assert.match(text, /ACTIVITY:READ/);
   assert.equal(text.includes("ACTIVITY:WRITE"), false);

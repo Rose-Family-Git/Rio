@@ -658,8 +658,8 @@ def test_the_page_lists_matched_activities_and_does_not_spend() -> None:
         raise AssertionError("refresh does not read activities again")
     if "sync_all(" in pull_for or "sync_recent(" in pull_for:
         raise AssertionError("opening Activity still fetches from another source")
-    if "NOT_CONNECTED_NOTICE" not in pull_for:
-        raise AssertionError("a disconnected account does not say Strava is missing")
+    if "restore_rows()" not in pull_for:
+        raise AssertionError("opening Activity does not restore stored runs")
     if "explain(" in page or "classify(" in page or "sequence(" in page or "adapt(" in page:
         raise AssertionError("the page spends or classifies")
     if "fetch_activity" in page or "urlopen" in page or "list_activities" in page:

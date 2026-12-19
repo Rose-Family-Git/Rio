@@ -18,7 +18,7 @@ test("Activity keeps one primary per state and the existing sentences", () => {
   assert.match(activity, /<PaceSection \/>/);
   assert.match(activity, /namedSyncLine\(/);
   assert.match(activity, /INTERVALS_EMPTY/);
-  assert.match(activity, /STRAVA_EMPTY/);
+  assert.match(activity, /LOG_EMPTY/);
   assert.match(activity, /Runs could not be loaded\. Try Refresh in a moment\./);
   assert.equal(activity.includes("429"), false);
   assert.equal(/\b(score|probability|readiness)\b/.test(activity), false);

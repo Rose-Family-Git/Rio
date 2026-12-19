@@ -75,7 +75,7 @@ test("Home, Start, Intro, and Heart rate each keep one primary in a state", () =
   assert.match(home, /controlClass\(action, "workout", button\.tone === "race"\)/);
   assert.match(home, /className="rio-secondary" onClick=\{done\}/);
   assert.match(home, /className="rio-secondary" onClick=\{\(\) => send\(false\)\}/);
-  assert.match(home, /className="rio-secondary" onClick=\{\(\) => window\.location\.assign\(connectUrl\)\}/);
+  assert.equal(home.includes("connectUrl"), false);
   assert.match(home, /<p className="rio-empty">—<\/p>/);
   assert.match(home, /Try again/);
   assert.match(home, /className="rio-primary"/);

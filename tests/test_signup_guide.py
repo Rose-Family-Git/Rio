@@ -403,7 +403,7 @@ def test_intro_flag_and_guide_copy() -> None:
     for title, body in STEPS:
         if title not in html or body not in html:
             raise AssertionError((title, body))
-    if "Generate Season Plan" not in html or "Strava" not in html or "Plan" not in html:
+    if "Generate Season Plan" not in html or "Log your runs" not in html or "Plan" not in html:
         raise AssertionError(html)
     source = (ROOT / "ui" / "intro.py").read_text(encoding="utf-8")
     if 'st.button("Skip"' not in source or 'st.button("Done"' not in source:

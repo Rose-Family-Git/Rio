@@ -11,7 +11,7 @@ import streamlit as st
 
 from ui.cloud_config import cloud_settings
 from ui.cloud_store import current_directory
-from ui.strava_store import current_strava_store
+from ui.stored_runs import current_stored_runs
 from ui.sample_season import (
     TEST_NAME,
     TestSeasonError,
@@ -209,7 +209,7 @@ def _tools():
     settings = cloud_settings() or {}
     return (
         current_directory(),
-        current_strava_store(),
+        current_stored_runs(),
         str(settings.get("service_key") or ""),
         st.session_state.get("rio_cloud_user_id"),
         st.session_state.get("rio_account"),

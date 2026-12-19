@@ -18,8 +18,8 @@ STEPS = (
         "On Start, enter your 800 m times and choose Generate season plan.",
     ),
     (
-        "Connect Strava",
-        "In Settings, connect Strava so your runs show up.",
+        "Log your runs",
+        "On Activity, log a run, or upload a file in Settings.",
     ),
     (
         "Check your plan",
@@ -29,7 +29,7 @@ STEPS = (
 
 
 def guide_steps() -> tuple[tuple[str, str], ...]:
-    """The three steps. A closed guard keeps Connect Strava."""
+    """The three steps. An open Intervals guard names Intervals.icu."""
     from api.activity_sources import INTRO_INTERVALS_BODY, INTRO_INTERVALS_TITLE, activity_sources
     from api.intervals_config import configured as intervals_configured
 
@@ -37,7 +37,7 @@ def guide_steps() -> tuple[tuple[str, str], ...]:
         return STEPS
     swapped = []
     for title, body in STEPS:
-        if title == "Connect Strava":
+        if title == "Log your runs":
             swapped.append((INTRO_INTERVALS_TITLE, INTRO_INTERVALS_BODY))
         else:
             swapped.append((title, body))

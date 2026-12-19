@@ -2,7 +2,7 @@
 
 This is the code as it stands. RIO is a local running-intelligence layer for one 800 m season. Rules choose workouts and labels. A model is allowed only to rephrase a paragraph that the rules already wrote. The app does not compute a goal probability or a readiness score. A season plan that contains either field is rejected.
 
-Activity sources follow the impact note below. A rio-owned manual run counts. Intervals.icu is the hub behind a flag. Strava stays connected and is demoted. Nothing derived from Strava counts. The running app still treats Strava as the only live source: when it is not connected, the page says so and does not fetch runs. The product is the season, the menu, and the labels.
+Activity sources follow the impact note below. A rio-owned manual run counts. Intervals.icu is the hub behind a flag. RIO no longer connects to Strava. Nothing derived from Strava counts. The product is the season, the menu, and the labels.
 
 ## Activity sources (impact note)
 

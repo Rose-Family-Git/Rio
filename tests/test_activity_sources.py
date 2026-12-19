@@ -1,6 +1,6 @@
 # test_activity_sources.py — the connect decision, closed and open.
 
-"""No network. A closed guard keeps Strava. An open guard does not offer it.
+"""No network. A closed guard shows no hub. An open guard leads with Intervals.
 
 The web file must carry the same empty-state sentences.
 """
@@ -29,11 +29,11 @@ from api.activity_sources import (
     INTRO_MEANING_INTERVALS,
     MARK_LAPS_INTERVALS,
     PLAN_INTERVALS_NOTE,
-    PLAN_STRAVA_NOTE,
+    PLAN_LOG_NOTE,
     SETTINGS_BULLET_INTERVALS,
     SETTINGS_MEANING_INTERVALS,
     THIN_INTERVALS,
-    THIN_STRAVA,
+    THIN_LOG,
     activity_sources,
     strava_offer_for,
     thin_sentence,
@@ -60,9 +60,9 @@ def _open(monkeypatch) -> None:
 def test_closed_guard_keeps_strava_and_names_no_connection() -> None:
     body = activity_sources(intervals_configured=False, intervals_connected=True, strava_connected=False)
     if body != {
-        "primary": "strava",
+        "primary": "none",
         "show_intervals": False,
-        "offer_strava": True,
+        "offer_strava": False,
         "strava_connected": False,
     }:
         raise AssertionError(body)
@@ -78,7 +78,7 @@ def test_open_guard_demotes_strava() -> None:
     body = activity_sources(intervals_configured=True, intervals_connected=True, strava_connected=True)
     if body["primary"] != "intervals" or body["offer_strava"] is not False or body["show_intervals"] is not True:
         raise AssertionError(body)
-    if body["intervals_connected"] is not True or body["strava_connected"] is not True:
+    if body["intervals_connected"] is not True or body["strava_connected"] is not False:
         raise AssertionError(body)
     fresh = activity_sources(intervals_configured=True, intervals_connected=False, strava_connected=False)
     if fresh["offer_strava"] is not False:
@@ -91,8 +91,8 @@ def test_home_card_follows_the_guard() -> None:
         connected=False,
         dismissed=False,
         intervals_configured=False,
-    ) is not True:
-        raise AssertionError("a closed guard dropped the card")
+    ) is not False:
+        raise AssertionError("a closed guard still offered Strava")
     if strava_offer_for(
         just_generated=False,
         connected=False,
@@ -114,7 +114,7 @@ def test_notice_stays_while_the_guard_is_closed(monkeypatch) -> None:
     monkeypatch.setenv(ENV_FLAG, "on")
     monkeypatch.setenv(CREDENTIAL_NAMES[0], "")
     rows, notice = connection_notice(False, [{"date": "2026-01-01"}])
-    if notice != NOT_CONNECTED_NOTICE or rows != [{"date": "2026-01-01"}]:
+    if notice is not None or rows != [{"date": "2026-01-01"}]:
         raise AssertionError((notice, rows))
     kept, quiet = connection_notice(True, [{"date": "2026-01-02"}])
     if quiet is not None or kept != [{"date": "2026-01-02"}]:
@@ -131,7 +131,7 @@ def test_notice_is_omitted_when_the_hub_is_on(monkeypatch) -> None:
 def test_intro_swaps_only_when_the_hub_is_on(monkeypatch) -> None:
     _clear(monkeypatch)
     closed = guide_html()
-    if "Connect Strava" not in closed or INTRO_INTERVALS_BODY in closed:
+    if "Log your runs" not in closed or INTRO_INTERVALS_BODY in closed or "Connect Strava" in closed:
         raise AssertionError(closed)
     _open(monkeypatch)
     opened = guide_html()
@@ -144,19 +144,19 @@ def test_intro_swaps_only_when_the_hub_is_on(monkeypatch) -> None:
 def test_thin_week_names_the_open_source(monkeypatch) -> None:
     from ui.insights import THIN, phase_story
 
-    if THIN != THIN_STRAVA:
+    if THIN != THIN_LOG:
         raise AssertionError(THIN)
     _clear(monkeypatch)
     closed = phase_story(phase=4, week=1, sessions=[], thin=True)
     closed_note = "" if closed is None else str((closed.get("panel") or {}).get("note") or "")
-    if closed is None or closed_note != THIN_STRAVA or "Intervals" in closed_note:
+    if closed is None or closed_note != THIN_LOG or "Intervals" in closed_note:
         raise AssertionError(closed)
     _open(monkeypatch)
     opened = phase_story(phase=4, week=1, sessions=[], thin=True)
     opened_note = "" if opened is None else str((opened.get("panel") or {}).get("note") or "")
     if opened is None or opened_note != THIN_INTERVALS or "Connect Strava" in opened_note:
         raise AssertionError(opened)
-    if thin_sentence(intervals_configured=False) != THIN_STRAVA:
+    if thin_sentence(intervals_configured=False) != THIN_LOG:
         raise AssertionError(thin_sentence(intervals_configured=False))
 
 
@@ -169,11 +169,11 @@ def test_web_copy_matches() -> None:
         INTERVALS_EMPTY_REST,
         INTERVALS_EMPTY_LINK,
         INTRO_INTERVALS_BODY,
-        PLAN_STRAVA_NOTE,
+        PLAN_LOG_NOTE,
         PLAN_INTERVALS_NOTE,
         FILLED_CHECK_INTERVALS,
         FILLED_CONFIRM_INTERVALS,
-        THIN_STRAVA,
+        THIN_LOG,
         THIN_INTERVALS,
         ACTIVITY_PAGE_INTERVALS,
         ACTIVITY_BULLET_INTERVALS,
