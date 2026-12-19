@@ -15,7 +15,36 @@ const AUTHORIZE =
   encodeURIComponent("https://rio.example/intervals/callback") +
   "&response_type=code&state=abc&code_challenge=xyz&code_challenge_method=S256";
 
-const BRANDS = ["Garmin", "COROS", "Polar", "Suunto", "Apple Watch", "Wahoo"];
+const BRANDS = ["Garmin", "COROS", "Polar", "Suunto", "Apple Watch", "Wahoo", "Pixel Watch", "Fitbit"];
+
+const CHECKLIST: Record<string, string[]> = {
+  Garmin: [
+    "Connect Garmin to Intervals.icu.",
+    "Connect Intervals.icu and your runs will show up here, matched to your plan.",
+  ],
+  COROS: [
+    "Connect COROS to Intervals.icu.",
+    "Connect Intervals.icu and your runs will show up here, matched to your plan.",
+  ],
+  Polar: [
+    "Connect Polar to Intervals.icu.",
+    "Connect Intervals.icu and your runs will show up here, matched to your plan.",
+  ],
+  Suunto: [
+    "Connect Suunto to Intervals.icu.",
+    "Connect Intervals.icu and your runs will show up here, matched to your plan.",
+  ],
+  "Apple Watch": [
+    "Use Intervals Companion first. It sends Apple Watch runs to Intervals.icu.",
+    "HealthFit can send them too.",
+  ],
+  Wahoo: [
+    "Connect Wahoo to Intervals.icu.",
+    "Connect Intervals.icu and your runs will show up here, matched to your plan.",
+  ],
+  "Pixel Watch": ["Pixel Watch is not confirmed yet.", "Upload the activity file."],
+  Fitbit: ["Fitbit is not confirmed yet.", "Upload the activity file."],
+};
 
 async function json(route: Route, body: unknown, status = 200) {
   await route.fulfill({ status, contentType: "application/json", body: JSON.stringify(body) });
@@ -70,6 +99,9 @@ test("the watch step fits at 375px and a tile starts the callback handoff", asyn
   }
   await expect(page.getByText("access_token")).toHaveCount(0);
   await page.getByRole("button", { name: "Garmin", exact: true }).click();
+  await expect(page).toHaveURL(/\/watch$/);
+  await expect(page.getByRole("region", { name: "Garmin checklist" })).toBeVisible();
+  await page.getByRole("button", { name: "Connect Intervals.icu" }).click();
   await page.waitForURL(/intervals\.icu\/oauth\/authorize/);
   const landed = new URL(page.url());
   expect(new URL(landed.searchParams.get("redirect_uri") || "").pathname).toBe("/intervals/callback");
@@ -150,7 +182,58 @@ test("T10 a connect failure stays a plain sentence", async ({ page }) => {
   await install(page, { intervals: "open", connect: "leak" });
   await page.goto("/watch");
   await page.getByRole("button", { name: "Garmin", exact: true }).click();
+  await page.getByRole("button", { name: "Connect Intervals.icu" }).click();
   await expect(page.getByText("Intervals.icu could not be connected.")).toBeVisible();
   await expect(page.getByText("access_token")).toHaveCount(0);
   await expect(page).toHaveURL(/\/watch$/);
+});
+
+test("every brand shows its checklist", async ({ page }) => {
+  await install(page, { intervals: "open" });
+  await page.goto("/watch");
+  for (const name of BRANDS) {
+    await page.getByRole("button", { name, exact: true }).click();
+    const list = page.getByRole("region", { name: `${name} checklist` });
+    await expect(list).toBeVisible();
+    for (const line of CHECKLIST[name]) await expect(list.getByText(line)).toBeVisible();
+    await page.getByRole("button", { name: "All watches" }).click();
+    await expect(page.getByRole("button", { name, exact: true })).toBeVisible();
+  }
+});
+
+test("Apple Watch leads with Intervals Companion and HealthFit is one line", async ({ page }) => {
+  await install(page, { intervals: "open", connect: "ok" });
+  await page.goto("/watch");
+  await page.getByRole("button", { name: "Apple Watch", exact: true }).click();
+  const list = page.getByRole("region", { name: "Apple Watch checklist" }).locator("ol");
+  await expect(list.locator("li")).toHaveText([
+    "Use Intervals Companion first. It sends Apple Watch runs to Intervals.icu.",
+    "HealthFit can send them too.",
+  ]);
+  await expect(page.getByText("HealthFit")).toHaveCount(1);
+  await expect(page).toHaveURL(/\/watch$/);
+  await page.getByRole("button", { name: "Connect Intervals.icu" }).click();
+  await page.waitForURL(/intervals\.icu\/oauth\/authorize/);
+  expect(new URL(new URL(page.url()).searchParams.get("redirect_uri") || "").pathname).toBe("/intervals/callback");
+});
+
+test("Pixel and Fitbit say not confirmed yet and upload without connecting", async ({ page }) => {
+  let connect = 0;
+  await install(page, { intervals: "open" });
+  page.on("request", (request) => {
+    if (request.url().includes("/intervals/connect")) connect += 1;
+  });
+  await page.goto("/watch");
+  for (const name of ["Pixel Watch", "Fitbit"]) {
+    await page.getByRole("button", { name, exact: true }).click();
+    await expect(page.getByText(`${name} is not confirmed yet.`)).toBeVisible();
+    await expect(page.getByRole("button", { name: "Connect Intervals.icu" })).toHaveCount(0);
+    await page.getByRole("button", { name: "All watches" }).click();
+  }
+  await page.getByRole("button", { name: "Fitbit", exact: true }).click();
+  await page.getByRole("button", { name: "Upload" }).click();
+  await expect(page).toHaveURL(/\/settings#toc-logging$/);
+  expect(connect).toBe(0);
+  const seen = await page.evaluate(() => window.localStorage.getItem("rio_watch_seen:ada"));
+  expect(seen).toBe("1");
 });

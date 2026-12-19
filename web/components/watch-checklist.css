@@ -1,0 +1,57 @@
+/* Checklist for the watch the runner chose. The chooser grid stays in watch-step.css. */
+
+.rio-watch-check {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0 0 8px;
+}
+
+.rio-watch-check h2 {
+  margin: 0;
+  font-size: 24px;
+  line-height: 32px;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+}
+
+.rio-watch-check ol {
+  margin: 0;
+  padding: 0 0 0 24px;
+  font-size: 16px;
+  line-height: 24px;
+}
+
+.rio-watch-check li + li {
+  margin-top: 8px;
+}
+
+.rio-watch-check .rio-secondary,
+.rio-watch-check .rio-watch-back {
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 44px;
+  min-height: 44px;
+  margin: 0;
+  padding: 0 8px;
+  font-size: 16px;
+  line-height: 24px;
+}
+
+.rio-watch-check .rio-watch-back {
+  border: 0;
+  border-radius: var(--radius);
+  background: transparent;
+  color: var(--ink);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.rio-watch-check .rio-watch-back:disabled,
+.rio-watch-check .rio-secondary:disabled {
+  opacity: 0.7;
+  cursor: wait;
+}

@@ -8,14 +8,12 @@ import {
   EASY_PACE_HREF,
   NO_WATCH_HREF,
   WATCH_CALLBACK_PATH,
-  WATCH_FOLD,
   WATCH_SEEN_PREFIX,
   beginWatchConnect,
   callbackPath,
   loadWatchGate,
   offerWatchStep,
   plainConnectError,
-  watchContentHeight,
   watchFitsFold,
   watchSeen,
   writeWatchSeen,
@@ -189,11 +187,14 @@ test("a closed guard is missing and a connected source skips the step", async ()
   });
 });
 
-test("the first tiles fit above the fold at 375px", () => {
-  assert.ok(WATCH_BRANDS.length >= 4 && WATCH_BRANDS.length <= 6);
+test("the brand table fits a 375 by 667 phone", () => {
+  assert.equal(WATCH_BRANDS.length, 8);
   assert.equal(new Set(WATCH_BRANDS.map((brand) => brand.id)).size, WATCH_BRANDS.length);
-  assert.equal(watchContentHeight() + WATCH_FOLD.topNav + WATCH_FOLD.bottomBar <= 375, true);
-  assert.equal(watchFitsFold({ width: 375, height: 375 }), true);
+  assert.deepEqual(
+    WATCH_BRANDS.map((brand) => brand.rank),
+    WATCH_BRANDS.map((_, index) => index + 1),
+  );
+  assert.equal(watchFitsFold({ width: 375, height: 375 }), false);
   assert.equal(watchFitsFold({ width: 375, height: 667 }), true);
   const css = readFileSync(new URL("../components/watch-step.css", import.meta.url), "utf8");
   assert.match(css, /grid-template-columns:\s*1fr 1fr/);

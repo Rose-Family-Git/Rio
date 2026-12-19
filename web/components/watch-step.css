@@ -1,4 +1,5 @@
-/* /watch chooser. At 375px the tiles and both actions stay in the first screen. */
+/* /watch chooser. At 375px wide the tiles are two columns of 44px.
+   A 667px-tall phone keeps the full table and both actions in the first screen. */
 
 .page-plain.page-watch main {
   padding-top: 8px;
