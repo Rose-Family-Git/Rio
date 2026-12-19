@@ -512,6 +512,8 @@ test("a brand-new account reaches Plan from Start and the week mark is not a but
   const shots = process.env.RIO_ARTIFACTS || "test-results";
   mkdirSync(shots, { recursive: true });
   await expect(page.getByText(/Zone 2|Run at/).first()).toBeVisible();
+  await expect(page.getByText("still creating your estimate")).toHaveCount(0);
+  await expect(page.getByText(/of 6 runs/)).toHaveCount(0);
   await page.screenshot({ path: `${shots}/hr-workout-home-desktop.png`, fullPage: true });
   await page.setViewportSize({ width: 390, height: 844 });
   await page.screenshot({ path: `${shots}/hr-workout-home-phone.png`, fullPage: true });
@@ -536,7 +538,9 @@ test("a brand-new account reaches Plan from Start and the week mark is not a but
   await expect(
     page.getByText(/Run at 7:45 per mile|Set your easy pace before this run\.|Zone 2/).first(),
   ).toBeVisible();
-  await expect(page.getByText("still creating your estimate").first()).toBeVisible();
+  await expect(page.locator(".rio-pace-range").first()).toBeVisible();
+  await expect(page.getByText("still creating your estimate")).toHaveCount(0);
+  await expect(page.getByText(/of 6 runs/)).toHaveCount(0);
   await page.screenshot({ path: `${shots}/hr-workout-plan-desktop.png`, fullPage: true });
   await page.setViewportSize({ width: 390, height: 844 });
   await page.screenshot({ path: `${shots}/hr-workout-plan-phone.png`, fullPage: true });
@@ -563,6 +567,8 @@ test("a brand-new account reaches Plan from Start and the week mark is not a but
   await expect(page.locator(".rio-week")).toHaveCount(weeks);
   await page.locator(".rio-cal-session, .rio-week .rio-hit").first().click();
   await expect(page).toHaveURL(/\/session\?date=\d{4}-\d{2}-\d{2}/);
+  await expect(page.getByText("still creating your estimate")).toHaveCount(0);
+  await expect(page.getByText(/of 6 runs/)).toHaveCount(0);
 
   await page.goto("/plan");
   const formatted = await page.evaluate(async () => {

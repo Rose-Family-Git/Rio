@@ -36,7 +36,7 @@ const session = {
       pace_low: "7:25",
       pace_high: "8:05",
       pace_line: "7:25–8:05 per mile",
-      pace_note: "still creating your estimate",
+      pace_note: "",
       estimate: "creating",
       effort: "Stay in the zone. Pace can move with heat and hills.",
       safety: "This is not medical advice. Stop and seek help if your heart rate stays unusually high or you feel unwell.",
@@ -108,6 +108,9 @@ test("a run shows time in zone and tells the runner to slow down", async ({ page
   await page.getByRole("button", { name: "Log in" }).click();
   await page.goto("/session?date=2026-11-21");
   await expect(page.getByRole("heading", { name: "5.9 mi easy, Zone 2, talkable" })).toBeVisible();
+  await expect(page.getByText("7:25–8:05 per mile")).toBeVisible();
+  await expect(page.getByText("still creating your estimate")).toHaveCount(0);
+  await expect(page.getByText(/of 6 runs/)).toHaveCount(0);
   await expect(page.getByText("Time in zone")).toBeVisible();
   await expect(page.getByText("Zone 4 · Threshold")).toBeVisible();
   await expect(page.getByText("15:00")).toBeVisible();

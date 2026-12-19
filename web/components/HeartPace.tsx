@@ -6,7 +6,7 @@ export function HeartPace({ heart, compact = false }: { heart?: Prescription["he
   return (
     <div className="rio-hr-target">
       <p className="rio-pace-range">{heart.pace_line}</p>
-      <p className="rio-hr-estimate">{heart.pace_note}</p>
+      {heart.pace_note ? <p className="rio-hr-estimate">{heart.pace_note}</p> : null}
       {compact ? null : (
         <>
           <p className="rio-settings-note">{heart.effort}</p>
