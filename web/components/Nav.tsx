@@ -35,6 +35,7 @@ const MORE = [
   { href: "/when-to-start", label: "When to start" },
   { href: "/profile", label: "Profile" },
   { href: "/settings", label: "Settings" },
+  { href: "/coach-signup", label: "Coach sign-up" },
   { href: STANDING_REVIEW_HREF, label: "Review Rio" },
   { href: "/guide", label: "Guide" },
   { href: "/about", label: "About" },
@@ -55,7 +56,9 @@ export function Nav({
   const router = useRouter();
   const { status, athlete, signOut } = useAuth();
   const reviewsOn = useReviewsEnabled();
-  const moreLinks = reviewsOn ? MORE : MORE.filter((item) => !item.href.startsWith("/review"));
+  const moreLinks = (reviewsOn ? MORE : MORE.filter((item) => !item.href.startsWith("/review"))).filter(
+    (item) => item.href !== "/coach-signup" || (teamsEnabled() && athlete?.role !== "coach"),
+  );
   const [arm, setArm] = useState(false);
   const [away, setAway] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
@@ -76,7 +79,7 @@ export function Nav({
     active === "Recovery" ||
     active === "Core" ||
     active === "Foam rolling";
-  const moreOpen = path === "/more" || MORE.some((item) => path === item.href) || active === "More";
+  const moreOpen = path === "/more" || MORE.some((item) => path === item.href) || path === "/coach-signup" || active === "More";
   const admin = athlete?.role === "admin";
   const coach = teamsEnabled() && athlete?.role === "coach";
   const pages = coach ? [{ href: "/home", label: "Home" }, { href: "/team", label: "Team" }, ...NAV.slice(1)] : NAV;

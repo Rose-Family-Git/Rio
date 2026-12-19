@@ -9,6 +9,7 @@ import { RequireUser } from "./RequireUser";
 import { useAuth } from "@/lib/auth";
 import { STAGGER_HOLD_MS } from "@/lib/motion";
 import { MORE_LINKS } from "@/lib/profile";
+import { teamsEnabled } from "@/lib/flags";
 import { useReviewsEnabled } from "@/lib/reviews-flag";
 import { VIS15 } from "@/lib/vis-15";
 import "./vis-15.css";
@@ -25,7 +26,15 @@ function MoreBody({ reviewsOn }: { reviewsOn: boolean }) {
   const { athlete } = useAuth();
   const layoutReviews = useReviewsEnabled();
   const showReviews = reviewsOn && layoutReviews;
-  const links = showReviews ? MORE_LINKS : MORE_LINKS.filter((item) => !item.href.startsWith("/review"));
+  const listed = showReviews ? MORE_LINKS : MORE_LINKS.filter((item) => !item.href.startsWith("/review"));
+  const links =
+    teamsEnabled() && athlete?.role !== "coach"
+      ? [
+          ...listed.slice(0, 4),
+          { href: "/coach-signup", label: "Coach sign-up", blurb: "Apply to coach. An admin reviews the request." },
+          ...listed.slice(4),
+        ]
+      : listed;
   const [arm, setArm] = useState(false);
   const [rise, setRise] = useState(false);
   const compact = athlete?.prefs.compact === true;
