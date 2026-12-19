@@ -479,7 +479,7 @@ def test_anchor_uses_a_rio_owned_800_and_nothing_else() -> None:
     _expect(
         mixed,
         anchor_seconds=Decimal(115),
-        pace_in_use_seconds=Decimal("119.4"),
+        pace_in_use_seconds=Decimal(115),
         anchor_on=_day(22),
         reason_codes=[
             "progress_path_to_goal",
@@ -488,7 +488,6 @@ def test_anchor_uses_a_rio_owned_800_and_nothing_else() -> None:
             "progress_typed_rep_excluded",
             "progress_race_reanchor_off",
             "progress_reset_proven_800",
-            "pace_ceiling_0_5pct",
             "pace_support_domain",
         ],
     )
@@ -505,30 +504,28 @@ def test_anchor_uses_a_rio_owned_800_and_nothing_else() -> None:
 
 
 def test_weekly_nudge_flat_hold_and_reset() -> None:
-    """0.5 percent a week, then 21 days flat. No decay. Each new proof resets.
+    """0.5 percent a week, then 21 days flat. No decay.
 
-    The opening day adopts the anchor in full and starts the hold. The next
-    nudge is day 22, and only when a rio workout is inside 21 days.
+    ENG-01: a newly proven rio-owned 800 is adopted in full on its proof
+    date and does not start a new hold. A committed race still takes the
+    0.5% ceiling. The hold that starts on day D ends on day D+21.
     """
     fast = [_effort(22, 100, "time_trial")]
     nudged = _at(22, fast)
     _expect(
         nudged,
         anchor_seconds=Decimal(100),
-        pace_in_use_seconds=Decimal("119.4"),
+        pace_in_use_seconds=Decimal(100),
         anchor_on=_day(22),
         today_800_seconds=Decimal(115),
         reason_codes=[
             "progress_path_to_goal",
             "pace_anchor_rio_800",
             "progress_reset_proven_800",
-            "pace_ceiling_0_5pct",
         ],
     )
-    if nudged["pace_in_use_seconds"] >= START_S:
-        raise AssertionError("the nudge did not get faster")
-    if nudged["pace_in_use_seconds"] <= Decimal(100):
-        raise AssertionError("the ceiling adopted the proof in full")
+    if "pace_ceiling_0_5pct" in nudged["reason_codes"]:
+        raise AssertionError("a proven 800 was cut to the weekly ceiling")
     inside = _at(22, [_effort(22, Decimal("119.76"), "time_trial")])
     _expect(
         inside,
@@ -543,78 +540,52 @@ def test_weekly_nudge_flat_hold_and_reset() -> None:
     _expect(
         waiting,
         anchor_seconds=Decimal(100),
-        pace_in_use_seconds=START_S,
-        reason_codes=[
-            "progress_path_to_goal",
-            "pace_anchor_rio_800",
-            "pace_flat_hold_21d",
-        ],
-    )
-    last_hold = _at(21, [_effort(10, 100, "time_trial")])
-    if "pace_flat_hold_21d" not in last_hold["reason_codes"]:
-        raise AssertionError(last_hold["reason_codes"])
-    if last_hold["pace_in_use_seconds"] != START_S:
-        raise AssertionError(last_hold["pace_in_use_seconds"])
-    released = _at(22, [_effort(10, 100, "time_trial")])
-    _expect(
-        released,
-        pace_in_use_seconds=Decimal("119.4"),
-        anchor_seconds=Decimal(100),
-        anchor_on=_day(10),
+        pace_in_use_seconds=Decimal(100),
         reason_codes=[
             "progress_path_to_goal",
             "pace_anchor_rio_800",
             "progress_reset_proven_800",
-            "pace_ceiling_0_5pct",
         ],
     )
+    last_hold = _at(21, [_effort(10, 100, "time_trial")])
+    if last_hold["pace_in_use_seconds"] != Decimal(100):
+        raise AssertionError(last_hold["pace_in_use_seconds"])
+    released = _at(22, [_effort(10, 100, "time_trial")])
+    if released["pace_in_use_seconds"] != Decimal(100):
+        raise AssertionError(released["pace_in_use_seconds"])
     quiet = _at(44, fast)
     _expect(
         quiet,
-        pace_in_use_seconds=Decimal("119.4"),
+        pace_in_use_seconds=Decimal(100),
         anchor_seconds=Decimal(100),
         held_at_goal=True,
         reason_codes=[
             "progress_held_at_goal",
             "pace_anchor_rio_800",
-            "progress_no_workout_hold",
         ],
     )
     if quiet["pace_in_use_seconds"] > nudged["pace_in_use_seconds"]:
         raise AssertionError("a gap with no workout made the pace slower")
     trained = _at(44, fast + [_effort(30, 50, "support", meters=3000)])
-    _expect(
-        trained,
-        pace_in_use_seconds=Decimal("118.803"),
-        anchor_seconds=Decimal(100),
-        anchor_on=_day(22),
-        reason_codes=[
-            "progress_held_at_goal",
-            "pace_anchor_rio_800",
-            "pace_ceiling_0_5pct",
-            "pace_support_domain",
-        ],
-    )
+    if trained["pace_in_use_seconds"] != Decimal(100):
+        raise AssertionError(trained["pace_in_use_seconds"])
     if trained["pace_in_use_seconds"] <= Decimal(50):
         raise AssertionError("support spent the ceiling")
     during = _at(30, fast + [_effort(30, 50, "support", meters=3000)])
-    if during["pace_in_use_seconds"] != Decimal("119.4"):
+    if during["pace_in_use_seconds"] != Decimal(100):
         raise AssertionError(during["pace_in_use_seconds"])
-    if "pace_flat_hold_21d" not in during["reason_codes"]:
-        raise AssertionError(during["reason_codes"])
     if "pace_support_domain" not in during["reason_codes"]:
         raise AssertionError(during["reason_codes"])
     second = _at(22, [_effort(0, 115, "time_trial"), _effort(22, 100, "time_trial")])
     _expect(
         second,
         anchor_seconds=Decimal(100),
-        pace_in_use_seconds=Decimal("114.425"),
+        pace_in_use_seconds=Decimal(100),
         anchor_on=_day(22),
         reason_codes=[
             "progress_path_to_goal",
             "pace_anchor_rio_800",
             "progress_reset_proven_800",
-            "pace_ceiling_0_5pct",
         ],
     )
     first = _at(0, [_effort(0, 115, "time_trial")])
@@ -623,7 +594,7 @@ def test_weekly_nudge_flat_hold_and_reset() -> None:
     if "pace_ceiling_0_5pct" in first["reason_codes"]:
         raise AssertionError(first["reason_codes"])
     workout = _at(44, fast + [_effort(30, 1800, "workout", meters=5000)])
-    if workout["pace_in_use_seconds"] != Decimal("118.803"):
+    if workout["pace_in_use_seconds"] != Decimal(100):
         raise AssertionError(workout["pace_in_use_seconds"])
     if "progress_reset_proven_800" in workout["reason_codes"]:
         raise AssertionError(workout["reason_codes"])
@@ -733,3 +704,81 @@ def test_a_committed_800_moves_the_anchor_by_at_most_one_percent_a_week() -> Non
     for key in ("score", "probability", "readiness", "readiness_score"):
         if key in found or any(key in item for item in bests):
             raise AssertionError(key)
+
+
+def test_a_proven_800_is_adopted_in_full_and_the_hold_ends_on_day_21() -> None:
+    """ENG-01 M1. A 2:00.0 trial after 2:02.9 is 120.0 on the proof date.
+
+    The old ceiling left 122.29. A hold that starts on day D ends on D+21,
+    so since == 21 no longer holds. A committed race faster by more than
+    1% in one ISO week still moves the anchor by at most 1%.
+    """
+    trial = progress(
+        start_mark="2:02.9",
+        goal_mark="1:55.0",
+        start=START,
+        goal_date=GOAL_8,
+        on=_day(22),
+        efforts=[Effort(_day(22), "2:00.0", "time_trial")],
+    )
+    if trial["pace_in_use_seconds"] != Decimal("120.0"):
+        raise AssertionError(trial["pace_in_use_seconds"])
+    confirmed = progress(
+        start_mark="2:02.9",
+        goal_mark="1:55.0",
+        start=START,
+        goal_date=GOAL_8,
+        on=_day(22),
+        efforts=[Effort(_day(22), "2:00.0", "time_trial", "runner_confirmed")],
+    )
+    if confirmed["pace_in_use_seconds"] != Decimal("120.0"):
+        raise AssertionError(confirmed["pace_in_use_seconds"])
+    race = Effort(_day(5), Decimal(100), "race", "rio", 800, committed=True)
+    held = _at(20, [race])
+    if held["pace_in_use_seconds"] != START_S or "pace_flat_hold_21d" not in held["reason_codes"]:
+        raise AssertionError(held)
+    opened = _at(21, [race])
+    if "pace_flat_hold_21d" in opened["reason_codes"]:
+        raise AssertionError(opened["reason_codes"])
+    if opened["pace_in_use_seconds"] != Decimal("119.4"):
+        raise AssertionError(opened["pace_in_use_seconds"])
+    capped = _at(22, [Effort(_day(22), Decimal(100), "race", "rio", 800, committed=True)])
+    if capped["anchor_seconds"] != Decimal("118.8"):
+        raise AssertionError(capped["anchor_seconds"])
+    if "race_anchor_1pct" not in capped["reason_codes"]:
+        raise AssertionError(capped["reason_codes"])
+    slower = _at(30, [Effort(_day(22), Decimal(100), "time_trial"), Effort(_day(30), Decimal(130), "time_trial")])
+    if slower["pace_in_use_seconds"] != Decimal(100):
+        raise AssertionError(slower["pace_in_use_seconds"])
+
+
+def test_a_workout_duration_is_not_an_800_mark() -> None:
+    """ENG-01 M1. 25:00 is 1500 s. 1:55.0 is still a mark."""
+    found = progress(
+        start_mark="1:55.0",
+        goal_mark=GOAL_MARK,
+        start=START,
+        goal_date=GOAL_8,
+        on=START,
+        efforts=[{"on": START.isoformat(), "seconds": "25:00", "kind": "workout", "meters": 5000}],
+    )
+    if found["today_800_seconds"] != Decimal("115.0"):
+        raise AssertionError(found["today_800_seconds"])
+    rows = progress(
+        start_mark=MARK,
+        goal_mark=GOAL_MARK,
+        start=START,
+        goal_date=GOAL_8,
+        on=_day(22),
+        efforts=[{"on": _day(22).isoformat(), "seconds": "25:00", "kind": "workout", "meters": 5000}],
+    )
+    if rows["pace_in_use_seconds"] != START_S:
+        raise AssertionError(rows["pace_in_use_seconds"])
+    from engines.progress import _rows
+
+    parsed = _rows([{"on": START.isoformat(), "seconds": "25:00", "kind": "workout", "meters": 5000}])
+    if len(parsed) != 1 or parsed[0].seconds != Decimal(1500):
+        raise AssertionError(parsed)
+    marked = _rows([{"on": START.isoformat(), "seconds": "1:55.0", "kind": "time_trial"}])
+    if len(marked) != 1 or marked[0].seconds != Decimal("115.0"):
+        raise AssertionError(marked)

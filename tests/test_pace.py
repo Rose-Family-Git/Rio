@@ -413,6 +413,111 @@ def test_the_page_60_table_and_the_two_exceptions() -> None:
         raise AssertionError(graded["factor"] if graded else None)
 
 
+def test_quality_reps_follow_the_proven_800_when_passed() -> None:
+    """ENG-01 C1. Phase 7 with no proven 800 uses pace_in_use, not 115.0.
+
+    mv and spd stay on the goal. Omitting pace_in_use_seconds keeps the
+    calendar path so fixtures do not change.
+    """
+    from engines.progress import progress
+
+    start = _SEASON_8
+    goal_day = start + timedelta(days=56)
+    on = start + timedelta(days=42)
+    empty = progress(
+        start_mark="2:02.9",
+        goal_mark="1:55.0",
+        start=start,
+        goal_date=goal_day,
+        on=on,
+        efforts=[],
+    )
+    if empty["pace_in_use_seconds"] != Decimal("122.9"):
+        raise AssertionError(empty["pace_in_use_seconds"])
+    plain = workout_times(
+        "an_600_r180_x3",
+        current_mark="2:02.9",
+        goal_mark="1:55.0",
+        start=start,
+        goal_date=goal_day,
+        on=on,
+    )
+    wired = workout_times(
+        "an_600_r180_x3",
+        current_mark="2:02.9",
+        goal_mark="1:55.0",
+        start=start,
+        goal_date=goal_day,
+        on=on,
+        pace_in_use_seconds=empty["pace_in_use_seconds"],
+        anchor_seconds=empty["anchor_seconds"],
+    )
+    if plain is None or wired is None:
+        raise AssertionError("an_600 did not clock")
+    if plain["scheduled_seconds"] != Decimal("115.0"):
+        raise AssertionError(plain["scheduled_seconds"])
+    if wired["scheduled_seconds"] != Decimal("122.9"):
+        raise AssertionError(wired["scheduled_seconds"])
+    if wired["reps"][0]["seconds"] == plain["reps"][0]["seconds"]:
+        raise AssertionError("quality reps still followed the calendar line")
+    proven = workout_times(
+        "an_600_r180_x3",
+        current_mark="2:02.9",
+        goal_mark="1:55.0",
+        start=start,
+        goal_date=goal_day,
+        on=on,
+        pace_in_use_seconds=Decimal("120.0"),
+        anchor_seconds=Decimal("120.0"),
+    )
+    if proven is None or proven["scheduled_seconds"] != Decimal("120.0"):
+        raise AssertionError(proven["scheduled_seconds"] if proven else None)
+    speed = workout_times(
+        "spd_150_r150_x8",
+        current_mark="2:02.9",
+        goal_mark="1:55.0",
+        start=start,
+        goal_date=goal_day,
+        on=on,
+    )
+    speed_wired = workout_times(
+        "spd_150_r150_x8",
+        current_mark="2:02.9",
+        goal_mark="1:55.0",
+        start=start,
+        goal_date=goal_day,
+        on=on,
+        pace_in_use_seconds=Decimal("120.0"),
+    )
+    mv = workout_times(
+        "mv_60_r120_x10",
+        current_mark="2:02.9",
+        goal_mark="1:55.0",
+        start=start,
+        goal_date=goal_day,
+        on=on,
+        pace_in_use_seconds=Decimal("120.0"),
+    )
+    if speed is None or speed_wired is None or mv is None:
+        raise AssertionError("short reps did not clock")
+    if speed["reps"][0]["seconds"] != speed_wired["reps"][0]["seconds"]:
+        raise AssertionError("spd left the goal-pace table")
+    if speed_wired["reason_codes"] != ["pace_short_rep_goal"]:
+        raise AssertionError(speed_wired["reason_codes"])
+    held = workout_times(
+        "rr_800_r0_x1",
+        current_mark="2:00.0",
+        goal_mark="2:00.0",
+        start=start,
+        goal_date=start,
+        on=start,
+        pace_in_use_seconds=Decimal("120.0"),
+        anchor_seconds=Decimal(200),
+    )
+    if held is None or held["reps"][0]["seconds"] != Decimal("180.0"):
+        raise AssertionError(held)
+
+
 def main() -> None:
     test_marks_and_a_straight_line_with_no_logs()
     test_the_goal_date_and_after_it_stay_on_the_goal()
@@ -421,6 +526,7 @@ def main() -> None:
     test_rep_splits_tolerance_and_block()
     test_the_worked_table_and_the_line_order()
     test_the_page_60_table_and_the_two_exceptions()
+    test_quality_reps_follow_the_proven_800_when_passed()
     print("pace ok")
 
 

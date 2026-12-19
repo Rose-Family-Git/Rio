@@ -738,6 +738,7 @@ _PACE_RULE_NAME = {
     "pace_line_threshold": "the threshold line",
     "pace_easy_cutoff_1_55": "the easy cutoff",
     "pace_progress_today_800": "today's race time",
+    "pace_progress_proven_800": "your proven 800",
     "pace_broken_800_race": "broken race pace",
     "pace_race_split_goal": "the race splits",
     "pace_race_split_today_800": "the race splits",
@@ -882,8 +883,9 @@ def pace_why(
 ) -> dict[str, str]:
     """One pace line. It names the rule and the input. No other number.
 
-    The input is the goal, today's race time, or the easy pace this athlete
-    saved. An unset easy pace and an off day name no pace number.
+    The input is the goal, today's race time, the proven 800, or the easy
+    pace this athlete saved. An unset easy pace and an off day name no
+    pace number.
     """
     codes: list[str] = []
     if isinstance(reason_codes, (list, tuple)) and not isinstance(reason_codes, (str, bytes)):
@@ -893,6 +895,9 @@ def pace_why(
     if code not in _PACE_RULE_NAME:
         raise ValueError("pace why reason is not in the list")
     rule = _PACE_RULE_NAME[code]
+    if code == "pace_progress_today_800" and "pace_progress_proven_800" in codes:
+        code = "pace_progress_proven_800"
+        rule = _PACE_RULE_NAME[code]
     target = str(goal or "").strip()
     clock = str(today_clock or "").strip()
     phrase = str(easy_phrase or "").strip()
@@ -935,6 +940,9 @@ def notes_for_session(
     easy_pace: str = "",
     easy_unit: str = "mi",
     times: dict | None = None,
+    pace_in_use_seconds: object = None,
+    anchor_seconds: object = None,
+    progress_basis: bool = False,
 ) -> dict[str, dict[str, str]]:
     """The why line and the pace line for one stored session.
 
@@ -955,8 +963,17 @@ def notes_for_session(
             on=on,
             easy_pace=easy_pace,
             easy_unit=easy_unit,
+            pace_in_use_seconds=pace_in_use_seconds,
+            anchor_seconds=anchor_seconds,
         )
-    pace = _pace_note(template, bundle, goal=goal, easy_pace=easy_pace, easy_unit=easy_unit)
+    pace = _pace_note(
+        template,
+        bundle,
+        goal=goal,
+        easy_pace=easy_pace,
+        easy_unit=easy_unit,
+        progress_basis=progress_basis is True or pace_in_use_seconds is not None,
+    )
     return {"why_today": why, "pace_why": pace}
 
 
@@ -970,9 +987,16 @@ def _workout_times(
     on: date,
     easy_pace: str,
     easy_unit: str,
+    pace_in_use_seconds: object = None,
+    anchor_seconds: object = None,
 ) -> dict | None:
     from engines.pace import workout_times
 
+    extra = {}
+    if pace_in_use_seconds is not None:
+        extra["pace_in_use_seconds"] = pace_in_use_seconds
+    if anchor_seconds is not None:
+        extra["anchor_seconds"] = anchor_seconds
     try:
         found = workout_times(
             template,
@@ -983,6 +1007,7 @@ def _workout_times(
             on=on,
             easy_pace=easy_pace,
             easy_unit=easy_unit,
+            **extra,
         )
     except (TypeError, ValueError):
         return None
@@ -996,6 +1021,7 @@ def _pace_note(
     goal: str,
     easy_pace: str,
     easy_unit: str,
+    progress_basis: bool = False,
 ) -> dict[str, str]:
     from engines.pace import easy_pace_phrase, rep_time_text
 
@@ -1010,6 +1036,10 @@ def _pace_note(
             easy_phrase = phrase.strip()
         codes = bundle.get("reason_codes")
         clock = rep_time_text(bundle.get("scheduled_seconds"))
+        if progress_basis:
+            codes = list(codes) if isinstance(codes, (list, tuple)) else []
+            if "pace_progress_proven_800" not in codes:
+                codes.append("pace_progress_proven_800")
     elif template and _continuous(template):
         easy_phrase = easy_pace_phrase(easy_pace, easy_unit) if str(easy_pace or "").strip() else ""
         easy_unset = not easy_phrase

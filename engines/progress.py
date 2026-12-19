@@ -37,10 +37,15 @@ Pace in use
     most the weekly ceiling in the pace file. A faster candidate is cut to
     that product. A slower candidate is not pushed faster, and it does not
     slow the pace. For the flat-hold length after a change the pace stays.
-    The weekly nudge waits out that hold. Once the hold has ended, that
-    same number of days with no rio workout skips the next nudge. The pace
-    still does not decay. Each new proven 800 the pace takes up resets
-    that chase.
+    The hold lasts 21 days: a change on day D still holds on D+20, and
+    D+21 may move. The weekly nudge waits out that hold. Once the hold has
+    ended, that same number of days with no rio workout skips the next
+    nudge. The pace still does not decay. A newly proven rio-owned 800
+    (a rio record or a runner-confirmed time trial) is adopted in full on
+    its proof date. That step skips the 0.5% ceiling and does not start a
+    new hold. A committed race still moves the anchor by at most 1% in an
+    ISO week, and the pace in use still takes that race through the weekly
+    ceiling.
 
 Support
     A support session does not supply the anchor, does not spend the
@@ -61,6 +66,7 @@ from decimal import Decimal
 from engines.pace import parse_mark
 from engines.pace_config import get_pace_config
 from engines.season import phase_lengths, season_length_weeks
+from engines.time_parse import TimeError, read_clock
 
 # The pace file is the only copy of these numbers.
 _PACE = get_pace_config()
@@ -337,7 +343,12 @@ def _pace_in_use(
                 paces[day] = previous
             else:
                 since = (day - changed).days
-                if 1 <= since <= FLAT_HOLD_DAYS:
+                if _new_time_trial(rows, day, proof_on, anchor):
+                    paces[day] = anchor
+                    if proof_on != reset_for:
+                        codes.append("progress_reset_proven_800")
+                        reset_for = proof_on
+                elif 1 <= since < FLAT_HOLD_DAYS:
                     codes.append("pace_flat_hold_21d")
                     paces[day] = previous
                 elif _inactive(rows, day):
@@ -520,6 +531,22 @@ def _is_proof(row: _Row, race_reanchor: bool) -> bool:
     return row.kind == "race" and race_reanchor
 
 
+def _new_time_trial(rows: list[_Row], day: date, proof_on: date | None, anchor: Decimal) -> bool:
+    """True when today's rio-owned 800 time trial is the faster anchor."""
+    if proof_on != day:
+        return False
+    for row in rows:
+        if (
+            row.on == day
+            and row.kind == "time_trial"
+            and row.source in _RIO_SOURCES
+            and row.meters == 800
+            and row.seconds == anchor
+        ):
+            return True
+    return False
+
+
 def _committed_race(row: _Row) -> bool:
     return (
         row.committed
@@ -594,10 +621,11 @@ def _row(item: object) -> _Row | None:
 
 
 def _seconds(value: object) -> Decimal | None:
+    """Workout and effort durations. Any positive clock, including 25:00."""
     if isinstance(value, str):
         try:
-            return parse_mark(value)
-        except ValueError:
+            return read_clock(value).total
+        except (TimeError, ValueError):
             return None
     return _decimal(value)
 

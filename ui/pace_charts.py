@@ -89,7 +89,7 @@ def pace_charts(
         "weeks": weeks,
     }
     if mode == MODE_ALL:
-        body["targets"] = _targets(sessions, dates, points, inputs)
+        body["targets"] = _targets(sessions, dates, points, inputs, actuals=saved, activities=rows)
     if _left_out(saved, rows):
         body["reason_codes"] = [REASON_STRAVA_EXCLUDED]
     return body
@@ -198,7 +198,15 @@ def _weeks(plan: dict, sessions: list, actuals: dict) -> list[dict]:
     return found
 
 
-def _targets(sessions: list, dates: set[str], points: list[dict], inputs: object) -> list[dict]:
+def _targets(
+    sessions: list,
+    dates: set[str],
+    points: list[dict],
+    inputs: object,
+    *,
+    actuals: object = None,
+    activities: object = None,
+) -> list[dict]:
     parsed = _inputs(inputs)
     if parsed is None:
         return []
@@ -231,6 +239,8 @@ def _targets(sessions: list, dates: set[str], points: list[dict], inputs: object
             goal_date=goal_day,
             on=day,
             logs=logs,
+            actuals=actuals,
+            activities=activities,
         )
         if seconds is not None:
             row: dict = {"date": day_text, "template_id": template.strip(), "seconds": seconds}
@@ -265,8 +275,12 @@ def _target_seconds(
     goal_date: date,
     on: date,
     logs: list[PaceLog],
+    actuals: object = None,
+    activities: object = None,
 ) -> float | None:
     try:
+        from ui.season_efforts import pace_kwargs_for
+
         found = workout_times(
             template,
             current_mark=current,
@@ -275,6 +289,15 @@ def _target_seconds(
             goal_date=goal_date,
             on=on,
             logs=logs,
+            **pace_kwargs_for(
+                start_mark=current,
+                goal_mark=goal,
+                start=start,
+                goal_date=goal_date,
+                on=on,
+                actuals=actuals,
+                activities=activities,
+            ),
         )
     except (ValueError, TypeError, ArithmeticError):
         return None

@@ -7,13 +7,18 @@ Nothing here is random, learned, or fetched. This is not a classification,
 and it does not store a score.
 
 Today's 800
-    Targets use today's 800 from engines/progress.py. Week 1 is the
-    start point when phase 7 opens later. The time then moves by plan
-    week and is the goal on the Sunday that opens phase 7. It stays on
-    the goal after that. A season with no phase 7, or with phase 7 in
-    week 1, is the goal from week 1. A date before that Sunday stays on
-    the start point. If the goal date is on or before the start date,
-    today's 800 is the goal on every date.
+    When the caller omits pace_in_use_seconds, targets use today's 800
+    from engines/progress.py. Week 1 is the start point when phase 7
+    opens later. The time then moves by plan week and is the goal on
+    the Sunday that opens phase 7. It stays on the goal after that. A
+    season with no phase 7, or with phase 7 in week 1, is the goal from
+    week 1. A date before that Sunday stays on the start point. If the
+    goal date is on or before the start date, today's 800 is the goal
+    on every date.
+
+    When the caller passes pace_in_use_seconds, quality families scale
+    from that proven 800. Speed and max velocity still use the goal.
+    The race-rep floor still multiplies anchor_seconds.
 
     scheduled_seconds is the older calendar line. Targets do not use it.
 
@@ -622,6 +627,7 @@ def workout_times(
     easy_unit: object = None,
     anchor_seconds: object = None,
     ease: object = None,
+    pace_in_use_seconds: object = None,
 ) -> dict | None:
     """The line, the tolerance, and the block for one prescribed workout.
 
@@ -632,6 +638,10 @@ def workout_times(
     for a continuous easy or long run. The line is that pace. Quality
     families keep their fractions. An empty pace marks that continuous
     run unset so the aer fraction is not presented as the athlete's pace.
+
+    pace_in_use_seconds, when passed, is the 800 quality families scale
+    from. Omitted, that basis stays today's 800 so fixtures keep the
+    calendar path. Speed and max velocity still use the goal 800.
 
     anchor_seconds is the anchor the race-rep floor multiplies. Omitted,
     that anchor is the 800 the rep is scaled from.
@@ -665,8 +675,11 @@ def workout_times(
         easy_unit=easy_unit,
     )
     scheduled = today_800(current, goal, start_day, goal_day, day)
-    effective = scheduled * factor
-    anchor = None if anchor_seconds is None else _as_anchor(anchor_seconds, scheduled)
+    basis = scheduled if pace_in_use_seconds is None else _as_pace_in_use(pace_in_use_seconds)
+    if pace_in_use_seconds is not None:
+        scheduled = basis
+    effective = basis * factor
+    anchor = None if anchor_seconds is None else _as_anchor(anchor_seconds, basis)
     family, shape, first, last, rest, reps = parsed
     token = clock_id.strip()
     grouped = broken_800(token)
@@ -686,7 +699,7 @@ def workout_times(
         distances=distances,
         start_seconds=current,
         goal_seconds=goal,
-        today_seconds=scheduled,
+        today_seconds=basis,
         factor=factor,
         anchor=anchor,
         rate=rate,
@@ -1583,6 +1596,22 @@ def short_rep_goal_pace(template_id: object, goal_mark: object) -> str:
     if len(set(times)) == 1:
         return _rep_time_text(times[0])
     return ", ".join(_rep_time_text(item) for item in times)
+
+
+def _as_pace_in_use(value: object) -> Decimal:
+    """The proven 800 quality reps scale from."""
+    if isinstance(value, Decimal):
+        if not value.is_finite() or value <= 0:
+            raise ValueError("pace in use is not an 800")
+        return value
+    if isinstance(value, bool) or not isinstance(value, (int, float, str)):
+        raise ValueError("pace in use is not an 800")
+    if isinstance(value, str):
+        return parse_mark(value)
+    number = Decimal(str(value))
+    if not number.is_finite() or number <= 0:
+        raise ValueError("pace in use is not an 800")
+    return number
 
 
 def _as_anchor(anchor_seconds: object, scheduled: Decimal) -> Decimal:

@@ -80,6 +80,8 @@ def recap_report(
         goal_time=goal_time,
         start=start,
         goal=goal,
+        actuals=actuals,
+        activities=activities,
     )
     weeks = _weeks(rows, length, start, goal)
     phases = {week: _phase_of(week, rows, start, goal) for week in weeks}
@@ -411,6 +413,8 @@ def _targets(
     goal_time: str | None,
     start: date | None,
     goal: date | None,
+    actuals: dict | None = None,
+    activities: list | None = None,
 ) -> dict:
     if not isinstance(goal_time, str) or not goal_time.strip():
         return {}
@@ -438,6 +442,8 @@ def _targets(
                 current=current_time.strip(),
                 start=start,
                 goal_date=goal,
+                actuals=actuals,
+                activities=activities,
             )
         except (TypeError, ValueError, ArithmeticError, OverflowError):
             continue

@@ -243,6 +243,10 @@ def day_targets(
     logs: object = None,
     easy_pace: object = None,
     easy_unit: object = None,
+    pace_in_use_seconds: object = None,
+    anchor_seconds: object = None,
+    actuals: object = None,
+    activities: object = None,
 ) -> list[float]:
     """The per-rep seconds the day showed.
 
@@ -261,6 +265,10 @@ def day_targets(
         logs=logs,
         easy_pace=easy_pace,
         easy_unit=easy_unit,
+        pace_in_use_seconds=pace_in_use_seconds,
+        anchor_seconds=anchor_seconds,
+        actuals=actuals,
+        activities=activities,
     )
     if shown:
         return shown
@@ -332,6 +340,10 @@ def _scheduled_targets(
     logs: object,
     easy_pace: object,
     easy_unit: object,
+    pace_in_use_seconds: object = None,
+    anchor_seconds: object = None,
+    actuals: object = None,
+    activities: object = None,
 ) -> list[float]:
     """Shown rep seconds from the same clock the session page prints."""
     mark = goal_mark if isinstance(goal_mark, str) and goal_mark.strip() else None
@@ -343,6 +355,23 @@ def _scheduled_targets(
     if mark is None or current is None or on_day is None or start_day is None or goal_day is None:
         return []
     try:
+        extra = {}
+        if pace_in_use_seconds is None and (actuals is not None or activities is not None):
+            from ui.season_efforts import pace_kwargs_for
+
+            extra = pace_kwargs_for(
+                start_mark=current,
+                goal_mark=mark,
+                start=start_day,
+                goal_date=goal_day,
+                on=on_day,
+                actuals=actuals,
+                activities=activities,
+            )
+        elif pace_in_use_seconds is not None:
+            extra["pace_in_use_seconds"] = pace_in_use_seconds
+            if anchor_seconds is not None:
+                extra["anchor_seconds"] = anchor_seconds
         clock = workout_times(
             template_id,
             current_mark=current,
@@ -353,6 +382,7 @@ def _scheduled_targets(
             logs=logs if isinstance(logs, (list, tuple)) else None,
             easy_pace=easy_pace,
             easy_unit=easy_unit,
+            **extra,
         )
     except (TypeError, ValueError):
         return []

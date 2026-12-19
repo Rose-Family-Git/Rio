@@ -82,6 +82,7 @@ def build_cards(
     date_format: str = "iso",
     easy_pace: object = None,
     easy_unit: object = None,
+    actuals: object = None,
 ) -> list[dict]:
     """One card per run. A Strava row and the stored copy of it are one card."""
     chosen = pace_unit(unit)
@@ -122,6 +123,8 @@ def build_cards(
                 unit=chosen,
                 easy_pace=easy_pace,
                 easy_unit=easy_unit,
+                actuals=actuals,
+                activities=combined,
             )
         except (ValueError, ArithmeticError):
             compared = {

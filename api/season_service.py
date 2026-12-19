@@ -1375,6 +1375,8 @@ def commit_text(
         logs=_pace_logs(season),
         easy_pace=prefs.get("easy_pace") or "",
         easy_unit=prefs.get("easy_pace_unit") or "mi",
+        actuals=season.actuals,
+        activities=season.activities,
     )
     outcome = commit_result(
         season.plan,
@@ -1698,6 +1700,8 @@ def commit_done(
             logs=_pace_logs(season),
             easy_pace=prefs.get("easy_pace") or "",
             easy_unit=prefs.get("easy_pace_unit") or "mi",
+            actuals=season.actuals,
+            activities=season.activities,
         )
         outcome = commit_watchless_mark(
             season.plan,

@@ -258,6 +258,7 @@ def commit_result(
             logs=logs,
             easy_pace=easy_pace,
             easy_unit=easy_unit,
+            actuals=actuals,
         )
     judged = judge(session.get("template_id"), text, goal_seconds, targets)
     if judged is None:
@@ -353,6 +354,7 @@ def commit_watchless_mark(
                 logs=logs,
                 easy_pace=easy_pace,
                 easy_unit=easy_unit,
+                actuals=actuals,
             )
         judged = judge(session.get("template_id"), text, goal_seconds, targets)
         if isinstance(judged, dict) and judged.get("mark") in MARKS:

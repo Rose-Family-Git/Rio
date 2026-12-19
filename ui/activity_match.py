@@ -90,12 +90,19 @@ def _with_shown_target(
     logs: list[PaceLog],
     easy_pace: object,
     easy_unit: object,
+    pace_in_use_seconds: object = None,
+    anchor_seconds: object = None,
 ) -> PaceLog | None:
     """The same log, with the target the page showed that day.
 
     Grading reads that target. A day with no shown target stays unset.
     """
     try:
+        extra = {}
+        if pace_in_use_seconds is not None:
+            extra["pace_in_use_seconds"] = pace_in_use_seconds
+        if anchor_seconds is not None:
+            extra["anchor_seconds"] = anchor_seconds
         found = workout_times(
             entry.template_id,
             current_mark=current,
@@ -106,6 +113,7 @@ def _with_shown_target(
             logs=logs,
             easy_pace=easy_pace,
             easy_unit=easy_unit,
+            **extra,
         )
     except ValueError:
         return None
@@ -152,6 +160,10 @@ def planned_vs_actual(
     unit: str = "mi",
     easy_pace: object = None,
     easy_unit: object = None,
+    pace_in_use_seconds: object = None,
+    anchor_seconds: object = None,
+    actuals: object = None,
+    activities: object = None,
 ) -> dict:
     """Planned line and status from workout_times, next to this run.
 
@@ -163,6 +175,25 @@ def planned_vs_actual(
     collected: list[PaceLog] = []
     if isinstance(logs, (list, tuple)):
         collected.extend(entry for entry in logs if isinstance(entry, PaceLog))
+    extra = {}
+    if pace_in_use_seconds is None and (actuals is not None or activities is not None):
+        from ui.season_efforts import pace_kwargs_for
+
+        extra = pace_kwargs_for(
+            start_mark=current,
+            goal_mark=goal,
+            start=start,
+            goal_date=goal_day,
+            on=on,
+            actuals=actuals,
+            activities=activities,
+        )
+        pace_in_use_seconds = extra.get("pace_in_use_seconds")
+        anchor_seconds = extra.get("anchor_seconds")
+    if pace_in_use_seconds is not None:
+        extra["pace_in_use_seconds"] = pace_in_use_seconds
+    if anchor_seconds is not None:
+        extra["anchor_seconds"] = anchor_seconds
     own = _one_log(run)
     if own is not None:
         earlier = [entry for entry in collected if entry.on < own.on]
@@ -175,6 +206,8 @@ def planned_vs_actual(
             logs=earlier,
             easy_pace=easy_pace,
             easy_unit=easy_unit,
+            pace_in_use_seconds=pace_in_use_seconds,
+            anchor_seconds=anchor_seconds,
         )
         collected.append(stamped if stamped is not None else own)
     found = None
@@ -190,6 +223,7 @@ def planned_vs_actual(
                 logs=collected,
                 easy_pace=easy_pace,
                 easy_unit=easy_unit,
+                **extra,
             )
         except ValueError:
             found = None

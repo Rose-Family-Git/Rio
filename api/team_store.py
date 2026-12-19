@@ -2626,6 +2626,8 @@ def _paces_for(row: dict, plan: dict, template_id: str, day: str) -> dict | None
     if not isinstance(current, str) or not isinstance(goal, str):
         return None
     try:
+        from ui.season_efforts import pace_kwargs_for
+
         clock = workout_times(
             template_id,
             current_mark=current,
@@ -2633,6 +2635,15 @@ def _paces_for(row: dict, plan: dict, template_id: str, day: str) -> dict | None
             start=date.fromisoformat(start),
             goal_date=date.fromisoformat(goal_day),
             on=date.fromisoformat(day),
+            **pace_kwargs_for(
+                start_mark=current,
+                goal_mark=goal,
+                start=start,
+                goal_date=goal_day,
+                on=day,
+                actuals=row.get("actuals"),
+                activities=row.get("activities"),
+            ),
         )
     except (TypeError, ValueError):
         return None

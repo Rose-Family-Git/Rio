@@ -222,6 +222,25 @@ def _pace_logs(season, easy_pace: str = "", easy_unit: str = "mi") -> list[PaceL
     return logs
 
 
+def _season_pace(season, on: date) -> dict:
+    """Proven 800 and anchor for this season date. Empty when progress cannot read."""
+    from ui.season_efforts import pace_kwargs_for
+
+    try:
+        inputs = season.inputs
+        return pace_kwargs_for(
+            start_mark=inputs[0],
+            goal_mark=inputs[2],
+            start=inputs[1],
+            goal_date=inputs[3],
+            on=on,
+            actuals=getattr(season, "actuals", None),
+            activities=getattr(season, "activities", None),
+        )
+    except (TypeError, ValueError, IndexError, AttributeError):
+        return {}
+
+
 def _shown_log_target(season, template: str, day: date, logs: list[PaceLog], easy_pace: str, easy_unit: str):
     """The rep target workout_times showed, or None when the page showed none."""
     from engines.pace import shown_rep_target
@@ -238,6 +257,7 @@ def _shown_log_target(season, template: str, day: date, logs: list[PaceLog], eas
             logs=logs,
             easy_pace=easy_pace or None,
             easy_unit=easy_unit or "mi",
+            **_season_pace(season, day),
         )
     except (ValueError, TypeError, IndexError, AttributeError):
         return None
@@ -443,6 +463,7 @@ def _present_session(
                 easy_pace=easy_pace,
                 easy_unit=easy_unit,
                 ease=session.get("reason_codes"),
+                **_season_pace(season, day),
             )
         except ValueError:
             found = None
@@ -491,6 +512,7 @@ def _present_session(
         easy_pace=easy_pace,
         easy_unit=easy_unit,
         times=times,
+        progress_basis=True,
     )
     shown["why_today"] = notes["why_today"]
     shown["pace_why"] = notes["pace_why"]
@@ -1127,6 +1149,7 @@ def activity_view(season, today: date, prefs: dict, easy_pace: str, easy_unit: s
         date_format=date_format,
         easy_pace=easy_pace or None,
         easy_unit=easy_unit or None,
+        actuals=season.actuals,
     )
     summary = week_summary(cards, today, unit)
     groups = group_weeks(cards, today)
@@ -1553,6 +1576,7 @@ def session_view(
                     easy_pace=easy_pace,
                     easy_unit=easy_unit,
                     ease=found.get("reason_codes"),
+                    **_season_pace(season, date.fromisoformat(day)),
                 )
             except ValueError:
                 clock = None

@@ -236,6 +236,8 @@ def test_a_result_is_graded_at_the_shown_family_target(tmp_path: Path) -> None:
             start=INPUTS["start_date"],
             goal_date=INPUTS["goal_date"],
             on=session["date"],
+            actuals={},
+            activities=[],
         )
         if not shown:
             raise AssertionError(session["template_id"])
