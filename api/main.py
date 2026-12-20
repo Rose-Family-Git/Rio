@@ -120,16 +120,27 @@ def create_app(
                 request.cookies.get(settings.cookie_name),
             )
         except Exception:
+            # The route still requires a principal. A lookup failure is not acceptance.
             return await call_next(request)
         if who is None:
             return await call_next(request)
+        from api.errors import ApiError
         from api.legal import accepted, apply_pending
+        from ui.accounts import AccountError
 
         try:
             apply_pending(who, request.app.state.directory)
             allowed = accepted(who, request.app.state.directory)
-        except Exception:
+        except ApiError as exc:
+            content: dict = {"detail": exc.detail if exc.detail is not None else exc.message}
+            return JSONResponse(status_code=exc.status, content=content)
+        except AccountError:
             return await call_next(request)
+        except Exception:
+            return JSONResponse(
+                status_code=503,
+                content={"detail": "Terms acceptance could not be checked. Run migration 055."},
+            )
         if allowed:
             return await call_next(request)
         return JSONResponse(status_code=403, content={"detail": terms_required_body()})

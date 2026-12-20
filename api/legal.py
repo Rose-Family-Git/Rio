@@ -12,7 +12,7 @@ from datetime import datetime, timezone
 from api.errors import ApiError
 from api.identity import Principal
 from ui.accounts import last_key, read_record, write_record
-from ui.cloud_store import CloudAuthError, MemoryDirectory
+from ui.cloud_store import CloudAuthError, MemoryDirectory, SupabaseDirectory
 
 LEGAL_VERSION = "2026-12-v1"
 LEGAL_UPDATED = "December 19, 2026"
@@ -71,7 +71,10 @@ def _copy(raw: dict) -> dict:
 
 
 def _hosted(directory) -> bool:
-    return directory is not None and not isinstance(directory, MemoryDirectory) and hasattr(directory, "_user_client")
+    """Real hosted tables. Test doubles keep acceptance in process memory."""
+    if isinstance(directory, SupabaseDirectory):
+        return True
+    return getattr(directory, "rio_hosted_tables", False) is True
 
 
 def _memory_bag(directory) -> dict:
@@ -136,13 +139,11 @@ def _hosted_state(directory, token: str, user_id: str) -> dict:
             .eq("user_id", user_id)
             .execute()
         )
-    except Exception:
-        return _memory_state(directory, user_id)
+    except CloudAuthError:
+        raise
+    except Exception as exc:
+        raise ApiError(503, "Terms acceptance could not be checked. Run migration 055.") from exc
     pending = _hosted_pending(directory, token)
-    if not rows:
-        bag = _memory_state(directory, user_id)
-        if bag["acceptances"]:
-            return bag
     return _copy({"acceptances": rows, "pending": pending})
 
 
@@ -160,12 +161,14 @@ def _hosted_pending(directory, token: str) -> dict | None:
 def _save_hosted_row(directory, token: str, user_id: str, row: dict) -> None:
     try:
         client = directory._user_client(token)
-        client.table("legal_acceptances").upsert(
-            {"user_id": user_id, **row},
-            on_conflict="user_id,legal_version",
-        ).execute()
-    except Exception:
-        _save_memory(directory, user_id, {"acceptances": [row], "pending": None})
+        client.table("legal_acceptances").insert({"user_id": user_id, **row}).execute()
+    except CloudAuthError:
+        raise
+    except Exception as exc:
+        text = str(exc).lower()
+        if "duplicate" in text or "unique" in text or "23505" in text:
+            return
+        raise ApiError(503, "Terms acceptance could not be saved. Run migration 055.") from exc
 
 
 def _clear_hosted_pending(directory, token: str) -> None:
@@ -184,7 +187,7 @@ def _read_for(principal: Principal, directory) -> dict:
         return _memory_state(directory, principal.user_id)
     if _hosted(directory) and isinstance(principal.token, str) and principal.token:
         return _hosted_state(directory, principal.token, principal.user_id)
-    if isinstance(directory, MemoryDirectory):
+    if directory is not None:
         return _memory_state(directory, principal.user_id)
     return _blank()
 
@@ -253,12 +256,11 @@ def _write(principal: Principal, directory, state: dict, row: dict) -> None:
             user.pop("legal_pending", None)
         return
     if _hosted(directory) and isinstance(principal.token, str) and principal.token:
-        _save_memory(directory, principal.user_id, state)
-        try:
-            _save_hosted_row(directory, principal.token, principal.user_id, row)
-        except Exception:
-            pass
+        _save_hosted_row(directory, principal.token, principal.user_id, row)
         _clear_hosted_pending(directory, principal.token)
+        return
+    if directory is not None:
+        _save_memory(directory, principal.user_id, state)
         return
     raise ApiError(503, "Terms acceptance could not be saved. Run migration 055.")
 

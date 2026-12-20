@@ -14,7 +14,7 @@ from api.errors import ApiError
 from api.heart_rate_store import load_profile
 from api.identity import Principal
 from ui.accounts import last_key, read_record, write_record
-from ui.cloud_store import CloudAuthError, MemoryDirectory
+from ui.cloud_store import CloudAuthError, MemoryDirectory, SupabaseDirectory
 
 CONSENT_RECORD = "rio.api.hr_consent.v1"
 OPT_IN_VERSION = "2026-12-v1"
@@ -52,7 +52,9 @@ def _copy(raw: dict) -> dict:
 
 
 def _hosted(directory) -> bool:
-    return directory is not None and not isinstance(directory, MemoryDirectory) and hasattr(directory, "_user_client")
+    if isinstance(directory, SupabaseDirectory):
+        return True
+    return getattr(directory, "rio_hosted_tables", False) is True
 
 
 def _memory_bag(directory, name: str) -> dict:
@@ -129,12 +131,9 @@ def _hosted_state(directory, token: str, user_id: str) -> dict:
         )
     except CloudAuthError:
         raise
-    except Exception:
-        return _memory_state(directory, user_id)
+    except Exception as exc:
+        raise ApiError(503, "Heart-rate consent could not be loaded. Run migration 055.") from exc
     if not rows:
-        bag = _memory_state(directory, user_id)
-        if bag.get("updated_at"):
-            return bag
         return _blank()
     return _copy(rows[0])
 
@@ -145,8 +144,8 @@ def _save_hosted(directory, token: str, user_id: str, state: dict) -> None:
         client.table("hr_data_consent").upsert({"user_id": user_id, **_copy(state)}, on_conflict="user_id").execute()
     except CloudAuthError:
         raise
-    except Exception:
-        return
+    except Exception as exc:
+        raise ApiError(503, "Heart-rate consent could not be saved. Run migration 055.") from exc
 
 
 def _read(principal: Principal, directory) -> dict:
@@ -156,6 +155,8 @@ def _read(principal: Principal, directory) -> dict:
         return _memory_state(directory, principal.user_id)
     if _hosted(directory) and isinstance(principal.token, str) and principal.token:
         return _hosted_state(directory, principal.token, principal.user_id)
+    if directory is not None:
+        return _memory_state(directory, principal.user_id)
     return _blank()
 
 
@@ -169,8 +170,10 @@ def _write(principal: Principal, directory, state: dict) -> None:
         _save_memory(directory, principal.user_id, stored)
         return
     if _hosted(directory) and isinstance(principal.token, str) and principal.token:
-        _save_memory(directory, principal.user_id, stored)
         _save_hosted(directory, principal.token, principal.user_id, stored)
+        return
+    if directory is not None:
+        _save_memory(directory, principal.user_id, stored)
         return
     raise ApiError(503, "Heart-rate consent could not be saved. Run migration 055.")
 
@@ -243,7 +246,7 @@ def cleanup_runner_streams(principal: Principal, directory) -> None:
         except Exception as exc:
             if _missing_table(exc):
                 return
-            return
+            raise ApiError(503, "Heart-rate details could not be cleaned.") from exc
 
 
 def read_streams(principal: Principal, directory) -> list:
@@ -270,7 +273,7 @@ def read_streams(principal: Principal, directory) -> list:
         except Exception as exc:
             if _missing_table(exc):
                 return []
-            return []
+            raise ApiError(503, "Heart-rate details could not be loaded.") from exc
     return []
 
 
@@ -328,7 +331,7 @@ def _delete_samples(principal: Principal, directory, *, source: str | None = Non
         except Exception as exc:
             if _missing_table(exc):
                 return
-            return
+            raise ApiError(503, "Heart-rate details could not be deleted.") from exc
 
 
 def _delete_resting(principal: Principal, directory) -> None:
@@ -345,7 +348,7 @@ def _delete_resting(principal: Principal, directory) -> None:
         except Exception as exc:
             if _missing_table(exc):
                 return
-            return
+            raise ApiError(503, "Heart-rate details could not be deleted.") from exc
 
 
 def delete_hr_data(principal: Principal, directory) -> dict:

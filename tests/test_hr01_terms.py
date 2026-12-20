@@ -230,6 +230,144 @@ def test_runner_b_cannot_read_runner_a_consent() -> None:
         raise AssertionError(directory.api_hr_consent)
 
 
+class _FailingQuery:
+    def __init__(self, message: str) -> None:
+        self.message = message
+
+    def select(self, *_args, **_kwargs):
+        return self
+
+    def insert(self, *_args, **_kwargs):
+        return self
+
+    def upsert(self, *_args, **_kwargs):
+        return self
+
+    def delete(self, *_args, **_kwargs):
+        return self
+
+    def eq(self, *_args, **_kwargs):
+        return self
+
+    def lt(self, *_args, **_kwargs):
+        return self
+
+    def gte(self, *_args, **_kwargs):
+        return self
+
+    def execute(self):
+        raise RuntimeError(self.message)
+
+
+class _HostedTables:
+    """Hosted stand-in whose table calls fail. Fake ids only."""
+
+    rio_hosted_tables = True
+
+    def __init__(self, message: str = "connection refused") -> None:
+        self.message = message
+        self.sessions: dict[str, dict] = {}
+
+    def sign_in(self, email: object, password: object) -> dict:
+        if password != "correct-horse":
+            from ui.cloud_store import CloudAuthError
+
+            raise CloudAuthError("Email or password does not match.")
+        return {
+            "access_token": "token-ada",
+            "refresh_token": "refresh-ada",
+            "user_id": "athlete-1",
+            "email": str(email),
+            "display_name": "Ada",
+            "role": "athlete",
+        }
+
+    def save_hosted_session(self, record: object) -> str:
+        from ui.cloud_session import new_hosted_sid
+
+        sid = new_hosted_sid()
+        self.sessions[sid] = dict(record) if isinstance(record, dict) else {}
+        return sid
+
+    def load_hosted_session(self, sid: object) -> dict | None:
+        row = self.sessions.get(sid) if isinstance(sid, str) else None
+        return dict(row) if isinstance(row, dict) else None
+
+    def user_id(self, access_token: object) -> str:
+        from ui.cloud_store import CloudAuthError
+
+        if access_token != "token-ada":
+            raise CloudAuthError("Sign in again.")
+        return "athlete-1"
+
+    def load_bundle(self, access_token: object) -> dict:
+        self.user_id(access_token)
+        return {"profile": {"timezone": "America/Los_Angeles", "display_name": "Ada", "email": "ada@example.com"}}
+
+    def _user_client(self, token: object):
+        self.user_id(token)
+        directory = self
+
+        class _Client:
+            def table(self, _name: str):
+                return _FailingQuery(directory.message)
+
+        return _Client()
+
+    def _token_user(self, _client, access_token: str) -> str:
+        return self.user_id(access_token)
+
+
+@pytest.mark.keep_terms_gate
+def test_hosted_acceptance_read_failure_does_not_open_app_data() -> None:
+    directory = _HostedTables("legal_acceptances read failed")
+    client = _client(directory)
+    signed = client.post("/auth/sign-in", json={"email": "ada@example.com", "password": "correct-horse"})
+    if signed.status_code != 200:
+        raise AssertionError(signed.text)
+    blocked = client.get("/heart-rate")
+    if blocked.status_code not in (403, 503):
+        raise AssertionError(blocked.text)
+    if blocked.status_code == 403 and blocked.json() != {
+        "detail": {"code": "terms_required", "legal_version": "2026-12-v1"}
+    }:
+        raise AssertionError(blocked.text)
+    if getattr(directory, "api_legal", None):
+        raise AssertionError("a failed hosted read must not count as accepted from memory")
+
+
+@pytest.mark.keep_terms_gate
+def test_hosted_hr_delete_failure_is_not_success() -> None:
+    directory = _HostedTables("run_hr_samples delete failed")
+    client = _client(directory)
+    signed = client.post("/auth/sign-in", json={"email": "ada@example.com", "password": "correct-horse"})
+    if signed.status_code != 200:
+        raise AssertionError(signed.text)
+    # Acceptance cannot be verified either, so seed the in-process path by
+    # turning the hosted flag off for the accept call only.
+    directory.rio_hosted_tables = False
+    accepted = client.post("/legal/accept", json={"legal_version": "2026-12-v1"})
+    if accepted.status_code != 200:
+        raise AssertionError(accepted.text)
+    directory.rio_hosted_tables = True
+    opted = client.put("/hr-consent", json={"streams_opt_in": True})
+    if opted.status_code == 200:
+        raise AssertionError("a failed hosted consent write must not report success")
+    deleted = client.post("/hr-consent/delete")
+    if deleted.status_code == 200:
+        raise AssertionError(deleted.text)
+    missing = _HostedTables('relation "run_hr_samples" does not exist')
+    other = _client(missing)
+    other.post("/auth/sign-in", json={"email": "ada@example.com", "password": "correct-horse"})
+    missing.rio_hosted_tables = False
+    other.post("/legal/accept", json={"legal_version": "2026-12-v1"})
+    missing.rio_hosted_tables = True
+    gone = other.post("/hr-consent/delete")
+    # Missing 057/059 is skipped; missing 055 consent write still surfaces.
+    if gone.status_code == 200:
+        raise AssertionError("missing consent table must not report delete success")
+
+
 def test_migration_055_is_idempotent_and_own_row() -> None:
     sql = MIGRATION.read_text(encoding="utf-8")
     lowered = sql.lower()
@@ -238,14 +376,20 @@ def test_migration_055_is_idempotent_and_own_row() -> None:
         "create table if not exists public.hr_data_consent",
         "enable row level security",
         "revoke all on table public.legal_acceptances from anon",
+        "revoke all on table public.legal_acceptances from authenticated",
+        "grant select, insert on table public.legal_acceptances to authenticated",
         "revoke all on table public.hr_data_consent from anon",
         "auth.uid() = user_id",
         "safe to run more than once",
+        "legal_acceptances_select",
+        "legal_acceptances_insert",
     ):
         if needle not in lowered and needle not in sql:
             raise AssertionError(needle)
     if "insert into" in lowered:
         raise AssertionError("055 writes a row")
+    if "for all to authenticated" in lowered.split("legal_acceptances_insert", 1)[0]:
+        raise AssertionError("acceptances must stay append-only")
     names = sorted(path.name for path in (ROOT / "supabase" / "migrations").glob("*.sql"))
     if names[-1] != "055_legal_hr_consent.sql":
         raise AssertionError(names[-1])

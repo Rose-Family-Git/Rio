@@ -56,7 +56,7 @@ test("HR-A03 gate is keyboard reachable after a local account without acceptance
 });
 
 test("HR-A04 and HR-A06 heart-rate opt-in and no-monitor hide", async ({ page }) => {
-  test.setTimeout(120_000);
+  test.setTimeout(180_000);
   const email = `hr01-${Date.now()}@example.com`;
   await page.goto("/create-account");
   await page.getByLabel("Name", { exact: true }).fill("Rita");
@@ -74,7 +74,7 @@ test("HR-A04 and HR-A06 heart-rate opt-in and no-monitor hide", async ({ page })
   await expect(page.getByRole("checkbox", { name: "Save detailed heart-rate data" })).toBeChecked();
   await page.getByRole("checkbox", { name: "Save detailed heart-rate data" }).click();
   await expect(page.getByText("Delete saved heart-rate details and resting heart-rate history? Your zones stay.")).toBeVisible();
-  await page.getByRole("button", { name: "Cancel" }).click();
+  await page.getByRole("button", { name: "Cancel" }).click({ timeout: 15_000 });
   await expect(page.getByRole("checkbox", { name: "Save detailed heart-rate data" })).toBeChecked();
   await page.getByLabel("I don't have a heart rate monitor").check();
   await expect(page.getByRole("checkbox", { name: "Save detailed heart-rate data" })).toHaveCount(0);

@@ -30,12 +30,12 @@ export function UsernameFinish({ leaveHref }: { leaveHref?: string }) {
 function UsernameForm({ leaveHref }: { leaveHref?: string }) {
   const router = useRouter();
   const { athlete, refresh } = useAuth();
-  if (needsTerms(athlete)) {
-    return <TermsGate lede="Agree first. The username step comes after." onAccepted={() => void refresh()} />;
-  }
   const [username, setUsername] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  if (needsTerms(athlete)) {
+    return <TermsGate lede="Agree first. The username step comes after." onAccepted={() => void refresh()} />;
+  }
 
   async function onSubmit(event: React.FormEvent) {
     event.preventDefault();

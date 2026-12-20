@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useId, useState } from "react";
 import { ApiError, api } from "@/lib/api";
 import { DELETE_CONFIRM, DELETE_DONE, HR_OPT_IN_HELP, HR_OPT_IN_LABEL } from "@/lib/legal";
 import "./terms-gate.css";
@@ -11,6 +11,7 @@ type Consent = {
 };
 
 export function HrConsentPanel({ hidden = false }: { hidden?: boolean }) {
+  const boxId = useId();
   const [consent, setConsent] = useState<Consent | null>(null);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [pendingOff, setPendingOff] = useState(false);
@@ -64,7 +65,7 @@ export function HrConsentPanel({ hidden = false }: { hidden?: boolean }) {
     <div className="rio-hr-consent">
       <label className="rio-legal-check">
         <input
-          id="save-detailed-hr"
+          id={boxId}
           type="checkbox"
           checked={consent.streams_opt_in}
           onChange={(event) => {
@@ -80,7 +81,7 @@ export function HrConsentPanel({ hidden = false }: { hidden?: boolean }) {
           }}
         />
         <span>
-          <label htmlFor="save-detailed-hr">{HR_OPT_IN_LABEL}</label>
+          <label htmlFor={boxId}>{HR_OPT_IN_LABEL}</label>
         </span>
       </label>
       <p className="rio-hr-help">{HR_OPT_IN_HELP}</p>
