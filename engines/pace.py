@@ -72,6 +72,10 @@ Tolerance
 Logged results
     A log is a race or a workout result: the day, the seconds that were
     run, and either an explicit target or the template that was prescribed.
+    Quality families do not read those logs. Their times use the progress
+    basis only: pace_in_use_seconds when the caller passes it, else today's
+    800. The quality factor stays 1.
+    project_800 and a continuous aer clock still read the logs.
     A log changes dates after it. It does not change its own day.
     The error is (actual - target) / target. Faster than the target is a
     negative error and tightens later targets. Slower eases them.
@@ -85,7 +89,7 @@ Logged results
     With no logs the factor stays 1, which is on track.
     A factor below 1 is ahead. A factor above 1 is behind.
 After the goal date the schedule stays on the goal, and logs still
-correct it under the same weekly cap.
+correct the projected 800 under the same weekly cap.
 
 Pace display
     A continuous easy, aerobic, or long run is shown as pace, never as a
@@ -562,9 +566,10 @@ def correction_factor(
     easy_pace: object = None,
     easy_unit: object = None,
 ) -> Decimal:
-    """Share applied to the scheduled 800. 1 means the logs have not moved it.
+    """Share applied to the projected 800. 1 means the logs have not moved it.
 
-    Only logs dated before `on` count. Each ISO week spends at most WEEKLY_CAP.
+    Quality workout times do not use this share. Only logs dated before
+    `on` count. Each ISO week spends at most WEEKLY_CAP.
     A saved easy pace is the target for a continuous aer log. Other families
     stay on their fractions.
     """
@@ -642,6 +647,8 @@ def workout_times(
     pace_in_use_seconds, when passed, is the 800 quality families scale
     from. Omitted, that basis stays today's 800 so fixtures keep the
     calendar path. Speed and max velocity still use the goal 800.
+    Quality families ignore logs. Their factor stays 1. A continuous
+    aer clock still reads the logs when no easy pace is saved.
 
     anchor_seconds is the anchor the race-rep floor multiplies. Omitted,
     that anchor is the 800 the rep is scaled from.
@@ -664,24 +671,28 @@ def workout_times(
     start_day = _as_date(start)
     goal_day = _as_date(goal_date)
     day = _as_date(on)
-    factor = correction_factor(
-        current,
-        goal,
-        start_day,
-        goal_day,
-        day,
-        logs,
-        easy_pace=easy_pace,
-        easy_unit=easy_unit,
-    )
+    family, shape, first, last, rest, reps = parsed
+    token = clock_id.strip()
+    # Quality paces stay on the progress basis. Logs do not move them.
+    if family in CONTINUOUS_FAMILIES:
+        factor = correction_factor(
+            current,
+            goal,
+            start_day,
+            goal_day,
+            day,
+            logs,
+            easy_pace=easy_pace,
+            easy_unit=easy_unit,
+        )
+    else:
+        factor = Decimal(1)
     scheduled = today_800(current, goal, start_day, goal_day, day)
     basis = scheduled if pace_in_use_seconds is None else _as_pace_in_use(pace_in_use_seconds)
     if pace_in_use_seconds is not None:
         scheduled = basis
     effective = basis * factor
     anchor = None if anchor_seconds is None else _as_anchor(anchor_seconds, basis)
-    family, shape, first, last, rest, reps = parsed
-    token = clock_id.strip()
     grouped = broken_800(token)
     pace_family = grouped["pace_family"] if grouped else family
     distances = _distances(shape, first, last, reps, token)
