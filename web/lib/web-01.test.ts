@@ -11,6 +11,7 @@ test("WEB-01 keeps the front door, splits tool, redirects, and empty reviews rul
   const summary = readFileSync(new URL("../components/ReviewSummary.tsx", import.meta.url), "utf8");
   const config = readFileSync(new URL("../next.config.ts", import.meta.url), "utf8");
   const lookup = readFileSync(new URL("../app/tools/800/Tool800Lookup.tsx", import.meta.url), "utf8");
+  const reviewsLink = readFileSync(new URL("../components/PublicReviewsLink.tsx", import.meta.url), "utf8");
 
   const support = splash.indexOf("rio-splash-support");
   const go = splash.indexOf("<SplashContinue");
@@ -28,6 +29,9 @@ test("WEB-01 keeps the front door, splits tool, redirects, and empty reviews rul
   assert.match(more, /href="\/tools\/800"/);
   assert.match(nav, /PublicReviewsLink/);
   assert.match(nav, /Review Rio/);
+  assert.equal(reviewsLink.includes("reviews-public"), false);
+  assert.equal(reviewsLink.includes("@/lib/api"), false);
+  assert.match(reviewsLink, /PUBLIC_REVIEWS_NAV_MIN = 5/);
   assert.match(summary, /total === 0 \? null/);
   assert.match(lookup, /2:02.9/);
   for (const line of [

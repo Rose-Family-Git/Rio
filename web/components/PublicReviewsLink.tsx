@@ -2,9 +2,15 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { apiBase } from "@/lib/api";
 import { useReviewsEnabled } from "@/lib/reviews-flag";
-import { LANDING_REVIEW_MIN } from "@/lib/reviews-public";
+
+/** Same floor as the landing reviews section. Kept here so this client link does not import the server reviews module. */
+const PUBLIC_REVIEWS_NAV_MIN = 5;
+
+function reviewsApiRoot(): string {
+  const raw = process.env.NEXT_PUBLIC_RIO_API_URL || "http://localhost:8000";
+  return raw.replace(/\/$/, "");
+}
 
 /** Public /reviews stays out of the nav until 5 published reviews exist. */
 export function PublicReviewsLink() {
@@ -14,7 +20,7 @@ export function PublicReviewsLink() {
   useEffect(() => {
     if (!reviewsOn) return;
     let live = true;
-    void fetch(`${apiBase()}/reviews?sort=newest&page=1`, {
+    void fetch(`${reviewsApiRoot()}/reviews?sort=newest&page=1`, {
       headers: { Accept: "application/json" },
       cache: "no-store",
     })
@@ -26,7 +32,7 @@ export function PublicReviewsLink() {
         }
         const body = (await response.json()) as { total?: unknown };
         const total = typeof body.total === "number" ? body.total : 0;
-        setShow(total >= LANDING_REVIEW_MIN);
+        setShow(total >= PUBLIC_REVIEWS_NAV_MIN);
       })
       .catch(() => {
         if (live) setShow(false);
