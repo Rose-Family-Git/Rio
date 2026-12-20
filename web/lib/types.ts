@@ -497,6 +497,14 @@ export type RunCard = {
   heart_rate?: number | null;
   counts?: boolean;
   attribution?: string;
+  activity_id?: string;
+  classification?: {
+    family?: string;
+    reason_codes?: string[];
+    confidence?: string;
+    ontology_version?: string;
+    read_confirmed?: boolean;
+  } | null;
 };
 
 export type WeekGroup = {
@@ -631,6 +639,14 @@ export type SessionResponse = {
   auto_laps_merged?: boolean;
   auto_laps_undo?: boolean;
   classification?: { family?: string; reason_codes?: string[]; confidence?: string; ontology_version?: string } | null;
+  read_classification?: {
+    family?: string;
+    reason_codes?: string[];
+    confidence?: string;
+    ontology_version?: string;
+    read_confirmed?: boolean;
+  } | null;
+  device_activity_id?: string;
   original_laps?: { role?: string; distance_m?: number; seconds?: number | null }[];
   summary: string;
   match: { reps: string; work: string; heart_rate: string } | null;

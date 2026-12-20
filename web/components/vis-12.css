@@ -126,6 +126,25 @@
   width: 44px;
 }
 
+.rio-v3.rio-vis12.page-session .rio-classify-read { margin-top: 16px; }
+.rio-v3.rio-vis12.page-session .rio-classify-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  margin-top: 16px;
+}
+.rio-v3.rio-vis12.page-session .rio-classify-actions .rio-secondary,
+.rio-v3.rio-vis12.page-session .rio-confirm select,
+.rio-v3.rio-vis12.page-session .rio-confirm .rio-secondary {
+  width: auto;
+  min-width: 44px;
+  min-height: 44px;
+}
+.rio-v3.rio-vis12.page-session .rio-confirm select {
+  margin-left: 16px;
+  font-size: var(--fs-16);
+}
+
 .rio-v3.rio-vis12 .rio-season-week > summary {
   align-items: flex-start;
   min-height: 44px;

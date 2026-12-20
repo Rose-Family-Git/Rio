@@ -617,7 +617,7 @@ def test_migration_docs_and_the_router_stay_in_their_files() -> None:
     numbers = [int(name.split("_", 1)[0]) for name in names]
     if numbers != sorted(numbers) or len(numbers) != len(set(numbers)) or 4 in numbers:
         raise AssertionError(names)
-    if not names[-1].startswith("053_"):
+    if not names[-1].startswith("054_"):
         raise AssertionError(names[-1])
     for rel in ("api/reminders.py", "services/reminders.py", "scripts/season_reminder.py"):
         text = (ROOT / rel).read_text(encoding="utf-8")

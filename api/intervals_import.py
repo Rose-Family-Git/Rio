@@ -288,6 +288,10 @@ def _from_stored(row: dict) -> dict:
         kept["moving_seconds"] = row.get("moving_seconds")
     if row.get("elapsed_seconds") is not None:
         kept["elapsed_seconds"] = row.get("elapsed_seconds")
+    if isinstance(row.get("classification"), dict):
+        kept["classification"] = row["classification"]
+    if isinstance(row.get("reference"), dict):
+        kept["reference"] = row["reference"]
     return kept
 
 
@@ -312,6 +316,8 @@ def _stored_row(row: dict) -> dict:
     stored["device_name"] = row.get("device_name") or ""
     stored["hub_source"] = row.get("hub_source") or ""
     stored["strava_stub"] = row.get("strava_stub") is True
+    stored["classification"] = row.get("classification") if isinstance(row.get("classification"), dict) else None
+    stored["reference"] = row.get("reference") if isinstance(row.get("reference"), dict) else None
     return stored
 
 
@@ -576,6 +582,18 @@ def _scored(value: object) -> bool:
     return False
 
 
+def _row_on_day(store, user_id: str, day: str) -> dict | None:
+    if not isinstance(day, str) or len(day) < 10:
+        return None
+    for row in list_activities(store, user_id):
+        if not isinstance(row, dict):
+            continue
+        start = row.get("start_local")
+        if isinstance(start, str) and start[:10] == day[:10]:
+            return row
+    return None
+
+
 def session_device_view(store, user_id: str, day: str, athlete: object, *, undo: bool = False) -> dict | None:
     """Lap roles and the classification for one day's hub or upload row."""
     if not isinstance(day, str) or len(day) < 10:
@@ -614,6 +632,7 @@ def session_device_view(store, user_id: str, day: str, athlete: object, *, undo:
     who = _athlete(athlete)
     labeled = classify(payload, who, day[:10]) if who is not None else _unsure("no_pattern")
     codes = list(labeled.get("reason_codes") or [])
+    stored = chosen.get("classification") if isinstance(chosen.get("classification"), dict) else None
     return {
         "activity_id": chosen.get("activity_id") or "",
         "device_laps": laps,
@@ -625,8 +644,128 @@ def session_device_view(store, user_id: str, day: str, athlete: object, *, undo:
             "confidence": labeled.get("confidence"),
             "ontology_version": labeled.get("ontology_version"),
         },
+        "stored_classification": stored,
         "original_laps": list(chosen.get("splits") or []),
+        "splits": list(chosen.get("splits") or []),
     }
+
+
+def stored_read_for_day(store, user_id: str, day: str) -> dict | None:
+    """The stored classification for the hub or upload row on this day."""
+    row = _row_on_day(store, user_id, day)
+    if not isinstance(row, dict):
+        return None
+    labeled = row.get("classification")
+    if not isinstance(labeled, dict) or not labeled.get("family"):
+        return None
+    return {
+        "activity_id": row.get("activity_id") or "",
+        "classification": labeled,
+        "splits": row.get("splits") if isinstance(row.get("splits"), list) else [],
+    }
+
+
+def persist_day_classification(store, user_id: str, day: str, athlete: object, *, undo: bool = False) -> dict | None:
+    """Recompute the stored classification for the hub row on this day."""
+    view = session_device_view(store, user_id, day, athlete, undo=undo)
+    if not isinstance(view, dict):
+        return None
+    ident = view.get("activity_id")
+    if not isinstance(ident, str) or not ident:
+        return view
+    labeled = view.get("classification")
+    if isinstance(labeled, dict):
+        _rewrite_activity(store, user_id, ident, {"classification": labeled})
+        view["stored_classification"] = labeled
+    return view
+
+
+def confirm_read(store, user_id: str, activity_id: str) -> dict | None:
+    """Mark the stored classification read as confirmed. The activity stays unconfirmed."""
+    ident = _plain_activity_id(activity_id)
+    if ident is None:
+        return None
+    row = _stored(store, user_id).get(ident)
+    if not isinstance(row, dict):
+        return None
+    labeled = row.get("classification")
+    if not isinstance(labeled, dict) or not labeled.get("family"):
+        return None
+    kept = dict(labeled)
+    kept["read_confirmed"] = True
+    _rewrite_activity(store, user_id, ident, {"classification": kept})
+    return kept
+
+
+def save_day_laps(store, user_id: str, day: str, splits: object, athlete: object) -> dict | None:
+    """Store edited laps, then recompute and store the classification."""
+    if not isinstance(splits, list) or not splits:
+        return None
+    view = session_device_view(store, user_id, day, athlete, undo=True)
+    if not isinstance(view, dict):
+        return None
+    ident = view.get("activity_id")
+    if not isinstance(ident, str) or not ident:
+        return None
+    cleaned = []
+    for step in splits:
+        if not isinstance(step, dict):
+            continue
+        item = {}
+        role = _display_role(step.get("role"))
+        item["role"] = role
+        if step.get("distance_m") is not None:
+            item["distance_m"] = step.get("distance_m")
+        if step.get("seconds") is not None:
+            item["seconds"] = step.get("seconds")
+        if isinstance(step.get("trigger"), int) and not isinstance(step.get("trigger"), bool):
+            item["trigger"] = step.get("trigger")
+        if isinstance(step.get("wkt_step"), int) and not isinstance(step.get("wkt_step"), bool):
+            item["wkt_step"] = step.get("wkt_step")
+        cleaned.append(item)
+    if not cleaned:
+        return None
+    _rewrite_activity(store, user_id, ident, {"splits": cleaned})
+    return persist_day_classification(store, user_id, day, athlete, undo=True)
+
+
+def _rewrite_activity(store, user_id: str, activity_id: str, updates: dict) -> None:
+    row = _stored(store, user_id).get(activity_id)
+    if not isinstance(row, dict):
+        return
+    payload = {
+        "activity_id": row.get("activity_id"),
+        "name": row.get("name") or _RUN,
+        "sport_type": row.get("sport_type") or _RUN,
+        "start_local": row.get("start_local") or "",
+        "confirmed": row.get("confirmed") is True,
+        "reason_code": row.get("reason_code") or REASON_HUB,
+        "ontology_version": row.get("ontology_version") or "",
+        "splits": row.get("splits"),
+        "started_at": row.get("started_at") or "",
+        "device_name": row.get("device_name") or "",
+        "hub_source": row.get("hub_source") or "",
+        "strava_stub": row.get("strava_stub") is True,
+        "classification": row.get("classification") if isinstance(row.get("classification"), dict) else None,
+        "reference": row.get("reference") if isinstance(row.get("reference"), dict) else None,
+    }
+    if row.get("distance_m") is not None:
+        payload["distance_m"] = row.get("distance_m")
+    if row.get("moving_seconds") is not None:
+        payload["moving_seconds"] = row.get("moving_seconds")
+    if row.get("elapsed_seconds") is not None:
+        payload["elapsed_seconds"] = row.get("elapsed_seconds")
+    payload.update(updates)
+    put_activities(store, user_id, [payload])
+
+
+def _plain_activity_id(value: object) -> str | None:
+    if not isinstance(value, str):
+        return None
+    text = value.strip()
+    if text.startswith("intervals-"):
+        text = text[len("intervals-") :]
+    return _activity_id(text)
 
 
 def _display_role(role: object) -> str:

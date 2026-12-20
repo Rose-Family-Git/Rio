@@ -103,6 +103,18 @@
 }
 
 .rio-vis13.page-activity .rio-run { margin: 0 0 16px; }
+.rio-vis13.page-activity .rio-classify-read { margin-top: 16px; }
+.rio-vis13.page-activity .rio-classify-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  margin-top: 16px;
+}
+.rio-vis13.page-activity .rio-classify-actions .rio-secondary {
+  width: auto;
+  min-width: 44px;
+  min-height: 44px;
+}
 
 .rio-vis13.page-activity .rio-season-prompt { margin: 16px 0 0; }
 .rio-vis13.page-activity .rio-season-prompt .rio-primary,

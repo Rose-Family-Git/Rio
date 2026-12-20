@@ -547,10 +547,31 @@ export const api = {
       auto_laps_merged: boolean;
       auto_laps_undo: boolean;
       classification: SessionResponse["classification"];
+      read_classification?: SessionResponse["read_classification"];
       original_laps: SessionResponse["original_laps"];
     }>(`/sessions/${encodeURIComponent(date)}/auto-laps`, {
       method: "POST",
       body: JSON.stringify({ undo }),
+    }),
+
+  looksRight: (activityId: string) =>
+    request<{ ok: boolean; classification: SessionResponse["read_classification"] }>(
+      `/activities/${encodeURIComponent(activityId)}/looks-right`,
+      { method: "POST", body: JSON.stringify({}) },
+    ),
+
+  saveLaps: (date: string, splits: SessionResponse["device_laps"]) =>
+    request<{
+      date: string;
+      device_laps: SessionResponse["device_laps"];
+      auto_laps_merged: boolean;
+      auto_laps_undo: boolean;
+      classification: SessionResponse["classification"];
+      read_classification?: SessionResponse["read_classification"];
+      original_laps: SessionResponse["original_laps"];
+    }>(`/sessions/${encodeURIComponent(date)}/laps`, {
+      method: "POST",
+      body: JSON.stringify({ splits: splits || [] }),
     }),
 
   watchless: (body: { date: string; outcome?: string; time?: string; missed?: boolean; auto_laps_undo?: boolean }) =>

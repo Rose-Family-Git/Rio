@@ -268,6 +268,7 @@ def _reply(saved: list, duplicate: int) -> dict:
                 "source_label": SOURCE_LABEL,
                 "reason_code": row.get("reason_code") or "",
                 "matched": row.get("matched") is True,
+                "classification": row.get("classification") if isinstance(row.get("classification"), dict) else None,
             }
         )
     return {

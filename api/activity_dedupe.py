@@ -182,7 +182,11 @@ def _hub_row(raw: object) -> dict | None:
         "device_name": _label_text(raw.get("device_name")),
         "hub_source": _label_text(raw.get("hub_source")),
         "unconfirmed": not confirmed,
+        "activity_id": ident,
     }
+    labeled = raw.get("classification")
+    if isinstance(labeled, dict) and labeled.get("family"):
+        row["classification"] = labeled
     if not row["device_name"]:
         row.pop("device_name")
     if not row["hub_source"]:
