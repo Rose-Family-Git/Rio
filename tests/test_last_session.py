@@ -43,13 +43,13 @@ OFF_THE_REFERENCE = {
     "family": "unsure",
     "reason_codes": ["no_pattern"],
     "confidence": "unsure",
-    "ontology_version": "v0.1",
+    "ontology_version": "rio/v0.3",
 }
 REST_MISSING = {
     "family": "unsure",
     "reason_codes": ["rest_missing"],
     "confidence": "unsure",
-    "ontology_version": "v0.1",
+    "ontology_version": "rio/v0.3",
 }
 LABEL_KEYS = {
     "family",

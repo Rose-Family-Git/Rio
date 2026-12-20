@@ -27,6 +27,7 @@ shares:
   ceiling_per_week: 0.005
   flat_hold_days: 21
   tolerance_share: 0.005
+  classification_tolerance_share: 0.03
   tolerance_floor_s: 0.2
   weekly_log_cap: 0.01
 
@@ -74,6 +75,24 @@ support:
 plausible_800_s:
   min: 90
   max: 250
+
+# Classifier windows and rest. Judge and prescription still use tolerance_share.
+classification:
+  long_run_min_s: 4500
+  long_run_min_m: 14000
+  tempo_min_s: 1200
+  rep_share: 0.80
+  rest:
+    max_velocity_min_s: 90
+    speed_min_s: 120
+    speed_endurance_min_s: 60
+    speed_endurance_max_s: 120
+    anaerobic_min_s: 150
+    anaerobic_max_s: 360
+    broken_piece_max_s: 60
+    set_break_min_s: 150
+    threshold_min_s: 45
+    threshold_max_s: 180
 
 reason_codes:
   - pace_anchor_rio_800

@@ -634,7 +634,7 @@ def test_fixture_routes_match_the_pages() -> None:
         classified = client.post("/fixtures/classify", json={"name": "race_800"})
         if classified.status_code != 200 or not classified.json().get("family"):
             raise AssertionError(classified.text)
-        if classified.json().get("ontology_version") != "v0.1":
+        if classified.json().get("ontology_version") != "rio/v0.3":
             raise AssertionError(classified.json())
         if client.post("/fixtures/classify", json={}).status_code != 400:
             raise AssertionError("an empty classify was accepted")

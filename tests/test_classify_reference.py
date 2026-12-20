@@ -46,9 +46,9 @@ def _seconds(mark: Decimal, meters: int) -> float:
 def _family(payload: dict, athlete: object, on: date = ON) -> str:
     result = classify(payload, athlete, on)
     _no_score(result)
-    if result["ontology_version"] != "v0.1":
+    if result["ontology_version"] != "rio/v0.3":
         raise AssertionError(result["ontology_version"])
-    if result["confidence"] not in ("high", "unsure"):
+    if result["confidence"] not in ("high", "medium", "unsure"):
         raise AssertionError(result["confidence"])
     return result["family"]
 
@@ -278,7 +278,7 @@ def test_the_paper_profile_is_the_reference_when_no_athlete_is_passed() -> None:
         result = classify(payload)
         if result["family"] != payload["expected_family"]:
             raise AssertionError((path.name, result))
-        if result["ontology_version"] != "v0.1":
+        if result["ontology_version"] != "rio/v0.3":
             raise AssertionError(result)
 
 

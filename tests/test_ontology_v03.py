@@ -4,7 +4,7 @@
 
 pace.yml is the PA1b pace table. support.yml is the PA8b support table.
 Neither is a copy of a v0.1 file. The live ledger still reads rio/v0.1
-for capacities and the goal. A fixture classification still stores v0.1.
+for capacities and the goal. A fixture classification stores rio/v0.3.
 """
 
 from __future__ import annotations
@@ -81,14 +81,14 @@ def test_ledger_entries_keep_v01() -> None:
         raise AssertionError(CONSTRAINTS_PATH)
     if _WEIGHTS_PATH != OLD / "event_weights.yml":
         raise AssertionError(_WEIGHTS_PATH)
-    if ONTOLOGY_VERSION != "v0.1" or classify_version != "v0.1":
+    if ONTOLOGY_VERSION != "v0.1" or classify_version != "rio/v0.3":
         raise AssertionError((ONTOLOGY_VERSION, classify_version))
 
     ledger = Ledger()
     entry = ledger.record_fixture(ROOT / "tests" / "fixtures" / "easy.yml", date(2026, 10, 16))
-    if entry["ontology_version"] != "v0.1":
+    if entry["ontology_version"] != "rio/v0.3":
         raise AssertionError(entry["ontology_version"])
-    if any(item["ontology_version"] != "v0.1" for item in ledger.entries):
+    if any(item["ontology_version"] != "rio/v0.3" for item in ledger.entries):
         raise AssertionError(ledger.entries)
 
     planned = (ROOT / "tests" / "fixtures" / "planned" / "aer_4000_r0_x1.yml").read_text(

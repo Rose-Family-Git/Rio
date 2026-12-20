@@ -283,7 +283,7 @@ def test_t15_stub_hub_payloads_map_match_and_classify(monkeypatch) -> None:
             raise AssertionError(row["reference"])
         if "pace_anchor_rio_800" not in row["reference"]["reason_codes"]:
             raise AssertionError(row["reference"])
-        if row["classification"]["ontology_version"] != "v0.1":
+        if row["classification"]["ontology_version"] != "rio/v0.3":
             raise AssertionError(row["classification"])
         if TOKEN in str(row) or NOTE in str(row) or "140" in str(row) or "1:40" in str(row):
             raise AssertionError(ident)

@@ -53,3 +53,24 @@ race_readiness:
   expression_window_days: "1-3"
   decay_days: "7-10"
   recovery_cost: high
+
+steady:
+  description: "steady running between threshold and easy."
+  dose: 0
+  expression_window_days: "7-14"
+  decay_days: "21-28"
+  recovery_cost: low
+
+tempo:
+  description: "a continuous steady or threshold-band run of tempo length."
+  dose: 0
+  expression_window_days: "7-14"
+  decay_days: "21-28"
+  recovery_cost: low
+
+long_run:
+  description: "an easy run of 75 min or 14 km."
+  dose: 0
+  expression_window_days: "7-14"
+  decay_days: "21-28"
+  recovery_cost: low
