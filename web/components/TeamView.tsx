@@ -14,6 +14,7 @@ import { TeamAthlete } from "./TeamAthlete";
 import { TeamSettings } from "./TeamSettings";
 import { ApiError, api } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
+import { useLoadDeadline } from "@/lib/skeleton";
 import {
   STRAVA_NOTE,
   dateFormatOf,
@@ -57,6 +58,8 @@ function TeamHome() {
   const [selected, setSelected] = useState("");
   const [detail, setDetail] = useState<CoachAthlete | null>(null);
   const [pendingDetail, setPendingDetail] = useState(false);
+  const [detailFailed, setDetailFailed] = useState(false);
+  const [detailTick, setDetailTick] = useState(0);
   const [mode, setMode] = useState<"loading" | "empty" | "ready" | "error">("loading");
   const [problem, setProblem] = useState("");
   const [adult, setAdult] = useState(false);
@@ -84,7 +87,10 @@ function TeamHome() {
           if (!live) return;
           const clean = withoutScores(next);
           setRoster(clean);
-          setSelected(clean.athletes[0]?.athlete_id || "");
+          const first = clean.athletes[0]?.athlete_id || "";
+          setSelected(first);
+          setPendingDetail(Boolean(first));
+          setDetailFailed(false);
           setMode("ready");
         });
       })
@@ -107,22 +113,39 @@ function TeamHome() {
         if (!live) return;
         setDetail(withoutScores(body));
         setPendingDetail(false);
+        setDetailFailed(false);
       })
       .catch((caught: unknown) => {
         if (!live) return;
         setDetail(null);
         setPendingDetail(false);
+        setDetailFailed(true);
         setProblem(caught instanceof ApiError ? caught.message : "That athlete could not be loaded.");
       });
     return () => {
       live = false;
     };
-  }, [teamId, selected]);
+  }, [teamId, selected, detailTick]);
+
+  const expireDetail = useCallback(() => {
+    setPendingDetail(false);
+    setDetailFailed(true);
+  }, []);
+  useLoadDeadline(pendingDetail, expireDetail);
+
+  const retryDetail = useCallback(() => {
+    setProblem("");
+    setDetail(null);
+    setDetailFailed(false);
+    setPendingDetail(true);
+    setDetailTick((tick) => tick + 1);
+  }, []);
 
   const choose = (id: string) => {
     if (id === selected) return;
     setProblem("");
     setDetail(null);
+    setDetailFailed(false);
     setPendingDetail(true);
     setSelected(id);
   };
@@ -249,8 +272,10 @@ function TeamHome() {
             <TeamAthlete
               athlete={row}
               detail={detail}
-              pending={pendingDetail || (Boolean(selected) && detail == null && !problem)}
-              known={!pendingDetail && (detail != null || !selected)}
+              pending={pendingDetail}
+              known={!pendingDetail && !detailFailed && (detail != null || !selected)}
+              failed={detailFailed && detail == null}
+              onRetry={retryDetail}
               units={units}
               today={today}
               dateFormat={dateFormat}
@@ -314,7 +339,7 @@ function TeamHome() {
           athleteId={selected}
           athleteName={athleteName}
           sessions={detail?.sessions ?? NO_SESSIONS}
-          pending={pendingDetail || detail == null}
+          pending={pendingDetail || (detail == null && !detailFailed)}
           today={today}
           dateFormat={dateFormat}
           onClose={closeDialog}

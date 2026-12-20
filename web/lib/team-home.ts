@@ -249,7 +249,7 @@ export function repTables(reps: readonly CoachRep[] | undefined, units: string, 
     if (!ISO.test(rep.date || "")) continue;
     const template = (rep.template_id || "").trim();
     const numbers = (rep.numbers || []).filter((item) => typeof item === "number" && Number.isFinite(item));
-    const kind = rep.kind === "distance" || rep.kind === "pace" || rep.kind === "stored" ? rep.kind : "";
+    const kind = rep.kind === "distance" || rep.kind === "pace" || rep.kind === "stored" || rep.kind === "check" ? rep.kind : "";
     const rest = plannedRest(template);
     const count = repCount(template, numbers);
     const rows: RepRow[] = [];
@@ -258,7 +258,10 @@ export function repTables(reps: readonly CoachRep[] | undefined, units: string, 
       const actual = typeof rep.actual === "number" ? distanceName(rep.actual) : numbers[0] != null ? distanceName(numbers[0]) : "—";
       rows.push({ rep: "1", target, actual, rest });
     } else if (numbers.length > 0) {
-      const target = kind === "pace" && typeof rep.target === "number" ? secondsLabel(rep.target) : "—";
+      const target =
+        (kind === "pace" || kind === "stored" || kind === "check") && typeof rep.target === "number"
+          ? secondsLabel(rep.target)
+          : "—";
       const shown = numbers.slice(0, count);
       shown.forEach((value, index) => {
         rows.push({
@@ -271,7 +274,10 @@ export function repTables(reps: readonly CoachRep[] | undefined, units: string, 
     } else if (typeof rep.actual === "number") {
       rows.push({
         rep: "1",
-        target: kind === "pace" && typeof rep.target === "number" ? secondsLabel(rep.target) : "—",
+        target:
+          (kind === "pace" || kind === "stored" || kind === "check") && typeof rep.target === "number"
+            ? secondsLabel(rep.target)
+            : "—",
         actual: secondsLabel(rep.actual),
         rest,
       });
@@ -281,7 +287,7 @@ export function repTables(reps: readonly CoachRep[] | undefined, units: string, 
       key: `${rep.date}-${template}-${tables.length}`,
       title: workoutLabel(template),
       when: formatDate(rep.date, dateFormat),
-      mark: markText(rep.mark),
+      mark: kind === "check" ? "Check this time" : markText(rep.mark),
       rows,
     });
   }

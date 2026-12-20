@@ -26,6 +26,8 @@ export function TeamAthlete({
   detail,
   pending,
   known,
+  failed,
+  onRetry,
   units,
   today,
   dateFormat,
@@ -35,6 +37,8 @@ export function TeamAthlete({
   detail: CoachAthlete | null;
   pending: boolean;
   known: boolean;
+  failed?: boolean;
+  onRetry?: () => void;
   units: string;
   today: string;
   dateFormat: string;
@@ -63,7 +67,8 @@ export function TeamAthlete({
           Reps
         </h3>
         {pending ? <p className="rio-wait">Loading</p> : null}
-        {!pending && known && tables.length === 0 ? <p className="rio-empty">—</p> : null}
+        {!pending && failed ? <LoadFailed onRetry={onRetry} /> : null}
+        {!pending && !failed && known && tables.length === 0 ? <p className="rio-empty">No reps recorded yet.</p> : null}
         {tables.map((table) => (
           <div key={table.key} className="rio-team-block">
             <p className="rio-mark-label">
@@ -101,8 +106,9 @@ export function TeamAthlete({
         </h3>
         {week ? <p className="rio-note">{week}</p> : null}
         {pending ? <p className="rio-wait">Loading</p> : null}
-        {!pending && known && runs.length === 0 ? <p className="rio-empty">No runs this week.</p> : null}
-        {!pending && runs.length > 0 ? (
+        {!pending && failed ? <LoadFailed onRetry={onRetry} /> : null}
+        {!pending && !failed && known && runs.length === 0 ? <p className="rio-empty">No runs this week.</p> : null}
+        {!pending && !failed && runs.length > 0 ? (
           <div className="rio-table-wrap">
             <table className="rio-table">
               <thead>
@@ -133,15 +139,29 @@ export function TeamAthlete({
           Health
         </h3>
         {pending ? <p className="rio-wait">Loading</p> : null}
-        {!pending && known && !healthOn ? (
+        {!pending && failed ? <LoadFailed onRetry={onRetry} /> : null}
+        {!pending && !failed && known && !healthOn ? (
           <ul className="rio-team-health-off">
             {HEALTH_OFF.map((line) => (
               <li key={line}>{line}</li>
             ))}
           </ul>
         ) : null}
-        {!pending && healthOn && detail?.health ? <HealthOn health={detail.health} dateFormat={dateFormat} /> : null}
+        {!pending && !failed && healthOn && detail?.health ? <HealthOn health={detail.health} dateFormat={dateFormat} /> : null}
       </section>
+    </div>
+  );
+}
+
+function LoadFailed({ onRetry }: { onRetry?: () => void }) {
+  return (
+    <div className="rio-load-error">
+      <p className="rio-empty">Couldn&apos;t load</p>
+      {onRetry ? (
+        <button type="button" className="rio-secondary" onClick={onRetry}>
+          Try again
+        </button>
+      ) : null}
     </div>
   );
 }
