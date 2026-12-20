@@ -14334,7 +14334,7 @@
         "talkable"
       ],
       "confidence": "high",
-      "ontology_version": "v0.1"
+      "ontology_version": "rio/v0.3"
     },
     {
       "file": "race_800.yml",
@@ -14344,7 +14344,7 @@
         "race_effort"
       ],
       "confidence": "high",
-      "ontology_version": "v0.1"
+      "ontology_version": "rio/v0.3"
     },
     {
       "file": "se_400.yml",
@@ -14355,7 +14355,7 @@
         "pace_near_reference_800"
       ],
       "confidence": "high",
-      "ontology_version": "v0.1"
+      "ontology_version": "rio/v0.3"
     },
     {
       "file": "vo2_800.yml",
@@ -14366,7 +14366,7 @@
         "pace_line_aerobic_power"
       ],
       "confidence": "high",
-      "ontology_version": "v0.1"
+      "ontology_version": "rio/v0.3"
     }
   ],
   "dump_record": "{\"activities\":[{\"date\":\"2026-04-21\",\"id\":\"a\",\"matched\":true,\"name\":\"Run\"}],\"actuals\":{\"2026-04-21\":{\"intervals\":\"file.json\",\"mark\":\"on_track\",\"numbers\":[57.5],\"template_id\":\"se_400_r90_x6\",\"text\":\"57.5\"}},\"marks\":{\"1\":\"on_track\",\"2\":\"not_hitting\"}}"

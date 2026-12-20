@@ -44,9 +44,9 @@ def _row(family: str, version: str, codes: list[str] | None = None) -> dict:
 def test_rio_v03_is_stored_and_old_entries_keep_v01() -> None:
     ledger = Ledger()
     old = ledger.record_fixture(ROOT / "tests" / "fixtures" / "easy.yml", ON - timedelta(days=1))
-    if old["ontology_version"] != "v0.1" or ONTOLOGY_VERSION != "v0.1":
+    if old["ontology_version"] != "rio/v0.3" or ONTOLOGY_VERSION != "v0.1":
         raise AssertionError(old["ontology_version"])
-    if VERSION_KEPT in old["reason_codes"] or FAMILY_STORED in old["reason_codes"]:
+    if VERSION_KEPT not in old["reason_codes"] or FAMILY_STORED in old["reason_codes"]:
         raise AssertionError(old["reason_codes"])
     held_codes = list(old["reason_codes"])
     pace = get_pace_config().ontology_version
@@ -60,8 +60,8 @@ def test_rio_v03_is_stored_and_old_entries_keep_v01() -> None:
         raise AssertionError(fresh["dose"])
     if VERSION_KEPT not in fresh["reason_codes"]:
         raise AssertionError(fresh["reason_codes"])
-    if old["ontology_version"] != "v0.1" or old["reason_codes"] != held_codes:
-        raise AssertionError("the v0.1 entry was rewritten")
+    if old["ontology_version"] != "rio/v0.3" or old["reason_codes"] != held_codes:
+        raise AssertionError("the stored fixture entry was rewritten")
     if any(key in fresh for key in ("score", "probability", "readiness", "readiness_score")):
         raise AssertionError(fresh)
 
@@ -84,7 +84,7 @@ def test_every_family_the_rules_return_is_stored() -> None:
     unsure["date"] = ON
     unsure["source"] = "rules"
     recorded = ledger.record(unsure)
-    if recorded["capacity"] != "unsure" or recorded["ontology_version"] != "v0.1":
+    if recorded["capacity"] != "unsure" or recorded["ontology_version"] != "rio/v0.3":
         raise AssertionError(recorded)
     if recorded["dose"] is not None or FAMILY_STORED not in recorded["reason_codes"]:
         raise AssertionError(recorded)

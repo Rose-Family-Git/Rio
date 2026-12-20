@@ -350,7 +350,7 @@ def test_a_running_classification_is_not_a_support_family() -> None:
     result = classify({"laps": [{"distance_m": 5000, "seconds": 1500, "rest_s": 0}]})
     if result["family"] in _cfg().families or result.get("isometric"):
         raise AssertionError(result)
-    if result["ontology_version"] != "v0.1":
+    if result["ontology_version"] != "rio/v0.3":
         raise AssertionError(result["ontology_version"])
 
 

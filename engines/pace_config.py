@@ -56,6 +56,7 @@ _TOP_KEYS = (
     "bands",
     "support",
     "plausible_800_s",
+    "classification",
     "reason_codes",
 )
 _ANCHOR_KEYS = (
@@ -70,8 +71,28 @@ _SHARE_KEYS = (
     "ceiling_per_week",
     "flat_hold_days",
     "tolerance_share",
+    "classification_tolerance_share",
     "tolerance_floor_s",
     "weekly_log_cap",
+)
+_CLASSIFICATION_KEYS = (
+    "long_run_min_s",
+    "long_run_min_m",
+    "tempo_min_s",
+    "rep_share",
+    "rest",
+)
+_REST_KEYS = (
+    "max_velocity_min_s",
+    "speed_min_s",
+    "speed_endurance_min_s",
+    "speed_endurance_max_s",
+    "anaerobic_min_s",
+    "anaerobic_max_s",
+    "broken_piece_max_s",
+    "set_break_min_s",
+    "threshold_min_s",
+    "threshold_max_s",
 )
 _STEADY_KEYS = ("item", "slower_than", "faster_than")
 _SHORT_KEYS = ("families", "pace")
@@ -133,6 +154,7 @@ class PaceConfig:
     ceiling_per_week: Decimal
     flat_hold_days: int
     tolerance_share: Decimal
+    classification_tolerance_share: Decimal
     tolerance_floor_s: Decimal
     weekly_log_cap: Decimal
     easy_cutoff: Decimal
@@ -145,6 +167,7 @@ class PaceConfig:
     plausible_min: int
     plausible_max: int
     reason_codes: tuple[str, ...]
+    classification: dict
     raw: dict
 
     def plausible(self, seconds: Decimal | int | float) -> bool:
@@ -156,8 +179,21 @@ class PaceConfig:
         """True when a pace ratio sits on a band or a line.
 
         The window is the rep tolerance share times that target, inclusive.
-        Classification uses it for the anaerobic band and the threshold line.
+        The judge and prescription keep this share. Classification uses
+        `on_classification_target`.
         """
+        return self._within_share(ratio, target, self.tolerance_share)
+
+    def on_classification_target(self, ratio: Decimal | int | float, target: Decimal) -> bool:
+        """True when a pace ratio sits inside the classification window."""
+        return self._within_share(ratio, target, self.classification_tolerance_share)
+
+    def _within_share(
+        self,
+        ratio: Decimal | int | float,
+        target: Decimal,
+        share: Decimal,
+    ) -> bool:
         if isinstance(ratio, bool) or not isinstance(ratio, (int, float, Decimal)):
             return False
         if not isinstance(target, Decimal):
@@ -165,16 +201,17 @@ class PaceConfig:
         number = ratio if isinstance(ratio, Decimal) else Decimal(str(ratio))
         if not number.is_finite():
             return False
-        return abs(number - target) <= target * self.tolerance_share
+        return abs(number - target) <= target * share
 
     def pace_intervals(self, seconds: Decimal | int) -> tuple[PaceSpan, ...]:
         """The bands at this 800, fast to slow. They cover every ratio.
 
         Everything faster than the speed fraction is max velocity. Each
         later point band runs from its own fraction up to the next one.
-        The threshold band is that one line. Steady is the open span
-        after it, up to the easy cutoff. Easy is the cutoff and every
-        slower ratio.
+        The threshold band is the classification window around that line.
+        Aerobic power stops where that window starts. Steady is the open
+        span after the window, up to the easy cutoff. Easy is the cutoff
+        and every slower ratio.
         """
         clock = _seconds_decimal(seconds)
         speed = self.multipliers["spd"]
@@ -183,6 +220,9 @@ class PaceConfig:
         anaerobic = self.multipliers["an"]
         aerobic = _line_at(self.lines["aerobic_power"], clock)
         threshold = _line_at(self.lines["threshold"], clock)
+        share = self.classification_tolerance_share
+        threshold_low = threshold * (Decimal(1) - share)
+        threshold_high = threshold * (Decimal(1) + share)
         easy = self.easy_cutoff
         return (
             PaceSpan("max_velocity", None, False, speed, False),
@@ -190,9 +230,9 @@ class PaceConfig:
             PaceSpan("race", race, True, endurance, False),
             PaceSpan("speed_endurance", endurance, True, anaerobic, False),
             PaceSpan("anaerobic", anaerobic, True, aerobic, False),
-            PaceSpan("aerobic_power", aerobic, True, threshold, False),
-            PaceSpan("threshold", threshold, True, threshold, True),
-            PaceSpan("steady", threshold, False, easy, False),
+            PaceSpan("aerobic_power", aerobic, True, threshold_low, False),
+            PaceSpan("threshold", threshold_low, True, threshold_high, True),
+            PaceSpan("steady", threshold_high, False, easy, False),
             PaceSpan("easy", easy, True, None, False),
         )
 
@@ -419,6 +459,10 @@ def _validate(parsed: dict, path: Path) -> PaceConfig:
     ceiling = _share(shares["ceiling_per_week"], f"{path} shares.ceiling_per_week")
     hold = _positive_int(shares["flat_hold_days"], f"{path} shares.flat_hold_days")
     tolerance = _share(shares["tolerance_share"], f"{path} shares.tolerance_share")
+    classification_tolerance = _share(
+        shares["classification_tolerance_share"],
+        f"{path} shares.classification_tolerance_share",
+    )
     floor = shares["tolerance_floor_s"]
     if not isinstance(floor, Decimal) or floor <= 0:
         raise PaceConfigError(f"{path} shares.tolerance_floor_s is not a positive number")
@@ -475,6 +519,8 @@ def _validate(parsed: dict, path: Path) -> PaceConfig:
         if not isinstance(support[flag], bool):
             raise PaceConfigError(f"{path} support.{flag} is not true or false")
 
+    classification = _classification(parsed["classification"], f"{path} classification")
+
     plausible = _mapping(parsed["plausible_800_s"], f"{path} plausible_800_s")
     _exact(plausible, _PLAUSIBLE_KEYS, f"{path} plausible_800_s")
     low = _positive_int(plausible["min"], f"{path} plausible_800_s.min")
@@ -505,6 +551,7 @@ def _validate(parsed: dict, path: Path) -> PaceConfig:
         ceiling_per_week=ceiling,
         flat_hold_days=hold,
         tolerance_share=tolerance,
+        classification_tolerance_share=classification_tolerance,
         tolerance_floor_s=floor,
         weekly_log_cap=weekly,
         easy_cutoff=easy,
@@ -517,6 +564,7 @@ def _validate(parsed: dict, path: Path) -> PaceConfig:
         plausible_min=low,
         plausible_max=high,
         reason_codes=tuple(codes),
+        classification=classification,
         raw=parsed,
     )
     _require_band_cover(loaded, path)
@@ -627,6 +675,13 @@ def _require_band_cover(config: PaceConfig, path: Path) -> None:
         for span in spans:
             if config.band_for_ratio(_span_probe(span), seconds) != span.band:
                 raise PaceConfigError(f"{path} bands leave a gap at {seconds} seconds")
+        aerobic = _line_at(config.lines["aerobic_power"], Decimal(seconds))
+        threshold = _line_at(config.lines["threshold"], Decimal(seconds))
+        share = config.classification_tolerance_share
+        if threshold * (Decimal(1) - share) <= aerobic:
+            raise PaceConfigError(f"{path} threshold window overlaps aerobic power at {seconds} seconds")
+        if threshold * (Decimal(1) + share) >= config.easy_cutoff:
+            raise PaceConfigError(f"{path} threshold window reaches easy at {seconds} seconds")
         _require_named_targets(config, seconds, path)
 
 
@@ -673,6 +728,35 @@ def _lines_stay_ordered(
             raise PaceConfigError(
                 f"{path} lines are out of order at {seconds} seconds"
             )
+
+
+def _classification(value: object, where: str) -> dict:
+    body = _mapping(value, where)
+    _exact(body, _CLASSIFICATION_KEYS, where)
+    long_s = _positive_int(body["long_run_min_s"], f"{where}.long_run_min_s")
+    long_m = _positive_int(body["long_run_min_m"], f"{where}.long_run_min_m")
+    tempo_s = _positive_int(body["tempo_min_s"], f"{where}.tempo_min_s")
+    if tempo_s >= long_s:
+        raise PaceConfigError(f"{where}.tempo_min_s is not shorter than the long run")
+    rep_share = _share(body["rep_share"], f"{where}.rep_share")
+    rest_body = _mapping(body["rest"], f"{where}.rest")
+    _exact(rest_body, _REST_KEYS, f"{where}.rest")
+    rest = {key: _positive_int(rest_body[key], f"{where}.rest.{key}") for key in _REST_KEYS}
+    if rest["speed_endurance_min_s"] > rest["speed_endurance_max_s"]:
+        raise PaceConfigError(f"{where}.rest speed endurance window is empty")
+    if rest["anaerobic_min_s"] > rest["anaerobic_max_s"]:
+        raise PaceConfigError(f"{where}.rest anaerobic window is empty")
+    if rest["threshold_min_s"] > rest["threshold_max_s"]:
+        raise PaceConfigError(f"{where}.rest threshold window is empty")
+    if rest["broken_piece_max_s"] >= rest["set_break_min_s"]:
+        raise PaceConfigError(f"{where}.rest set break is not longer than a piece rest")
+    return {
+        "long_run_min_s": long_s,
+        "long_run_min_m": long_m,
+        "tempo_min_s": tempo_s,
+        "rep_share": rep_share,
+        "rest": rest,
+    }
 
 
 def _reject_banned(node: object, where: str) -> None:

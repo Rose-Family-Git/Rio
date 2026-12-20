@@ -60,7 +60,7 @@ def test_an_600_at_real_shares_is_not_aerobic_power() -> None:
         raise AssertionError(result)
     if result["reason_codes"] != ["work_500_600m", "pace_band_anaerobic"]:
         raise AssertionError(result)
-    if result["ontology_version"] != "v0.1":
+    if result["ontology_version"] != "rio/v0.3":
         raise AssertionError(result)
     for banned in ("score", "probability", "readiness"):
         if banned in result:

@@ -22,7 +22,7 @@ if str(ROOT) not in sys.path:
 
 from engines.classify import STRONG_SLOWER_MAX, classify
 from engines.explain import explain
-from engines.ledger import FAMILY_STORED, Ledger
+from engines.ledger import FAMILY_STORED, Ledger, is_capacity_deposit
 from engines.pace import family_fraction, parse_mark, reference_800
 from engines.pace_config import (
     DEFAULT_PATH,
@@ -67,9 +67,9 @@ def _check(result: dict) -> None:
     for key in BANNED:
         if key in result:
             raise AssertionError(key)
-    if result["ontology_version"] != "v0.1":
+    if result["ontology_version"] != "rio/v0.3":
         raise AssertionError(result["ontology_version"])
-    if result["confidence"] not in ("high", "unsure"):
+    if result["confidence"] not in ("high", "medium", "unsure"):
         raise AssertionError(result["confidence"])
     if "conflicting_rules" in result["reason_codes"]:
         raise AssertionError(result)
@@ -119,7 +119,7 @@ def _expect_continuous(result: dict, band: str) -> None:
     _check(result)
     if result["family"] == "unsure":
         raise AssertionError((band, result))
-    if result["confidence"] != "high":
+    if result["confidence"] not in ("high", "medium"):
         raise AssertionError(result)
     if band == "threshold":
         if result["family"] != "threshold" or "pace_line_threshold" not in result["reason_codes"]:
@@ -167,11 +167,12 @@ def test_the_bands_meet_at_every_second() -> None:
         steady = by_name["steady"]
         threshold = by_name["threshold"]
         easy = by_name["easy"]
-        if steady.low != line or steady.high != cfg.easy_cutoff:
+        share = cfg.classification_tolerance_share
+        if steady.low != line * (1 + share) or steady.high != cfg.easy_cutoff:
             raise AssertionError((seconds, steady, line))
         if steady.low_inclusive or steady.high_inclusive:
             raise AssertionError(steady)
-        if threshold.low != line or threshold.high != line:
+        if threshold.low != line * (1 - share) or threshold.high != line * (1 + share):
             raise AssertionError(threshold)
         if not threshold.low_inclusive or not threshold.high_inclusive:
             raise AssertionError(threshold)
@@ -207,19 +208,19 @@ def test_a_continuous_run_is_not_unsure_because_of_its_pace() -> None:
             raise AssertionError((seconds, ref))
         spans = cfg.pace_intervals(seconds)
         for span in spans:
-            result = classify(_run(5000, _probe(span, cfg), athlete), athlete, ON)
+            result = classify(_run(2000, _probe(span, cfg), athlete), athlete, ON)
             _expect_continuous(result, span.band)
-        slower = classify(_run(5000, cfg.easy_cutoff + cfg.tolerance_share, athlete), athlete, ON)
+        slower = classify(_run(2000, cfg.easy_cutoff + cfg.tolerance_share, athlete), athlete, ON)
         _check(slower)
-        if slower["family"] != "aerobic" or slower["confidence"] != "high":
+        if slower["family"] != "aerobic" or slower["confidence"] not in ("high", "medium"):
             raise AssertionError(slower)
         between = (cfg.multipliers["mv"] + cfg.multipliers["spd"]) / 2
-        filled = classify(_run(5000, between, athlete), athlete, ON)
+        filled = classify(_run(2000, between, athlete), athlete, ON)
         _expect_continuous(filled, "max_velocity")
 
 
 def test_steady_is_the_span_and_a_rep_there_stays_unlabeled() -> None:
-    """1000 m inside the private cap stays aerobic power. A 400 m rep stays unsure."""
+    """1000 m slower than the threshold window is not aerobic power. A 400 m rep stays unsure."""
     cfg = get_pace_config()
     athlete = _athlete(cfg.plausible_max)
     ref = reference_800(athlete, ON)["seconds"]
@@ -233,9 +234,9 @@ def test_steady_is_the_span_and_a_rep_there_stays_unlabeled() -> None:
 
     power = classify(_run(1000, inside_cap, athlete), athlete, ON)
     _check(power)
-    if power["family"] != "aerobic_power" or "pace_line_aerobic_power" not in power["reason_codes"]:
+    if power["family"] == "aerobic_power":
         raise AssertionError(power)
-    steady = classify(_run(5000, inside_cap, athlete), athlete, ON)
+    steady = classify(_run(2000, inside_cap, athlete), athlete, ON)
     _expect_continuous(steady, "steady")
     paragraph = explain(steady)
     if "steady" not in paragraph.lower() or "band" not in paragraph.lower():
@@ -243,7 +244,7 @@ def test_steady_is_the_span_and_a_rep_there_stays_unlabeled() -> None:
     if "unsure" in paragraph.lower() or "score" in paragraph.lower():
         raise AssertionError(paragraph)
 
-    for meters in (1000, 5000):
+    for meters in (1000, 2000):
         labeled = classify(_run(meters, past_cap, athlete), athlete, ON)
         _expect_continuous(labeled, "steady")
 
@@ -256,10 +257,12 @@ def test_steady_is_the_span_and_a_rep_there_stays_unlabeled() -> None:
     steady["date"] = ON
     steady["source"] = "rules"
     entry = ledger.record(steady)
-    if entry["capacity"] != "steady" or entry["dose"] is not None:
+    if entry["capacity"] != "steady" or entry["dose"] != ledger.capacities["steady"]["dose"]:
         raise AssertionError(entry)
-    if "pace_band_steady" not in entry["reason_codes"] or FAMILY_STORED not in entry["reason_codes"]:
+    if "pace_band_steady" not in entry["reason_codes"] or FAMILY_STORED in entry["reason_codes"]:
         raise AssertionError(entry["reason_codes"])
+    if not is_capacity_deposit(entry):
+        raise AssertionError(entry)
     windows = ledger.deposits_on(ON)
     if entry in windows["emerging"] or entry in windows["decaying"]:
         raise AssertionError(windows)

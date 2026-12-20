@@ -375,7 +375,7 @@ def _unsure(code: str) -> dict:
         "family": "unsure",
         "reason_codes": [code],
         "confidence": "unsure",
-        "ontology_version": "v0.1",
+        "ontology_version": "rio/v0.3",
     }
 
 
