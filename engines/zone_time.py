@@ -59,6 +59,8 @@ def zone_report(stream: object, zones: object, target_zone: int | None) -> dict 
     rates = stream.get("hr")
     if not isinstance(times, list) or not isinstance(rates, list):
         return None
+    flags = stream.get("flags")
+    use_flags = isinstance(flags, list) and len(flags) >= min(len(times), len(rates))
     seconds = [0, 0, 0, 0, 0]
     above = 0
     counted = 0
@@ -69,6 +71,8 @@ def zone_report(stream: object, zones: object, target_zone: int | None) -> dict 
         end = _whole(times[index + 1])
         bpm = _whole(rates[index])
         if start is None or end is None or bpm is None or end <= start:
+            continue
+        if use_flags and flags[index] != "clean":
             continue
         span = end - start
         if span > 30:

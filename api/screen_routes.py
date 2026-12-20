@@ -257,9 +257,9 @@ def _zone_weeks(season, streams: dict, heart: dict | None) -> dict:
         week = season_week(start, day, length)
         if week is None:
             continue
-        from engines.zone_time import parse_hr_stream
-
-        parsed = parse_hr_stream(stream) if isinstance(stream, dict) and "heartrate" in stream else stream
+        parsed = _quality_stream(stream, activity)
+        if not isinstance(parsed, dict) or parsed.get("hide"):
+            continue
         report = zone_report(parsed, heart.get("zones"), None)
         if report:
             grouped.setdefault(week, []).append(report)
@@ -414,9 +414,11 @@ def _attach_hr_fallback(found: dict, match: object, heart: dict | None) -> None:
     zones = found.get("zones")
     if isinstance(zones, dict) and zones.get("zones"):
         return
-    from api.hr_ingest import FALLBACK
+    quality_line = isinstance(found.get("hr_fallback"), str) and bool(found.get("hr_fallback"))
+    if not quality_line:
+        from api.hr_ingest import FALLBACK
 
-    found["hr_fallback"] = FALLBACK
+        found["hr_fallback"] = FALLBACK
     average = match.get("average_hr")
     maximum = match.get("max_hr")
     if isinstance(average, int) and not isinstance(average, bool):
@@ -446,6 +448,8 @@ def _zone_breakdown(request: Request, who, found: dict, heart: dict | None) -> d
     """
     if not heart:
         return None
+    if heart.get("no_monitor") is True:
+        return None
     activity_id = found.get("activity_id")
     if not isinstance(activity_id, str) or not activity_id:
         return None
@@ -456,11 +460,66 @@ def _zone_breakdown(request: Request, who, found: dict, heart: dict | None) -> d
     zone, codes = zone_assignment(str(session.get("template_id") or ""))
     streams = streams_for(request.app, who)
     sample = streams.get(activity_id) if isinstance(streams, dict) else None
-    from engines.zone_time import parse_hr_stream
-
-    parsed = parse_hr_stream(sample) if isinstance(sample, dict) and "heartrate" in sample else sample
+    parsed = _quality_stream(sample, found)
+    if not isinstance(parsed, dict):
+        return None
+    if parsed.get("hide"):
+        message = parsed.get("message")
+        if isinstance(message, str) and message:
+            found["hr_fallback"] = message
+        return None
     report = attach_zone_reasons(zone_report(parsed, heart.get("zones"), zone), codes)
+    if isinstance(report, dict) and parsed.get("tiz_confidence"):
+        report = dict(report)
+        report["confidence"] = parsed["tiz_confidence"]
+        found["hr_fallback"] = parsed["tiz_confidence"]
     return report
+
+
+def _quality_stream(sample: object, context: object = None) -> dict | None:
+    """Native-rate quality flags for one stored stream. A miss leaves the page up."""
+    try:
+        from engines.hr_quality import filtered_zone_stream
+        from engines.pace import workout_recipe
+        from engines.zone_time import parse_hr_stream
+
+        family = None
+        session_kind = None
+        distance_m = None
+        if isinstance(context, dict):
+            session = context.get("session") if isinstance(context.get("session"), dict) else context
+            template_id = ""
+            if isinstance(session, dict):
+                template_id = str(session.get("template_id") or "")
+            if not template_id:
+                template_id = str(context.get("template_id") or "")
+            recipe = workout_recipe(template_id) if template_id else None
+            if isinstance(recipe, dict):
+                family = recipe.get("family")
+                session_kind = "interval" if family in {"se", "spd", "an", "rr", "mv", "ap"} else family
+            distance_m = context.get("work_m")
+            if distance_m is None:
+                distance_m = context.get("distance")
+        filtered = filtered_zone_stream(
+            sample,
+            session_kind=session_kind,
+            family=family,
+            distance_m=distance_m,
+        )
+        if filtered is not None:
+            return filtered
+        if isinstance(sample, dict) and "heartrate" in sample:
+            return parse_hr_stream(sample)
+        return sample if isinstance(sample, dict) else None
+    except Exception:
+        try:
+            from engines.zone_time import parse_hr_stream
+
+            if isinstance(sample, dict) and "heartrate" in sample:
+                return parse_hr_stream(sample)
+        except Exception:
+            return None
+        return sample if isinstance(sample, dict) else None
 
 
 @router.get("/sessions/{day}")

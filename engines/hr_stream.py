@@ -196,6 +196,8 @@ def zone_payload(record: dict) -> dict | None:
     rates = []
     cadence = []
     speed = []
+    altitude = []
+    saw_alt = False
     for sample in samples:
         if not isinstance(sample, dict):
             continue
@@ -209,15 +211,24 @@ def zone_payload(record: dict) -> dict | None:
         cadence.append(int(cad) if isinstance(cad, (int, float)) and not isinstance(cad, bool) else 0)
         spd = sample.get("speed_mps")
         speed.append(float(spd) if isinstance(spd, (int, float)) and not isinstance(spd, bool) else 0.0)
+        alt = sample.get("alt_m")
+        if isinstance(alt, (int, float)) and not isinstance(alt, bool):
+            altitude.append(float(alt))
+            saw_alt = True
+        else:
+            altitude.append(0.0)
     if len(times) < 2:
         return None
-    return {
+    payload = {
         "time": {"data": times},
         "heartrate": {"data": rates},
         "cadence": {"data": cadence},
         "speed": {"data": speed},
         "cadence_unit": record.get("cadence_unit") or "none",
     }
+    if saw_alt:
+        payload["altitude"] = {"data": altitude}
+    return payload
 
 
 def fit_cadence_spm(cadence: object, fractional: object = None) -> float | None:
