@@ -1,0 +1,622 @@
+{
+  "synthetic": true,
+  "label": "synthetic",
+  "spec": "HR-04",
+  "note": "Synthetic golden fixtures for LTHR zones and suggestion cards. No athlete data.",
+  "round": "half_up",
+  "cases": [
+    {
+      "synthetic": true,
+      "label": "synthetic",
+      "id": "hr04-lthr-150-edges",
+      "spec": "HR-04",
+      "description": "Contiguous LTHR zone edges for LTHR 150.",
+      "inputs": {
+        "zone_method": "lthr",
+        "lthr": 150,
+        "resting_hr": null,
+        "max_hr": null
+      },
+      "expected": {
+        "cut_points": {
+          "c1": 128,
+          "c2": 135,
+          "c3": 143,
+          "c4": 150
+        },
+        "zones": [
+          {
+            "zone": 1,
+            "name": "Recovery",
+            "low_bpm": 30,
+            "high_bpm": 127
+          },
+          {
+            "zone": 2,
+            "name": "Easy / long",
+            "low_bpm": 128,
+            "high_bpm": 134
+          },
+          {
+            "zone": 3,
+            "name": "Tempo",
+            "low_bpm": 135,
+            "high_bpm": 142
+          },
+          {
+            "zone": 4,
+            "name": "Threshold",
+            "low_bpm": 143,
+            "high_bpm": 149
+          },
+          {
+            "zone": 5,
+            "name": "VO2max / race",
+            "low_bpm": 150,
+            "high_bpm": 230
+          }
+        ],
+        "contiguous": true,
+        "covers_bpm": [
+          30,
+          230
+        ],
+        "resting_error": null
+      }
+    },
+    {
+      "synthetic": true,
+      "label": "synthetic",
+      "id": "hr04-lthr-160-edges",
+      "spec": "HR-04",
+      "description": "Contiguous LTHR zone edges for LTHR 160.",
+      "inputs": {
+        "zone_method": "lthr",
+        "lthr": 160,
+        "resting_hr": null,
+        "max_hr": null
+      },
+      "expected": {
+        "cut_points": {
+          "c1": 136,
+          "c2": 144,
+          "c3": 152,
+          "c4": 160
+        },
+        "zones": [
+          {
+            "zone": 1,
+            "name": "Recovery",
+            "low_bpm": 30,
+            "high_bpm": 135
+          },
+          {
+            "zone": 2,
+            "name": "Easy / long",
+            "low_bpm": 136,
+            "high_bpm": 143
+          },
+          {
+            "zone": 3,
+            "name": "Tempo",
+            "low_bpm": 144,
+            "high_bpm": 151
+          },
+          {
+            "zone": 4,
+            "name": "Threshold",
+            "low_bpm": 152,
+            "high_bpm": 159
+          },
+          {
+            "zone": 5,
+            "name": "VO2max / race",
+            "low_bpm": 160,
+            "high_bpm": 230
+          }
+        ],
+        "contiguous": true,
+        "covers_bpm": [
+          30,
+          230
+        ],
+        "resting_error": null
+      }
+    },
+    {
+      "synthetic": true,
+      "label": "synthetic",
+      "id": "hr04-lthr-165-edges",
+      "spec": "HR-04",
+      "description": "Contiguous LTHR zone edges for LTHR 165.",
+      "inputs": {
+        "zone_method": "lthr",
+        "lthr": 165,
+        "resting_hr": null,
+        "max_hr": null
+      },
+      "expected": {
+        "cut_points": {
+          "c1": 140,
+          "c2": 149,
+          "c3": 157,
+          "c4": 165
+        },
+        "zones": [
+          {
+            "zone": 1,
+            "name": "Recovery",
+            "low_bpm": 30,
+            "high_bpm": 139
+          },
+          {
+            "zone": 2,
+            "name": "Easy / long",
+            "low_bpm": 140,
+            "high_bpm": 148
+          },
+          {
+            "zone": 3,
+            "name": "Tempo",
+            "low_bpm": 149,
+            "high_bpm": 156
+          },
+          {
+            "zone": 4,
+            "name": "Threshold",
+            "low_bpm": 157,
+            "high_bpm": 164
+          },
+          {
+            "zone": 5,
+            "name": "VO2max / race",
+            "low_bpm": 165,
+            "high_bpm": 230
+          }
+        ],
+        "contiguous": true,
+        "covers_bpm": [
+          30,
+          230
+        ],
+        "resting_error": null
+      }
+    },
+    {
+      "synthetic": true,
+      "label": "synthetic",
+      "id": "hr04-lthr-170-edges",
+      "spec": "HR-04",
+      "description": "Contiguous LTHR zone edges for LTHR 170.",
+      "inputs": {
+        "zone_method": "lthr",
+        "lthr": 170,
+        "resting_hr": null,
+        "max_hr": null
+      },
+      "expected": {
+        "cut_points": {
+          "c1": 145,
+          "c2": 153,
+          "c3": 162,
+          "c4": 170
+        },
+        "zones": [
+          {
+            "zone": 1,
+            "name": "Recovery",
+            "low_bpm": 30,
+            "high_bpm": 144
+          },
+          {
+            "zone": 2,
+            "name": "Easy / long",
+            "low_bpm": 145,
+            "high_bpm": 152
+          },
+          {
+            "zone": 3,
+            "name": "Tempo",
+            "low_bpm": 153,
+            "high_bpm": 161
+          },
+          {
+            "zone": 4,
+            "name": "Threshold",
+            "low_bpm": 162,
+            "high_bpm": 169
+          },
+          {
+            "zone": 5,
+            "name": "VO2max / race",
+            "low_bpm": 170,
+            "high_bpm": 230
+          }
+        ],
+        "contiguous": true,
+        "covers_bpm": [
+          30,
+          230
+        ],
+        "resting_error": null
+      }
+    },
+    {
+      "synthetic": true,
+      "label": "synthetic",
+      "id": "hr04-lthr-175-edges",
+      "spec": "HR-04",
+      "description": "Contiguous LTHR zone edges for LTHR 175.",
+      "inputs": {
+        "zone_method": "lthr",
+        "lthr": 175,
+        "resting_hr": null,
+        "max_hr": null
+      },
+      "expected": {
+        "cut_points": {
+          "c1": 149,
+          "c2": 158,
+          "c3": 166,
+          "c4": 175
+        },
+        "zones": [
+          {
+            "zone": 1,
+            "name": "Recovery",
+            "low_bpm": 30,
+            "high_bpm": 148
+          },
+          {
+            "zone": 2,
+            "name": "Easy / long",
+            "low_bpm": 149,
+            "high_bpm": 157
+          },
+          {
+            "zone": 3,
+            "name": "Tempo",
+            "low_bpm": 158,
+            "high_bpm": 165
+          },
+          {
+            "zone": 4,
+            "name": "Threshold",
+            "low_bpm": 166,
+            "high_bpm": 174
+          },
+          {
+            "zone": 5,
+            "name": "VO2max / race",
+            "low_bpm": 175,
+            "high_bpm": 230
+          }
+        ],
+        "contiguous": true,
+        "covers_bpm": [
+          30,
+          230
+        ],
+        "resting_error": null
+      }
+    },
+    {
+      "synthetic": true,
+      "label": "synthetic",
+      "id": "hr04-lthr-180-edges",
+      "spec": "HR-04",
+      "description": "Contiguous LTHR zone edges for LTHR 180.",
+      "inputs": {
+        "zone_method": "lthr",
+        "lthr": 180,
+        "resting_hr": null,
+        "max_hr": null
+      },
+      "expected": {
+        "cut_points": {
+          "c1": 153,
+          "c2": 162,
+          "c3": 171,
+          "c4": 180
+        },
+        "zones": [
+          {
+            "zone": 1,
+            "name": "Recovery",
+            "low_bpm": 30,
+            "high_bpm": 152
+          },
+          {
+            "zone": 2,
+            "name": "Easy / long",
+            "low_bpm": 153,
+            "high_bpm": 161
+          },
+          {
+            "zone": 3,
+            "name": "Tempo",
+            "low_bpm": 162,
+            "high_bpm": 170
+          },
+          {
+            "zone": 4,
+            "name": "Threshold",
+            "low_bpm": 171,
+            "high_bpm": 179
+          },
+          {
+            "zone": 5,
+            "name": "VO2max / race",
+            "low_bpm": 180,
+            "high_bpm": 230
+          }
+        ],
+        "contiguous": true,
+        "covers_bpm": [
+          30,
+          230
+        ],
+        "resting_error": null
+      }
+    },
+    {
+      "synthetic": true,
+      "label": "synthetic",
+      "id": "hr04-lthr-only-profile",
+      "spec": "HR-04",
+      "description": "An LTHR-only profile with no resting or max HR saves LTHR 170 and returns LTHR zones with no resting-heart-rate error.",
+      "inputs": {
+        "zone_method": "lthr",
+        "lthr": 170,
+        "resting_hr": null,
+        "max_hr": null,
+        "no_monitor": false
+      },
+      "expected": {
+        "saved": true,
+        "error": null,
+        "zones": [
+          {
+            "zone": 1,
+            "name": "Recovery",
+            "low_bpm": 30,
+            "high_bpm": 144
+          },
+          {
+            "zone": 2,
+            "name": "Easy / long",
+            "low_bpm": 145,
+            "high_bpm": 152
+          },
+          {
+            "zone": 3,
+            "name": "Tempo",
+            "low_bpm": 153,
+            "high_bpm": 161
+          },
+          {
+            "zone": 4,
+            "name": "Threshold",
+            "low_bpm": 162,
+            "high_bpm": 169
+          },
+          {
+            "zone": 5,
+            "name": "VO2max / race",
+            "low_bpm": 170,
+            "high_bpm": 230
+          }
+        ],
+        "forbidden_error": "Enter a resting heart rate"
+      }
+    },
+    {
+      "synthetic": true,
+      "label": "synthetic",
+      "id": "hr04-karvonen-default-unchanged",
+      "spec": "HR-04",
+      "description": "Default Karvonen zones stay unchanged for resting 60 and max 180.",
+      "inputs": {
+        "zone_method": "karvonen",
+        "resting_hr": 60,
+        "max_hr": 180,
+        "lthr": null
+      },
+      "expected": {
+        "method": "karvonen",
+        "zones": [
+          {
+            "zone": 1,
+            "name": "Recovery",
+            "low_bpm": 120,
+            "high_bpm": 132
+          },
+          {
+            "zone": 2,
+            "name": "Easy / long",
+            "low_bpm": 132,
+            "high_bpm": 144
+          },
+          {
+            "zone": 3,
+            "name": "Tempo",
+            "low_bpm": 144,
+            "high_bpm": 156
+          },
+          {
+            "zone": 4,
+            "name": "Threshold",
+            "low_bpm": 156,
+            "high_bpm": 168
+          },
+          {
+            "zone": 5,
+            "name": "VO2max / race",
+            "low_bpm": 168,
+            "high_bpm": 180
+          }
+        ]
+      }
+    },
+    {
+      "synthetic": true,
+      "label": "synthetic",
+      "id": "hr04-suggestion-plus-4",
+      "spec": "HR-04",
+      "description": "A candidate LTHR 4 bpm above current shows no card.",
+      "inputs": {
+        "kind": "lthr",
+        "current_bpm": 170,
+        "candidate_bpm": 174,
+        "clean_share": 0.94,
+        "steady_minutes": 22
+      },
+      "expected": {
+        "show_card": false,
+        "reason": "below_plus_5_floor"
+      }
+    },
+    {
+      "synthetic": true,
+      "label": "synthetic",
+      "id": "hr04-suggestion-plus-5",
+      "spec": "HR-04",
+      "description": "A candidate LTHR 5 bpm above current shows a card.",
+      "inputs": {
+        "kind": "lthr",
+        "current_bpm": 170,
+        "candidate_bpm": 175,
+        "clean_share": 0.94,
+        "steady_minutes": 22
+      },
+      "expected": {
+        "show_card": true,
+        "suggested_bpm": 175,
+        "copy": "Your recent runs suggest your threshold heart rate may be about 175 bpm.",
+        "buttons": [
+          "Use 175 bpm",
+          "Keep mine"
+        ],
+        "equal_weight": true
+      }
+    },
+    {
+      "synthetic": true,
+      "label": "synthetic",
+      "id": "hr04-suggestion-lower",
+      "spec": "HR-04",
+      "description": "A candidate lower than current LTHR shows no card.",
+      "inputs": {
+        "kind": "lthr",
+        "current_bpm": 170,
+        "candidate_bpm": 165,
+        "clean_share": 0.94,
+        "steady_minutes": 22
+      },
+      "expected": {
+        "show_card": false,
+        "reason": "never_suggest_lowering"
+      }
+    },
+    {
+      "synthetic": true,
+      "label": "synthetic",
+      "id": "hr04-max-hr-one-session",
+      "spec": "HR-04",
+      "description": "A max HR candidate seen in only one session shows no card.",
+      "inputs": {
+        "kind": "max_hr",
+        "current_bpm": 180,
+        "candidate_bpm": 188,
+        "sessions_within_60_days": 1
+      },
+      "expected": {
+        "show_card": false,
+        "reason": "seen_in_only_one_session"
+      }
+    },
+    {
+      "synthetic": true,
+      "label": "synthetic",
+      "id": "hr04-max-hr-two-sessions",
+      "spec": "HR-04",
+      "description": "A max HR candidate at least 5 bpm above current and seen in two sessions within 60 days shows a card.",
+      "inputs": {
+        "kind": "max_hr",
+        "current_bpm": 180,
+        "candidate_bpm": 188,
+        "sessions_within_60_days": 2
+      },
+      "expected": {
+        "show_card": true,
+        "suggested_bpm": 188
+      }
+    },
+    {
+      "synthetic": true,
+      "label": "synthetic",
+      "id": "hr04-cooldown-accepted",
+      "spec": "HR-04",
+      "description": "After Use, cooldown_until is decided_at plus 42 days and no new card appears before then.",
+      "inputs": {
+        "kind": "lthr",
+        "status": "accepted",
+        "action": "Use",
+        "decided_at": "2026-12-01T12:00:00Z",
+        "suggested_bpm": 175,
+        "current_bpm": 170
+      },
+      "expected": {
+        "status": "accepted",
+        "decided_at": "2026-12-01T12:00:00Z",
+        "cooldown_until": "2027-01-12T12:00:00Z",
+        "cooldown_days": 42,
+        "new_card_before_cooldown": false
+      }
+    },
+    {
+      "synthetic": true,
+      "label": "synthetic",
+      "id": "hr04-cooldown-kept",
+      "spec": "HR-04",
+      "description": "After Keep mine, cooldown_until is decided_at plus 42 days and no new card appears before then.",
+      "inputs": {
+        "kind": "lthr",
+        "status": "kept",
+        "action": "Keep mine",
+        "decided_at": "2026-12-01T12:00:00Z",
+        "suggested_bpm": 175,
+        "current_bpm": 170
+      },
+      "expected": {
+        "status": "kept",
+        "decided_at": "2026-12-01T12:00:00Z",
+        "cooldown_until": "2027-01-12T12:00:00Z",
+        "cooldown_days": 42,
+        "new_card_before_cooldown": false
+      }
+    },
+    {
+      "synthetic": true,
+      "label": "synthetic",
+      "id": "hr04-cooldown-dismissed",
+      "spec": "HR-04",
+      "description": "After dismiss, cooldown_until is decided_at plus 42 days and no new card appears before then.",
+      "inputs": {
+        "kind": "lthr",
+        "status": "dismissed",
+        "action": "dismiss",
+        "decided_at": "2026-12-01T12:00:00Z",
+        "suggested_bpm": 175,
+        "current_bpm": 170
+      },
+      "expected": {
+        "status": "dismissed",
+        "decided_at": "2026-12-01T12:00:00Z",
+        "cooldown_until": "2027-01-12T12:00:00Z",
+        "cooldown_days": 42,
+        "new_card_before_cooldown": false
+      }
+    }
+  ]
+}
