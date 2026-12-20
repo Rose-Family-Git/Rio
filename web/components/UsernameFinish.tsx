@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { ApiError, api } from "@/lib/api";
@@ -16,15 +17,15 @@ import { RequireUser } from "./RequireUser";
  * shows when an existing account has no username. Review Rio uses this
  * form when that page is opened with no username.
  */
-export function UsernameFinish() {
+export function UsernameFinish({ leaveHref }: { leaveHref?: string }) {
   return (
     <RequireUser title="Username">
-      <UsernameForm />
+      <UsernameForm leaveHref={leaveHref} />
     </RequireUser>
   );
 }
 
-function UsernameForm() {
+function UsernameForm({ leaveHref }: { leaveHref?: string }) {
   const router = useRouter();
   const { athlete } = useAuth();
   const [username, setUsername] = useState("");
@@ -53,6 +54,14 @@ function UsernameForm() {
   return (
     <main className="auth-screen">
       <AuthBackdrop />
+      {leaveHref ? (
+        <header className="rio-username-leave">
+          <Link href={leaveHref}>Back</Link>
+          <Link href={leaveHref} aria-label="Close">
+            Close
+          </Link>
+        </header>
+      ) : null}
       <div className="rio-auth-card">
         <header className="rio-hero rio-auth-hero">
           <p className="rio-synthetic">RIO</p>

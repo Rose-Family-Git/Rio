@@ -9,7 +9,7 @@ import { ONE_MESSAGE } from "./product-message.ts";
 
 import { ANALYTICS_PRIVACY_SENTENCE } from "./analytics.ts";
 import { GOOGLE_PRIVACY_SENTENCE } from "./google-auth.ts";
-import { INTERVALS_DISCONNECT, INTERVALS_NOT_OFFERED, INTERVALS_PERMISSION } from "./intervals-permission.ts";
+import { INTERVALS_DISCONNECT, INTERVALS_NOT_OFFERED, LEGAL_INTERVALS_PERMISSION } from "./intervals-permission.ts";
 import { KEEP_REVIEW_LABEL, KEEP_REVIEW_NOTE } from "./review-privacy.ts";
 
 export const LEGAL_UPDATED = "December 19, 2026";
@@ -46,7 +46,7 @@ export const PRIVACY: LegalPage = {
           items: [
             `RIO is ${ONE_MESSAGE}.`,
             "RIO stores your account, your plan, the workouts you log, runs from a file you upload (.fit, .tcx, or .gpx), and Intervals.icu activities if you connect them.",
-            "RIO no longer connects to Strava. The stored Strava tables are removed. Runs come from a log you type, a file you upload, or Intervals.icu. Connecting Intervals.icu, when that connection is turned on, reads completed activities with ACTIVITY:READ only.",
+            "RIO no longer connects to Strava. The stored Strava tables are removed. Runs come from a log you type, a file you upload, or Intervals.icu. Connecting Intervals.icu, when that connection is turned on, uses read-only access to your completed activities.",
             GOOGLE_PRIVACY_SENTENCE,
             "Vercel and Render keep hosting request logs, including IP addresses, for the public site and the API.",
           ],
@@ -79,15 +79,15 @@ export const PRIVACY: LegalPage = {
         },
         {
           kind: "p",
-          text: "On the public site the account is created in Supabase Auth. Supabase sends a confirmation link that opens /confirm on this site. Password reset mail opens /update-password. Changing the email sends a confirmation link and keeps the old address until that link is opened. Supabase Auth stores the password. The training tables do not.",
+          text: "On the public site the account is created with our account provider. Our account provider sends a confirmation link that opens /confirm on this site. Password reset mail opens /update-password. Changing the email sends a confirmation link and keeps the old address until that link is opened. Our account provider stores the password. The training tables do not.",
         },
         {
           kind: "p",
-          text: "The profile row stores the email and the display name. Settings can also store a preferred name, a time zone from a fixed list, pace units (per mile or per kilometer), a date format, compact mode, whether the next season starts today or next Sunday, whether to ask before a timed run changes later weeks, an easy pace, and whether workouts are finished with Done instead of splits. Those preferences are saved on the auth user's metadata. Heart rate settings store a resting heart rate, a max heart rate, whether a heart rate monitor is used, and any zone boundaries the runner edits. That row is on the heart_rate table and is readable only by that athlete.",
+          text: "The profile row stores the email and the display name. Settings can also store a preferred name, a time zone from a fixed list, pace units (per mile or per kilometer), a date format, compact mode, whether the next season starts today or next Sunday, whether to ask before a timed run changes later weeks, an easy pace, and whether workouts are finished with Done instead of splits. Those preferences are saved on the auth user's metadata. Heart rate settings store a resting heart rate, a max heart rate, whether a heart rate monitor is used, and any zone boundaries the runner edits. Those values are kept with your heart-rate settings and are readable only by that athlete.",
         },
         {
           kind: "p",
-          text: "A copy of the app run without Supabase keeps the account in a file on that computer. That mode does not offer password-reset email. The public site uses the hosted account.",
+          text: "A copy of the app run without our account provider keeps the account in a file on that computer. That mode does not offer password-reset email. The public site uses the hosted account.",
         },
       ],
     },
@@ -141,14 +141,14 @@ export const PRIVACY: LegalPage = {
       id: "intervals",
       title: "Intervals.icu",
       blocks: [
-        { kind: "p", text: INTERVALS_PERMISSION },
+        { kind: "p", text: LEGAL_INTERVALS_PERMISSION },
         {
           kind: "p",
           text: "RIO reads those activities so your runs can be shown with your plan. A run from this read is visible only to you. It counts only after you confirm it. The read does not by itself change a mark.",
         },
         {
           kind: "p",
-          text: "What RIO keeps from that read is stored with your account in Supabase. Row level security limits those rows to you. The token is stored where the signed-in account cannot read it. RIO keeps the device name when it is sent. A run from a Garmin device is shown as Garmin, and as Garmin plus the device model when the model is known. The label sits with the run.",
+          text: "What RIO keeps from that read is stored with your account by our account provider. Row level security limits those rows to you. The token is stored where the signed-in account cannot read it. RIO keeps the device name when it is sent. A run from a Garmin device is shown as Garmin, and as Garmin plus the device model when the model is known. The label sits with the run.",
         },
         {
           kind: "p",
@@ -198,7 +198,7 @@ export const PRIVACY: LegalPage = {
       blocks: [
         {
           kind: "p",
-          text: "The public site stores accounts and training rows in Supabase (Auth and Postgres). Row level security limits each signed-in athlete to their own rows. Session rows are not readable by the signed-in account. The stored Strava tables are removed. An Intervals.icu token and the activities kept from ACTIVITY:READ, when that connection is on, are stored the same way and are not shown to another athlete.",
+          text: "The public site stores accounts and training rows with our account provider (sign-in and the database). Row level security limits each signed-in athlete to their own rows. Session rows are not readable by the signed-in account. The stored Strava tables are removed. An Intervals.icu token and the activities kept from read-only access to your completed activities, when that connection is on, are stored the same way and are not shown to another athlete.",
         },
         {
           kind: "p",
@@ -212,7 +212,7 @@ export const PRIVACY: LegalPage = {
       blocks: [
         {
           kind: "p",
-          text: "Signing in sets one cookie, rio_hosted. The value is an opaque id that starts with rio1. It is HttpOnly, Secure, and SameSite=Lax, on path /, with no Domain attribute, so it stays on the host you opened. It lasts for the rest of 24 hours from sign-in. Refreshing the session does not extend that 24 hours. The cookie does not contain the Supabase access token or refresh token.",
+          text: "Signing in sets one cookie, rio_hosted. The value is an opaque id that starts with rio1. It is HttpOnly, Secure, and SameSite=Lax, on path /, with no Domain attribute, so it stays on the host you opened. It lasts for the rest of 24 hours from sign-in. Refreshing the session does not extend that 24 hours. The cookie does not contain the access token or refresh token from our account provider.",
         },
         {
           kind: "p",
@@ -256,7 +256,7 @@ export const PRIVACY: LegalPage = {
         },
         {
           kind: "p",
-          text: "Settings, Danger zone, Delete my account asks you to check “I understand this permanently deletes my season and runs”. On the hosted site that checkbox is the confirmation. A local file account also asks for the email and the password. The server then deletes the session rows, the logged results, the plans, the goal row, and the profile, and then deletes the Supabase Auth user. Rows that reference the profile are removed with it, including Intervals.icu tokens and activities, uploaded runs, stretch completions, sore spots, injury-prevention areas and done marks, core done marks, foam-rolling done marks, and season state, where those records are present. The stored Strava tables are already removed. The public username is removed with the account.",
+          text: "Settings, Danger zone, Delete my account asks you to check “I understand this permanently deletes my season and runs”. On the hosted site that checkbox is the confirmation. A local file account also asks for the email and the password. The server then deletes the session rows, the logged results, the plans, the goal row, and the profile, and then deletes the account with our account provider. Rows that reference the profile are removed with it, including Intervals.icu tokens and activities, uploaded runs, stretch completions, sore spots, injury-prevention areas and done marks, core done marks, foam-rolling done marks, and season state, where those records are present. The stored Strava tables are already removed. The public username is removed with the account.",
         },
         {
           kind: "p",
@@ -311,7 +311,7 @@ export const TERMS: LegalPage = {
       blocks: [
         {
           kind: "p",
-          text: "Create account asks for a name, an email, and a password of 8 to 128 characters. On the public site, Supabase sends a confirmation email when the project requires one. You sign in with that email and password. A session lasts 24 hours from sign-in, then you sign in again. Sign out clears the session.",
+          text: "Create account asks for a name, an email, and a password of 8 to 128 characters. On the public site, our account provider sends a confirmation email when the project requires one. You sign in with that email and password. A session lasts 24 hours from sign-in, then you sign in again. Sign out clears the session.",
         },
         {
           kind: "p",
@@ -351,7 +351,7 @@ export const TERMS: LegalPage = {
       blocks: [
         {
           kind: "p",
-          text: "What is stored, including the Intervals.icu ACTIVITY:READ permission, is described in the privacy policy. Other athletes are not given your rows. A coach you have linked with can see only the team fields the privacy policy lists. You can export a season as JSON from Settings.",
+          text: "What is stored, including the Intervals.icu permission for read-only access to your completed activities, is described in the privacy policy. Other athletes are not given your rows. A coach you have linked with can see only the team fields the privacy policy lists. You can export a season as JSON from Settings.",
         },
         {
           kind: "p",
@@ -379,7 +379,7 @@ export const TERMS: LegalPage = {
       blocks: [
         {
           kind: "p",
-          text: `${INTERVALS_PERMISSION} ${INTERVALS_NOT_OFFERED} What is stored, how long it stays, and how to disconnect and delete it are in the privacy policy. Intervals.icu's own terms apply to that account.`,
+          text: `${LEGAL_INTERVALS_PERMISSION} ${INTERVALS_NOT_OFFERED} What is stored, how long it stays, and how to disconnect and delete it are in the privacy policy. Intervals.icu's own terms apply to that account.`,
         },
       ],
     },

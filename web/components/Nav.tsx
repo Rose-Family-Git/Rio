@@ -363,6 +363,9 @@ export function Nav({
               <Link className={path === "/profile" ? "rio-account-link is-active" : "rio-account-link"} href="/profile">
                 Profile
               </Link>
+              <Link className={path === "/guide" ? "rio-account-link is-active" : "rio-account-link"} href="/guide">
+                Guide
+              </Link>
               {coach ? (
                 <Link className={teamPath ? "rio-account-link is-active" : "rio-account-link"} href="/team">
                   Team

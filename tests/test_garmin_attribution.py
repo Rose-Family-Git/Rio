@@ -39,8 +39,10 @@ def test_scope_is_activity_read_only() -> None:
         if sentence not in web:
             raise AssertionError(sentence)
     page = (ROOT / "web" / "lib" / "legal-copy.ts").read_text(encoding="utf-8")
-    if "INTERVALS_PERMISSION" not in page or "INTERVALS_DISCONNECT" not in page:
+    if "LEGAL_INTERVALS_PERMISSION" not in page or "INTERVALS_DISCONNECT" not in page:
         raise AssertionError("the privacy page does not use the shared permission sentences")
+    if "ACTIVITY:READ" in page or "Supabase" in page or "heart_rate" in page:
+        raise AssertionError("legal copy still shows a jargon token")
     settings = (ROOT / "web" / "components" / "SettingsView.tsx").read_text(encoding="utf-8")
     if "INTERVALS_PERMISSION" not in settings or "Connect Intervals" in settings:
         raise AssertionError("Settings permission wording drifted, or a connect button was added")

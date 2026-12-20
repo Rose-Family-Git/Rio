@@ -274,6 +274,17 @@ function PlanBody() {
         <header className="rio-plan-hero">
           <h1>{title}</h1>
           {range ? <p className="rio-range">{range}</p> : null}
+          {mode === "ready" && plan ? (
+            <p className="rio-hero-goal">
+              Goal {plan.inputs.goal_time}
+              <Link className="rio-edit-goal" href="/profile#profile-goal">
+                Edit goal
+              </Link>
+              <Link className="rio-plan-guide" href="/guide">
+                Guide
+              </Link>
+            </p>
+          ) : null}
           {problem && mode !== "error" ? <ErrorText>{problem}</ErrorText> : null}
           {mode === "ready" && plan ? (
             <div className="rio-hero-chips">
