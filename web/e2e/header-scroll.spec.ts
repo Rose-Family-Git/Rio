@@ -82,9 +82,8 @@ test("H1-H3 and H6: a phone hides the header on the way down, shows it on the wa
   expect(links.position).toBe("fixed");
   expect(links.bottom).toBeGreaterThan(844 - 2);
   expect(links.top).toBeGreaterThan(844 - 90);
-  expect(sub.position).toBe("fixed");
-  expect(sub.top).toBeGreaterThan(500);
-  expect(sub.top).toBeLessThan(links.top);
+  expect(sub.position).not.toBe("fixed");
+  expect(sub.bottom).toBeLessThan(links.top);
 
   await page.evaluate(() => window.scrollTo(0, 280));
   await expect(page.locator(".rio-nav")).not.toHaveClass(/is-away/);

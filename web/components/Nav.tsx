@@ -22,6 +22,14 @@ const NAV = [
   { href: "/more", label: "More" },
 ];
 
+const PHONE_NAV = [
+  { href: "/home", label: "Home" },
+  { href: "/plan", label: "Plan" },
+  { href: "/activity", label: "Activity" },
+  { href: "/library", label: "Library" },
+  { href: "/more", label: "More" },
+];
+
 const TRAINING = [
   { href: "/library", label: "Library" },
   { href: "/stretch", label: "Stretching" },
@@ -56,11 +64,14 @@ export function Nav({
   const router = useRouter();
   const { status, athlete, signOut } = useAuth();
   const reviewsOn = useReviewsEnabled();
-  const moreLinks = (reviewsOn ? MORE : MORE.filter((item) => !item.href.startsWith("/review"))).filter(
+  const coach = teamsEnabled() && athlete?.role === "coach";
+  const listedMore = (reviewsOn ? MORE : MORE.filter((item) => !item.href.startsWith("/review"))).filter(
     (item) => item.href !== "/coach-signup" || (teamsEnabled() && athlete?.role !== "coach"),
   );
+  const moreLinks = coach ? [{ href: "/team", label: "Team" }, ...listedMore] : listedMore;
   const [arm, setArm] = useState(false);
   const [away, setAway] = useState(false);
+  const [phone, setPhone] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
   const menuButtonRef = useRef<HTMLButtonElement>(null);
@@ -79,10 +90,19 @@ export function Nav({
     active === "Recovery" ||
     active === "Core" ||
     active === "Foam rolling";
-  const moreOpen = path === "/more" || MORE.some((item) => path === item.href) || path === "/coach-signup" || active === "More";
+  const teamPath = path === "/team" || path.startsWith("/team/");
+  const moreOpen =
+    path === "/more" ||
+    MORE.some((item) => path === item.href) ||
+    path === "/coach-signup" ||
+    active === "More" ||
+    (phone && coach && (teamPath || active === "Team"));
   const admin = athlete?.role === "admin";
-  const coach = teamsEnabled() && athlete?.role === "coach";
-  const pages = coach ? [{ href: "/home", label: "Home" }, { href: "/team", label: "Team" }, ...NAV.slice(1)] : NAV;
+  const pages = phone
+    ? PHONE_NAV
+    : coach
+      ? [{ href: "/home", label: "Home" }, { href: "/team", label: "Team" }, ...NAV.slice(1)]
+      : NAV;
   const startSession = sessionHref(athlete?.next_session || planned);
 
   useEffect(() => {
@@ -96,6 +116,14 @@ export function Nav({
     const active = document.querySelector<HTMLElement>(".rio-subnav a.is-active");
     active?.scrollIntoView({ inline: "nearest", block: "nearest" });
   }, [path]);
+
+  useEffect(() => {
+    const query = window.matchMedia(PHONE_HEADER_QUERY);
+    const sync = () => setPhone(query.matches);
+    sync();
+    query.addEventListener("change", sync);
+    return () => query.removeEventListener("change", sync);
+  }, []);
 
   useEffect(() => {
     const query = window.matchMedia(PHONE_HEADER_QUERY);
@@ -238,37 +266,66 @@ export function Nav({
     );
   }
 
-  return (
-    <header className={headerClass}>
-      <div className="rio-nav-top" inert={away ? true : undefined}>
-        <WakeHint />
-        <div className="rio-nav-row">
-          <Link
-            className="rio-brand"
-            href={status === "in" ? brand : "/"}
-            onClick={(event) => {
-              if (status !== "in") return;
-              const target = rememberedLanding() || (brand === "/home" || brand === "/start" ? brand : null);
-              if (!target) return;
-              event.preventDefault();
-              router.push(target);
-            }}
-          >
-            RIO
+  const subnav = trainingOpen ? (
+    <nav className="rio-subnav" aria-label="Library">
+      <span className="rio-nav-indicator" aria-hidden="true" />
+      {TRAINING.map((item) => {
+        const on = path === item.href || active === item.label;
+        return (
+          <Link key={item.href} href={item.href} className={on ? "is-active" : undefined} aria-current={on ? "page" : undefined}>
+            {item.label}
           </Link>
+        );
+      })}
+    </nav>
+  ) : moreOpen ? (
+    <nav className="rio-subnav" aria-label="More">
+      <span className="rio-nav-indicator" aria-hidden="true" />
+      {moreLinks.map((item) => {
+        const on = path === item.href;
+        return (
+          <Link key={item.href} href={item.href} className={on ? "is-active" : undefined} aria-current={on ? "page" : undefined}>
+            {item.label}
+          </Link>
+        );
+      })}
+    </nav>
+  ) : null;
+
+  return (
+    <>
+      <header className={headerClass}>
+        <div className="rio-nav-top" inert={away ? true : undefined}>
+          <WakeHint />
+          <div className="rio-nav-row">
+            <Link
+              className="rio-brand"
+              href={status === "in" ? brand : "/"}
+              onClick={(event) => {
+                if (status !== "in") return;
+                const target = rememberedLanding() || (brand === "/home" || brand === "/start" ? brand : null);
+                if (!target) return;
+                event.preventDefault();
+                router.push(target);
+              }}
+            >
+              RIO
+            </Link>
+          </div>
         </div>
-      </div>
-      <nav className="rio-links" aria-label="Pages">
+        <nav className="rio-links" aria-label="Pages">
           <span className="rio-nav-indicator" aria-hidden="true" />
           {pages.map((item) => {
             const on =
               item.label === "Library"
                 ? trainingOpen
                 : item.label === "More"
-                  ? moreOpen
-                  : active
-                    ? item.label === active
-                    : path === item.href;
+                  ? moreOpen && !trainingOpen
+                  : trainingOpen || moreOpen
+                    ? false
+                    : active
+                      ? item.label === active
+                      : path === item.href;
             return (
               <Link key={item.href} href={item.href} className={on ? "is-active" : undefined} aria-current={on ? "page" : undefined}>
                 {item.label}
@@ -300,12 +357,17 @@ export function Nav({
               <span className="rio-menu-desk">Account</span>
             </button>
             <div className="rio-overflow-panel" id="rio-account-menu">
-              <Link className={path === "/settings" ? "rio-account-link is-active" : "rio-account-link"} href="/settings" aria-current={path === "/settings" ? "page" : undefined}>
+              <Link className={path === "/settings" ? "rio-account-link is-active" : "rio-account-link"} href="/settings">
                 Settings
               </Link>
-              <Link className={path === "/profile" ? "rio-account-link is-active" : "rio-account-link"} href="/profile" aria-current={path === "/profile" ? "page" : undefined}>
+              <Link className={path === "/profile" ? "rio-account-link is-active" : "rio-account-link"} href="/profile">
                 Profile
               </Link>
+              {coach ? (
+                <Link className={teamPath ? "rio-account-link is-active" : "rio-account-link"} href="/team">
+                  Team
+                </Link>
+              ) : null}
               <Link className="rio-start-session" href={startSession}>
                 Start session
               </Link>
@@ -315,32 +377,9 @@ export function Nav({
             </div>
           </div>
         </nav>
-      {trainingOpen ? (
-        <nav className="rio-subnav" aria-label="Library">
-          <span className="rio-nav-indicator" aria-hidden="true" />
-          {TRAINING.map((item) => {
-            const on = path === item.href || active === item.label;
-            return (
-              <Link key={item.href} href={item.href} className={on ? "is-active" : undefined} aria-current={on ? "page" : undefined}>
-                {item.label}
-              </Link>
-            );
-          })}
-        </nav>
-      ) : null}
-      {moreOpen ? (
-        <nav className="rio-subnav" aria-label="More">
-          <span className="rio-nav-indicator" aria-hidden="true" />
-          {moreLinks.map((item) => {
-            const on = path === item.href;
-            return (
-              <Link key={item.href} href={item.href} className={on ? "is-active" : undefined} aria-current={on ? "page" : undefined}>
-                {item.label}
-              </Link>
-            );
-          })}
-        </nav>
-      ) : null}
-    </header>
+        {phone ? null : subnav}
+      </header>
+      {phone ? subnav : null}
+    </>
   );
 }
