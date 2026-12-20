@@ -69,14 +69,14 @@ test("SV1 the landing eyebrow is 16px white and the desktop CTA sits in the top 
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto("/");
   await expect(page.getByRole("button", { name: "Get started" })).toBeVisible();
-  const place = await page.locator(".rio-splash-actions").evaluate((node) => {
-    const box = node.getBoundingClientRect();
-    const style = getComputedStyle(node);
-    return { top: box.top, right: window.innerWidth - box.right, position: style.position };
+  await expect(page.getByText("Rio is free.")).toBeVisible();
+  const order = await page.locator(".rio-splash-copy").evaluate((node) => {
+    const support = node.querySelector(".rio-splash-support");
+    const button = node.querySelector(".rio-splash-go");
+    if (!support || !button) return false;
+    return Boolean(support.compareDocumentPosition(button) & Node.DOCUMENT_POSITION_FOLLOWING);
   });
-  expect(place.position).toBe("absolute");
-  expect(place.top).toBeLessThan(40);
-  expect(place.right).toBeLessThan(80);
+  expect(order).toBe(true);
   const button = await page.locator(".rio-splash-go").boundingBox();
   expect(button?.height).toBeGreaterThanOrEqual(48);
 });

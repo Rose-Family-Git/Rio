@@ -6,13 +6,15 @@ export function ReviewSummary({ total, sort }: { total: number | null; sort: Rev
   return (
     <div className="rio-reviews-summary">
       {total === null ? null : <p className="rio-reviews-count">{reviewCount(total)}</p>}
-      <nav aria-label="Sort reviews">
-        {REVIEW_SORTS.map((item) => (
-          <Link key={item.id} href={reviewHref(item.id)} aria-current={item.id === sort ? "page" : undefined}>
-            {item.label}
-          </Link>
-        ))}
-      </nav>
+      {total === 0 ? null : (
+        <nav aria-label="Sort reviews">
+          {REVIEW_SORTS.map((item) => (
+            <Link key={item.id} href={reviewHref(item.id)} aria-current={item.id === sort ? "page" : undefined}>
+              {item.label}
+            </Link>
+          ))}
+        </nav>
+      )}
     </div>
   );
 }

@@ -455,22 +455,16 @@ test("a stale device theme does not paint before the account cookie", async ({ p
   await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
 });
 
-test("the landing fits 768 and 375 without scrolling", async ({ page }) => {
+test("the landing first screen keeps the headline and Get started", async ({ page }) => {
   for (const [width, height] of [[768, 1024], [375, 812]] as const) {
     await page.setViewportSize({ width, height });
     await page.goto("/");
     await page.getByRole("heading", { name: /Your Race/ }).waitFor();
     await page.evaluate(() => document.fonts.ready);
-    const overflow = await page.evaluate(() => {
-      const splash = document.querySelector(".rio-splash");
-      return {
-        overflow: document.documentElement.scrollHeight - document.documentElement.clientHeight,
-        splash: splash ? Math.round(splash.getBoundingClientRect().height) : null,
-        clip: splash ? getComputedStyle(splash).overflow : null,
-        bottom: splash ? Math.round(splash.getBoundingClientRect().bottom) : null,
-      };
-    });
-    expect(overflow.overflow, JSON.stringify(overflow)).toBeLessThanOrEqual(1);
+    await expect(page.getByRole("button", { name: "Get started" })).toBeVisible();
+    await expect(page.getByText("Rio is free.")).toBeVisible();
+    const hero = await page.locator(".rio-web01-hero").evaluate((node) => Math.round(node.getBoundingClientRect().height));
+    expect(hero).toBeGreaterThanOrEqual(height - 1);
   }
 });
 

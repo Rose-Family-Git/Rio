@@ -7,10 +7,10 @@ test("a signed-out visitor can read reviews without a script", async ({ request 
   expect(html).toContain("<h1");
   expect(html).toContain("Reviews");
   expect(html).toContain('<p class="rio-reviews-empty">No reviews yet.</p>');
-  expect(html).toContain('href="/reviews?sort=oldest"');
-  expect(html).toContain('href="/reviews?sort=fastest"');
-  expect(html).toContain('href="/reviews?sort=slowest"');
-  expect(html).toContain('aria-current="page"');
+  expect(html).not.toContain('href="/reviews?sort=oldest"');
+  expect(html).not.toContain('href="/reviews?sort=fastest"');
+  expect(html).not.toContain('href="/reviews?sort=slowest"');
+  expect(html).not.toContain('aria-label="Sort reviews"');
   expect(html).toContain("self-reported");
   expect(html).toContain("How reviews work");
   expect(html).toContain("Keep my review");
@@ -24,7 +24,7 @@ test("a signed-out visitor can read reviews without a script", async ({ request 
   expect(oldest.status()).toBe(200);
   const sorted = await oldest.text();
   expect(sorted).toContain("No reviews yet.");
-  expect(sorted).toContain('href="/reviews?sort=oldest"');
+  expect(sorted).not.toContain('href="/reviews?sort=oldest"');
 });
 
 test("the landing stays clear below five reviews, and revalidate is not a public read", async ({ page, request }) => {
@@ -46,13 +46,11 @@ test("the landing stays clear below five reviews, and revalidate is not a public
   await page.goto("/");
   await expect(page.locator(".rio-splash")).toBeVisible();
   await expect(page.locator(".rio-reviews-landing")).toHaveCount(0);
-  const overflow = await page.evaluate(
-    () => document.documentElement.scrollHeight - document.documentElement.clientHeight,
-  );
-  expect(overflow).toBeLessThanOrEqual(1);
+  await expect(page.getByRole("link", { name: "Reviews" })).toHaveCount(0);
+  await expect(page.getByRole("link", { name: "800m Splits" }).first()).toBeVisible();
 });
 
-test("sort links change the page without a client handler", async ({ page }) => {
+test("an empty reviews page stays reachable and hides the sort links", async ({ page }) => {
   await page.goto("/reviews");
   await expect(page.getByRole("heading", { name: "Reviews", level: 1 })).toBeVisible();
   await expect(page.getByRole("heading", { name: "How reviews work" })).toBeVisible();
@@ -62,8 +60,8 @@ test("sort links change the page without a client handler", async ({ page }) => 
   await page.goto("/reviews");
   await expect(page.getByText("No reviews yet.")).toBeVisible();
   await expect(page).toHaveURL(/\/reviews$/);
-  await page.getByRole("link", { name: "Oldest" }).click();
-  await expect(page).toHaveURL(/\/reviews\?sort=oldest$/);
-  await expect(page.getByText("No reviews yet.")).toBeVisible();
+  await expect(page.getByRole("navigation", { name: "Sort reviews" })).toHaveCount(0);
+  await expect(page.getByRole("link", { name: "Oldest" })).toHaveCount(0);
   await expect(page.getByRole("link", { name: "Log in" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Reviews" })).toHaveCount(0);
 });

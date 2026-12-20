@@ -19,7 +19,8 @@ test("the splash hero is in the HTML before the headline, and the headline does 
   const headline = splash.indexOf("<h1>");
   assert.ok(photo >= 0 && headline > photo);
   assert.match(splash, /fetchPriority="high"/);
-  assert.match(splash, /<SupportLine \/>/);
+  assert.match(splash, /<Footer /);
+  assert.equal(splash.includes("<SupportLine />"), false);
   assert.match(enhance, /\.rio-splash-copy \{[\s\S]*?animation:\s*none;/);
   assert.match(
     enhance,

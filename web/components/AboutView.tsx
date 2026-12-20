@@ -10,6 +10,7 @@ import { useAuth } from "@/lib/auth";
 import { STAGGER_HOLD_MS } from "@/lib/motion";
 import { VIS15, aboutAccountClass } from "@/lib/vis-15";
 import "./vis-15.css";
+import "./web-01.css";
 
 export function AboutView({ signedIn = false }: { signedIn?: boolean }) {
   return <AboutBody signedIn={signedIn} />;
@@ -92,6 +93,9 @@ function AboutBody({ signedIn }: { signedIn: boolean }) {
             ) : null}
           </section>
         ))}
+        <p className="rio-web01-about-tool">
+          <Link href="/tools/800">800m Splits</Link>
+        </p>
         {prompts ? (
           <div className="rio-quick">
             <Link className={aboutAccountClass(prompts, "create")} href="/create-account">

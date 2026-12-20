@@ -14,7 +14,10 @@ test("the splash keeps the photo and the eyebrow, drops the tagline, and uses th
   assert.match(splash, /Runner Intelligence Owned/);
   assert.match(splash, /<h1>/);
   assert.match(splash, /SPLASH_LINE/);
-  assert.match(splash, /<SupportLine \/>/);
+  assert.match(splash, /SplashContinue/);
+  assert.match(splash, /Rio is free/);
+  assert.match(splash, /\/tools\/800/);
+  assert.equal(splash.includes("<SupportLine />"), false);
   assert.match(splash, /className="rio-splash-photo"/);
   assert.match(splash, /rio-splash-bar/);
   assert.equal(SPLASH_LINE, "An 800 app for everyone, built from your own times.");

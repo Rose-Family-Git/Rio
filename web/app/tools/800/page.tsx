@@ -3,7 +3,9 @@ import { Footer } from "@/components/Footer";
 import { JsonLd } from "@/components/JsonLd";
 import { publicJsonLd, publicMetadata } from "@/lib/public-meta";
 import { SPLIT_REASON, RANGE_REASON, TOOL_ONTOLOGY, tool800Rows, type Tool800Row } from "@/lib/tool-800";
+import { Tool800Lookup } from "./Tool800Lookup";
 import "./tools.css";
+import "@/components/web-01.css";
 
 export const metadata = publicMetadata("/tools/800");
 
@@ -27,6 +29,12 @@ export default function Page() {
           the server. Each whole second from 1:30.0 through 4:10.0 is the race splits for that 800: 200, 400, 600, and
           the finish. The 400 and the 600 are also a rough range, one second either side of the split. That range is not
           a separate 400 or 600 race.
+        </p>
+        <Tool800Lookup />
+        <p>
+          <Link className="rio-web01-plan" href="/create-account">
+            Build a full 800m plan
+          </Link>
         </p>
         <nav className="rio-tool-index" aria-label="800 times">
           {indexRows(ROWS).map((row) => (

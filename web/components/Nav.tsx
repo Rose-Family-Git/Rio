@@ -3,7 +3,9 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
+import { PublicReviewsLink } from "./PublicReviewsLink";
 import { WakeHint } from "./LoadingScreen";
+import "./web-01.css";
 import { api, stopPreview } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { teamsEnabled } from "@/lib/flags";
@@ -256,9 +258,12 @@ export function Nav({
               RIO
             </Link>
             {status === "loading" || pending ? null : (
-              <Link className="rio-signed-out-login" href="/sign-in">
-                Log in
-              </Link>
+              <div className="rio-web01-nav-actions">
+                <PublicReviewsLink />
+                <Link className="rio-signed-out-login" href="/sign-in">
+                  Log in
+                </Link>
+              </div>
             )}
           </div>
         </div>

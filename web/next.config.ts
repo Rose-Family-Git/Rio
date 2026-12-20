@@ -13,6 +13,16 @@ const nextConfig: NextConfig = {
   async rewrites() {
     return apiProxyRewrites(process.env.RIO_API_ORIGIN);
   },
+  async redirects() {
+    return [
+      { source: "/login", destination: "/sign-in", permanent: true },
+      { source: "/signup", destination: "/create-account", permanent: true },
+      { source: "/calculator", destination: "/tools/800", permanent: true },
+      { source: "/800", destination: "/tools/800", permanent: true },
+      { source: "/how-it-works", destination: "/about", permanent: true },
+      { source: "/pricing", destination: "/about", permanent: true },
+    ];
+  },
   async headers() {
     return [
       {
