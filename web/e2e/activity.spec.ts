@@ -340,6 +340,41 @@ test("runs, the heart chart, and the hidden tables", async ({ page }) => {
   await expect(legacy.getByText("Sessions")).toBeHidden();
 });
 
+test("an imported run shows the classification check and a legacy row does not", async ({ page }) => {
+  await install(page, { cards: true });
+  await page.route("**/activities", async (route) => {
+    const url = new URL(route.request().url());
+    if (url.port !== "8000") {
+      await route.continue();
+      return;
+    }
+    const body = activities({ cards: true });
+    const cards = body.cards || [];
+    if (cards[0]) {
+      Object.assign(cards[0], {
+        activity_id: "reps1",
+        classification: { family: "threshold", reason_codes: ["continuous_pace"], confidence: "high", ontology_version: "rio/v0.3" },
+      });
+    }
+    await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(body) });
+  });
+  await sign(page);
+  await page.goto("/activity");
+  await expect(page.getByText("Read as: Threshold cruise")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Looks right" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Fix laps" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Looks right" })).toBeEnabled();
+});
+
+test("a stored row with no classification shows no read line", async ({ page }) => {
+  await install(page, { cards: true });
+  await sign(page);
+  await page.goto("/activity");
+  await expect(page.getByRole("heading", { name: "6 × 400 m" })).toBeVisible();
+  await expect(page.getByText("Read as:")).toHaveCount(0);
+  await expect(page.getByText("Not sure yet — check laps")).toHaveCount(0);
+});
+
 test("the Strava callback page is missing", async ({ page }) => {
   await install(page, { connected: true });
   await sign(page);

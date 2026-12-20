@@ -15,6 +15,7 @@ import hashlib
 import os
 import re
 from datetime import datetime, timezone
+from decimal import Decimal
 
 from ui.intervals_permission import INTERVALS_SCOPE
 
@@ -59,6 +60,32 @@ _ACTIVITY_KEYS = (
     "device_name",
     "hub_source",
     "strava_stub",
+    "classification",
+    "reference",
+)
+_CLASSIFY_KEYS = (
+    "family",
+    "reason_codes",
+    "confidence",
+    "ontology_version",
+    "read_confirmed",
+)
+_REFERENCE_KEYS = ("seconds", "reason_codes", "ontology_version")
+_FAMILIES = frozenset(
+    {
+        "max_velocity",
+        "speed",
+        "speed_endurance",
+        "anaerobic_capacity",
+        "aerobic_power",
+        "threshold",
+        "steady",
+        "aerobic",
+        "tempo",
+        "long_run",
+        "race_readiness",
+        "unsure",
+    }
 )
 _SPLIT_KEYS = ("role", "distance_m", "seconds", "trigger", "wkt_step")
 _BACKFILL_MODES = ("recent", "older", "poll")
@@ -291,6 +318,8 @@ def list_activities(client, user_id: str) -> list:
         item["device_name"] = _public_text(row.get("device_name"), 80)
         item["hub_source"] = _public_text(row.get("hub_source"), 40)
         item["strava_stub"] = row.get("strava_stub") is True
+        item["classification"] = _public_classification(row.get("classification"))
+        item["reference"] = _public_reference(row.get("reference"))
         item["user_id"] = owner
         item["source"] = SOURCE
         shown.append(item)
@@ -598,6 +627,8 @@ def _activity_row(owner: str, row: object) -> dict:
     if not isinstance(stub, bool):
         raise IntervalsStoreError("activity")
     stored["strava_stub"] = stub
+    stored["classification"] = _stored_classification(row.get("classification"))
+    stored["reference"] = _stored_reference(row.get("reference"))
     return stored
 
 
@@ -611,6 +642,109 @@ def _measure(value: object, *, whole: bool) -> int | float | None:
     if value != value or value <= 0:
         raise IntervalsStoreError("activity")
     return value
+
+
+def _stored_classification(value: object) -> dict | None:
+    """The stored classification object, or null. Extra keys and scores are refused."""
+    if value is None:
+        return None
+    if not isinstance(value, dict) or any(key not in _CLASSIFY_KEYS for key in value):
+        raise IntervalsStoreError("activity")
+    family = value.get("family")
+    if not isinstance(family, str) or family not in _FAMILIES:
+        raise IntervalsStoreError("activity")
+    codes = _reason_list(value.get("reason_codes"))
+    confidence = value.get("confidence", "")
+    if confidence is None:
+        confidence = ""
+    if not isinstance(confidence, str) or len(confidence) > 40:
+        raise IntervalsStoreError("activity")
+    ontology = value.get("ontology_version", "")
+    if ontology is None:
+        ontology = ""
+    if not isinstance(ontology, str) or ontology not in ("", *ONTOLOGY_VERSIONS):
+        raise IntervalsStoreError("activity")
+    stored = {
+        "family": family,
+        "reason_codes": codes,
+        "confidence": confidence,
+        "ontology_version": ontology,
+    }
+    if "read_confirmed" in value:
+        flag = value.get("read_confirmed")
+        if not isinstance(flag, bool):
+            raise IntervalsStoreError("activity")
+        stored["read_confirmed"] = flag
+    return stored
+
+
+def _stored_reference(value: object) -> dict | None:
+    """The stored reference 800, or null. Extra keys are refused."""
+    if value is None:
+        return None
+    if not isinstance(value, dict) or any(key not in _REFERENCE_KEYS for key in value):
+        raise IntervalsStoreError("activity")
+    stored: dict = {}
+    if "seconds" in value and value.get("seconds") is not None:
+        seconds = value.get("seconds")
+        if isinstance(seconds, Decimal):
+            seconds = float(seconds)
+        stored["seconds"] = _measure(seconds, whole=False)
+    if "reason_codes" in value:
+        stored["reason_codes"] = _reason_list(value.get("reason_codes"))
+    ontology = value.get("ontology_version", "")
+    if ontology is None:
+        ontology = ""
+    if ontology != "":
+        if not isinstance(ontology, str) or ontology not in ONTOLOGY_VERSIONS:
+            raise IntervalsStoreError("activity")
+        stored["ontology_version"] = ontology
+    elif "ontology_version" in value:
+        stored["ontology_version"] = ""
+    return stored
+
+
+def _reason_list(value: object) -> list[str]:
+    if value is None:
+        return []
+    if not isinstance(value, list) or len(value) > 40:
+        raise IntervalsStoreError("activity")
+    codes = []
+    for item in value:
+        codes.append(_plain(item, 80, required=True, code="activity"))
+    return codes
+
+
+def _public_classification(value: object) -> dict | None:
+    if not isinstance(value, dict):
+        return None
+    family = value.get("family")
+    if not isinstance(family, str) or family not in _FAMILIES:
+        return None
+    shown = {
+        "family": family,
+        "reason_codes": [code for code in (value.get("reason_codes") or []) if isinstance(code, str)],
+        "confidence": value.get("confidence") if isinstance(value.get("confidence"), str) else "",
+        "ontology_version": value.get("ontology_version") if isinstance(value.get("ontology_version"), str) else "",
+        "read_confirmed": value.get("read_confirmed") is True,
+    }
+    return shown
+
+
+def _public_reference(value: object) -> dict | None:
+    if not isinstance(value, dict):
+        return None
+    shown = {}
+    seconds = value.get("seconds")
+    if isinstance(seconds, (int, float)) and not isinstance(seconds, bool) and seconds > 0:
+        shown["seconds"] = seconds
+    codes = value.get("reason_codes")
+    if isinstance(codes, list):
+        shown["reason_codes"] = [code for code in codes if isinstance(code, str)]
+    version = value.get("ontology_version")
+    if isinstance(version, str):
+        shown["ontology_version"] = version
+    return shown or None
 
 
 def _stored_splits(value: object) -> list | None:

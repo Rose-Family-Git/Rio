@@ -95,6 +95,7 @@ async function install(
     stravaSeed?: boolean;
     intervals?: boolean;
     autoLaps?: boolean;
+    classified?: boolean;
   },
 ) {
   let signed = false;
@@ -203,6 +204,17 @@ async function install(
           ],
           auto_laps_merged: true,
           auto_laps_undo: false,
+        });
+      }
+      if (options.classified) {
+        Object.assign(body, {
+          device_activity_id: "reps1",
+          read_classification: {
+            family: "speed_endurance",
+            reason_codes: ["pace_near_reference_800"],
+            confidence: "high",
+            ontology_version: "rio/v0.3",
+          },
         });
       }
       return json(route, body);
@@ -552,6 +564,19 @@ test("confirm reps shows lap roles and undo restores the original laps", async (
   await page.getByRole("button", { name: "Undo" }).click();
   await expect(page.getByText("Auto-laps combined into one run")).toHaveCount(0);
   await expect(page.getByText("Lap 1 · warm-up")).toBeVisible();
+});
+
+test("a filled session shows the classification check without blocking the result form", async ({ page }) => {
+  await install(page, { session: "quality", autoLaps: true, classified: true });
+  await signIn(page);
+  await page.goto("/session?date=2026-11-10");
+  await expect(page.getByText("Read as: Speed endurance")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Looks right" })).toBeVisible();
+  await page.getByRole("button", { name: "Fix laps" }).click();
+  await expect(page.getByLabel("Lap 1 role")).toBeVisible();
+  await expect(page.getByLabel("Paste splits")).toBeVisible();
+  await page.getByLabel("Paste splits").fill("70 71 72 73 74 75");
+  await expect(page.getByRole("button", { name: "Confirm splits" })).toBeEnabled();
 });
 
 test("an extra activity has no Done form", async ({ page }) => {

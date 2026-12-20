@@ -25,6 +25,7 @@ import { activityNotice, displayDistance, formatDate } from "@/lib/plan";
 import type { ActivitiesResponse, RunCard } from "@/lib/types";
 import { ErrorText } from "./ErrorText";
 import { SourceLabel } from "./SourceLabel";
+import { ClassificationRead } from "./ClassificationRead";
 import { LogRun } from "./LogRun";
 import { PaceSection } from "./PaceSection";
 import "./vis-13.css";
@@ -320,6 +321,11 @@ function Run({ card }: { card: RunCard }) {
         <span className={`rio-badge rio-badge-${badgeKind(card.status)}`}>{card.status || "Extra"}</span>
       </header>
       <p className="rio-run-detail">{detail}</p>
+      <ClassificationRead
+        classification={card.classification}
+        activityId={card.activity_id || card.id}
+        date={card.date}
+      />
       {card.laps?.length ? (
         <table className="rio-laps">
           <thead>

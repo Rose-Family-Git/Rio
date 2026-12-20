@@ -60,6 +60,7 @@ import {
   useAthleteTeam,
 } from "./AthleteCoach";
 import { ErrorText, LoadError } from "./ErrorText";
+import { ClassificationRead } from "./ClassificationRead";
 import { LogRun } from "./LogRun";
 import { RaceCard } from "./RaceCard";
 import { SessionAdjust } from "./MissedSessionCard";
@@ -348,8 +349,11 @@ function Workout({
   onSaved: () => void;
 }) {
   const [offer, setOffer] = useState<BikeOffer | null>(null);
+  const params = useSearchParams();
   const [lapsUndone, setLapsUndone] = useState(session.auto_laps_undo === true);
   const [lapView, setLapView] = useState(session);
+  const [fixingLaps, setFixingLaps] = useState(params.get("fix") === "laps");
+  const [read, setRead] = useState(session.read_classification);
   const prescription = session.prescription;
   const note = session.note && session.viewed !== true ? session.note : null;
   const active = offer != null && (offer.offer || offer.swapped);
@@ -391,13 +395,34 @@ function Workout({
             />
           )
           : null;
+  const classifyRead = (
+    <ClassificationRead
+      classification={read}
+      activityId={lapView.device_activity_id || session.device_activity_id || session.activity_id}
+      date={session.date}
+      onFixLaps={() => {
+        setFixingLaps(true);
+        const node = document.getElementById("confirm-reps");
+        if (node) node.scrollIntoView({ block: "start" });
+      }}
+      onConfirmed={(next) => setRead(next)}
+    />
+  );
   const deviceLaps = (
     <DeviceLaps
+      key={(lapView.device_laps || []).map((lap) => lap.role || "work").join("-")}
       session={lapView}
       undone={lapsUndone}
+      editing={fixingLaps}
       onUndo={(next) => {
         setLapsUndone(next.auto_laps_undo === true);
         setLapView({ ...session, ...next });
+        if (next.read_classification) setRead(next.read_classification);
+      }}
+      onSaved={(next) => {
+        setLapView({ ...session, ...next });
+        if (next.read_classification) setRead(next.read_classification);
+        setFixingLaps(false);
       }}
     />
   );
@@ -479,6 +504,7 @@ function Workout({
               <Field label="Target outcome" value={session.target || "—"} />
             </Disclosure>
           ) : null}
+          {classifyRead}
           {deviceLaps}
           {log}
           {adjust}
@@ -649,33 +675,94 @@ const LAP_ROLE_LABEL: Record<string, string> = {
 function DeviceLaps({
   session,
   undone,
+  editing,
   onUndo,
+  onSaved,
 }: {
   session: SessionResponse;
   undone: boolean;
+  editing: boolean;
   onUndo: (next: {
     device_laps?: SessionResponse["device_laps"];
     auto_laps_merged?: boolean;
     auto_laps_undo?: boolean;
     classification?: SessionResponse["classification"];
+    read_classification?: SessionResponse["read_classification"];
+    original_laps?: SessionResponse["original_laps"];
+  }) => void;
+  onSaved: (next: {
+    device_laps?: SessionResponse["device_laps"];
+    auto_laps_merged?: boolean;
+    auto_laps_undo?: boolean;
+    classification?: SessionResponse["classification"];
+    read_classification?: SessionResponse["read_classification"];
     original_laps?: SessionResponse["original_laps"];
   }) => void;
 }) {
   const laps = session.device_laps || [];
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [roles, setRoles] = useState(laps.map((lap) => lap.role || "work"));
   if (!laps.length) return null;
   const merged = session.auto_laps_merged === true && !undone;
   return (
-    <div className="rio-confirm">
+    <div className="rio-confirm" id="confirm-reps">
       <p className="rio-mark-label">Confirm reps</p>
-      <ul className="rio-device-laps" aria-label="Lap roles">
-        {laps.map((lap, index) => (
-          <li key={`${lap.role || "work"}-${index}`}>
-            Lap {index + 1} · {LAP_ROLE_LABEL[lap.role || "work"] || "work"}
-          </li>
-        ))}
-      </ul>
+      {editing ? (
+        <ul className="rio-device-laps" aria-label="Lap roles">
+          {laps.map((lap, index) => (
+            <li key={`${lap.role || "work"}-${index}`}>
+              <label>
+                Lap {index + 1}
+                <select
+                  aria-label={`Lap ${index + 1} role`}
+                  value={roles[index] || "work"}
+                  onChange={(event) => {
+                    const next = roles.slice();
+                    next[index] = event.target.value;
+                    setRoles(next);
+                  }}
+                >
+                  <option value="warmup">warm-up</option>
+                  <option value="work">work</option>
+                  <option value="rest">rest</option>
+                  <option value="cooldown">cool-down</option>
+                </select>
+              </label>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <ul className="rio-device-laps" aria-label="Lap roles">
+          {laps.map((lap, index) => (
+            <li key={`${lap.role || "work"}-${index}`}>
+              Lap {index + 1} · {LAP_ROLE_LABEL[lap.role || "work"] || "work"}
+            </li>
+          ))}
+        </ul>
+      )}
+      {editing ? (
+        <button
+          type="button"
+          className="rio-secondary"
+          disabled={busy || previewing()}
+          onClick={() => {
+            if (previewing()) return;
+            setBusy(true);
+            setError("");
+            const splits = laps.map((lap, index) => ({ ...lap, role: roles[index] || lap.role || "work" }));
+            void api
+              .saveLaps(session.date, splits)
+              .then((body) => onSaved(body))
+              .catch((caught: unknown) => {
+                setError(caught instanceof ApiError ? caught.message : "Those laps could not be saved.");
+              })
+              .finally(() => setBusy(false));
+          }}
+        >
+          Save laps
+        </button>
+      ) : null}
       {merged ? (
         <>
           <p className="rio-settings-note">Auto-laps combined into one run</p>

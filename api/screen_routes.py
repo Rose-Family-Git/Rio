@@ -485,12 +485,74 @@ def session_auto_laps(day: str, body: AutoLapsBody, request: Request) -> dict:
     if found is None:
         raise ApiError(404, "That day is not in this season.")
     _attach_device_laps(request, who, season, found, undo=body.undo is True)
+    _persist_device_read(request, who, found, undo=body.undo is True)
     return {
         "date": day,
         "device_laps": found.get("device_laps") or [],
         "auto_laps_merged": found.get("auto_laps_merged") is True,
         "auto_laps_undo": found.get("auto_laps_undo") is True,
         "classification": found.get("classification"),
+        "read_classification": found.get("read_classification"),
+        "original_laps": found.get("original_laps") or [],
+    }
+
+
+class LapsBody(BaseModel):
+    splits: list = []
+
+
+@router.post("/activities/{activity_id}/looks-right")
+def activity_looks_right(activity_id: str, request: Request) -> dict:
+    """Mark the stored classification read as confirmed. Logging stays open."""
+    who, _resolved_view = _resolved(request)
+    from api.intervals_flow import store_for
+    from api.intervals_import import confirm_read
+    from ui.intervals_store import IntervalsStoreError
+
+    try:
+        store = store_for(request.app)
+        labeled = confirm_read(store, who.user_id, activity_id)
+    except (ApiError, IntervalsStoreError):
+        raise ApiError(503, "That read could not be saved.") from None
+    if not isinstance(labeled, dict):
+        raise ApiError(404, "That run has no stored read.")
+    return {"ok": True, "classification": labeled}
+
+
+@router.post("/sessions/{day}/laps")
+def session_laps(day: str, body: LapsBody, request: Request) -> dict:
+    """Save edited laps, then recompute and store the classification."""
+    who, resolved = _resolved(request)
+    season = open_season(who, request.app.state.directory, resolved["today"])
+    found = session_view(season, day, resolved)
+    if found is None:
+        raise ApiError(404, "That day is not in this season.")
+    from api.intervals_flow import store_for
+    from api.intervals_import import save_day_laps
+    from api.intervals_season import season_pair
+    from ui.intervals_store import IntervalsStoreError
+
+    try:
+        store = store_for(request.app)
+        _sessions, athlete = season_pair(
+            request.app.state.directory,
+            store,
+            who.user_id,
+            None,
+        )
+        view = save_day_laps(store, who.user_id, day, body.splits, athlete)
+    except (ApiError, IntervalsStoreError):
+        raise ApiError(503, "Those laps could not be saved.") from None
+    if not isinstance(view, dict):
+        raise ApiError(400, "Those laps could not be saved.")
+    _attach_device_laps(request, who, season, found, undo=True)
+    return {
+        "date": day,
+        "device_laps": found.get("device_laps") or view.get("device_laps") or [],
+        "auto_laps_merged": found.get("auto_laps_merged") is True,
+        "auto_laps_undo": True,
+        "classification": view.get("classification") or found.get("classification"),
+        "read_classification": view.get("stored_classification") or found.get("read_classification"),
         "original_laps": found.get("original_laps") or [],
     }
 
@@ -503,7 +565,7 @@ def _saved_undo(season, day: str) -> bool:
 
 def _attach_device_laps(request: Request, who, season, found: dict, *, undo: bool) -> None:
     from api.intervals_flow import store_for
-    from api.intervals_import import session_device_view
+    from api.intervals_import import session_device_view, stored_read_for_day
     from api.intervals_season import season_pair
     from ui.intervals_store import IntervalsStoreError
 
@@ -515,11 +577,16 @@ def _attach_device_laps(request: Request, who, season, found: dict, *, undo: boo
             who.user_id,
             None,
         )
-        view = session_device_view(store, who.user_id, str(found.get("date") or ""), athlete, undo=undo)
+        day = str(found.get("date") or "")
+        stored = stored_read_for_day(store, who.user_id, day)
+        view = session_device_view(store, who.user_id, day, athlete, undo=undo)
     except (ApiError, IntervalsStoreError):
         return
     except Exception:
         return
+    if isinstance(stored, dict):
+        found["read_classification"] = stored.get("classification")
+        found["device_activity_id"] = stored.get("activity_id") or found.get("device_activity_id") or ""
     if not isinstance(view, dict):
         return
     found["device_laps"] = view.get("device_laps") or []
@@ -527,7 +594,39 @@ def _attach_device_laps(request: Request, who, season, found: dict, *, undo: boo
     found["auto_laps_undo"] = view.get("auto_laps_undo") is True
     found["classification"] = view.get("classification")
     found["original_laps"] = view.get("original_laps") or []
-    found["device_activity_id"] = view.get("activity_id") or ""
+    found["device_activity_id"] = view.get("activity_id") or found.get("device_activity_id") or ""
+    if isinstance(view.get("stored_classification"), dict):
+        found["read_classification"] = view.get("stored_classification")
+
+
+def _persist_device_read(request: Request, who, found: dict, *, undo: bool) -> None:
+    from api.intervals_flow import store_for
+    from api.intervals_import import persist_day_classification
+    from api.intervals_season import season_pair
+    from ui.intervals_store import IntervalsStoreError
+
+    try:
+        store = store_for(request.app)
+        _sessions, athlete = season_pair(
+            request.app.state.directory,
+            store,
+            who.user_id,
+            None,
+        )
+        view = persist_day_classification(
+            store,
+            who.user_id,
+            str(found.get("date") or ""),
+            athlete,
+            undo=undo,
+        )
+    except (ApiError, IntervalsStoreError):
+        return
+    except Exception:
+        return
+    if isinstance(view, dict) and isinstance(view.get("stored_classification"), dict):
+        found["read_classification"] = view.get("stored_classification")
+        found["classification"] = view.get("classification") or found.get("classification")
 
 
 @router.patch("/settings")

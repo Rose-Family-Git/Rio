@@ -169,6 +169,13 @@ def build_cards(
         source_label = run.get("source_label")
         if isinstance(source_label, str) and source_label.strip():
             cards[-1]["source_label"] = " ".join(source_label.split())
+        labeled = run.get("classification")
+        if isinstance(labeled, dict) and labeled.get("family"):
+            cards[-1]["classification"] = labeled
+            ident = run.get("activity_id") or run.get("id")
+            if isinstance(ident, str) and ident:
+                cards[-1]["activity_id"] = ident[len("intervals-") :] if ident.startswith("intervals-") else ident
+            cards[-1]["date"] = on.isoformat()
     return cards
 
 
