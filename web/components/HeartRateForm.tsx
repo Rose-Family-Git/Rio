@@ -29,6 +29,7 @@ import type { HeartRateProfile } from "@/lib/types";
 import { ErrorText, LoadError } from "./ErrorText";
 import "./vis-11.css";
 import { SaveLabel } from "./present/SaveLabel";
+import { HrConsentPanel } from "./HrConsentPanel";
 
 type Mode = "onboarding" | "settings";
 
@@ -376,6 +377,7 @@ export function HeartRateForm({ profile, mode }: { profile: HeartRateProfile; mo
           </button>
         ) : null}
       </form>
+      {noMonitor ? null : <HrConsentPanel />}
       {mode === "settings" && noMonitor ? (
         <form className="rio-easy-form" onSubmit={savePace} noValidate>
           <label htmlFor="settings-easy-pace">Easy pace</label>

@@ -163,7 +163,10 @@ export function peekHome(justGenerated = false): HomeResponse | null {
 }
 
 export function isSignedOut(error: unknown): boolean {
-  return error instanceof ApiError && (error.status === 401 || error.status === 403);
+  if (!(error instanceof ApiError)) return false;
+  if (error.status === 401) return true;
+  if (error.status === 403 && error.reason === "terms_required") return false;
+  return error.status === 403;
 }
 
 function isWakeStatus(status: number): boolean {
@@ -199,14 +202,19 @@ async function requestOnce<T>(path: string, init?: RequestInit): Promise<T> {
   }
   if (!response.ok) {
     if (response.status === 401) noteUnauthorized(path);
+    const rawDetail = data && typeof data === "object" && "detail" in data ? data.detail : null;
     const detail =
-      data && typeof data === "object" && "detail" in data && typeof data.detail === "string"
-        ? data.detail
-        : "Something went wrong. Try again.";
+      typeof rawDetail === "string"
+        ? rawDetail
+        : rawDetail && typeof rawDetail === "object" && "code" in rawDetail && rawDetail.code === "terms_required"
+          ? "Please agree to the Terms and Privacy Policy to continue."
+          : "Something went wrong. Try again.";
     const reason =
-      data && typeof data === "object" && "reason_code" in data && typeof data.reason_code === "string"
-        ? data.reason_code
-        : "";
+      rawDetail && typeof rawDetail === "object" && "code" in rawDetail && typeof rawDetail.code === "string"
+        ? rawDetail.code
+        : data && typeof data === "object" && "reason_code" in data && typeof data.reason_code === "string"
+          ? data.reason_code
+          : "";
     throw new ApiError(response.status, detail, reason);
   }
   return data as T;
@@ -289,10 +297,42 @@ export const api = {
       body: JSON.stringify({ email, password }),
     }),
 
-  signUp: (name: string, email: string, password: string, username: string) =>
+  signUp: (name: string, email: string, password: string, username: string, legalAccepted = false, legalVersion = "") =>
     request<AuthResult>("/auth/sign-up", {
       method: "POST",
-      body: JSON.stringify({ name, email, password, username }),
+      body: JSON.stringify({
+        name,
+        email,
+        password,
+        username,
+        legal_accepted: legalAccepted,
+        legal_version: legalVersion,
+      }),
+    }),
+
+  acceptLegal: (legalVersion: string, source = "") =>
+    request<{ legal_accepted: boolean; legal_version: string }>("/legal/accept", {
+      method: "POST",
+      body: JSON.stringify({ legal_version: legalVersion, source }),
+    }),
+
+  legalStatus: () => request<{ legal_accepted: boolean; legal_version: string; reprompt: boolean }>("/legal/status"),
+
+  hrConsent: () =>
+    request<{ streams_opt_in: boolean; no_monitor: boolean; opt_in_at: string | null; opt_in_version: string | null }>(
+      "/hr-consent",
+    ),
+
+  saveHrConsent: (streamsOptIn: boolean) =>
+    request<{ streams_opt_in: boolean; no_monitor: boolean }>("/hr-consent", {
+      method: "PUT",
+      body: JSON.stringify({ streams_opt_in: streamsOptIn }),
+    }),
+
+  deleteHrData: () =>
+    request<{ streams_opt_in: boolean; no_monitor: boolean; deleted: boolean; message: string }>("/hr-consent/delete", {
+      method: "POST",
+      body: JSON.stringify({}),
     }),
 
   username: () => request<UsernameState>("/username"),

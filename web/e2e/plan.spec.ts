@@ -475,6 +475,7 @@ test("a brand-new account reaches Plan from Start and the week mark is not a but
   await page.getByLabel("Email").fill(email);
   await page.getByLabel("Password", { exact: true }).fill("correct-horse");
   await page.getByLabel("Username").fill(email.replace(/[^a-z0-9]/gi, "").slice(0, 20));
+  await page.getByRole("checkbox", { name: /I agree to the/ }).check();
   await page.getByRole("button", { name: "Create account" }).click();
   await saveMeasuredHeartRate(page);
   await expect(page.getByRole("heading", { name: "Your easy pace" })).toBeVisible();

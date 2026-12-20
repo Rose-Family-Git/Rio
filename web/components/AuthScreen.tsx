@@ -34,6 +34,8 @@ import {
 } from "@/lib/sign-in-loading";
 import { useLoadDeadline } from "@/lib/skeleton";
 import { USERNAME_HINT, usernameProblem } from "@/lib/username";
+import { LEGAL_VERSION, TERMS_ERROR } from "@/lib/legal";
+import { TermsCheck } from "./TermsCheck";
 
 const SIGNUP_FAILED = "The account could not be created.";
 const RESET_INVALID = "That reset link is no longer valid.";
@@ -548,6 +550,8 @@ export function CreateAccountScreen({ teams = false }: { teams?: boolean }) {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [username, setUsername] = useState("");
+  const [agreed, setAgreed] = useState(false);
+  const [termsError, setTermsError] = useState("");
   const [error, setError] = useState("");
   const [phase, setPhase] = useState<AuthPhase>("form");
   const [localFile, setLocalFile] = useState(false);
@@ -576,11 +580,17 @@ export function CreateAccountScreen({ teams = false }: { teams?: boolean }) {
       setError(problem);
       return;
     }
+    if (!agreed) {
+      setTermsError(TERMS_ERROR);
+      setError("");
+      return;
+    }
     const id = ++epoch.current;
     setPhase("submitting");
     setError("");
+    setTermsError("");
     try {
-      const created = await api.signUp(name, email, password, username);
+      const created = await api.signUp(name, email, password, username, true, LEGAL_VERSION);
       if (epoch.current !== id) return;
       if (created.confirm) {
         window.sessionStorage.setItem(SIGNUP_THANKS_KEY, email.trim());
@@ -718,6 +728,15 @@ export function CreateAccountScreen({ teams = false }: { teams?: boolean }) {
               <FieldError id="username-error" message={usernameError} />
               <p className="rio-field-hint" id="username-hint">{USERNAME_HINT}</p>
             </div>
+            <TermsCheck
+              id="create-terms"
+              checked={agreed}
+              error={termsError}
+              onChange={(next) => {
+                setAgreed(next);
+                if (next) setTermsError("");
+              }}
+            />
             <button className="rio-primary" type="submit" disabled={phase === "submitting"} aria-busy={phase === "submitting"}>
               {phase === "submitting" ? (
                 <>

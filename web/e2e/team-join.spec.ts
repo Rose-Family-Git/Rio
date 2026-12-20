@@ -215,6 +215,7 @@ test("sign-up can join a team before the rest of the app", async ({ page }) => {
   await page.locator("#email").fill("ada@example.com");
   await page.locator("#password").fill("password12");
   await page.locator("#username").fill("ada");
+  await page.getByRole("checkbox", { name: /I agree to the/ }).check();
   await page.getByRole("button", { name: "Create account" }).click();
   await expect(page.getByRole("heading", { name: "Join a team" })).toBeVisible();
   await expect(page.getByLabel("Heart rate")).not.toBeChecked();

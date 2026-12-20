@@ -46,6 +46,8 @@ class SignUpBody(BaseModel):
     password: str
     name: str
     username: str = ""
+    legal_accepted: bool = False
+    legal_version: str = ""
 
 
 class UsernameBody(BaseModel):
@@ -127,8 +129,11 @@ def _checked_username(body: SignUpBody, request: Request) -> str:
 
 @router.post("/sign-up")
 def sign_up(body: SignUpBody, request: Request, response: Response) -> dict:
+    from api.legal import record_signup, require_signup_accepted, store_pending
+
     directory = request.app.state.directory
     pending = _checked_username(body, request)
+    require_signup_accepted(body.legal_accepted is True, body.legal_version, hosted=directory is not None)
     if directory is None:
         try:
             created_email, _seal = create_account(
@@ -161,6 +166,16 @@ def sign_up(body: SignUpBody, request: Request, response: Response) -> dict:
         except AccountError as exc:
             raise_auth(exc)
         set_session_cookie(response, request.app.state.settings, sid, issued)
+        from api.identity import principal_from_cookie
+
+        who = principal_from_cookie(
+            request.app,
+            None,
+            request.app.state.accounts_path,
+            sid,
+        )
+        if who is not None:
+            record_signup(who, None, source="signup")
         return {
             "email": session.get("email") or "",
             "display_name": session.get("display_name") or "",
@@ -176,10 +191,24 @@ def sign_up(body: SignUpBody, request: Request, response: Response) -> dict:
         body.name,
         request.app.state.settings.frontend_origin,
         pending,
+        legal_pending=body.legal_accepted is True and body.legal_version == "2026-12-v1",
     )
     if outcome.get("confirm") is True:
+        user_id = str(outcome.get("user_id") or "")
+        if user_id:
+            store_pending(directory, user_id)
         return {"confirm": True, "message": outcome.get("message") or ""}
     set_session_cookie(response, request.app.state.settings, outcome["sid"], outcome["issued"])
+    from api.identity import principal_from_cookie
+
+    who = principal_from_cookie(
+        request.app,
+        directory,
+        request.app.state.accounts_path,
+        outcome["sid"],
+    )
+    if who is not None:
+        record_signup(who, directory, source="signup")
     return {
         "email": outcome.get("email") or "",
         "display_name": outcome.get("display_name") or "",

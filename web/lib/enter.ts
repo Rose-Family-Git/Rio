@@ -28,7 +28,8 @@ export function takeIntroMark(): boolean {
 let destinationInflight: Promise<AppPath> | null = null;
 
 /** Start the reads sign-in needs so they overlap the session probe. */
-export function warmDestinationReads(): void {
+export function warmDestinationReads(athlete?: { legal_accepted?: boolean } | null): void {
+  if (athlete && athlete.legal_accepted === false) return;
   void api.heartRate().catch(() => undefined);
   void api.currentSeason().catch(() => undefined);
 }
@@ -45,6 +46,7 @@ async function resolveDestination(athlete: Athlete): Promise<AppPath> {
   // Heart rate is a prompt on Home, not a gate. A missing reading does not
   // change where sign-in, Google, or the splash sends this runner.
   // The season read starts immediately so it overlaps the session probe.
+  if (athlete.legal_accepted === false) return "/home";
   const seasonPromise = api.currentSeason();
   if (needsEasyPace(athlete)) {
     void seasonPromise.catch(() => undefined);

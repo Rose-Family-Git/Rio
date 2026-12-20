@@ -286,6 +286,7 @@ test("a new account walks easy pace, the intro, then Start", async ({ page }) =>
   await expect(page.getByText("Use at least 8 characters.")).toBeVisible();
   await page.getByLabel("Password", { exact: true }).fill("correct-horse");
   await page.getByLabel("Username").fill("bealane");
+  await page.getByRole("checkbox", { name: /I agree to the/ }).check();
   await page.getByRole("button", { name: "Create account" }).click();
   await expect(page.getByRole("heading", { name: "Your easy pace" })).toBeVisible();
   await page.getByLabel("Easy pace").fill("abc");

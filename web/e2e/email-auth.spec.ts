@@ -34,6 +34,7 @@ test("hosted sign-up shows check your email and can resend", async ({ page }) =>
   await page.getByLabel("Email").fill("bea@example.com");
   await page.getByLabel("Password", { exact: true }).fill("correct-horse");
   await page.getByLabel("Username").fill("bealane");
+  await page.getByRole("checkbox", { name: /I agree to the/ }).check();
   await page.getByRole("button", { name: "Create account" }).click();
   await expect(page).toHaveURL(/\/create-account\/thanks$/);
   await expect(page.getByRole("heading", { name: "Thank you" })).toBeVisible();

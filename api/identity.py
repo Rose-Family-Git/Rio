@@ -188,6 +188,32 @@ def sign_in_hosted(directory, email: str, password: str) -> tuple[str, int, dict
     from api.username_flow import apply_pending
 
     apply_pending(directory, session)
+    from api.legal import apply_pending as apply_legal_pending
+    from api.identity import Principal
+
+    token = session.get("access_token") if isinstance(session, dict) else ""
+    user_id = str(session.get("user_id") or "") if isinstance(session, dict) else ""
+    if isinstance(token, str) and token and user_id:
+        try:
+            apply_legal_pending(
+                Principal(
+                    kind="hosted",
+                    email=str(session.get("email") or ""),
+                    display_name=str(session.get("display_name") or ""),
+                    user_id=user_id,
+                    role="athlete",
+                    token=token,
+                    refresh=None,
+                    seal=None,
+                    accounts_path=None,
+                    issued_at=0,
+                    sid="",
+                ),
+                directory,
+            )
+        except Exception:
+            # Sign-in stays open. App data still fails closed until acceptance can be read.
+            pass
     return _remember_hosted(directory, session, missing="Email or password does not match.")
 
 

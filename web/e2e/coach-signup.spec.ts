@@ -139,6 +139,7 @@ test("CS-01 validates, submits, and CS-02 shows the pending summary", async ({ p
   await page.getByLabel("Team or club name", { exact: true }).fill("Example Club");
   await page.getByLabel("I confirm I am 18 or older").check();
   await page.getByLabel("Coaching goals and background").fill("I coach a small adult group and want an 800 plan.");
+  await page.getByRole("checkbox", { name: /I agree to the/ }).check();
   await page.getByRole("button", { name: "Submit" }).click();
   await expect(page.getByRole("heading", { name: "Request submitted" })).toBeVisible();
   await expect(page.getByText("Your coach request was submitted and is waiting for admin approval.")).toBeVisible();

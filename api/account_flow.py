@@ -149,6 +149,7 @@ def sign_up_hosted(
     name: str,
     origin: str,
     username: str = "",
+    legal_pending: bool = False,
 ) -> dict:
     """Create the account. A confirmation-only project returns no session.
 
@@ -167,13 +168,38 @@ def sign_up_hosted(
             name,
             email_redirect_to=confirm_redirect_url(origin),
             username_pending=pending,
+            legal_pending=legal_pending,
         )
     except CloudAuthError as exc:
         if str(exc) == SIGNUP_CONFIRM:
-            return {"confirm": True, "message": SIGNUP_CONFIRM, "needs_username": pending == ""}
+            user_id = ""
+            finder = getattr(directory, "user_id_for_email", None)
+            if callable(finder):
+                found = finder(email)
+                user_id = found if isinstance(found, str) else ""
+            if legal_pending and user_id:
+                from api.legal import store_pending
+
+                store_pending(directory, user_id)
+            return {
+                "confirm": True,
+                "message": SIGNUP_CONFIRM,
+                "needs_username": pending == "",
+                "user_id": user_id,
+            }
         raise_auth(exc)
     if not isinstance(session, dict) or not session.get("access_token"):
-        return {"confirm": True, "message": SIGNUP_CONFIRM, "needs_username": pending == ""}
+        user_id = str(session.get("user_id") or "") if isinstance(session, dict) else ""
+        if legal_pending and user_id:
+            from api.legal import store_pending
+
+            store_pending(directory, user_id, token=str(session.get("access_token") or "") if isinstance(session, dict) else "")
+        return {
+            "confirm": True,
+            "message": SIGNUP_CONFIRM,
+            "needs_username": pending == "",
+            "user_id": user_id,
+        }
     if pending:
         session["username_pending"] = pending
     try:

@@ -10,6 +10,7 @@ import { Footer } from "./Footer";
 import { Nav } from "./Nav";
 import { RequireUser } from "./RequireUser";
 import { HeartRateSettings } from "./HeartRateForm";
+import { HrConsentPanel } from "./HrConsentPanel";
 import { IntervalsPanel } from "./IntervalsPanel";
 import { UploadRuns } from "./UploadRuns";
 import { INTERVALS_DISCONNECT, INTERVALS_PERMISSION } from "@/lib/intervals-permission";
@@ -887,6 +888,7 @@ function SettingsBody({ teams }: { teams: boolean }) {
 
         <Expander id="toc-privacy" title="Privacy" defaultOpen={section === "toc-privacy"}>
           <p className="rio-settings-note">{clearNote}</p>
+          <HrConsentPanel />
         </Expander>
 
         <Expander id="toc-about" title="About" defaultOpen={section === "toc-about"}>

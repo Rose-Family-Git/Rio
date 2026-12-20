@@ -7,6 +7,8 @@ import { ApiError, api } from "@/lib/api";
 import { destinationAfterSignIn } from "@/lib/enter";
 import { USERNAME_HINT, usernameProblem } from "@/lib/username";
 import { useAuth } from "@/lib/auth";
+import { needsTerms } from "@/lib/legal";
+import { TermsGate } from "./TermsGate";
 import { AuthBackdrop } from "./AuthBackdrop";
 import { ErrorText } from "./ErrorText";
 import { Footer, PhotoCredit } from "./Footer";
@@ -27,10 +29,13 @@ export function UsernameFinish({ leaveHref }: { leaveHref?: string }) {
 
 function UsernameForm({ leaveHref }: { leaveHref?: string }) {
   const router = useRouter();
-  const { athlete } = useAuth();
+  const { athlete, refresh } = useAuth();
   const [username, setUsername] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  if (needsTerms(athlete)) {
+    return <TermsGate lede="Agree first. The username step comes after." onAccepted={() => void refresh()} />;
+  }
 
   async function onSubmit(event: React.FormEvent) {
     event.preventDefault();

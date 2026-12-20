@@ -1,0 +1,66 @@
+.rio-terms-gate {
+  min-height: 100dvh;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  padding: 48px 16px;
+  background-color: var(--paper);
+  color: var(--ink);
+}
+
+.rio-terms-gate-card {
+  width: min(720px, 100%);
+}
+
+.rio-terms-gate h1 {
+  font-size: 32px;
+  line-height: 40px;
+  margin: 0 0 16px;
+}
+
+.rio-terms-gate-list {
+  margin: 16px 0;
+  padding-left: 24px;
+}
+
+.rio-terms-gate-list li {
+  margin: 8px 0;
+}
+
+.rio-terms-gate-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  margin-top: 16px;
+}
+
+.rio-legal-check {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  min-height: 44px;
+}
+
+.rio-legal-check input {
+  width: 24px;
+  height: 24px;
+  margin-top: 8px;
+  flex: 0 0 auto;
+}
+
+.rio-legal-check a:focus-visible,
+.rio-legal-check input:focus-visible,
+.rio-terms-gate button:focus-visible,
+.rio-hr-consent input:focus-visible,
+.rio-hr-consent button:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+
+.rio-hr-consent {
+  margin-top: 24px;
+}
+
+.rio-hr-consent .rio-legal-check {
+  margin-top: 16px;
+}

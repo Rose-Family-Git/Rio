@@ -1,11 +1,14 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
+import { TERMS_ERROR } from "@/lib/legal";
+import { TermsCheck } from "./TermsCheck";
 
 export type FieldErrors = {
   name?: string;
   adult?: string;
   goals?: string;
+  terms?: string;
 };
 
 export function CoachSignUpForm({
@@ -19,6 +22,7 @@ export function CoachSignUpForm({
   const [team, setTeam] = useState("");
   const [adult, setAdult] = useState(false);
   const [goals, setGoals] = useState("");
+  const [agreed, setAgreed] = useState(false);
   const [errors, setErrors] = useState<FieldErrors>({});
 
   async function submit(event: FormEvent<HTMLFormElement>) {
@@ -27,8 +31,9 @@ export function CoachSignUpForm({
     if (name.trim() === "") next.name = "Enter your name.";
     if (!adult) next.adult = "Confirm you are 18 or older.";
     if (goals.trim() === "") next.goals = "Describe your coaching goals and background.";
+    if (!agreed) next.terms = TERMS_ERROR;
     setErrors(next);
-    if (next.name || next.adult || next.goals) return;
+    if (next.name || next.adult || next.goals || next.terms) return;
     await onSubmit({
       full_name: name.trim(),
       team_or_club: team.trim(),
@@ -106,6 +111,15 @@ export function CoachSignUpForm({
           </p>
         ) : null}
       </div>
+      <TermsCheck
+        id="cs-terms"
+        checked={agreed}
+        error={errors.terms}
+        onChange={(next) => {
+          setAgreed(next);
+          if (next) setErrors((current) => ({ ...current, terms: undefined }));
+        }}
+      />
       <button className="rio-cs-primary" type="submit" disabled={busy}>
         Submit
       </button>

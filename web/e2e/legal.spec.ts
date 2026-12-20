@@ -20,7 +20,7 @@ test("privacy and terms are public pages with footer links", async ({ page }) =>
   await expect(page.getByRole("heading", { name: "Public username" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Reviews" })).toBeVisible();
   await expect(page.getByText("Keep my review").first()).toBeVisible();
-  await expect(page.getByText("The box starts unchecked.")).toBeVisible();
+  await expect(page.getByText("The box starts unchecked.").first()).toBeVisible();
   await expect(
     page.getByText("Google's sign-in script loads only after you tap Continue with Google"),
   ).toBeVisible();
@@ -74,7 +74,7 @@ test("privacy and terms are public pages with footer links", async ({ page }) =>
   await expect(page.getByRole("link", { name: "Terms" })).toBeVisible();
 
   await page.goto("/create-account");
-  await expect(page.getByRole("link", { name: "Privacy" })).toBeVisible();
-  await expect(page.getByRole("link", { name: "Terms" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Privacy" }).first()).toBeVisible();
+  await expect(page.getByRole("link", { name: "Terms" }).first()).toBeVisible();
   await expect(page.getByText("Photo by Steve Pancrate on Pexels")).toBeVisible();
 });
