@@ -11,7 +11,7 @@ test("SV1-SV4 landing, one phone bar, account menu, and auth width stay in the C
   assert.match(enhance, /\.rio-splash \.rio-brand-owned \{[\s\S]*?font-size: 16px;/);
   assert.match(enhance, /@media \(min-width: 1024px\) \{[\s\S]*?\.rio-splash-actions \{[\s\S]*?position: absolute;/);
   assert.match(css, /--rio-bottom-bar: 56px;/);
-  assert.match(css, /\.rio-subnav \{[\s\S]*?bottom: calc\(var\(--rio-bottom-bar\) \+ env\(safe-area-inset-bottom\)\);/);
+  assert.match(css, /@media \(max-width: 720px\)[\s\S]*?\.rio-subnav \{[\s\S]*?position: relative;/);
   assert.match(css, /\.rio-links \{[\s\S]*?height: calc\(var\(--rio-bottom-bar\) \+ env\(safe-area-inset-bottom\)\);/);
   assert.match(nav, /aria-controls="rio-account-menu"/);
   assert.match(nav, /Settings[\s\S]*?Profile[\s\S]*?Start session[\s\S]*?Log out/);

@@ -726,7 +726,15 @@ html[data-rio-vt] .rio-stagger > * { animation: none; }
 }
 .rio-v3 .rio-bodies { width: 100%; margin-left: 0; margin-right: 0; }
 @media (max-width: 767px) {
-  .rio-v3 .rio-phase-bar { overflow-x: auto; scroll-snap-type: x mandatory; min-width: 0; max-width: 100%; }
+  .rio-v3 .rio-phase-bar {
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    min-width: 0;
+    max-width: 100%;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+  }
+  .rio-v3 .rio-phase-bar::-webkit-scrollbar { display: none; }
   .rio-v3 .rio-phase { min-width: 96px; scroll-snap-align: start; }
   .rio-v3 .rio-cal-label { font-size: var(--fs-floor); line-height: 18px; }
 }
@@ -1057,7 +1065,17 @@ html[data-rio-vt] .rio-stagger > * { animation: none; }
 .rio-v3 .rio-expander-danger { margin-top: 32px; border-color: var(--danger); }
 .rio-v3 .rio-expander-danger summary { color: var(--danger); }
 @media (max-width: 1279px) {
-  .rio-v3 .rio-settings-index { position: sticky; top: var(--nav-h); flex-direction: row; overflow-x: auto; background: var(--paper); z-index: 4; }
+  .rio-v3 .rio-settings-index {
+    position: sticky;
+    top: var(--nav-h);
+    flex-direction: row;
+    overflow-x: auto;
+    background: var(--paper);
+    z-index: 4;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+  }
+  .rio-v3 .rio-settings-index::-webkit-scrollbar { display: none; }
 }
 .rio-v3 .rio-past-list { display: grid; gap: 16px; }
 @media (min-width: 768px) { .rio-v3 .rio-past-list { grid-template-columns: 1fr 1fr; } }
@@ -1923,6 +1941,8 @@ html[data-rio-visit="returning"] .rio-splash {
   }
   .rio-subnav { scrollbar-width: none; }
   .rio-subnav::-webkit-scrollbar { display: none; }
+  .rio-v3 .rio-settings-index { scrollbar-width: none; }
+  .rio-v3 .rio-settings-index::-webkit-scrollbar { display: none; }
   .rio-v3.page-home .rio-stat-row { grid-auto-rows: 1fr; }
   .rio-v3.page-home .rio-stat-value { font-size: 18px; line-height: 24px; }
 }
@@ -2238,18 +2258,22 @@ html[data-rio-visit="returning"] .rio-splash {
     height: 44px;
     min-height: 44px;
     padding: 0 12px;
-    border: 1px solid rgba(244, 241, 236, 0.35);
+    border: var(--hairline);
     border-radius: var(--radius-pill);
+    background: var(--surface);
+    color: var(--ink);
     font-size: 13px;
     font-weight: 600;
     line-height: 16px;
   }
+  .rio-subnav a:hover { color: var(--ink); }
   .rio-subnav a.is-active {
-    background: #fff;
-    color: var(--nav);
-    border-color: #fff;
+    background: var(--chip-on-bg);
+    color: var(--chip-on-ink);
+    border-color: transparent;
     box-shadow: none;
   }
+  .rio-subnav a.is-active:hover { color: var(--chip-on-ink); }
 }
 
 /* Paper keeps the grain. Photo heroes set their own image. */

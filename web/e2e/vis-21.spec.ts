@@ -81,21 +81,27 @@ test("SV1 the landing eyebrow is 16px white and the desktop CTA sits in the top 
   expect(button?.height).toBeGreaterThanOrEqual(48);
 });
 
-test("SV2 the phone sub-nav sits on the page bar with no gap", async ({ page }) => {
+test("SV2 the phone sub-nav sits in page flow above one bottom bar", async ({ page }) => {
   await signedIn(page);
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/library");
   await expect(page.getByRole("button", { name: "Menu" })).toBeVisible();
   const seam = await page.evaluate(() => {
-    const links = document.querySelector(".rio-links")?.getBoundingClientRect();
-    const sub = document.querySelector(".rio-subnav")?.getBoundingClientRect();
+    const links = document.querySelector(".rio-links");
+    const sub = document.querySelector(".rio-subnav");
+    const linksBox = links?.getBoundingClientRect();
+    const subBox = sub?.getBoundingClientRect();
     return {
-      linksTop: links?.top ?? 0,
-      subBottom: sub?.bottom ?? 0,
-      linksBottom: links?.bottom ?? 0,
+      subPosition: sub ? getComputedStyle(sub).position : "",
+      linksPosition: links ? getComputedStyle(links).position : "",
+      subBottom: subBox?.bottom ?? 0,
+      linksTop: linksBox?.top ?? 0,
+      linksBottom: linksBox?.bottom ?? 0,
     };
   });
-  expect(Math.abs(seam.subBottom - seam.linksTop)).toBeLessThanOrEqual(1);
+  expect(seam.subPosition).toBe("relative");
+  expect(seam.linksPosition).toBe("fixed");
+  expect(seam.subBottom).toBeLessThan(seam.linksTop);
   expect(seam.linksBottom).toBeGreaterThan(844 - 2);
 });
 

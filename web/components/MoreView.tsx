@@ -27,8 +27,10 @@ function MoreBody({ reviewsOn }: { reviewsOn: boolean }) {
   const layoutReviews = useReviewsEnabled();
   const showReviews = reviewsOn && layoutReviews;
   const listed = showReviews ? MORE_LINKS : MORE_LINKS.filter((item) => !item.href.startsWith("/review"));
-  const links =
-    teamsEnabled() && athlete?.role !== "coach"
+  const coach = teamsEnabled() && athlete?.role === "coach";
+  const links = coach
+    ? [{ href: "/team", label: "Team", blurb: "Your athletes, sessions, and team notes." }, ...listed]
+    : teamsEnabled() && athlete?.role !== "coach"
       ? [
           ...listed.slice(0, 4),
           { href: "/coach-signup", label: "Coach sign-up", blurb: "Apply to coach. An admin reviews the request." },
