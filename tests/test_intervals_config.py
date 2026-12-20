@@ -236,6 +236,7 @@ def test_modules_do_not_call_out_or_store_a_credential() -> None:
     # 045 is the backfill cursor from INT-06. 048 is the webhook cursor from INT-07.
     # 050 is the dedupe columns from INT-09. 052 raises the shared daily budget.
     # 054 stores the classification on intervals_activities.
+    # 056 stores summary average and max heart rate on intervals_activities.
     # Any other intervals file is refused.
     allowed = {
         "043_intervals.sql",
@@ -244,6 +245,7 @@ def test_modules_do_not_call_out_or_store_a_credential() -> None:
         "050_intervals_dedupe.sql",
         "052_intervals_budget.sql",
         "054_intervals_classification.sql",
+        "056_intervals_summary_hr.sql",
     }
     if "043_intervals.sql" not in named or any(name not in allowed for name in named):
         raise AssertionError(named)

@@ -1339,8 +1339,11 @@ def _match_block(match: object, units: str) -> dict | None:
     volume = meters_text(match.get("work_m"))
     shown = display_distance(volume, units) if volume else ""
     heart = ""
-    if match.get("heart_rate") is not None:
-        heart = heart_rate_text({"average_heartrate": match.get("heart_rate")}) or ""
+    bpm = match.get("heart_rate")
+    if bpm is None:
+        bpm = match.get("average_hr")
+    if bpm is not None:
+        heart = heart_rate_text({"average_heartrate": bpm}) or ""
     if not reps and not shown and not heart:
         return None
     return {"reps": reps, "work": shown, "heart_rate": heart}
@@ -1364,8 +1367,11 @@ def logged_activities(activities: object, units: str) -> list[dict]:
         volume = meters_text(row.get("work_m"))
         shown = display_distance(volume, units) if volume else ""
         heart = ""
-        if row.get("heart_rate") is not None:
-            heart = heart_rate_text({"average_heartrate": row.get("heart_rate")}) or ""
+        bpm = row.get("heart_rate")
+        if bpm is None:
+            bpm = row.get("average_hr")
+        if bpm is not None:
+            heart = heart_rate_text({"average_heartrate": bpm}) or ""
         name = row.get("name")
         title = name.strip() if isinstance(name, str) and name.strip() else "Activity"
         logged = {

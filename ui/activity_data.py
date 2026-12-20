@@ -116,7 +116,7 @@ def all_activities(activities: object, *, date_format: str = "iso") -> list[dict
         meters = _whole_meters(activity.get("distance"))
         if meters == 0:
             meters = None
-        bpm = _bpm(activity.get("heart_rate"))
+        bpm = _bpm(activity.get("heart_rate") if activity.get("heart_rate") is not None else activity.get("average_hr"))
         if meters is None and bpm is None:
             continue
         day = activity.get("date") if isinstance(activity.get("date"), str) else ""
@@ -255,9 +255,12 @@ def _title(row: dict) -> str:
 
 
 def _hr(row: dict) -> str:
-    if "heart_rate" not in row or row.get("heart_rate") is None:
+    bpm = row.get("heart_rate")
+    if bpm is None:
+        bpm = row.get("average_hr")
+    if bpm is None:
         return "—"
-    text = heart_rate_text({"average_heartrate": row.get("heart_rate")})
+    text = heart_rate_text({"average_heartrate": bpm})
     return text if text else "—"
 
 
@@ -362,7 +365,7 @@ def session_rows(
             covered.add(day)
         template_id, codes = _template(planned.get(day), activity)
         listed_m = _whole_meters(activity.get("work_m"))
-        listed_hr = _bpm(activity.get("heart_rate"))
+        listed_hr = _bpm(activity.get("heart_rate") if activity.get("heart_rate") is not None else activity.get("average_hr"))
         file_m = _whole_meters(distances.get(day)) if day else None
         file_hr = _bpm(rates.get(day)) if day else None
         counts = counts_toward_number(activity)

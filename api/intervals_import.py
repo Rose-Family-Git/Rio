@@ -35,7 +35,19 @@ VERIFIED_FIELDS = ("id", "start_date_local", "distance", "moving_time")
 
 # Present on some hub bodies. Missing, null, or a shape we do not know is skipped.
 # Nested interval keys are type, distance, and elapsed_time.
-OPTIONAL_FIELDS = ("name", "type", "elapsed_time", "icu_intervals")
+# Summary heart rate is read from the body already fetched. No extra hub call.
+OPTIONAL_FIELDS = (
+    "name",
+    "type",
+    "elapsed_time",
+    "icu_intervals",
+    "average_heartrate",
+    "max_heartrate",
+    "average_hr",
+    "max_hr",
+)
+HR_MIN = 30
+HR_MAX = 230
 
 _RUN = "Run"
 _ID = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_-]{0,79}$")
@@ -95,7 +107,32 @@ def to_row(activity: dict) -> dict | None:
     row["device_name"] = _device(activity)
     row["hub_source"] = _hub_source(activity)
     row["strava_stub"] = is_strava_stub(activity)
+    average_hr, max_hr = _summary_pair(activity, stub=row["strava_stub"] is True)
+    row["average_hr"] = average_hr
+    row["max_hr"] = max_hr
     return row
+
+
+def summary_bpm(value: object) -> int | None:
+    """A summary heart rate in 30–230 bpm, or None. Zero is not stored."""
+    if isinstance(value, bool) or value is None:
+        return None
+    if isinstance(value, str):
+        text = value.strip()
+        if not text:
+            return None
+        try:
+            value = float(text)
+        except ValueError:
+            return None
+    if not isinstance(value, (int, float)):
+        return None
+    if value != value:
+        return None
+    bpm = int(round(float(value)))
+    if bpm < HR_MIN or bpm > HR_MAX:
+        return None
+    return bpm
 
 
 def import_activity(store, user_id: str, activity: dict, *, sessions: list | None = None, athlete: object = None) -> dict | None:
@@ -151,6 +188,8 @@ def import_activities(
     results = [_finish(row, who) for row in fresh]
     if results:
         put_activities(store, user_id, [_stored_row(row) for row in results])
+        if getattr(store, "rio_hr_columns_missing", False) is True:
+            _LOG.info("hr columns missing")
         for row in results:
             _log(row["activity_id"])
     results.extend(kept)
@@ -288,6 +327,8 @@ def _from_stored(row: dict) -> dict:
         kept["moving_seconds"] = row.get("moving_seconds")
     if row.get("elapsed_seconds") is not None:
         kept["elapsed_seconds"] = row.get("elapsed_seconds")
+    kept["average_hr"] = summary_bpm(row.get("average_hr"))
+    kept["max_hr"] = summary_bpm(row.get("max_hr"))
     if isinstance(row.get("classification"), dict):
         kept["classification"] = row["classification"]
     if isinstance(row.get("reference"), dict):
@@ -318,6 +359,8 @@ def _stored_row(row: dict) -> dict:
     stored["strava_stub"] = row.get("strava_stub") is True
     stored["classification"] = row.get("classification") if isinstance(row.get("classification"), dict) else None
     stored["reference"] = row.get("reference") if isinstance(row.get("reference"), dict) else None
+    stored["average_hr"] = summary_bpm(row.get("average_hr"))
+    stored["max_hr"] = summary_bpm(row.get("max_hr"))
     return stored
 
 
@@ -360,6 +403,12 @@ def _public(row: dict) -> dict:
         shown["hub_source"] = hub_source
     if row.get("strava_stub") is True:
         shown["strava_stub"] = True
+    average_hr = summary_bpm(row.get("average_hr"))
+    max_hr = summary_bpm(row.get("max_hr"))
+    if average_hr is not None:
+        shown["average_hr"] = average_hr
+    if max_hr is not None:
+        shown["max_hr"] = max_hr
     return shown
 
 
@@ -571,6 +620,19 @@ def _hub_source(activity: dict) -> str:
     return ""
 
 
+def _summary_pair(activity: dict, *, stub: bool) -> tuple[int | None, int | None]:
+    """Summary average and max. A Strava stub stores neither."""
+    if stub:
+        return None, None
+    average = summary_bpm(activity.get("average_hr"))
+    if average is None:
+        average = summary_bpm(activity.get("average_heartrate"))
+    maximum = summary_bpm(activity.get("max_hr"))
+    if maximum is None:
+        maximum = summary_bpm(activity.get("max_heartrate"))
+    return average, maximum
+
+
 def _scored(value: object) -> bool:
     if isinstance(value, dict):
         for key in value:
@@ -748,6 +810,8 @@ def _rewrite_activity(store, user_id: str, activity_id: str, updates: dict) -> N
         "strava_stub": row.get("strava_stub") is True,
         "classification": row.get("classification") if isinstance(row.get("classification"), dict) else None,
         "reference": row.get("reference") if isinstance(row.get("reference"), dict) else None,
+        "average_hr": summary_bpm(row.get("average_hr")),
+        "max_hr": summary_bpm(row.get("max_hr")),
     }
     if row.get("distance_m") is not None:
         payload["distance_m"] = row.get("distance_m")

@@ -26,7 +26,7 @@ from fastapi import APIRouter, Request, Response
 from api.activity_dedupe import same_run
 from api.errors import ApiError
 from api.intervals_flow import store_for
-from api.intervals_import import import_activities
+from api.intervals_import import import_activities, summary_bpm
 from api.intervals_season import season_pair
 from api.routes import _resolved
 from ui.activity_files import MAX_UPLOAD_BYTES, ActivityFileError, parse_activity_file
@@ -249,6 +249,12 @@ def _hub_from_row(row: dict) -> dict:
                 intervals.append(item)
         if intervals:
             body["icu_intervals"] = intervals
+    average_hr = summary_bpm(row.get("average_hr"))
+    max_hr = summary_bpm(row.get("max_hr"))
+    if average_hr is not None:
+        body["average_hr"] = average_hr
+    if max_hr is not None:
+        body["max_hr"] = max_hr
     return body
 
 
