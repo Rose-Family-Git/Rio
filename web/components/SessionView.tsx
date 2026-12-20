@@ -70,6 +70,7 @@ import { SaveFlash } from "./present/SaveLabel";
 import { ResultNumber } from "./ResultNumber";
 import "./vis-12.css";
 import "./ux-02d.css";
+import "./ux-02a.css";
 
 type Mode = "loading" | "missing" | "nodate" | "bad" | "ready" | "rest" | "activity" | "error";
 type SessionTab = "workout" | "details" | "log";
@@ -468,6 +469,7 @@ function Workout({
 
   return (
     <div className="rio-session-stack">
+      <StretchLink today={session.date} />
       <div className="rio-segments rio-session-sections" role="tablist" aria-label="Session section">
         {SESSION_TABS.map((item) => (
           <button
@@ -622,6 +624,7 @@ function RaceSession({
   const note = session.note && session.viewed !== true ? session.note : null;
   return (
     <div className="rio-session-stack rio-race-day">
+      <StretchLink today={session.date} />
       <section className="rio-session-group" aria-label="Before the race">
         <p className="rio-eyebrow">Before the race</p>
         {before.map((block) => (

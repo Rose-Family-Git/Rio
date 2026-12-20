@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { capacityClass, countLabel, focusPurposeWord, libraryGroups } from "./library.ts";
+import { LIBRARY_PAGE, capacityClass, countLabel, focusPurposeWord, libraryGroups, libraryPage } from "./library.ts";
 
 test("one workout stays singular", () => {
   assert.equal(countLabel(0), "0 workouts");
@@ -33,6 +33,14 @@ test("workouts group by capacity for jump links", () => {
       ["lib-group", "—", 1],
     ],
   );
+});
+
+test("the library first page is twenty workouts", () => {
+  const rows = Array.from({ length: 25 }, (_, index) => index);
+  assert.equal(LIBRARY_PAGE, 20);
+  assert.deepEqual(libraryPage(rows, LIBRARY_PAGE), rows.slice(0, 20));
+  assert.deepEqual(libraryPage(rows, 40), rows);
+  assert.deepEqual(libraryPage(rows, 0), []);
 });
 
 test("focus purpose words stay build recover sharpen", () => {

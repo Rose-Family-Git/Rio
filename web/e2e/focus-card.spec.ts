@@ -1,5 +1,4 @@
 import { devices, expect, test, type Page, type Route } from "@playwright/test";
-import { FOCUS_CLIP_POSTER, FOCUS_CLIP_SRC } from "../lib/focus-clip";
 
 const athlete = {
   id: "ada",
@@ -74,7 +73,7 @@ function deviceContext(name: (typeof DEVICES)[number]["name"]) {
 }
 
 for (const item of DEVICES) {
-  test(`${item.name}: a ${item.presentation} opens in 250 ms, then Play starts the poster clip`, async ({ browser }) => {
+  test(`${item.name}: a ${item.presentation} opens in 250 ms and shows the workout text`, async ({ browser }) => {
     const context = await browser.newContext(deviceContext(item.name));
     const page = await context.newPage();
     try {
@@ -84,11 +83,6 @@ for (const item of DEVICES) {
       expect(policy).toContain("media-src 'self'");
       expect(policy).not.toContain("youtube");
       expect(policy).not.toContain("vimeo");
-
-      const poster = await page.request.get(FOCUS_CLIP_POSTER);
-      const clip = await page.request.get(FOCUS_CLIP_SRC);
-      expect(poster.status()).toBe(200);
-      expect(clip.status()).toBe(200);
 
       await page.getByRole("button", { name: /6 × 400 m, 90 s rest/ }).click();
       const dialog = page.getByTestId("library-focus");
@@ -142,20 +136,33 @@ for (const item of DEVICES) {
         expect(centred).toBe(true);
       }
 
-      const video = dialog.locator("video");
-      await expect(video).toHaveAttribute("poster", FOCUS_CLIP_POSTER);
-      await expect(video).toHaveAttribute("src", FOCUS_CLIP_SRC);
-      await expect(video).toHaveAttribute("preload", "none");
-      await expect(video).not.toHaveAttribute("autoplay");
-      await expect(video).toHaveJSProperty("paused", true);
-      const play = dialog.getByRole("button", { name: "Play" });
-      const playBox = await play.boundingBox();
-      expect(playBox && playBox.width >= 44 && playBox.height >= 44).toBe(true);
-      await page.screenshot({ path: `test-results/focus-${item.presentation}-poster.png` });
-      await play.click();
-      await expect(play).toHaveCount(0);
-      await expect(video).toHaveJSProperty("controls", true);
-      await expect.poll(async () => video.evaluate((el) => el instanceof HTMLVideoElement && !el.paused && el.currentTime > 0)).toBe(true);
+      await expect(dialog.locator("video")).toHaveCount(0);
+      await expect(dialog.getByRole("button", { name: "Play" })).toHaveCount(0);
+      await expect(dialog.getByTestId("focus-clip")).toHaveCount(0);
+      await expect(dialog.getByText("Sets and reps")).toBeVisible();
+      await expect(dialog.getByText("Purpose")).toBeVisible();
+      await expect(dialog.getByText("Pace")).toBeVisible();
+      const close = dialog.getByRole("button", { name: "Close" });
+      const closeBox = await close.boundingBox();
+      expect(closeBox && Math.round(closeBox.width) === 44 && Math.round(closeBox.height) === 44).toBe(true);
+      const panel = await dialog.boundingBox();
+      expect(panel && closeBox && closeBox.x + closeBox.width <= panel.x + panel.width + 1).toBe(true);
+      expect(panel && closeBox && closeBox.y >= panel.y - 1).toBe(true);
+      expect(panel && closeBox && closeBox.x > panel.x + panel.width / 2).toBe(true);
+      const closeStyle = await close.evaluate((node) => {
+        const css = getComputedStyle(node);
+        return { background: css.backgroundColor, border: css.borderTopWidth };
+      });
+      expect(closeStyle.background === "rgba(0, 0, 0, 0)" || closeStyle.background === "transparent").toBe(true);
+      const prev = dialog.getByRole("button", { name: "Previous workout" });
+      const footer = dialog.locator(".rio-lib-focus-footer");
+      await expect(footer.getByRole("button", { name: "Previous workout" })).toBeVisible();
+      await expect(footer.getByRole("button", { name: "Next workout" })).toBeVisible();
+      const prevBox = await prev.boundingBox();
+      const paceBox = await dialog.getByText("Pace").boundingBox();
+      expect(prevBox && paceBox && prevBox.y > paceBox.y).toBe(true);
+      const overflow = await dialog.evaluate((node) => getComputedStyle(node).scrollbarWidth);
+      expect(overflow === "none" || overflow === "").toBe(true);
       await page.screenshot({ path: `test-results/focus-${item.presentation}.png` });
     } finally {
       await context.close();
@@ -182,7 +189,8 @@ test("reduced motion shows the sheet without the open travel", async ({ browser 
     expect(style.name).toBe("none");
     expect(style.opacity).toBe("1");
     expect(style.transform === "none" || style.transform === "matrix(1, 0, 0, 1, 0, 0)").toBe(true);
-    await expect(dialog.getByRole("button", { name: "Play" })).toBeVisible();
+    await expect(dialog.getByRole("button", { name: "Close" })).toBeVisible();
+    await expect(dialog.locator("video")).toHaveCount(0);
   } finally {
     await context.close();
   }

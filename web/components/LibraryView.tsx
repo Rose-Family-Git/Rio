@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
 import { Footer } from "./Footer";
 import { LibraryFocusCard } from "./LibraryFocusCard";
@@ -9,11 +10,19 @@ import { RequireUser } from "./RequireUser";
 import { ApiError, api, isSignedOut } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { feedbackSurface } from "@/lib/feedback";
-import { capacityClass, countLabel, libraryGroups } from "@/lib/library";
+import { LIBRARY_PAGE, capacityClass, countLabel, libraryGroups, libraryPage } from "@/lib/library";
 import { STAGGER_HOLD_MS, staggerPlays } from "@/lib/motion";
 import type { LibraryFocus, LibraryResponse } from "@/lib/types";
 import { ErrorText } from "./ErrorText";
 import "./vis-13.css";
+import "./ux-02a.css";
+
+const MOBILITY = [
+  { href: "/stretch", label: "Stretch" },
+  { href: "/recovery", label: "Recovery" },
+  { href: "/core", label: "Core" },
+  { href: "/foam", label: "Foam" },
+] as const;
 
 const FAMILY_HELP = "The quality that workout builds, such as speed or endurance.";
 const PHASE_HELP = "A phase is a training block. The season moves through eight of them.";
@@ -48,6 +57,8 @@ function LibraryBody() {
   const [focusIndex, setFocusIndex] = useState<number | null>(null);
   const [focusCard, setFocusCard] = useState<LibraryFocus | null>(null);
   const [focusProblem, setFocusProblem] = useState("");
+  const [shown, setShown] = useState(LIBRARY_PAGE);
+  const [shownKey, setShownKey] = useState("");
   const pushedRef = useRef(false);
 
   useEffect(() => {
@@ -98,7 +109,14 @@ function LibraryBody() {
     };
   }, [debounced, family, phase, attempt]);
 
+  const filterKey = `${debounced}\0${family}\0${phase}`;
+  if (shownKey !== filterKey) {
+    setShownKey(filterKey);
+    setShown(LIBRARY_PAGE);
+  }
+
   const workouts = data?.workouts ?? [];
+  const visible = libraryPage(workouts, shown);
   const focusId = focusIndex === null ? null : workouts[focusIndex]?.id ?? null;
 
   const clearFocus = useCallback(() => {
@@ -238,14 +256,35 @@ function LibraryBody() {
         ) : null}
         {mode === "ready" && data ? (
           <>
+            <section className="rio-lib-mobility" aria-labelledby="rio-lib-mobility-title">
+              <h2 id="rio-lib-mobility-title">Mobility & recovery</h2>
+              <ul>
+                {MOBILITY.map((item) => (
+                  <li key={item.href}>
+                    <Link href={item.href}>{item.label}</Link>
+                  </li>
+                ))}
+              </ul>
+            </section>
             {data.count === 0 ? (
               <p className="rio-empty">No workouts.</p>
             ) : (
-              <LibraryGroups
-                workouts={data.workouts}
-                showIds={showIds}
-                onOpen={openFocus}
-              />
+              <>
+                <LibraryGroups
+                  workouts={visible}
+                  showIds={showIds}
+                  onOpen={openFocus}
+                />
+                {shown < workouts.length ? (
+                  <button
+                    type="button"
+                    className="rio-secondary rio-lib-more"
+                    onClick={() => setShown((value) => value + LIBRARY_PAGE)}
+                  >
+                    Show more
+                  </button>
+                ) : null}
+              </>
             )}
           </>
         ) : null}
@@ -273,7 +312,7 @@ function LibraryBody() {
           <div className="rio-lib-focus-panel" role="dialog" aria-modal="true" data-surface={feedbackSurface("choice")} aria-label="Workout">
             <span className="rio-lib-focus-handle" aria-hidden="true" />
             <p className="rio-error">{focusProblem}</p>
-            <button type="button" className="rio-primary" onClick={closeFocus}>Close</button>
+            <button type="button" className="rio-lib-focus-close" onClick={closeFocus} aria-label="Close">×</button>
           </div>
         </div>
       ) : null}

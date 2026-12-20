@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
-import { FOCUS_CLIP_POSTER, FOCUS_CLIP_SRC, focusClipIsSameOrigin } from "./focus-clip.ts";
+import { FOCUS_CLIP_POSTER, FOCUS_CLIP_READY, FOCUS_CLIP_SRC, focusClipIsSameOrigin, focusClipReady } from "./focus-clip.ts";
 
 test("the focus clip is a same-origin poster and file", () => {
   assert.equal(focusClipIsSameOrigin(FOCUS_CLIP_SRC), true);
@@ -10,6 +10,8 @@ test("the focus clip is a same-origin poster and file", () => {
   assert.equal(focusClipIsSameOrigin("//cdn.example/a.mp4"), false);
   assert.equal(FOCUS_CLIP_SRC.endsWith(".mp4"), true);
   assert.equal(FOCUS_CLIP_POSTER.endsWith(".png"), true);
+  assert.equal(FOCUS_CLIP_READY, false);
+  assert.equal(focusClipReady(), false);
 });
 
 test("the device record is a sheet on phones, a centred card on desktop, and a 250 ms open", () => {

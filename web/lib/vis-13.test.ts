@@ -30,11 +30,11 @@ test("Library and Last session keep one primary and the existing copy", () => {
   assert.match(library, /placeholder="Search workouts"/);
   assert.match(library, /The quality that workout builds, such as speed or endurance\./);
   assert.match(library, /No workouts\./);
-  assert.match(focus, /className="rio-primary"/);
+  assert.match(focus, /className="rio-lib-focus-close"/);
   assert.match(focus, /aria-label="Previous workout"/);
   assert.match(focus, /aria-label="Next workout"/);
   assert.match(focus, /className="rio-secondary"/);
-  assert.match(focus, /<PosterPlay /);
+  assert.match(focus, /focusClipReady\(\)/);
   assert.equal(last.includes("rio-primary"), false);
   assert.match(last, /<h1>Last Session<\/h1>/);
   assert.match(last, />\s*Session\s*</);
