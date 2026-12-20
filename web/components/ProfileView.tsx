@@ -214,6 +214,22 @@ function ProfileBody() {
         {mode === "loading" ? <p className="rio-wait">Loading</p> : null}
         {mode !== "loading" ? (
           <>
+            {profile?.ready ? (
+              <div className="rio-profile-grid">
+                <section className="rio-soft-card rio-profile-card">
+                  <p className="rio-k">Current 800</p>
+                  <p className="rio-v">{profile.fields.find((field) => field.label === "Current 800 time")?.value || "—"}</p>
+                </section>
+                <section className="rio-soft-card rio-profile-card">
+                  <p className="rio-k">Goal 800</p>
+                  <p className="rio-v">{profile.shown_goal && profile.shown_goal !== "—" ? profile.shown_goal : profile.goal_time || "—"}</p>
+                </section>
+                <section className="rio-soft-card rio-profile-card">
+                  <p className="rio-k">Easy pace</p>
+                  <p className="rio-v">{phrase || "—"}</p>
+                </section>
+              </div>
+            ) : null}
             <section className="rio-easy">
               <p className="rio-easy-kicker">{profile?.ready ? "Your paces" : "Start here"}</p>
               <h1>Your easy pace</h1>
@@ -279,7 +295,7 @@ function ProfileBody() {
                   <p className="rio-soft-help">Your current 800, and the day this season began.</p>
                   <FieldList fields={starting} dateFormat={dateFormat} />
                 </section>
-                <section className="rio-soft-card rio-profile-race">
+                <section className="rio-soft-card rio-profile-race" id="profile-goal-editor">
                   <p className="rio-mark-label">The race</p>
                   <p className="rio-soft-help">
                     The day you are training toward, and the 800 time you want that day. The date stays with the

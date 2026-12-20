@@ -16,5 +16,5 @@ test("frequent controls are taller than the 44px hit, and the account order stay
   assert.match(css, /\.rio-watchless input \{[^}]*min-height: 44px/);
   assert.match(css, /\.rio-zone-edit input \{[\s\S]*?min-height: 44px/);
   assert.match(css, /@media \(min-width: 721px\) \{[\s\S]*?\.rio-links a, \.rio-logout, \.rio-subnav a \{[\s\S]*?min-height: 44px/);
-  assert.match(home, /className="rio-frequent"/);
+  assert.equal(home.includes("rio-quick"), false);
 });

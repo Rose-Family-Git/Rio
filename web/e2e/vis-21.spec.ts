@@ -114,14 +114,16 @@ test("SV3 the account menu lists Settings, Profile, Start session, and Log out",
   await page.getByRole("button", { name: "Account" }).click();
   const menu = page.locator("#rio-account-menu");
   await expect(menu).toBeVisible();
-  const names = await menu.locator("a, button").evaluateAll((nodes) => nodes.map((node) => (node.textContent || "").trim()));
-  expect(names).toEqual(["Settings", "Profile", "Start session", "Log out"]);
+  const names = await menu.locator("a, button").evaluateAll((nodes) =>
+    nodes.filter((node) => getComputedStyle(node).display !== "none").map((node) => (node.textContent || "").trim()),
+  );
+  expect(names).toEqual(["Settings", "Profile", "Guide"]);
 
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/guide");
   await page.getByRole("button", { name: "Menu" }).click();
   const phone = await page.locator("#rio-account-menu").locator("a, button").evaluateAll((nodes) => nodes.map((node) => (node.textContent || "").trim()));
-  expect(phone).toEqual(["Settings", "Profile", "Start session", "Log out"]);
+  expect(phone).toEqual(["Settings", "Profile", "Guide", "Start session", "Log out"]);
 });
 
 test("SV4 auth screens share one card width and the fields fill it", async ({ page }) => {

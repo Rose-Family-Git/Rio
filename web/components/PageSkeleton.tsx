@@ -22,6 +22,7 @@ export function SkeletonBlocks({ variant = "cards" }: { variant?: "home" | "card
     return (
       <div className="rio-skel-stack rio-skel-home" aria-hidden="true">
         <div className="rio-skel rio-skel-hero" />
+        <div className="rio-skel rio-skel-hr" />
         <div className="rio-skel-tiles">
           <div className="rio-skel" />
           <div className="rio-skel" />

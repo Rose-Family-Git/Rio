@@ -184,7 +184,7 @@ function ReviewBody({ source }: { source: string }) {
       </div>
     );
   }
-  if (mode === "username") return <UsernameFinish />;
+  if (mode === "username") return <UsernameFinish leaveHref="/home" />;
   if (mode === "error") {
     return (
       <div className="page-review">

@@ -1,0 +1,105 @@
+/* UX-03. Legal column, home wrap and reserved heart-rate space, review leave
+   header, stretch log contrast, profile summary cards, more-row balance. */
+
+.page-home .rio-hero-goal,
+.page-plan .rio-hero-goal {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 8px 16px;
+  margin: 8px 0 0;
+}
+.page-home .rio-edit-goal,
+.page-plan .rio-edit-goal,
+.page-plan .rio-plan-guide {
+  color: inherit;
+  font-size: var(--fs-16);
+  line-height: 24px;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.page-home .rio-hr-slot.is-open {
+  min-height: 88px;
+  order: 2;
+}
+.rio-v3.page-home .rio-hr-slot {
+  order: 2;
+}
+@media (max-width: 720px) {
+  .rio-home-stack > .rio-hr-slot {
+    order: 2;
+  }
+}
+.page-home .rio-skel-hr {
+  height: 88px;
+}
+@media (max-width: 767px) {
+  .page-home .rio-hr-slot.is-open {
+    min-height: 168px;
+  }
+  .page-home .rio-skel-hr {
+    min-height: 168px;
+    height: 168px;
+  }
+}
+.page-home .rio-week-strip {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 8px;
+}
+.page-home .rio-week-chip {
+  min-width: 0;
+  text-align: center;
+}
+
+.rio-username-leave {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  min-height: 48px;
+  padding: 0 16px;
+}
+.rio-username-leave a {
+  display: inline-flex;
+  align-items: center;
+  min-width: 44px;
+  min-height: 44px;
+  color: #fff;
+  font-size: var(--fs-16);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.page-stretch .rio-support-log .rio-mark-label,
+.page-stretch main > :not(.rio-hero) .rio-mark-label {
+  color: var(--ink);
+}
+.page-stretch .rio-note,
+.page-profile .rio-note,
+.page-more .rio-note,
+.page-more .rio-more-chevron {
+  color: var(--ink-2);
+}
+
+.rio-v3 .rio-profile-grid {
+  align-items: stretch;
+}
+.rio-v3 .rio-profile-card {
+  min-height: 100%;
+  height: 100%;
+}
+.page-more.rio-v3 .rio-more-list {
+  align-items: stretch;
+}
+.page-more.rio-v3 .rio-more-row {
+  height: 100%;
+}
+
+@media (min-width: 721px) {
+  .rio-overflow-panel .rio-start-session,
+  .rio-overflow-panel .rio-logout {
+    display: none;
+  }
+}

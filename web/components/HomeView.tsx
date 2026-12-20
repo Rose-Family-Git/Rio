@@ -68,7 +68,7 @@ function headline(days: number | null | undefined, goal: string): ReactNode {
         </span>
         <span className="rio-display-rest">
           {" "}
-          {unit} to your {goal || "goal"} 800 m
+          {unit} to your {goal || "goal"} 800{"\u00A0"}m
         </span>
       </>
     );
@@ -298,7 +298,11 @@ function HomeBody({ reviewsOn }: { reviewsOn: boolean }) {
         ) : null}
         {home && prompt !== "pending" && reviewPrompt !== "pending" && !linkProblem ? (
           <div className="rio-home-stack">
-            {prompt === "open" ? <HeartRatePrompt action={action} onDismiss={() => setPrompt("closed")} /> : null}
+            {prompt === "open" ? (
+              <div className="rio-hr-slot is-open">
+                <HeartRatePrompt action={action} onDismiss={() => setPrompt("closed")} />
+              </div>
+            ) : null}
             {showReviews && reviewPrompt !== "closed" && !error ? (
               <ReviewPrompt source={reviewPrompt} standing={false} onOptOut={() => setReviewPrompt("closed")} />
             ) : null}
@@ -410,7 +414,14 @@ function HomeMain({
         <div className="rio-home-grid">
           <div className="rio-home-copy">
             <p className="rio-hello-plan">{planLine}</p>
-            <h1 className="rio-display">{headline(season.view.days_remaining, season.inputs.goal_time)}</h1>
+            <div className="rio-hero-goal">
+              <h1 className="rio-display">{headline(season.view.days_remaining, season.inputs.goal_time)}</h1>
+              {readOnly ? null : (
+                <Link className="rio-edit-goal" href="/profile#profile-goal">
+                  Edit goal
+                </Link>
+              )}
+            </div>
             <p className="rio-hello">{greeting}</p>
           </div>
           <div className="rio-hero-art">
@@ -442,7 +453,9 @@ function HomeMain({
           <Expander className="rio-phase-details" title={season.phase.phase_line || season.phase.collapsed || ""} defaultOpen>
             <div className="rio-phase-panel">
               {phaseTold ? <p className="rio-phase-sentence">{phaseTold}</p> : null}
-              {panel?.headline ? <p className="rio-phase-headline">{panel.headline}</p> : null}
+              {panel?.headline && panel.headline !== (season.phase.phase_line || season.phase.collapsed) ? (
+                <p className="rio-phase-headline">{panel.headline}</p>
+              ) : null}
               {season.phase.phase_length || season.phase.season_week ? (
                 <p className="rio-phase-facts">
                   {season.phase.phase_length ? <span>{season.phase.phase_length}</span> : null}
@@ -540,12 +553,6 @@ function HomeMain({
       </div>
       <div className="rio-home-tail">
         {!showedPhase ? <p className="rio-index rio-index-pad">03  /  Open</p> : null}
-        <div className="rio-quick">
-          <Link className="rio-frequent" href="/plan">Plan</Link>
-          <Link href="/activity">Activity</Link>
-          <Link href="/library">Library</Link>
-          <Link href="/more">More</Link>
-        </div>
         <Extras today={home.today} activities={season.activities} />
       </div>
     </>

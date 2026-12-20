@@ -95,7 +95,7 @@ test("H1-H3 and H6: a phone hides the header on the way down, shows it on the wa
   const menu = page.locator("#rio-account-menu");
   await expect(menu).toBeVisible();
   const names = await menu.locator("a, button").evaluateAll((nodes) => nodes.map((node) => (node.textContent || "").trim()));
-  expect(names).toEqual(["Settings", "Profile", "Start session", "Log out"]);
+  expect(names).toEqual(["Settings", "Profile", "Guide", "Start session", "Log out"]);
 });
 
 test("H4: a wide screen keeps the header visible while the page moves", async ({ page }) => {
@@ -109,7 +109,7 @@ test("H4: a wide screen keeps the header visible while the page moves", async ({
   expect(top.top).toBeGreaterThanOrEqual(0);
   expect(top.bottom).toBeGreaterThan(40);
   expect(top.transform).toBe("none");
-  await expect(page.locator("#rio-account-menu .rio-account-link")).toHaveCount(2);
+  await expect(page.locator("#rio-account-menu .rio-account-link")).toHaveCount(3);
   await expect(page.locator("#rio-account-menu .rio-account-link").first()).toBeHidden();
   await expect(page.getByRole("link", { name: "Start session" })).toBeVisible();
 });

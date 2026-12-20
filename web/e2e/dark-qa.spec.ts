@@ -381,7 +381,7 @@ test("home phase opens beside today's workout", async ({ page }) => {
     await page.goto("/home");
     const phase = page.locator(".rio-phase-details");
     await expect(phase).toHaveAttribute("open", "");
-    await expect(phase.locator(".rio-phase-headline")).toBeVisible();
+    await expect(phase.getByText("Phase 4 — Speed endurance arrives")).toHaveCount(1);
     const boxes = await page.evaluate(() => {
       const pair = document.querySelector(".rio-home-pair");
       const left = pair?.querySelector(":scope > .rio-home-phase");

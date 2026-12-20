@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
-import { INTERVALS_DISCONNECT, INTERVALS_NOT_OFFERED, INTERVALS_PERMISSION, INTERVALS_SCOPE } from "./intervals-permission.ts";
+import { INTERVALS_DISCONNECT, INTERVALS_NOT_OFFERED, LEGAL_INTERVALS_PERMISSION } from "./intervals-permission.ts";
 import { PRIVACY, TERMS, legalPlainText } from "./legal-copy.ts";
 import { ONE_MESSAGE } from "./product-message.ts";
 
@@ -47,7 +47,7 @@ test("the privacy draft matches the account, cookie, and activity sources", () =
     "rio_hosted",
     "HttpOnly",
     "SameSite=Lax",
-    "Supabase",
+    "our account provider",
     "Delete my account",
     "RIO no longer connects to Strava",
     "The stored Strava tables are removed",
@@ -62,12 +62,13 @@ test("the privacy draft matches the account, cookie, and activity sources", () =
     "Google Analytics 4",
     "Decline stores that choice and loads no analytics script",
     "https://www.googletagmanager.com",
-    INTERVALS_SCOPE,
-    INTERVALS_PERMISSION,
+    LEGAL_INTERVALS_PERMISSION,
     INTERVALS_DISCONNECT,
     INTERVALS_NOT_OFFERED,
     "RIO reads those activities so your runs can be shown with your plan",
-    "stored with your account in Supabase",
+    "stored with your account by our account provider",
+    "your heart-rate settings",
+    "read-only access to your completed activities",
     "Those activities and that token stay until you disconnect Intervals.icu or delete the account",
     "A run from a Garmin device is shown as Garmin",
     "device model when the model is known",
@@ -114,6 +115,9 @@ test("contents links and the legal wordmark are 44px targets", () => {
   const css = readFileSync(new URL("../app/legal.css", import.meta.url), "utf8");
   const fonts = readFileSync(new URL("../app/globals.css", import.meta.url), "utf8");
   assert.match(css, /\.rio-legal-contents a[\s\S]*?min-height:\s*44px/);
+  assert.match(css, /\.page-legal main\s*\{[^}]*max-width:\s*720px/);
+  assert.match(css, /\.page-legal main\s*\{[^}]*width:\s*100%/);
+  assert.match(css, /white-space:\s*nowrap/);
   assert.match(css, /\.rio-legal-top a[\s\S]*?min-height:\s*44px/);
   assert.match(fonts, /font-family:\s*"Manrope Fallback"[\s\S]*?size-adjust:/);
 });
@@ -181,10 +185,10 @@ test("the terms draft does not invent a contract", () => {
   assert.match(text, /Keep my review/);
   assert.match(text, /self-reported/);
   assert.equal(text.includes("activity:read_all"), false);
-  assert.match(text, new RegExp(INTERVALS_SCOPE));
-  assert.match(text, /ACTIVITY:READ/);
   assert.equal(text.includes("ACTIVITY:WRITE"), false);
   assert.equal(text.includes("WELLNESS:READ"), false);
+  assert.equal(text.includes("ACTIVITY:READ"), false);
+  assert.match(text, /read-only access to your completed activities/);
   assert.match(text, new RegExp(ONE_MESSAGE));
   assert.equal(/you agree to/i.test(text), false);
 });

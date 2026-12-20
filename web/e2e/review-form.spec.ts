@@ -156,7 +156,9 @@ test("reviews off is a missing page, and no username asks for one", async ({ pag
   await expect(page.getByRole("radiogroup")).toHaveCount(0);
 
   await install(page, { username: "" });
-  await page.goto("/review");
+  await page.goto("/review?source=standing_link");
   await expect(page.getByRole("heading", { name: "Pick a username" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Back" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Close" })).toBeVisible();
   await expect(page.getByText("Ada Lovelace")).toHaveCount(0);
 });
