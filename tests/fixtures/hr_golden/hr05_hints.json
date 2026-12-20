@@ -1,0 +1,447 @@
+{
+  "synthetic": true,
+  "label": "synthetic",
+  "spec": "HR-05",
+  "note": "Synthetic golden fixtures for advisory HR hints. No athlete data.",
+  "cases": [
+    {
+      "synthetic": true,
+      "label": "synthetic",
+      "id": "hr05-easy-one-of-three",
+      "spec": "HR-05",
+      "description": "One qualifying easy run among the last three shows no multi-run hint.",
+      "inputs": {
+        "runs": [
+          {
+            "kind": "easy",
+            "duration_min": 40,
+            "clean_share": 0.92,
+            "above_z2_share": 0.1,
+            "above_z2_minutes_in_stretches_ge_3": 2,
+            "qualifies": false
+          },
+          {
+            "kind": "easy",
+            "duration_min": 40,
+            "clean_share": 0.92,
+            "above_z2_share": 0.4,
+            "above_z2_minutes_in_stretches_ge_3": 16,
+            "qualifies": true
+          },
+          {
+            "kind": "easy",
+            "duration_min": 40,
+            "clean_share": 0.92,
+            "above_z2_share": 0.1,
+            "above_z2_minutes_in_stretches_ge_3": 2,
+            "qualifies": false
+          }
+        ]
+      },
+      "expected": {
+        "qualifying_of_last_3": 1,
+        "show_hint": false,
+        "copy": null
+      }
+    },
+    {
+      "synthetic": true,
+      "label": "synthetic",
+      "id": "hr05-easy-two-of-three",
+      "spec": "HR-05",
+      "description": "Two of the last three easy runs qualifying shows the calm easy-run hint once.",
+      "inputs": {
+        "runs": [
+          {
+            "kind": "easy",
+            "duration_min": 40,
+            "clean_share": 0.92,
+            "above_z2_share": 0.4,
+            "above_z2_minutes_in_stretches_ge_3": 16,
+            "qualifies": true
+          },
+          {
+            "kind": "easy",
+            "duration_min": 40,
+            "clean_share": 0.92,
+            "above_z2_share": 0.1,
+            "above_z2_minutes_in_stretches_ge_3": 2,
+            "qualifies": false
+          },
+          {
+            "kind": "easy",
+            "duration_min": 40,
+            "clean_share": 0.92,
+            "above_z2_share": 0.4,
+            "above_z2_minutes_in_stretches_ge_3": 16,
+            "qualifies": true
+          }
+        ]
+      },
+      "expected": {
+        "qualifying_of_last_3": 2,
+        "show_hint": true,
+        "copy": "Your last easy runs spent a lot of time above Zone 2. Easy days work best when they stay easy.",
+        "alarm_colour": false
+      }
+    },
+    {
+      "synthetic": true,
+      "label": "synthetic",
+      "id": "hr05-easy-hills-under-3min",
+      "spec": "HR-05",
+      "description": "Hill efforts under 3 min above Zone 2 do not count toward the easy-run guardrail.",
+      "inputs": {
+        "runs": [
+          {
+            "kind": "easy",
+            "duration_min": 40,
+            "clean_share": 0.92,
+            "above_z2_share": 0.3,
+            "above_z2_minutes_in_stretches_ge_3": 0,
+            "qualifies": false,
+            "hill_stretches_min": [
+              1.5,
+              2.0,
+              2.5
+            ]
+          },
+          {
+            "kind": "easy",
+            "duration_min": 40,
+            "clean_share": 0.92,
+            "above_z2_share": 0.1,
+            "above_z2_minutes_in_stretches_ge_3": 2,
+            "qualifies": false
+          },
+          {
+            "kind": "easy",
+            "duration_min": 40,
+            "clean_share": 0.92,
+            "above_z2_share": 0.1,
+            "above_z2_minutes_in_stretches_ge_3": 2,
+            "qualifies": false
+          }
+        ]
+      },
+      "expected": {
+        "qualifying_of_last_3": 0,
+        "show_hint": false,
+        "short_hills_count": false
+      }
+    },
+    {
+      "synthetic": true,
+      "label": "synthetic",
+      "id": "hr05-drift-25min",
+      "spec": "HR-05",
+      "description": "A 25-minute run is not eligible, so drift is not computed.",
+      "inputs": {
+        "duration_min": 25,
+        "clean_share": 0.93,
+        "kind": "easy",
+        "continuous": true
+      },
+      "expected": {
+        "eligible": false,
+        "computed": false,
+        "note": null
+      }
+    },
+    {
+      "synthetic": true,
+      "label": "synthetic",
+      "id": "hr05-drift-40min-3pct",
+      "spec": "HR-05",
+      "description": "A 40-minute steady flat run with 3% drift shows no note.",
+      "inputs": {
+        "duration_min": 40,
+        "clean_share": 0.93,
+        "kind": "easy",
+        "continuous": true,
+        "drift_pct": 3.0,
+        "speed_cv_pct": 4.0,
+        "pace_half_diff_pct": 2.0,
+        "stopped_share": 0.0,
+        "elevation_m_per_km": 4.0,
+        "eligible_history_drift_pct": [
+          3.0
+        ]
+      },
+      "expected": {
+        "eligible": true,
+        "computed": true,
+        "band": "lt_5",
+        "note": null
+      }
+    },
+    {
+      "synthetic": true,
+      "label": "synthetic",
+      "id": "hr05-drift-6pct-two-of-three",
+      "spec": "HR-05",
+      "description": "Drift of 6% on 2 of the last 3 eligible runs shows the gentle drift note.",
+      "inputs": {
+        "duration_min": 40,
+        "clean_share": 0.93,
+        "kind": "easy",
+        "continuous": true,
+        "drift_pct": 6.0,
+        "speed_cv_pct": 4.0,
+        "eligible_history_drift_pct": [
+          6.2,
+          3.1,
+          6.0
+        ]
+      },
+      "expected": {
+        "eligible": true,
+        "computed": true,
+        "band": "5_to_8",
+        "count_in_band_of_last_3": 2,
+        "note": "gentle"
+      }
+    },
+    {
+      "synthetic": true,
+      "label": "synthetic",
+      "id": "hr05-drift-9pct",
+      "spec": "HR-05",
+      "description": "Drift over 8% shows a note on that run with a heat/hills caveat.",
+      "inputs": {
+        "duration_min": 42,
+        "clean_share": 0.91,
+        "kind": "long",
+        "continuous": true,
+        "drift_pct": 9.0,
+        "speed_cv_pct": 5.0,
+        "elevation_m_per_km": 6.0
+      },
+      "expected": {
+        "eligible": true,
+        "computed": true,
+        "band": "gt_8",
+        "note": "heat_hills_caveat",
+        "copy": "Your heart rate rose more than usual in the second half. Heat, hills or tiredness can do this."
+      }
+    },
+    {
+      "synthetic": true,
+      "label": "synthetic",
+      "id": "hr05-drift-cv-12",
+      "spec": "HR-05",
+      "description": "Speed CV of 12% excludes the run from drift.",
+      "inputs": {
+        "duration_min": 40,
+        "clean_share": 0.93,
+        "kind": "easy",
+        "continuous": true,
+        "drift_pct": 7.0,
+        "speed_cv_pct": 12.0
+      },
+      "expected": {
+        "eligible": false,
+        "excluded_reason": "speed_cv",
+        "computed": false,
+        "note": null
+      }
+    },
+    {
+      "synthetic": true,
+      "label": "synthetic",
+      "id": "hr05-drift-hilly",
+      "spec": "HR-05",
+      "description": "A hilly run over 10 m/km without grade-adjusted speed is excluded from drift.",
+      "inputs": {
+        "duration_min": 40,
+        "clean_share": 0.93,
+        "kind": "easy",
+        "continuous": true,
+        "drift_pct": 7.0,
+        "speed_cv_pct": 4.0,
+        "elevation_m_per_km": 14.0,
+        "grade_adjusted_speed": false
+      },
+      "expected": {
+        "eligible": false,
+        "excluded_reason": "hills",
+        "computed": false,
+        "note": null
+      }
+    },
+    {
+      "synthetic": true,
+      "label": "synthetic",
+      "id": "hr05-fatigue-plus6-plus3-5",
+      "spec": "HR-05",
+      "description": "Last 3 comparable easy runs +6 bpm and +3.5% over baseline show the fatigue hint.",
+      "inputs": {
+        "baseline_runs": 6,
+        "baseline_hr": 160,
+        "recent_hr": 166,
+        "recent_runs": 3
+      },
+      "expected": {
+        "delta_bpm": 6,
+        "delta_pct": 3.75,
+        "show_hint": true,
+        "copy": "Your heart rate on easy runs has been higher than your usual lately."
+      }
+    },
+    {
+      "synthetic": true,
+      "label": "synthetic",
+      "id": "hr05-fatigue-plus6-plus2-5",
+      "spec": "HR-05",
+      "description": "Last 3 comparable easy runs +6 bpm but under +3% show no fatigue hint.",
+      "inputs": {
+        "baseline_runs": 6,
+        "baseline_hr": 220,
+        "recent_hr": 226,
+        "recent_runs": 3
+      },
+      "expected": {
+        "delta_bpm": 6,
+        "delta_pct": 2.727,
+        "show_hint": false,
+        "copy": null
+      }
+    },
+    {
+      "synthetic": true,
+      "label": "synthetic",
+      "id": "hr05-fatigue-baseline-under-4",
+      "spec": "HR-05",
+      "description": "Fewer than 4 baseline runs shows no fatigue hint.",
+      "inputs": {
+        "baseline_runs": 3,
+        "baseline_hr": 160,
+        "recent_hr": 170,
+        "recent_runs": 3
+      },
+      "expected": {
+        "show_hint": false,
+        "reason": "fewer_than_4_baseline_runs"
+      }
+    },
+    {
+      "synthetic": true,
+      "label": "synthetic",
+      "id": "hr05-resting-baseline-60-threshold",
+      "spec": "HR-05",
+      "description": "Resting baseline 60 uses threshold max(6 bpm, 10%) = 6 bpm.",
+      "inputs": {
+        "baseline_median": 60,
+        "baseline_readings": 20
+      },
+      "expected": {
+        "threshold_bpm": 6,
+        "rule": "max(6 bpm, 10%)"
+      }
+    },
+    {
+      "synthetic": true,
+      "label": "synthetic",
+      "id": "hr05-resting-one-evaluation",
+      "spec": "HR-05",
+      "description": "One evaluation at or above the resting threshold shows no note.",
+      "inputs": {
+        "baseline_median": 60,
+        "baseline_readings": 20,
+        "evaluations": [
+          {
+            "recent_median": 67,
+            "meets_threshold": true
+          }
+        ]
+      },
+      "expected": {
+        "show_note": false,
+        "consecutive_needed": 2
+      }
+    },
+    {
+      "synthetic": true,
+      "label": "synthetic",
+      "id": "hr05-resting-two-consecutive",
+      "spec": "HR-05",
+      "description": "Two consecutive evaluations at or above the resting threshold show the note.",
+      "inputs": {
+        "baseline_median": 60,
+        "baseline_readings": 20,
+        "evaluations": [
+          {
+            "recent_median": 67,
+            "meets_threshold": true
+          },
+          {
+            "recent_median": 68,
+            "meets_threshold": true
+          }
+        ]
+      },
+      "expected": {
+        "show_note": true,
+        "consecutive_needed": 2
+      }
+    },
+    {
+      "synthetic": true,
+      "label": "synthetic",
+      "id": "hr05-resting-under-14-readings",
+      "spec": "HR-05",
+      "description": "Fewer than 14 baseline resting readings shows nothing.",
+      "inputs": {
+        "baseline_median": 60,
+        "baseline_readings": 13,
+        "evaluations": [
+          {
+            "recent_median": 70,
+            "meets_threshold": true
+          },
+          {
+            "recent_median": 70,
+            "meets_threshold": true
+          }
+        ]
+      },
+      "expected": {
+        "show_note": false,
+        "reason": "fewer_than_14_baseline_readings"
+      }
+    },
+    {
+      "synthetic": true,
+      "label": "synthetic",
+      "id": "hr05-resting-opt-in-off",
+      "spec": "HR-05",
+      "description": "With HR opt-in off, a resting history entry is not saved.",
+      "inputs": {
+        "opt_in": false,
+        "resting_hr_today": 58,
+        "day": "2026-12-20"
+      },
+      "expected": {
+        "saved": false,
+        "history_written": false
+      }
+    },
+    {
+      "synthetic": true,
+      "label": "synthetic",
+      "id": "hr05-interval-no-hint",
+      "spec": "HR-05",
+      "description": "An interval or track session shows no HR grade or hint about rep effort.",
+      "inputs": {
+        "session_kind": "interval",
+        "reps": 8,
+        "rep_distance_m": 200
+      },
+      "expected": {
+        "show_hint": false,
+        "hr_grades_reps": false,
+        "pace_king": true
+      }
+    }
+  ]
+}
