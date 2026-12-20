@@ -344,6 +344,42 @@ Session `reason_codes` gain these, and the code PR adds them to the season reaso
 
 `POST /seasons/current/marks` is not registered. A request for it is 404. The body it used to take, `week` plus `choice` (`on_track`, `not_hitting`, or `smashing`), is not accepted on any route. `commit_mark` is gone. `docs/migration/api-contract.md` records the removal.
 
+## Heart-rate data and Terms gate (planned, spec set v4)
+
+This section is the contract for the planned heart-rate upgrade. It is not a description of the running app. This change adds no route, no table, no migration, and no Terms gate. The pathways below still describe the code as it runs. Latest migration on main is `054_intervals_classification.sql`. Migrations `055` through `059` are reserved for the later code PRs. Those files are run by hand in the SQL editor. The app does not apply them. A runner who marked `no_monitor` stays on the no-monitor path. Heart-rate work does not block, gate, or nag that runner. Heart rate stays advise-only: a zone change waits for the runner to press a button. The existing safety note stays: "This is not medical advice. Stop and seek help if your heart rate stays unusually high or you feel unwell."
+
+### Planned tables and columns
+
+Migration `055` adds `legal_acceptances` and `hr_data_consent`. `legal_acceptances` stores `user_id` referencing `profiles(id)` on delete cascade, `legal_version` (starts at `2026-12-v1`), `terms_updated`, `accepted_at`, and `source` (`signup`, `signup_confirm`, `google`, `existing_user`, or `reprompt`). The primary key is (`user_id`, `legal_version`). `hr_data_consent` stores `user_id` as the primary key referencing `profiles(id)` on delete cascade, `streams_opt_in` default false, `opt_in_at`, `opt_in_version`, and `updated_at`.
+
+Migration `056` adds `intervals_activities.average_hr`, `intervals_activities.max_hr`, and `intervals_activities.hr_stream_status`. Uploaded `.fit` and `.tcx` runs are stored on `intervals_activities` too, so one migration covers both.
+
+Migration `057` adds `run_hr_samples`: `user_id` referencing `profiles(id)` on delete cascade, `activity_id`, `source` (`intervals`, `fit`, or `tcx`), `started_at`, `sample_count`, `encoding` (`packed-v1-gzip`), `cadence_unit` (`spm`, `unknown`, or `none`), `samples`, and `created_at`. The primary key is (`user_id`, `activity_id`).
+
+Migration `058` adds `heart_rate.zone_method` (default `karvonen`; `karvonen` or `lthr`), `heart_rate.lthr`, and `hr_zone_suggestions`. `hr_zone_suggestions` stores `user_id` referencing `profiles(id)` on delete cascade, `kind` (`lthr` or `max_hr`), `suggested_bpm`, `current_bpm`, `status` (`shown`, `accepted`, `kept`, or `dismissed`), `shown_at`, `decided_at`, and `cooldown_until`. The primary key is (`user_id`, `kind`, `shown_at`). The `heart_rate_pair` check is relaxed so a row may hold `lthr` with resting and max null.
+
+Migration `059` adds `resting_hr_log`: `user_id` referencing `profiles(id)` on delete cascade, `day`, `resting_hr`, `source` default `manual`, and `created_at`. The primary key is (`user_id`, `day`).
+
+### Separate heart-rate opt-in
+
+The toggle "Save detailed heart-rate data" starts off. Per-second streams in `run_hr_samples` and resting-HR history in `resting_hr_log` need that opt-in. Summary `average_hr` and `max_hr` on a run, and the zone inputs already in `heart_rate` (resting, max, `no_monitor`, and zones), stay available without it. The Terms gate alone is not health-data consent.
+
+### 90-day stream retention
+
+`run_hr_samples` rows expire 90 days after `started_at`. Cleanup runs when that runner's streams are read or written, and deletes that runner's rows older than 90 days. Every read keeps `started_at` inside the last 90 days, so an expired row is unused even before deletion. The two existing crons, `rio-reviews-digest` and `rio-intervals-backfill`, stay as they are. Run summaries follow the run row. Resting-HR history lasts until the runner deletes it.
+
+### Deletion paths
+
+Turning the opt-in off, or pressing "Delete my HR data", deletes that runner's `run_hr_samples` and `resting_hr_log` rows and turns the opt-in off. Zones and run summaries stay. Intervals disconnect deletes that runner's Intervals-sourced `run_hr_samples` rows. Account deletion removes the new heart-rate rows through `on delete cascade`. Season reset leaves heart-rate data in place.
+
+### Terms and Privacy gate
+
+The current legal version is `2026-12-v1`. Existing accounts meet the gate on next login. `/username` is covered. Email-confirm signup keeps the pending acceptance and writes `legal_acceptances` on the first confirmed sign-in. Until the current version is accepted, signed-in API reads and writes for app data return HTTP `403` with body `{"detail": {"code": "terms_required", "legal_version": "2026-12-v1"}}`.
+
+### Row level security
+
+All new tables turn on row level security, own-row only (`auth.uid() = user_id`). `public` and `anon` have no grant. Coaches do not see heart-rate streams or resting history.
+
 ## Pathways
 
 These are the paths that exist. They do not all meet.
