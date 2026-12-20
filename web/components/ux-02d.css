@@ -1,0 +1,64 @@
+/* UX-02d. Session tabs and the manual log. Scoped to these selectors. */
+
+.rio-v3.rio-vis12 .rio-session-sections {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0 0 16px;
+}
+.rio-v3.rio-vis12 .rio-session-sections button {
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+}
+.rio-v3.rio-vis12 .rio-session-sections button.is-selected,
+.rio-v3.rio-vis12 .rio-session-sections button[aria-selected="true"] {
+  background: var(--chip-on-bg);
+  color: var(--chip-on-ink);
+}
+.rio-v3.rio-vis12 .rio-session-layout {
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
+  min-width: 0;
+}
+.rio-v3.rio-vis12 .rio-session-panel {
+  display: none;
+  min-width: 0;
+}
+.rio-v3.rio-vis12 .rio-session-layout[data-tab="workout"] .rio-session-panel-workout,
+.rio-v3.rio-vis12 .rio-session-layout[data-tab="details"] .rio-session-panel-details,
+.rio-v3.rio-vis12 .rio-session-layout[data-tab="log"] .rio-session-panel-log {
+  display: block;
+}
+.rio-log-run-toggle {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  margin-top: 8.8px;
+  font-weight: 700;
+}
+.rio-log-run-toggle input {
+  width: 44px;
+  height: 44px;
+  margin: 0;
+}
+
+@media (min-width: 960px) {
+  .rio-v3.rio-vis12 .rio-session-layout[data-tab="workout"],
+  .rio-v3.rio-vis12 .rio-session-layout[data-tab="log"] {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    align-items: start;
+  }
+  .rio-v3.rio-vis12 .rio-session-layout[data-tab="workout"] .rio-session-panel-log,
+  .rio-v3.rio-vis12 .rio-session-layout[data-tab="log"] .rio-session-panel-workout {
+    display: block;
+  }
+}

@@ -16,6 +16,7 @@ export type PostelTime = {
 };
 
 const CLOCK = /^(\d+):(\d{1,2})(?:\.(\d+))?$/;
+const HMS = /^(\d+):(\d{1,2}):(\d{1,2})(?:\.(\d+))?$/;
 const MINUTE_WORDS =
   /^(\d+)\s*(?:m|min|mins|minute|minutes)\s*(\d{1,2})(?:\.(\d+))?\s*(?:s|sec|secs|second|seconds)?$/i;
 const MINUTES_ONLY = /^(\d+)\s*(?:m|min|mins|minute|minutes)$/i;
@@ -26,6 +27,8 @@ const BARE = /^(\d+(?:\.\d+)?)$/;
 export function postelTime(raw: string): PostelTime | null {
   const text = raw.trim();
   if (!text) return null;
+  const hms = HMS.exec(text);
+  if (hms) return finishHms(hms[1] ?? "", hms[2] ?? "", hms[3] ?? "", hms[4] ?? "");
   const clock = CLOCK.exec(text);
   if (clock) return finishClock(clock[1] ?? "", clock[2] ?? "", clock[3] ?? "");
   const words = MINUTE_WORDS.exec(text);
@@ -52,11 +55,13 @@ export function postelSecondsToken(raw: string): string | null {
   return formatSeconds(read.seconds);
 }
 
-/** Whole seconds, for a log that stores an integer. A fraction is not rounded away. */
+/** Whole seconds, for a log that stores an integer. A fraction rounds to the nearest second. */
 export function postelWholeSeconds(raw: string): number | null {
   const read = postelTime(raw);
-  if (!read || !Number.isInteger(read.seconds) || !Number.isSafeInteger(read.seconds)) return null;
-  return read.seconds;
+  if (!read || !Number.isFinite(read.seconds) || read.seconds <= 0) return null;
+  const whole = Math.round(read.seconds);
+  if (!Number.isSafeInteger(whole) || whole <= 0) return null;
+  return whole;
 }
 
 /** An 800 written as seconds, such as 122s, becomes m:ss. Ten minutes and over stay out. */
@@ -72,6 +77,20 @@ export function acceptPostelKey(current: string, next: string): string {
   if (text === "") return "";
   if (postelTime(text) || isTyping(text)) return text;
   return current;
+}
+
+function finishHms(hoursText: string, minutesText: string, secondsText: string, fraction: string): PostelTime | null {
+  const hours = Number(hoursText);
+  const minutes = Number(minutesText);
+  const seconds = Number(secondsText);
+  if (!Number.isInteger(hours) || hours < 0) return null;
+  if (!Number.isInteger(minutes) || minutes >= 60) return null;
+  if (!Number.isInteger(seconds) || seconds >= 60) return null;
+  const total = hours * 3600 + minutes * 60 + seconds + fractionValue(fraction);
+  if (!Number.isFinite(total) || total <= 0) return null;
+  const rounded = roundHundredths(total);
+  if (!(rounded > 0)) return null;
+  return { seconds: rounded, text: formatHms(rounded), kind: "clock" };
 }
 
 function finishClock(minutes: string, secondsText: string, fraction: string): PostelTime | null {
@@ -117,9 +136,23 @@ function formatClock(total: number): string {
   return `${base}.${String(frac).padStart(2, "0").replace(/0$/, "")}`;
 }
 
+function formatHms(total: number): string {
+  const hundredths = Math.round(total * 100);
+  const hours = Math.floor(hundredths / 360000);
+  const remainHours = hundredths % 360000;
+  const minutes = Math.floor(remainHours / 6000);
+  const remain = remainHours % 6000;
+  const seconds = Math.floor(remain / 100);
+  const frac = remain % 100;
+  const base = `${hours}:${String(minutes).padStart(2, "0")}:${String(seconds).padStart(2, "0")}`;
+  if (frac === 0) return base;
+  return `${base}.${String(frac).padStart(2, "0").replace(/0$/, "")}`;
+}
+
 function isTyping(text: string): boolean {
   if (/^\d*\.?\d*$/.test(text)) return true;
   if (/^\d+:\d{0,2}(?:\.\d*)?$/.test(text)) return true;
+  if (/^\d+:\d{0,2}:\d{0,2}(?:\.\d*)?$/.test(text)) return true;
   if (/^\d+\s*(?:m|mi|min|mins|minu|minut|minute|minutes)?\s*\d{0,2}(?:\.\d*)?\s*(?:s|se|sec|secs|seco|secon|second|seconds)?$/i.test(text)) {
     return true;
   }

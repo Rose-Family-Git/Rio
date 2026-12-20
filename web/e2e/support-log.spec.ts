@@ -172,12 +172,14 @@ test("a runner logs the core circuit once per exercise", async ({ page }) => {
   expect(exercises.length).toBeGreaterThan(1);
 
   await page.goto(`/session?date=${coreDay}`);
+  await page.getByRole("tab", { name: "Warm-up & details" }).click();
   await page.getByRole("button", { name: "Core", exact: true }).click();
   const log = page.getByRole("region", { name: "Support log, Core work" });
   await logSession(log, exercises);
   assertPosted(posted, "core", coreDay, exercises);
 
   await page.reload();
+  await page.getByRole("tab", { name: "Warm-up & details" }).click();
   await page.getByRole("button", { name: "Core", exact: true }).click();
   const again = page.getByRole("region", { name: "Support log, Core work" });
   await expect(again.getByText(loggedLine(exercises[0].name, expected(exercises[0], 0)))).toBeVisible();
@@ -196,6 +198,7 @@ test("a runner logs the weekly strength set once per exercise", async ({ page })
   expect(exercises.map((exercise) => exercise.id)).toEqual(["an-balance", "ac-iso", "gm-clamshell", "lb-dead-bug"]);
 
   await page.goto(`/session?date=${strengthDay}`);
+  await page.getByRole("tab", { name: "Warm-up & details" }).click();
   await page.getByRole("button", { name: "Injury prevention", exact: true }).click();
   const log = page.getByRole("region", { name: "Support log, General prevention" });
   await logSession(log, exercises);

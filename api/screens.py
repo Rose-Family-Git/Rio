@@ -1230,7 +1230,7 @@ _REASON_PLAIN = {
     "priority_speed_endurance": "Speed endurance is a priority",
     "priority_aerobic_power": "Aerobic power is a priority",
     "priority_anaerobic_capacity": "Anaerobic capacity is a priority",
-    "capacity_weight": "The higher capacity weight won",
+    "capacity_weight": "Picked because it trains this phase's main focus.",
     "ten_percent_hold": "Held so the week does not rise more than 10%",
     "ten_percent_easier_template": "An easier session, so the week stays within 10%",
     "weekly_distance_cap": "Total weekly distance held so the week does not rise more than 10%",

@@ -2,11 +2,12 @@
 
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { ApiError, api, previewing } from "@/lib/api";
+import { useAuth } from "@/lib/auth";
 import { SAFETY_NOTE } from "@/lib/heart-rate";
 import {
   DATE_LABEL,
   DELETE_LABEL,
-  DISTANCE_LABEL,
+  DISTANCE_HINT,
   ELAPSED_LABEL,
   HR_HINT,
   HR_LABEL,
@@ -14,7 +15,12 @@ import {
   LOG_RUN_TITLE,
   REPS_HINT,
   REPS_LABEL,
+  TRACK_REPS_LABEL,
+  distanceLabel,
+  distanceUnitsOf,
   logRunBody,
+  shownDistance,
+  shownElapsed,
   type ManualRun,
 } from "@/lib/log-run";
 import { ErrorText } from "./ErrorText";
@@ -29,11 +35,15 @@ export function LogRun({
   lockDate?: boolean;
   showReps?: boolean;
 }) {
+  const { athlete } = useAuth();
+  const units = distanceUnitsOf(athlete?.prefs.units);
+  const distanceName = distanceLabel(units);
   const [day, setDay] = useState(date);
   const [distance, setDistance] = useState("");
   const [elapsed, setElapsed] = useState("");
   const [heart, setHeart] = useState("");
   const [reps, setReps] = useState("");
+  const [trackReps, setTrackReps] = useState(showReps);
   const [rows, setRows] = useState<ManualRun[]>([]);
   const [problem, setProblem] = useState("");
   const [busy, setBusy] = useState(false);
@@ -69,7 +79,7 @@ export function LogRun({
   async function save(event: FormEvent) {
     event.preventDefault();
     if (busy || previewing()) return;
-    const parsed = logRunBody({ date: stamp, distance, elapsed, heart, reps: showReps ? reps : "" });
+    const parsed = logRunBody({ date: stamp, distance, elapsed, heart, reps: trackReps ? reps : "" });
     if (!parsed.ok) {
       setProblem(parsed.error);
       return;
@@ -128,14 +138,14 @@ export function LogRun({
             {DATE_LABEL} {row.date}
           </p>
           <p className="rio-note">
-            {DISTANCE_LABEL} {row.distance_m}
+            {distanceName} {shownDistance(row.distance_m)}
           </p>
           <p className="rio-note">
-            {ELAPSED_LABEL} {row.elapsed_seconds}
+            {ELAPSED_LABEL} {shownElapsed(row.elapsed_seconds)}
           </p>
           {row.laps?.length ? (
             <p className="rio-note">
-              {REPS_LABEL} {row.laps.map((lap) => lap.elapsed_seconds).join(", ")}
+              {REPS_LABEL} {row.laps.map((lap) => shownElapsed(lap.elapsed_seconds)).join(", ")}
             </p>
           ) : null}
           {typeof row.average_hr === "number" ? (
@@ -163,21 +173,27 @@ export function LogRun({
             }
           }}
         />
-        <label htmlFor={`log-run-distance-${date || "new"}`}>{DISTANCE_LABEL}</label>
+        <label htmlFor={`log-run-distance-${date || "new"}`}>{distanceName}</label>
         <input
           id={`log-run-distance-${date || "new"}`}
-          inputMode="decimal"
+          inputMode="text"
+          autoComplete="off"
           value={distance}
           required
+          aria-describedby={`log-run-distance-hint-${date || "new"}`}
           onChange={(event) => {
             noteTyping();
             setDistance(event.target.value);
           }}
         />
+        <p className="rio-note" id={`log-run-distance-hint-${date || "new"}`}>
+          {DISTANCE_HINT}
+        </p>
         <label htmlFor={`log-run-elapsed-${date || "new"}`}>{ELAPSED_LABEL}</label>
         <input
           id={`log-run-elapsed-${date || "new"}`}
-          inputMode="numeric"
+          inputMode="text"
+          autoComplete="off"
           value={elapsed}
           required
           onChange={(event) => {
@@ -185,12 +201,25 @@ export function LogRun({
             setElapsed(event.target.value);
           }}
         />
-        {showReps ? (
+        <label className="rio-log-run-toggle" htmlFor={`log-run-track-reps-${date || "new"}`}>
+          <input
+            id={`log-run-track-reps-${date || "new"}`}
+            type="checkbox"
+            checked={trackReps}
+            onChange={(event) => {
+              noteTyping();
+              setTrackReps(event.target.checked);
+            }}
+          />
+          {TRACK_REPS_LABEL}
+        </label>
+        {trackReps ? (
           <>
             <label htmlFor={`log-run-reps-${date || "new"}`}>{REPS_LABEL}</label>
             <input
               id={`log-run-reps-${date || "new"}`}
-              inputMode="numeric"
+              inputMode="text"
+              autoComplete="off"
               value={reps}
               aria-describedby={`log-run-reps-hint-${date || "new"}`}
               onChange={(event) => {

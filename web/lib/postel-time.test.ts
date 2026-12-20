@@ -34,15 +34,18 @@ test("what is sent is canonical, and 1:75 is not a time", () => {
   assert.equal(secondsToClock(1500), null);
 });
 
-test("a log stores whole seconds, including a clock, and does not round a fraction away", () => {
+test("a log stores whole seconds, including a clock, and rounds a fraction", () => {
   assert.equal(postelWholeSeconds("1500"), 1500);
   assert.equal(postelWholeSeconds("25:00"), 1500);
   assert.equal(postelWholeSeconds("25:00.0"), 1500);
   assert.equal(postelWholeSeconds("1:30"), 90);
   assert.equal(postelWholeSeconds("1m30s"), 90);
   assert.equal(postelWholeSeconds("90s"), 90);
-  assert.equal(postelWholeSeconds("1.5"), null);
-  assert.equal(postelWholeSeconds("25:00.5"), null);
+  assert.equal(postelWholeSeconds("1.5"), 2);
+  assert.equal(postelWholeSeconds("25:00.5"), 1501);
+  assert.equal(postelWholeSeconds("2:03.5"), 124);
+  assert.equal(postelWholeSeconds("1:02:03"), 3723);
+  assert.equal(postelOutbound("1:02:03"), "1:02:03");
   assert.equal(postelWholeSeconds("fast"), null);
   assert.equal(postelWholeSeconds(""), null);
 });
