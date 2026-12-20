@@ -323,6 +323,20 @@ test("unlock restores rio's session", async ({ page }) => {
   expect(deleted).toBe(true);
 });
 
+test("a stalled athlete detail ends on Couldn't load with Try again", async ({ page }) => {
+  await stubCoach(page);
+  await page.route("**/teams/team-1/athletes/*", async () => {
+    await new Promise(() => undefined);
+  });
+  await page.goto("/team");
+  await expect(page.getByTestId("team-reps").getByText("Loading")).toBeVisible();
+  await expect(page.getByTestId("team-reps").getByText("Couldn't load")).toBeVisible({ timeout: 12_000 });
+  await expect(page.getByTestId("team-runs").getByText("Couldn't load")).toBeVisible();
+  await expect(page.getByTestId("team-health").getByText("Couldn't load")).toBeVisible();
+  await expect(page.getByTestId("team-reps").getByRole("button", { name: "Try again" })).toBeVisible();
+  await expect(page.getByTestId("team-reps").getByText("Loading")).toHaveCount(0);
+});
+
 test("the roster stacks under the athlete on a phone", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await stubCoach(page);

@@ -4,8 +4,11 @@
 and health only when that toggle is on. Strava rows stay off the payload.
 
 Reps are judged with the same 3 percent band as `judge`. The target is
-goal 800 pace over the rep, the pace the rep shows. The 3 percent line
-of that pace stays on track. Flags are `missed_hard` and `no_runs_7d`.
+the family clock for that template on that date, from `workout_times`
+when the season dates are known, otherwise from `family_fraction`.
+The 3 percent line of that target stays on track. Reps outside the
+active season stay off the list. An implausible time is shown as a
+check and is not graded. Flags are `missed_hard` and `no_runs_7d`.
 The roster sorts flagged athletes first, then Not hitting, then name.
 The one-line Strava note is the only Strava text on the roster.
 
@@ -33,7 +36,7 @@ from api.team_store import (
     _user_id,
 )
 from ui.no_watch import quality_day
-from ui.result import goal_seconds, judge, parse_result, rep_meters
+from ui.result import day_targets, goal_seconds, judge, parse_result, rep_meters
 
 STRAVA_NOTE = "Strava runs stay on the athlete's account."
 
@@ -158,26 +161,64 @@ ALLOWED_KEYS = frozenset(
 )
 
 
-def _goal_pace_targets(template_id: object, goal: float | None) -> list[float] | None:
-    """Goal 800 pace over the rep, the target this view shows and grades.
+def _clock_context(source: dict | None) -> dict:
+    """Season fields the family clock reads. Missing values stay empty."""
+    row = source if isinstance(source, dict) else {}
+    return {
+        "goal_mark": row.get("goal_time"),
+        "current": row.get("current_time"),
+        "start": row.get("start_date"),
+        "goal_date": row.get("goal_date"),
+        "actuals": row.get("actuals") if isinstance(row.get("actuals"), dict) else None,
+    }
 
-    Passing this list keeps the mark on that pace. The mark uses judge's
-    3 percent band. The 3.0 percent line stays on track.
+
+def _shown_targets(
+    template_id: object,
+    goal: float | None,
+    *,
+    on: object = None,
+    clock: dict | None = None,
+) -> list[float] | None:
+    """Family target seconds for this template on this date.
+
+    `day_targets` calls `workout_times` when the current mark and the
+    season dates are present. Otherwise it uses `family_fraction` of
+    the goal 800. Judge keeps the 3 percent band.
     """
-    meters = rep_meters(template_id)
-    if meters is None or goal is None or goal <= 0:
+    if goal is None or goal <= 0:
         return None
-    return [goal / 800 * float(meters)]
+    ctx = clock if isinstance(clock, dict) else {}
+    shown = day_targets(
+        template_id,
+        goal,
+        goal_mark=ctx.get("goal_mark"),
+        on=on,
+        current=ctx.get("current"),
+        start=ctx.get("start"),
+        goal_date=ctx.get("goal_date"),
+        actuals=ctx.get("actuals"),
+    )
+    return shown or None
 
 
-def verdict(template_id: object, text: object, goal: float | None) -> str | None:
+def verdict(
+    template_id: object,
+    text: object,
+    goal: float | None,
+    targets: object = None,
+    *,
+    on: object = None,
+    clock: dict | None = None,
+) -> str | None:
     """Rules mark for one result. None when the result is empty or unreadable.
 
-    Within 3 percent of goal 800 pace over the rep, including the 3.0
-    percent line, is on track. 3.1 percent slow or short is not hitting.
+    Within 3 percent of the family target, including the 3.0 percent
+    line, is on track. 3.1 percent slow or short is not hitting.
     3.1 percent fast or long is smashing.
     """
-    judged = judge(template_id, text, goal, _goal_pace_targets(template_id, goal))
+    shown = targets if targets is not None else _shown_targets(template_id, goal, on=on, clock=clock)
+    judged = judge(template_id, text, goal, shown)
     if not isinstance(judged, dict):
         return None
     mark = judged.get("mark")
@@ -220,7 +261,11 @@ def project_athlete(source: dict, *, team_id: str, today: date) -> dict:
     if share["results"]:
         excluded = excluded or _dropped_actual(source.get("actuals"), actuals, strava_ids)
     goal = goal_seconds(source.get("goal_time")) if share["plan"] else None
-    reps = _reps(actuals, internals, goal) if share["results"] else []
+    clock = _clock_context(source) if share["plan"] else {}
+    if clock:
+        clock["actuals"] = actuals
+    window = _season_window(source, internals) if share["plan"] or share["results"] else None
+    reps = _reps(actuals, internals, goal, clock=clock, window=window) if share["results"] else []
     raw_actuals = source.get("actuals") if share["results"] else {}
     weeks = _week_marks(source.get("marks"), internals, raw_actuals, strava_ids) if share["results"] else []
     runs = _runs(source.get("manual_activities"), strava_ids) if share["results"] else []
@@ -581,13 +626,78 @@ def _result_text(row: dict) -> str:
     return ", ".join(parts)
 
 
-def _comparison(template_id: str, text: str, goal: float | None) -> dict | None:
-    judged = judge(template_id, text, goal, _goal_pace_targets(template_id, goal))
-    if not isinstance(judged, dict) or judged.get("mark") not in _MARKS:
+def _mean_target(shown: list[float] | None) -> float | None:
+    if not shown:
         return None
+    total = sum(float(item) for item in shown)
+    if total <= 0:
+        return None
+    return total / len(shown)
+
+
+def _implausible_time(seconds: object, meters: object, target: float | None) -> bool:
+    """True when a logged time cannot be a real rep of that length."""
+    if isinstance(seconds, bool) or not isinstance(seconds, (int, float)):
+        return False
+    if isinstance(meters, bool) or not isinstance(meters, (int, float)) or meters <= 0:
+        return False
+    time = float(seconds)
+    if time <= 0:
+        return False
+    pace = time / float(meters)
+    if pace > 2.0 or pace < 0.08:
+        return True
+    if target is not None and target > 0 and (time > target * 4 or time < target * 0.4):
+        return True
+    return False
+
+
+def _flagged_rep(
+    day: str,
+    template: str,
+    numbers: list,
+    target: float | None,
+    actual: float | None,
+) -> dict:
+    body = {
+        "date": day,
+        "template_id": template,
+        "numbers": numbers,
+        "kind": "check",
+        "reason_code": "check_this_time",
+    }
+    if target is not None:
+        body["target"] = target
+    if actual is not None:
+        body["actual"] = actual
+    return body
+
+
+def _comparison(
+    template_id: str,
+    text: str,
+    goal: float | None,
+    *,
+    day: str | None = None,
+    clock: dict | None = None,
+) -> dict | None:
+    shown = _shown_targets(template_id, goal, on=day, clock=clock)
     parsed = parse_result(text)
     meters = rep_meters(template_id)
     if not isinstance(parsed, dict) or meters is None:
+        return None
+    target = _mean_target(shown)
+    times = parsed.get("times") or []
+    if parsed.get("kind") != "distance" and times:
+        distance = meters if parsed.get("distance") is None else float(parsed["distance"])
+        scaled = target
+        if scaled is not None and distance > 0 and meters > 0 and distance != float(meters):
+            scaled = scaled * distance / float(meters)
+        if any(_implausible_time(item, distance if distance > 0 else meters, scaled) for item in times):
+            actual = sum(float(item) for item in times) / len(times)
+            return _flagged_rep(day or "", template_id, list(parsed["numbers"]), scaled, actual)
+    judged = judge(template_id, text, goal, shown)
+    if not isinstance(judged, dict) or judged.get("mark") not in _MARKS:
         return None
     mark = judged["mark"]
     body = {
@@ -604,16 +714,20 @@ def _comparison(template_id: str, text: str, goal: float | None) -> dict | None:
     if goal is None or goal <= 0:
         return None
     distance = meters if parsed.get("distance") is None else float(parsed["distance"])
-    times = parsed.get("times") or []
     if distance <= 0 or not times:
         return None
+    shown_target = target
+    if shown_target is None:
+        return None
+    if distance != float(meters):
+        shown_target = shown_target * distance / float(meters)
     body["kind"] = "pace"
-    body["target"] = goal / 800 * distance
+    body["target"] = shown_target
     body["actual"] = sum(float(item) for item in times) / len(times)
     return body
 
 
-def _stored_rep(day: str, row: dict) -> dict | None:
+def _stored_rep(day: str, row: dict, goal: float | None, clock: dict | None) -> dict | None:
     mark = row.get("mark")
     numbers = row.get("numbers")
     template = _short(row.get("template_id"), 80)
@@ -627,7 +741,13 @@ def _stored_rep(day: str, row: dict) -> dict | None:
         cleaned.append(number)
     if not cleaned:
         return None
-    return {
+    shown = _shown_targets(template, goal, on=day, clock=clock)
+    target = _mean_target(shown)
+    meters = rep_meters(template)
+    if meters is not None and any(_implausible_time(item, meters, target) for item in cleaned):
+        actual = sum(float(item) for item in cleaned) / len(cleaned)
+        return _flagged_rep(day, template, cleaned, target, actual)
+    body = {
         "date": day,
         "template_id": template,
         "numbers": cleaned,
@@ -635,20 +755,64 @@ def _stored_rep(day: str, row: dict) -> dict | None:
         "mark": mark,
         "reason_code": _GRADE[mark],
     }
+    if target is not None:
+        body["target"] = target
+        body["actual"] = sum(float(item) for item in cleaned) / len(cleaned)
+    return body
 
 
-def _reps(actuals: dict, sessions: list, goal: float | None) -> list:
+def _in_season(day: str, window: tuple[str, str] | None) -> bool:
+    if window is None:
+        return True
+    start, end = window
+    return start <= day <= end
+
+
+def _season_window(source: dict, sessions: list) -> tuple[str, str] | None:
+    """Active season: start date through goal date, else the session span."""
+    start = _iso(source.get("start_date"))
+    end = _iso(source.get("goal_date"))
+    if start and end and start <= end:
+        return start, end
+    marks = source.get("marks")
+    latest = None
+    if isinstance(marks, list):
+        for row in marks[:_CAP]:
+            if not isinstance(row, dict):
+                continue
+            mark_start = _iso(row.get("start_date"))
+            mark_end = _iso(row.get("goal_date"))
+            if mark_start and (latest is None or mark_start > latest[0]):
+                latest = (mark_start, mark_end or mark_start)
+    if latest and latest[0] <= latest[1]:
+        return latest
+    dates = [row["date"] for row in sessions if isinstance(row, dict) and _iso(row.get("date"))]
+    if dates:
+        return min(dates), max(dates)
+    return None
+
+
+def _reps(
+    actuals: dict,
+    sessions: list,
+    goal: float | None,
+    *,
+    clock: dict | None = None,
+    window: tuple[str, str] | None = None,
+) -> list:
     templates = {row["date"]: row["template_id"] for row in sessions}
     found = []
     for day in sorted(actuals):
+        if not _in_season(day, window):
+            continue
         row = actuals[day]
         if not isinstance(row, dict) or row.get("missed") is True:
             continue
         template = _short(row.get("template_id"), 80) or templates.get(day, "")
         text = _result_text(row)
-        compared = _comparison(template, text, goal) if template and text else None
+        compared = _comparison(template, text, goal, day=day, clock=clock) if template and text else None
         if compared is None:
-            stored = _stored_rep(day, row)
+            stored = _stored_rep(day, row, goal, clock)
             if stored is not None:
                 found.append(stored)
             continue
@@ -789,9 +953,10 @@ def _no_runs(actuals: dict, runs: list, today: date) -> bool:
 
 
 def _status_mark(reps: list, weeks: list) -> str | None:
-    if reps:
-        latest = max(row["date"] for row in reps)
-        marks = [row["mark"] for row in reps if row["date"] == latest]
+    graded = [row for row in reps if isinstance(row, dict) and row.get("mark") in _MARKS]
+    if graded:
+        latest = max(row["date"] for row in graded)
+        marks = [row["mark"] for row in graded if row["date"] == latest]
         if "not_hitting" in marks:
             return "not_hitting"
         if "smashing" in marks:
@@ -1044,6 +1209,9 @@ def _memory_source(directory, row: dict, strava) -> dict:
     plan = plan_row.get("plan") if isinstance(plan_row.get("plan"), dict) else {}
     if share["plan"]:
         source["goal_time"] = plan_row.get("goal_time")
+        source["current_time"] = plan_row.get("current_time")
+        source["start_date"] = plan_row.get("start_date") or plan.get("start_date")
+        source["goal_date"] = plan_row.get("goal_date") or plan.get("goal_date")
         source["ontology_version"] = plan.get("ontology_version")
         source["sessions"] = plan.get("sessions") if isinstance(plan.get("sessions"), list) else []
     if share["results"]:
@@ -1187,10 +1355,23 @@ def _hosted_source(client, team_id: str, row: dict, strava) -> dict:
                 sessions.extend(item for item in found if isinstance(item, dict))
         source["ontology_version"] = version
         source["sessions"] = sessions
+        if blocks:
+            latest = blocks[-1]
+            source["start_date"] = latest.get("start_date")
+            source["goal_date"] = latest.get("goal_date")
+            if latest.get("goal_time"):
+                source["goal_time"] = latest.get("goal_time")
+            if latest.get("current_time"):
+                source["current_time"] = latest.get("current_time")
     if share["results"]:
         results = _rpc_data(_rpc(client, "coach_read_results", {"p_athlete_id": athlete_id}))
         typed = results.get("typed_results") if isinstance(results, dict) else []
         weeks = results.get("week_marks") if isinstance(results, dict) else []
+        if not source.get("start_date") or not source.get("goal_date"):
+            window = _season_window({"marks": weeks if isinstance(weeks, list) else []}, [])
+            if window:
+                source["start_date"] = source.get("start_date") or window[0]
+                source["goal_date"] = source.get("goal_date") or window[1]
         actuals = {}
         if isinstance(typed, list):
             for item in typed:

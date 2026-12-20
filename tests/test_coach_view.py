@@ -24,6 +24,7 @@ from api.insight_flow import reject_score
 from api.main import create_app
 from api.team_store import CONSENT_VERSION
 from ui.cloud_store import MemoryDirectory
+from ui.result import day_targets
 
 ORIGIN = "http://localhost:3000"
 PASSWORD = "correct-horse"
@@ -423,7 +424,10 @@ def test_module_does_not_call_a_model_or_the_service_role() -> None:
 
 def test_verdicts_at_the_three_percent_line_and_just_outside() -> None:
     """The 3.0 percent line stays on track. 3.1 percent leaves the band."""
-    target = GOAL / 800 * 400
+    shown = day_targets(REP, GOAL, goal_mark="1:55.0")
+    if not shown:
+        raise AssertionError("family target missing")
+    target = shown[0]
     band = 3 / 100
     just = band + 1 / 1000
     cases = (
@@ -546,7 +550,7 @@ def test_flags_and_roster_order() -> None:
         "sessions": [_session(hard), _session(older, week=2)],
         "actuals": {
             hard: {"template_id": REP, "missed": True, "numbers": [], "text": ""},
-            older: {"text": "60", "numbers": [60], "mark": "not_hitting", "template_id": REP},
+            older: {"text": "64", "numbers": [64], "mark": "not_hitting", "template_id": REP},
         },
     }
     cara = {"athlete_id": "cara", "display_name": "Cara", "share": _share(), "goal_time": "1:55.0"}
@@ -556,7 +560,7 @@ def test_flags_and_roster_order() -> None:
         "share": _share(),
         "goal_time": "1:55.0",
         "sessions": [_session(TODAY.isoformat(), weekday="Saturday")],
-        "actuals": {TODAY.isoformat(): {"text": "60", "numbers": [60], "mark": "not_hitting", "template_id": REP}},
+        "actuals": {TODAY.isoformat(): {"text": "64", "numbers": [64], "mark": "not_hitting", "template_id": REP}},
         "manual_activities": [
             {
                 "date": inside,
@@ -695,7 +699,7 @@ def test_route_roster_detail_strava_gate_and_sort() -> None:
         people = {
             "ann@example.com": ("Ann", _ann_plan(hard, older)),
             "cara@example.com": ("Cara", {}),
-            "bea@example.com": ("Bea", _marked_plan(today.isoformat(), "60", "not_hitting")),
+            "bea@example.com": ("Bea", _marked_plan(today.isoformat(), "64", "not_hitting")),
             "ada@example.com": ("Ada", _marked_plan(today.isoformat(), "57.5", "on_track")),
         }
         clients = {}
@@ -814,7 +818,7 @@ def _ann_plan(hard: str, older: str) -> dict:
         },
         "actuals": {
             hard: {"template_id": REP, "missed": True, "numbers": [], "text": ""},
-            older: {"text": "60", "numbers": [60], "mark": "not_hitting", "template_id": REP},
+            older: {"text": "64", "numbers": [64], "mark": "not_hitting", "template_id": REP},
         },
         "marks": {"2": "not_hitting"},
     }
@@ -832,3 +836,151 @@ def _marked_plan(day: str, text: str, mark: str) -> dict:
         "actuals": {day: {"text": text, "numbers": [float(text)], "mark": mark, "template_id": REP}},
         "marks": {},
     }
+
+
+def _family_source(template: str, text: str, day: str = "2026-12-01") -> dict:
+    return {
+        "athlete_id": "athlete-1",
+        "display_name": "Ada",
+        "share": _share(),
+        "goal_time": "1:55.0",
+        "sessions": [_session(day, template=template)],
+        "actuals": {day: {"text": text, "numbers": [float(text)], "template_id": template}},
+    }
+
+
+def test_threshold_on_family_target_is_on_track() -> None:
+    """Goal 1:55.0, threshold 1000 m at the family line is on track."""
+    shown = day_targets("thr_1000_r60_x5", GOAL, goal_mark="1:55.0")
+    if not shown:
+        raise AssertionError("threshold target missing")
+    target = shown[0]
+    pace_per_km = target
+    if not (185 <= pace_per_km <= 195):
+        raise AssertionError(pace_per_km)
+    detail = project_athlete(_family_source("thr_1000_r60_x5", str(target)), team_id="team-1", today=TODAY)
+    reps = detail["reps"]
+    if len(reps) != 1 or reps[0]["mark"] != "on_track":
+        raise AssertionError(reps)
+    if reps[0]["reason_code"] != "grade_on_shown_target":
+        raise AssertionError(reps[0])
+    if abs(float(reps[0]["target"]) - target) > 0.05:
+        raise AssertionError(reps[0])
+    if verdict("thr_1000_r60_x5", str(target), GOAL) != "on_track":
+        raise AssertionError("threshold verdict")
+    reject_score(detail)
+
+
+def test_quality_families_use_their_own_targets() -> None:
+    """ap, an, and se use family targets. rr_800 stays on 800 pace."""
+    cases = (
+        ("ap_800_r90_x5", 140.6),
+        ("an_400_r45_x6", 61.0),
+        ("se_400_r90_x6", 59.2),
+        ("rr_800_r0_x1", 115.0),
+    )
+    for template, expected in cases:
+        shown = day_targets(template, GOAL, goal_mark="1:55.0")
+        if not shown or abs(shown[0] - expected) > 0.05:
+            raise AssertionError((template, shown, expected))
+        detail = project_athlete(_family_source(template, str(shown[0])), team_id="team-1", today=TODAY)
+        reps = detail["reps"]
+        if len(reps) != 1 or reps[0]["mark"] != "on_track":
+            raise AssertionError((template, reps))
+        if abs(float(reps[0]["target"]) - shown[0]) > 0.05:
+            raise AssertionError((template, reps[0], shown[0]))
+        reject_score(detail)
+
+
+def test_reps_stay_inside_the_active_season() -> None:
+    detail = project_athlete(
+        {
+            "athlete_id": "athlete-1",
+            "display_name": "Ada",
+            "share": _share(),
+            "goal_time": "1:55.0",
+            "start_date": "2026-11-01",
+            "goal_date": "2026-12-20",
+            "sessions": [
+                _session("2026-05-12", week=1),
+                _session("2026-06-09", week=2),
+                _session("2026-11-18", week=1),
+                _session("2026-12-01", week=2),
+            ],
+            "actuals": {
+                "2026-05-12": {"text": "59.2", "numbers": [59.2], "mark": "on_track", "template_id": REP},
+                "2026-06-09": {"text": "59.2", "numbers": [59.2], "mark": "on_track", "template_id": REP},
+                "2026-11-18": {"text": "59.2", "numbers": [59.2], "mark": "on_track", "template_id": REP},
+                "2026-12-01": {"text": "59.2", "numbers": [59.2], "mark": "on_track", "template_id": REP},
+            },
+        },
+        team_id="team-1",
+        today=TODAY,
+    )
+    dates = [row["date"] for row in detail["reps"]]
+    if dates != ["2026-11-18", "2026-12-01"]:
+        raise AssertionError(dates)
+    reject_score(detail)
+
+
+def test_stored_reps_show_the_family_target() -> None:
+    shown = day_targets(REP, GOAL, goal_mark="1:55.0")
+    detail = project_athlete(
+        {
+            "athlete_id": "athlete-1",
+            "display_name": "Ada",
+            "share": _share(),
+            "goal_time": "1:55.0",
+            "sessions": [_session("2026-12-01")],
+            "actuals": {
+                "2026-12-01": {
+                    "text": "done",
+                    "numbers": [shown[0]],
+                    "mark": "on_track",
+                    "template_id": REP,
+                }
+            },
+        },
+        team_id="team-1",
+        today=TODAY,
+    )
+    reps = detail["reps"]
+    if len(reps) != 1 or reps[0].get("kind") != "stored":
+        raise AssertionError(reps)
+    if not isinstance(reps[0].get("target"), (int, float)) or reps[0]["target"] <= 0:
+        raise AssertionError(reps[0])
+    if abs(float(reps[0]["target"]) - shown[0]) > 0.05:
+        raise AssertionError((reps[0], shown[0]))
+    reject_score(detail)
+
+
+def test_implausible_rep_time_is_checked_and_does_not_set_the_mark() -> None:
+    detail = project_athlete(
+        {
+            "athlete_id": "athlete-1",
+            "display_name": "Ada",
+            "share": _share(),
+            "goal_time": "1:55.0",
+            "sessions": [_session("2026-12-01", template="spd_150_r150_x8")],
+            "actuals": {
+                "2026-12-01": {
+                    "text": "1328",
+                    "numbers": [1328],
+                    "mark": "not_hitting",
+                    "template_id": "spd_150_r150_x8",
+                }
+            },
+        },
+        team_id="team-1",
+        today=TODAY,
+    )
+    reps = detail["reps"]
+    if len(reps) != 1 or reps[0].get("kind") != "check":
+        raise AssertionError(reps)
+    if reps[0].get("mark") == "not_hitting":
+        raise AssertionError(reps[0])
+    if detail.get("mark") == "not_hitting":
+        raise AssertionError(detail.get("mark"))
+    if reps[0]["numbers"] != [1328]:
+        raise AssertionError(reps[0])
+    reject_score(detail)

@@ -53,6 +53,41 @@ test("workout names stay in words", () => {
   assert.equal(workoutLabel("rr_800_r0_x1"), "800 m race");
 });
 
+test("stored reps and a checked time keep a Target", () => {
+  const stored = repTables(
+    [
+      {
+        date: "2026-12-02",
+        template_id: "se_400_r90_x2",
+        numbers: [59.2, 59.4],
+        kind: "stored",
+        mark: "on_track",
+        target: 59.2,
+      },
+    ],
+    "miles",
+    "iso",
+  );
+  assert.equal(stored[0]?.rows[0]?.target, "59.2 s");
+  assert.notEqual(stored[0]?.rows[0]?.target, "—");
+  const checked = repTables(
+    [
+      {
+        date: "2026-12-03",
+        template_id: "spd_150_r150_x8",
+        numbers: [1328],
+        kind: "check",
+        target: 20.7,
+        actual: 1328,
+      },
+    ],
+    "miles",
+    "iso",
+  );
+  assert.equal(checked[0]?.mark, "Check this time");
+  assert.equal(checked[0]?.rows[0]?.actual, "1328 s");
+});
+
 test("a rep table keeps Rep, Target, Actual, and Rest", () => {
   const tables = repTables(
     [
@@ -119,6 +154,12 @@ test("/team is private and the page stays behind the teams flag", () => {
   assert.match(page, /notFound\(\)/);
   assert.match(page, /index: false/);
   assert.doesNotMatch(page, /\bscore\b|\bprobability\b|\breadiness\b/);
+  const teamView = readFileSync(join(here, "../components/TeamView.tsx"), "utf8");
+  const teamAthlete = readFileSync(join(here, "../components/TeamAthlete.tsx"), "utf8");
+  assert.match(teamView, /useLoadDeadline/);
+  assert.match(teamAthlete, /Couldn(?:'|\&apos;)t load/);
+  assert.match(teamAthlete, /Try again/);
+  assert.match(teamAthlete, /No reps recorded yet\./);
   const nav = readFileSync(join(here, "../components/Nav.tsx"), "utf8");
   assert.match(nav, /teamsEnabled\(\)/);
   assert.match(nav, /role === "coach"/);
