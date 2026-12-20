@@ -193,6 +193,13 @@ def _hub_row(raw: object) -> dict | None:
         row.pop("hub_source")
     if _fold(raw.get("hub_source")) == "upload":
         row["source_label"] = "Upload"
+    average_hr = raw.get("average_hr")
+    if isinstance(average_hr, int) and not isinstance(average_hr, bool) and 30 <= average_hr <= 230:
+        row["average_hr"] = average_hr
+        row["heart_rate"] = average_hr
+    max_hr = raw.get("max_hr")
+    if isinstance(max_hr, int) and not isinstance(max_hr, bool) and 30 <= max_hr <= 230:
+        row["max_hr"] = max_hr
     return row
 
 

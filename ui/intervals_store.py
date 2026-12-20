@@ -62,7 +62,13 @@ _ACTIVITY_KEYS = (
     "strava_stub",
     "classification",
     "reference",
+    "average_hr",
+    "max_hr",
+    "hr_stream_status",
 )
+_HR_STORE_KEYS = ("average_hr", "max_hr", "hr_stream_status")
+_HR_MIN = 30
+_HR_MAX = 230
 _CLASSIFY_KEYS = (
     "family",
     "reason_codes",
@@ -302,7 +308,7 @@ def put_activities(client, user_id: str, rows: list) -> None:
         raise IntervalsStoreError("activity")
     payload = [_activity_row(owner, row) for row in rows]
     for row in payload:
-        _write(client, TABLE_ACTIVITIES, row)
+        _write_activity(client, row)
 
 
 def list_activities(client, user_id: str) -> list:
@@ -320,6 +326,9 @@ def list_activities(client, user_id: str) -> list:
         item["strava_stub"] = row.get("strava_stub") is True
         item["classification"] = _public_classification(row.get("classification"))
         item["reference"] = _public_reference(row.get("reference"))
+        item["average_hr"] = _public_bpm(row.get("average_hr"))
+        item["max_hr"] = _public_bpm(row.get("max_hr"))
+        item["hr_stream_status"] = row.get("hr_stream_status") if isinstance(row.get("hr_stream_status"), str) else None
         item["user_id"] = owner
         item["source"] = SOURCE
         shown.append(item)
@@ -629,7 +638,34 @@ def _activity_row(owner: str, row: object) -> dict:
     stored["strava_stub"] = stub
     stored["classification"] = _stored_classification(row.get("classification"))
     stored["reference"] = _stored_reference(row.get("reference"))
+    stored["average_hr"] = _stored_bpm(row.get("average_hr"))
+    stored["max_hr"] = _stored_bpm(row.get("max_hr"))
     return stored
+
+
+def _stored_bpm(value: object) -> int | None:
+    """A stored summary heart rate, or null. Zero and out-of-range values stay null."""
+    if value is None or value == "":
+        return None
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        raise IntervalsStoreError("activity")
+    if value != value:
+        return None
+    bpm = int(round(float(value)))
+    if bpm < _HR_MIN or bpm > _HR_MAX:
+        return None
+    return bpm
+
+
+def _public_bpm(value: object) -> int | None:
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        return None
+    if value != value:
+        return None
+    bpm = int(round(float(value)))
+    if bpm < _HR_MIN or bpm > _HR_MAX:
+        return None
+    return bpm
 
 
 def _measure(value: object, *, whole: bool) -> int | float | None:
@@ -914,6 +950,44 @@ def _write(client, table: str, row: dict) -> None:
         raise
     except Exception:
         raise IntervalsStoreError("io") from None
+
+
+def _write_activity(client, row: dict) -> None:
+    """Store one activity. Missing HR columns save the run without heart rate."""
+    try:
+        client.table(TABLE_ACTIVITIES).upsert(row).execute()
+        return
+    except IntervalsStoreError:
+        raise
+    except Exception as exc:
+        if not _missing_hr_columns(exc) or not any(key in row for key in _HR_STORE_KEYS):
+            raise IntervalsStoreError("io") from None
+    reduced = dict(row)
+    for key in _HR_STORE_KEYS:
+        reduced.pop(key, None)
+    try:
+        setattr(client, "rio_hr_columns_missing", True)
+    except Exception:
+        pass
+    try:
+        client.table(TABLE_ACTIVITIES).upsert(reduced).execute()
+    except IntervalsStoreError:
+        raise
+    except Exception:
+        raise IntervalsStoreError("io") from None
+
+
+def _missing_hr_columns(exc: BaseException) -> bool:
+    text = str(exc).lower()
+    named = any(key in text for key in _HR_STORE_KEYS)
+    missing = (
+        "column" in text
+        or "schema" in text
+        or "pgrst204" in text
+        or "could not find" in text
+        or "does not exist" in text
+    )
+    return named and missing
 
 
 def _read(client, table: str, filters: list[tuple[str, str]]) -> list:

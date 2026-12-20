@@ -285,8 +285,13 @@ def test_t15_stub_hub_payloads_map_match_and_classify(monkeypatch) -> None:
             raise AssertionError(row["reference"])
         if row["classification"]["ontology_version"] != "rio/v0.3":
             raise AssertionError(row["classification"])
-        if TOKEN in str(row) or NOTE in str(row) or "140" in str(row) or "1:40" in str(row):
-            raise AssertionError(ident)
+            if TOKEN in str(row) or NOTE in str(row) or "1:40" in str(row):
+                raise AssertionError(ident)
+            if ident == "reps1":
+                if row.get("average_hr") != 140 or saved.get("average_hr") != 140:
+                    raise AssertionError((row, saved))
+            elif "140" in str(row):
+                raise AssertionError(ident)
     reps = rows["reps1"]
     if reps["matched"] is not True or reps["template_id"] != "se_400_r90_x6":
         raise AssertionError(reps)
@@ -333,7 +338,7 @@ def test_t15_stub_hub_payloads_map_match_and_classify(monkeypatch) -> None:
         ident = line.removeprefix("import ")
         if ident not in stored:
             raise AssertionError(line)
-        for banned in (TOKEN, NOTE, "Reps", "8000", "140", "1:40", "average_heartrate"):
+        for banned in (TOKEN, NOTE, "Reps", "8000", "1:40", "average_heartrate"):
             if banned in line:
                 raise AssertionError(line)
     if again[0]["confirmed"] is not False:

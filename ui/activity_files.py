@@ -5,7 +5,8 @@
 Nothing is written to disk. XML is read with a parser that rejects every
 DTD and every entity. A zip or gzip bomb is refused before it can expand.
 Rows come from to_row: unconfirmed, not counting, and never a pace anchor.
-Heart rate, GPS, and the upload name are not copied onto the row.
+GPS and the upload name are not copied onto the row. Summary average and
+max heart rate are kept when they fall in 30–230 bpm.
 """
 
 from __future__ import annotations
@@ -19,7 +20,7 @@ import zipfile
 import zlib
 from datetime import datetime, timezone
 
-from api.intervals_import import to_row
+from api.intervals_import import summary_bpm, to_row
 
 # Caps for an untrusted upload. The tests lock these numbers.
 MAX_UPLOAD_BYTES = 4 * 1024 * 1024
@@ -61,10 +62,12 @@ _SESSION_FIELDS = {
     7: "u32",
     8: "u32",
     9: "u32",
+    16: "u8",
+    17: "u8",
     25: "u16",
     26: "u16",
 }
-_LAP_FIELDS = {7: "u32", 8: "u32", 9: "u32", 23: "u8", 24: "u8", 71: "u16"}
+_LAP_FIELDS = {7: "u32", 8: "u32", 9: "u32", 15: "u8", 16: "u8", 23: "u8", 24: "u8", 71: "u16"}
 _INTENSITY_ROLE = {1: "recovery", 2: "warmup", 3: "cooldown", 4: "recovery"}
 _KEEP_ATTRS = ("lat", "lon", "Sport", "StartTime")
 _ZIP_MAGIC = (b"PK\x03\x04", b"PK\x05\x06", b"PK\x07\x08")
@@ -461,7 +464,7 @@ def _decode(raw: bytes, base: int, endian: str, kind: str | None) -> int | None:
     return None
 
 
-def _run_sessions(laps: list[dict], sessions: list[tuple[dict, int]]) -> list[tuple[datetime, object, object, object, list]]:
+def _run_sessions(laps: list[dict], sessions: list[tuple[dict, int]]) -> list[tuple]:
     prev = 0
     runs = []
     for values, end in sessions:
@@ -492,7 +495,8 @@ def _run_sessions(laps: list[dict], sessions: list[tuple[dict, int]]) -> list[tu
                 steps.append(step)
         if distance is None:
             distance = _sum_numbers(step.get("distance") for step in steps)
-        runs.append((start_at, distance, moving, elapsed, steps))
+        average_hr, max_hr = _fit_summary_hr(values, chosen)
+        runs.append((start_at, distance, moving, elapsed, steps, average_hr, max_hr))
         if len(runs) >= MAX_SESSIONS:
             break
     return runs
@@ -588,7 +592,7 @@ def _gpx_rows(payload: bytes) -> list[dict]:
                 moving = moving_total if moving_total <= MAX_SECONDS else None
         distance = _round_meters(sum(item[2] for item in segments))
         elapsed = span
-        runs.append((start_at, distance, moving, elapsed, steps))
+        runs.append((start_at, distance, moving, elapsed, steps, None, None))
         if len(runs) >= MAX_SESSIONS:
             break
     return _emit_all(payload, runs)
@@ -605,6 +609,7 @@ def _tcx_rows(payload: bytes) -> list[dict]:
         if isinstance(sport, str) and sport.strip().lower() not in ("", "running"):
             continue
         steps = []
+        hr_laps = []
         for lap in _children(activity, "Lap"):
             for track in _children(lap, "Track"):
                 for _point in _children(track, "Trackpoint"):
@@ -614,6 +619,7 @@ def _tcx_rows(payload: bytes) -> list[dict]:
             step = _tcx_lap(lap)
             if step is not None and len(steps) < MAX_LAPS:
                 steps.append(step)
+            hr_laps.append(lap)
         start_at = _clock(_child_text(activity, "Id"))
         if start_at is None and steps:
             start_at = _clock(_attr(_first_child(activity, "Lap"), "StartTime"))
@@ -621,7 +627,8 @@ def _tcx_rows(payload: bytes) -> list[dict]:
             continue
         moving = _sum_numbers(step.get("elapsed_time") for step in steps)
         distance = _sum_numbers(step.get("distance") for step in steps)
-        runs.append((start_at, distance, moving, moving, steps))
+        average_hr, max_hr = _tcx_summary_hr(hr_laps)
+        runs.append((start_at, distance, moving, moving, steps, average_hr, max_hr))
         if len(runs) >= MAX_SESSIONS:
             break
     return _emit_all(payload, runs)
@@ -873,14 +880,28 @@ def _haversine(start: tuple[float, float], end: tuple[float, float]) -> float:
 def _emit_all(payload: bytes, runs: list) -> list[dict]:
     many = len(runs) > 1
     rows = []
-    for index, (start, distance, moving, elapsed, steps) in enumerate(runs):
-        row = _emit(payload, index, many, start, distance, moving, elapsed, steps)
+    for index, item in enumerate(runs):
+        start, distance, moving, elapsed, steps = item[:5]
+        average_hr = item[5] if len(item) > 5 else None
+        max_hr = item[6] if len(item) > 6 else None
+        row = _emit(payload, index, many, start, distance, moving, elapsed, steps, average_hr, max_hr)
         if row is not None:
             rows.append(row)
     return rows
 
 
-def _emit(payload: bytes, index: int, many: bool, start: datetime, distance: object, moving: object, elapsed: object, steps: list) -> dict | None:
+def _emit(
+    payload: bytes,
+    index: int,
+    many: bool,
+    start: datetime,
+    distance: object,
+    moving: object,
+    elapsed: object,
+    steps: list,
+    average_hr: object = None,
+    max_hr: object = None,
+) -> dict | None:
     body: dict = {
         "id": _ident(payload, index, many),
         "type": "Run",
@@ -895,7 +916,85 @@ def _emit(payload: bytes, index: int, many: bool, start: datetime, distance: obj
         body["elapsed_time"] = elapsed
     if steps:
         body["icu_intervals"] = steps
+    kept_avg = summary_bpm(average_hr)
+    kept_max = summary_bpm(max_hr)
+    if kept_avg is not None:
+        body["average_hr"] = kept_avg
+    if kept_max is not None:
+        body["max_hr"] = kept_max
     return to_row(body)
+
+
+def _fit_summary_hr(session: dict, laps: list[dict]) -> tuple[int | None, int | None]:
+    """Session avg/max HR, else lap values weighted by lap time."""
+    average = summary_bpm(session.get(16))
+    maximum = summary_bpm(session.get(17))
+    if average is not None and maximum is not None:
+        return average, maximum
+    lap_avg, lap_max = _weighted_lap_hr(
+        (
+            summary_bpm(lap.get(15)),
+            summary_bpm(lap.get(16)),
+            _lap_seconds(lap),
+        )
+        for lap in laps
+        if isinstance(lap, dict)
+    )
+    if average is None:
+        average = lap_avg
+    if maximum is None:
+        maximum = lap_max
+    return average, maximum
+
+
+def _lap_seconds(lap: dict) -> int | None:
+    seconds = _scaled_seconds(lap.get(8))
+    if seconds is None:
+        seconds = _scaled_seconds(lap.get(7))
+    return seconds
+
+
+def _tcx_summary_hr(laps: list) -> tuple[int | None, int | None]:
+    """Time-weighted lap average and the max of lap maxima."""
+    return _weighted_lap_hr(
+        (
+            _tcx_bpm(lap, "AverageHeartRateBpm"),
+            _tcx_bpm(lap, "MaximumHeartRateBpm"),
+            _whole_seconds(_number(_child_text(lap, "TotalTimeSeconds"))),
+        )
+        for lap in laps
+    )
+
+
+def _tcx_bpm(lap: object, tag: str) -> int | None:
+    if not isinstance(lap, _XmlNode):
+        return None
+    node = _first(lap, tag)
+    if node is None:
+        return None
+    text = _child_text(node, "Value") or node.text.strip()
+    return summary_bpm(_number(text) if text else None)
+
+
+def _weighted_lap_hr(rows: object) -> tuple[int | None, int | None]:
+    total = 0.0
+    weight = 0.0
+    maxima: list[int] = []
+    for average, maximum, seconds in rows:
+        if isinstance(maximum, int) and not isinstance(maximum, bool):
+            maxima.append(maximum)
+        if (
+            isinstance(average, int)
+            and not isinstance(average, bool)
+            and isinstance(seconds, int)
+            and not isinstance(seconds, bool)
+            and seconds > 0
+        ):
+            total += average * seconds
+            weight += seconds
+    kept_avg = summary_bpm(total / weight) if weight else None
+    kept_max = max(maxima) if maxima else None
+    return kept_avg, kept_max
 
 
 def _ident(payload: bytes, index: int, many: bool) -> str:
