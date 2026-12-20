@@ -150,6 +150,7 @@ test("SV12 the Plan Weeks label is flush with the month heading", async ({ page 
   await signedIn(page);
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto("/plan");
+  await page.getByRole("tab", { name: "Weeks" }).click();
   const label = page.locator(".rio-weeks-label");
   await expect(label).toHaveText("Weeks");
   const summary = page.locator("details.rio-weeks summary");
@@ -158,10 +159,10 @@ test("SV12 the Plan Weeks label is flush with the month heading", async ({ page 
   await expect(summary).toHaveCSS("padding-left", "0px");
   const edges = await page.evaluate(() => {
     const weeks = document.querySelector("details.rio-weeks summary")?.getBoundingClientRect().left ?? 0;
-    const month = document.querySelector(".rio-section")?.getBoundingClientRect().left ?? 0;
-    return { weeks, month };
+    const panel = document.querySelector("#rio-plan-panel-weeks")?.getBoundingClientRect().left ?? 0;
+    return { weeks, panel };
   });
-  expect(Math.abs(edges.weeks - edges.month)).toBeLessThanOrEqual(1);
+  expect(Math.abs(edges.weeks - edges.panel)).toBeLessThanOrEqual(1);
 });
 
 test("SV13 About leaves 16px under the title and 24px before the first section", async ({ page }) => {

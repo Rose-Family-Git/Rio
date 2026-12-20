@@ -1845,7 +1845,7 @@ button.rio-text-link:disabled {
 .rio-week-phase { margin-top: 2.4px; font-size: 1rem; font-weight: 650; letter-spacing: 0; }
 .rio-phase-bar {
   display: grid;
-  grid-template-columns: repeat(8, minmax(0, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 0.3rem;
   width: 100%;
   margin: 11.2px 0 0;
@@ -1874,10 +1874,9 @@ button.rio-text-link:disabled {
 .rio-phase[aria-expanded="true"] { box-shadow: inset 0 0 0 2px var(--ink); }
 .rio-phase-now[aria-expanded="true"] { box-shadow: inset 0 0 0 2px var(--accent); }
 .rio-phase-label {
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
+  display: block;
+  overflow: visible;
+  white-space: normal;
   color: var(--ink);
   font-size: clamp(var(--fs-floor), 1.4vw, 0.86rem);
   font-weight: 700;
@@ -1918,7 +1917,17 @@ button.rio-text-link:disabled {
   letter-spacing: 0.06em;
 }
 @media (max-width: 720px) {
-  .rio-phase-bar { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .rio-phase-bar {
+    display: flex;
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    min-width: 0;
+    max-width: 100%;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+  }
+  .rio-phase-bar::-webkit-scrollbar { display: none; }
+  .rio-phase { min-width: 152px; scroll-snap-align: start; }
 }
 .rio-sr {
   position: absolute;
@@ -4544,14 +4553,53 @@ button.rio-text-link:disabled {
   max-width: 100%;
   min-width: 0;
 }
-.rio-block-recap ul,
-.rio-season-recap ul {
-  margin: 0;
-  padding-left: var(--space-4);
-  max-width: 100%;
-}
-.rio-block-recap li,
-.rio-season-recap li {
+.rio-recap-summary p {
   margin: var(--space-1) 0;
   overflow-wrap: anywhere;
+}
+.rio-recap-weeks {
+  display: grid;
+  gap: var(--space-2);
+  margin: var(--space-3) 0 0;
+}
+.rio-recap-week {
+  padding: var(--space-2) var(--space-3);
+  border: var(--hairline);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+.rio-recap-week-num {
+  margin: 0 0 var(--space-1);
+  font-weight: 700;
+}
+.rio-recap-week-unknown,
+.rio-recap-week-field {
+  margin: var(--space-1) 0 0;
+  overflow-wrap: anywhere;
+}
+.rio-recap-week-field span {
+  color: var(--muted);
+  font-weight: 650;
+  margin-right: var(--space-2);
+}
+.rio-plan-sections {
+  margin: var(--space-3) 0 0;
+}
+.rio-plan-sections button {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  margin: 0;
+  padding: 0 var(--space-3);
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: var(--ink);
+  cursor: pointer;
+}
+.rio-plan-sections button.is-selected,
+.rio-plan-sections button[aria-selected="true"] {
+  background: var(--chip-on-bg, var(--tag));
+  color: var(--chip-on-ink, var(--ink));
 }
