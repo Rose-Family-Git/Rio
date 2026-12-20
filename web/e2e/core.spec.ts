@@ -109,6 +109,7 @@ test("the core library and a hard-day circuit stay near eight minutes", async ({
 
   const circuit = circuitFor(today, [quality]);
   await page.goto(`/session?date=${today}`);
+  await page.getByRole("tab", { name: "Warm-up & details" }).click();
   await page.getByRole("button", { name: "Core", exact: true }).click();
   const block = page.getByRole("region", { name: "Core circuit" });
   await expect(block).toBeVisible();

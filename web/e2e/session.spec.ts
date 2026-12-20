@@ -164,7 +164,7 @@ async function install(
             family: "off",
           },
           pace_why: {
-            line: "The pace rule is none, and the input is none.",
+            line: "No pace target for this session.",
             reason_code: "pace_why_off",
             rule: "none",
             input: "none",
@@ -300,7 +300,8 @@ test("a rest day says Rest day", async ({ page }) => {
   await expect(page.getByText("Rest day")).toBeVisible();
   await expect(page.locator(".rio-why-today")).toHaveCount(1);
   await expect(page.locator(".rio-why-today")).toHaveText("This day is off so the hard work can land.");
-  await expect(page.locator(".rio-pace-why")).toHaveText("The pace rule is none, and the input is none.");
+  await expect(page.locator(".rio-pace-why")).toHaveText("No pace target for this session.");
+  await expect(page.getByText("The pace rule is none, and the input is none.")).toHaveCount(0);
   await expect(page.locator(".rio-purpose")).toHaveCount(0);
   await expect(page.getByText("not in this plan")).toHaveCount(0);
   await expect(page.getByText("404")).toHaveCount(0);
@@ -332,11 +333,15 @@ test("a quality day states the rep time, the average, and asks before it saves",
   await expect(page.locator(".rio-pace-why")).toHaveCount(1);
   await expect(page.locator(".rio-pace-why")).toHaveText("The pace rule is today's race time, and the input is 1:58.0.");
   await expect(page.locator(".rio-purpose")).not.toContainText("pace rule");
+  await expect(page.getByText("The pace rule is none, and the input is none.")).toHaveCount(0);
+  await expect(page.getByText("The higher capacity weight won.")).toHaveCount(0);
   await expect(page.getByText("6 × 400 m near goal 800 pace, 90 s rest")).toBeVisible();
   await expect(page.getByText("6 × 400 m @ 71.2 s, 90 s rest")).toBeVisible();
   await expect(page.getByText(/^Average /)).toHaveCount(0);
   await expect(page.getByText("Target range 68.0-74.4 s")).toBeVisible();
   await expect(page.getByText("Block 12:06.0")).toBeVisible();
+  await expect(page.getByRole("tab", { name: "Workout" })).toHaveAttribute("aria-selected", "true");
+  await page.getByRole("tab", { name: "Warm-up & details" }).click();
   await expect(page.getByText("Pre-warm-up")).toBeVisible();
   await page.getByRole("button", { name: "Pre-warm-up", exact: true }).click();
   await expect(page.getByText("1 × 800 m easy")).toBeVisible();
@@ -349,6 +354,7 @@ test("a quality day states the rep time, the average, and asks before it saves",
   await expect(page.getByText("Seated forward fold")).toBeVisible();
   await expect(page.locator(".rio-disclosure", { hasText: "Seated forward fold" }).locator("ul.rio-chunk")).toHaveCount(2);
   await expect(page.getByText("Core", { exact: true })).toBeVisible();
+  await page.getByRole("tab", { name: "Workout" }).click();
   await expect(page.getByText("Logged run")).toBeVisible();
   await expect(page.getByText("Primary work for this phase")).toBeVisible();
   await expect(page.getByText("phase_4")).toHaveCount(0);
@@ -404,6 +410,7 @@ test("an easy run uses the saved pace and does not ask for a rep time", async ({
   await signIn(page);
   await page.goto("/session?date=2026-11-12");
   await expect(page.getByText("Run at 7:45 per mile")).toBeVisible();
+  await page.getByRole("tab", { name: "Warm-up & details" }).click();
   await page.getByRole("button", { name: "Warm-up", exact: true }).click();
   await expect(page.getByText("3–5 min easy jog")).toBeVisible();
   await expect(page.getByText("Then leg swings and a few light stretches:")).toBeVisible();

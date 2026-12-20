@@ -69,8 +69,16 @@ import { ChunkList } from "./present/ChunkList";
 import { SaveFlash } from "./present/SaveLabel";
 import { ResultNumber } from "./ResultNumber";
 import "./vis-12.css";
+import "./ux-02d.css";
 
 type Mode = "loading" | "missing" | "nodate" | "bad" | "ready" | "rest" | "activity" | "error";
+type SessionTab = "workout" | "details" | "log";
+
+const SESSION_TABS: { id: SessionTab; label: string }[] = [
+  { id: "workout", label: "Workout" },
+  { id: "details", label: "Warm-up & details" },
+  { id: "log", label: "Log a run" },
+];
 
 export function SessionView({ initialDate = "" }: { initialDate?: string }) {
   const heading = sessionDateHeading(initialDate);
@@ -354,6 +362,7 @@ function Workout({
   const [lapView, setLapView] = useState(session);
   const [fixingLaps, setFixingLaps] = useState(params.get("fix") === "laps");
   const [read, setRead] = useState(session.read_classification);
+  const [tab, setTab] = useState<SessionTab>("workout");
   const prescription = session.prescription;
   const note = session.note && session.viewed !== true ? session.note : null;
   const active = offer != null && (offer.offer || offer.swapped);
@@ -402,6 +411,7 @@ function Workout({
       date={session.date}
       onFixLaps={() => {
         setFixingLaps(true);
+        setTab("workout");
         const node = document.getElementById("confirm-reps");
         if (node) node.scrollIntoView({ block: "start" });
       }}
@@ -458,94 +468,135 @@ function Workout({
 
   return (
     <div className="rio-session-stack">
-      {!hideRun && before.length ? (
-        <section className="rio-session-group" aria-label="Before workout">
-          <p className="rio-eyebrow">Before workout</p>
-          {before.map((block) => (
-            <Disclosure className="rio-session-box" title={block.title} key={block.title}>
-              <PrepBody block={block} />
-            </Disclosure>
-          ))}
-        </section>
-      ) : null}
-      <section className="rio-session-group" aria-label="Workout">
-        <p className="rio-eyebrow">Workout</p>
-        <section className="rio-card rio-session-box">
-          <QuickCheck
-            date={session.date}
-            today={today}
-            quality={session.quality}
-            templateId={session.session.template_id}
-            reasonCodes={session.session.reason_codes}
-            race={session.race != null || session.race_today != null}
-            onPace={onPace}
-          />
-          <p className="rio-mark-label">Workout</p>
-          {session.show_id && session.session.template_id ? (
-            <p className="rio-template-id">{session.session.template_id}</p>
-          ) : null}
-          {session.match && !hideRun ? (
-            <div className="rio-supplied">
-              <p className="rio-mark-label">Logged run</p>
-              {session.match.reps ? <Field label="Reps" value={session.match.reps} /> : null}
-              {session.match.work ? <Field label="Work" value={session.match.work} /> : null}
-              {session.match.heart_rate ? <Field label="Avg HR" value={session.match.heart_rate} /> : null}
-            </div>
-          ) : null}
-          {!hideRun && (prescription?.block || prescription?.heart) ? (
-            <div className="rio-pace">
-              {prescription?.block ? <p className="rio-pace-block">Block {prescription.block}</p> : null}
-              <HeartPace heart={prescription.heart} />
-            </div>
+      <div className="rio-segments rio-session-sections" role="tablist" aria-label="Session section">
+        {SESSION_TABS.map((item) => (
+          <button
+            key={item.id}
+            type="button"
+            role="tab"
+            id={`rio-session-tab-${item.id}`}
+            aria-selected={tab === item.id}
+            aria-controls={`rio-session-panel-${item.id}`}
+            className={tab === item.id ? "is-selected" : undefined}
+            onClick={() => setTab(item.id)}
+          >
+            {item.label}
+          </button>
+        ))}
+      </div>
+      <div className="rio-session-layout" data-tab={tab}>
+        <div
+          className="rio-session-panel rio-session-panel-workout"
+          id="rio-session-panel-workout"
+          role="tabpanel"
+          aria-labelledby="rio-session-tab-workout"
+        >
+          <section className="rio-session-group" aria-label="Workout">
+            <p className="rio-eyebrow">Workout</p>
+            <section className="rio-card rio-session-box">
+              <QuickCheck
+                date={session.date}
+                today={today}
+                quality={session.quality}
+                templateId={session.session.template_id}
+                reasonCodes={session.session.reason_codes}
+                race={session.race != null || session.race_today != null}
+                onPace={onPace}
+              />
+              <p className="rio-mark-label">Workout</p>
+              {session.show_id && session.session.template_id ? (
+                <p className="rio-template-id">{session.session.template_id}</p>
+              ) : null}
+              {session.match && !hideRun ? (
+                <div className="rio-supplied">
+                  <p className="rio-mark-label">Logged run</p>
+                  {session.match.reps ? <Field label="Reps" value={session.match.reps} /> : null}
+                  {session.match.work ? <Field label="Work" value={session.match.work} /> : null}
+                  {session.match.heart_rate ? <Field label="Avg HR" value={session.match.heart_rate} /> : null}
+                </div>
+              ) : null}
+              {!hideRun && (prescription?.block || prescription?.heart) ? (
+                <div className="rio-pace">
+                  {prescription?.block ? <p className="rio-pace-block">Block {prescription.block}</p> : null}
+                  <HeartPace heart={prescription.heart} />
+                </div>
+              ) : null}
+              {classifyRead}
+              {deviceLaps}
+              {log}
+              {adjust}
+              {session.heart_rate ? <Field label="Avg HR" value={session.heart_rate} /> : null}
+              <ZoneTime zones={session.zones} />
+              <section className="rio-session-section">
+                <p className="rio-mark-label">Reasons</p>
+                {session.reasons.length ? (
+                  session.reasons.map((line) => (
+                    <p className="rio-reason" key={line}>
+                      {line}
+                    </p>
+                  ))
+                ) : (
+                  <p className="rio-empty">—</p>
+                )}
+              </section>
+            </section>
+            {active && offer ? <div className="rio-card rio-session-box">{card}</div> : null}
+          </section>
+        </div>
+        <div
+          className="rio-session-panel rio-session-panel-details"
+          id="rio-session-panel-details"
+          role="tabpanel"
+          aria-labelledby="rio-session-tab-details"
+        >
+          {!hideRun && before.length ? (
+            <section className="rio-session-group" aria-label="Before workout">
+              <p className="rio-eyebrow">Before workout</p>
+              {before.map((block) => (
+                <Disclosure className="rio-session-box" title={block.title} key={block.title}>
+                  <PrepBody block={block} />
+                </Disclosure>
+              ))}
+            </section>
           ) : null}
           {!hideRun ? (
-            <Disclosure title="Details">
-              <Field label="Structure" value={session.structure || "—"} />
-              <Field label="Target outcome" value={session.target || "—"} />
-            </Disclosure>
+            <section className="rio-session-group" aria-label="Details">
+              <Disclosure className="rio-session-box" title="Details">
+                <Field label="Structure" value={session.structure || "—"} />
+                <Field label="Target outcome" value={session.target || "—"} />
+              </Disclosure>
+            </section>
           ) : null}
-          {classifyRead}
-          {deviceLaps}
-          {log}
-          {adjust}
-          <LogRun date={session.date} lockDate showReps={session.quality} />
-          {session.heart_rate ? <Field label="Avg HR" value={session.heart_rate} /> : null}
-          <ZoneTime zones={session.zones} />
-          <section className="rio-session-section">
-            <p className="rio-mark-label">Reasons</p>
-            {session.reasons.length ? (
-              session.reasons.map((line) => (
-                <p className="rio-reason" key={line}>
-                  {line}
-                </p>
-              ))
-            ) : (
-              <p className="rio-empty">—</p>
-            )}
+          <section className="rio-session-group" aria-label="After workout">
+            <p className="rio-eyebrow">After workout</p>
+            <p className="rio-medical">{CORE_DISCLAIMER}</p>
+            {!hideRun && cooldown ? (
+              <Disclosure className="rio-session-box" title={cooldown.title}>
+                <PrepBody block={cooldown} />
+              </Disclosure>
+            ) : null}
+            <Disclosure className="rio-session-box" title="Core">
+              {corePrep ? <PrepBody block={corePrep} /> : null}
+              <CoreDay key={`${session.date}-core`} date={session.date} session={session.session} bare />
+            </Disclosure>
+            <FoamDay key={`${session.date}-foam`} date={session.date} session={session.session} />
+            <Disclosure className="rio-session-box" title="Stretching">
+              <StretchLink today={session.date} />
+            </Disclosure>
+            <Disclosure className="rio-session-box" title="Injury prevention">
+              <InjuryDay key={session.date} date={session.date} bare />
+            </Disclosure>
           </section>
-        </section>
-        {active && offer ? <div className="rio-card rio-session-box">{card}</div> : null}
-      </section>
-      <section className="rio-session-group" aria-label="After workout">
-        <p className="rio-eyebrow">After workout</p>
-        <p className="rio-medical">{CORE_DISCLAIMER}</p>
-        {!hideRun && cooldown ? (
-          <Disclosure className="rio-session-box" title={cooldown.title}>
-            <PrepBody block={cooldown} />
-          </Disclosure>
-        ) : null}
-        <Disclosure className="rio-session-box" title="Core">
-          {corePrep ? <PrepBody block={corePrep} /> : null}
-          <CoreDay key={`${session.date}-core`} date={session.date} session={session.session} bare />
-        </Disclosure>
-        <FoamDay key={`${session.date}-foam`} date={session.date} session={session.session} />
-        <Disclosure className="rio-session-box" title="Stretching">
-          <StretchLink today={session.date} />
-        </Disclosure>
-        <Disclosure className="rio-session-box" title="Injury prevention">
-          <InjuryDay key={session.date} date={session.date} bare />
-        </Disclosure>
-      </section>
+        </div>
+        <div
+          className="rio-session-panel rio-session-panel-log"
+          id="rio-session-panel-log"
+          role="tabpanel"
+          aria-labelledby="rio-session-tab-log"
+        >
+          {hideRun ? null : <LogRun date={session.date} lockDate showReps={session.quality} />}
+        </div>
+      </div>
       {note?.headline && note.body ? <Insight session={session} note={note} onSaved={onSaved} /> : null}
     </div>
   );

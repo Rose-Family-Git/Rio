@@ -168,6 +168,7 @@ test("foam rolling follows a hard day and lists every area", async ({ page }) =>
 
   const routine = foamRoutine(today, [quality]);
   await page.goto(`/session?date=${today}`);
+  await page.getByRole("tab", { name: "Warm-up & details" }).click();
   await page.getByRole("button", { name: "Foam rolling", exact: true }).click();
   const block = page.getByRole("region", { name: "Foam rolling" });
   await expect(block.getByText(FOAM_DISCLAIMER)).toBeVisible();

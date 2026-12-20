@@ -99,12 +99,19 @@ test("the plan calendar fills the page, and a session log appears only inside a 
     expect(planBox!.weekButton, `${width} week button`).toBeGreaterThanOrEqual(44);
 
     await page.goto(`/session?date=${easy}`);
-    await expect(page.getByRole("region", { name: "Before workout" })).toBeVisible();
+    await expect(page.getByRole("tab", { name: "Workout" })).toHaveAttribute("aria-selected", "true");
+    await expect(page.getByRole("region", { name: "Workout" })).toBeVisible();
     await expect(page.locator(".rio-session-log")).toHaveCount(0);
     await expect(page.getByText("Log", { exact: true })).toHaveCount(0);
     await expect(page.getByLabel("Rep 1")).toHaveCount(0);
+    if (width < 960) {
+      await expect(page.getByRole("region", { name: "Before workout" })).toBeHidden();
+      await expect(page.getByRole("region", { name: "Log a run" })).toBeHidden();
+    }
+    await page.getByRole("tab", { name: "Warm-up & details" }).click();
+    await expect(page.getByRole("region", { name: "Before workout" })).toBeVisible();
     const easyStack = await page.evaluate(() => {
-      const groups = [...document.querySelectorAll(".rio-session-group")].map((node) => {
+      const groups = [...document.querySelectorAll(".rio-session-panel-details .rio-session-group")].map((node) => {
         const box = node.getBoundingClientRect();
         return { label: node.getAttribute("aria-label"), top: box.top, left: box.left };
       });
@@ -112,7 +119,7 @@ test("the plan calendar fills the page, and a session log appears only inside a 
     });
     expect(easyStack.groups.map((group) => group.label), `${width} easy groups`).toEqual([
       "Before workout",
-      "Workout",
+      "Details",
       "After workout",
     ]);
     expect(easyStack.scroll, `${width} easy overflow`).toBeLessThanOrEqual(easyStack.client + 1);
@@ -124,8 +131,10 @@ test("the plan calendar fills the page, and a session log appears only inside a 
     await page.goto(`/session?date=${quality}`);
     await expect(page.locator(".rio-session-log")).toHaveCount(0);
     await expect(page.getByRole("region", { name: "Workout" }).getByLabel("Rep 1")).toBeVisible();
+    if (width >= 960) {
+      await expect(page.getByRole("region", { name: "Log a run" })).toBeVisible();
+    }
     const qualityStack = await page.evaluate(() => {
-      const groups = [...document.querySelectorAll(".rio-session-group")].map((node) => node.getBoundingClientRect().left);
       const workout = document.querySelector('[aria-label="Workout"]');
       const cards = workout
         ? [...workout.children]
@@ -133,15 +142,14 @@ test("the plan calendar fills the page, and a session log appears only inside a 
             .map((node) => node.getBoundingClientRect().top)
         : [];
       return {
-        spread: groups.length ? Math.max(...groups) - Math.min(...groups) : 0,
         cards,
         scroll: document.documentElement.scrollWidth,
         client: document.documentElement.clientWidth,
       };
     });
     expect(qualityStack.scroll, `${width} quality overflow`).toBeLessThanOrEqual(qualityStack.client + 1);
-    expect(qualityStack.spread, `${width} quality column`).toBeLessThan(2);
     expect(qualityStack.cards.length, `${width} workout card`).toBeGreaterThanOrEqual(1);
+    await page.getByRole("tab", { name: "Warm-up & details" }).click();
     const blocks = await page.evaluate(() => {
       const group = document.querySelector('[aria-label="After workout"]');
       const cards = group

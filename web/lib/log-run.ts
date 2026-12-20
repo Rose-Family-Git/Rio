@@ -4,26 +4,32 @@ import { postelWholeSeconds } from "./postel-time.ts";
 
 export const LOG_RUN_TITLE = "Log a run";
 export const DATE_LABEL = "Date";
-export const DISTANCE_LABEL = "Distance in meters";
-export const ELAPSED_LABEL = "Elapsed time in seconds";
+export const DISTANCE_LABEL_MILES = "Distance in miles";
+export const DISTANCE_LABEL_KM = "Distance in km";
+export const ELAPSED_LABEL = "Time (mm:ss)";
 export const REPS_LABEL = "Rep times";
 export const HR_LABEL = "Avg HR";
 export const LOGGED_LABEL = "Logged run";
 export const DELETE_LABEL = "Delete";
+export const TRACK_REPS_LABEL = "Track reps";
 
 export const DATE_ERROR = "Enter the run date as YYYY-MM-DD.";
-export const DISTANCE_ERROR = "Enter the distance in meters.";
-export const ELAPSED_ERROR = "Enter the elapsed time in seconds.";
+export const DISTANCE_ERROR = "Enter a distance, like 3 mi, 5k, 800m, or meters.";
+export const ELAPSED_ERROR = "Enter the time as mm:ss, like 25:00.";
 export const HR_ERROR = "Enter an average heart rate between 30 and 230.";
-export const REP_ERROR = "Enter each rep time in seconds.";
+export const REP_ERROR = "Enter each rep time as mm:ss.";
 export const REPS_LIST_ERROR = "Enter rep times as a list of at most 32 seconds.";
 
 export const HR_HINT = "Optional.";
-export const REPS_HINT = "Optional. Enter each rep time in seconds.";
+export const REPS_HINT = "Optional. Enter each rep time as mm:ss.";
+export const DISTANCE_HINT = "3 mi, 5k, 800m, or meters.";
 
 const MAX_DISTANCE_M = 200_000;
 const MAX_ELAPSED_S = 24 * 60 * 60;
 const MAX_REPS = 32;
+const MILE_M = 1609.344;
+
+export type DistanceUnits = "km" | "miles";
 
 export type LogRunBody = {
   date: string;
@@ -56,6 +62,47 @@ export type ManualList = {
   reason_code?: string;
 };
 
+export function distanceUnitsOf(value: unknown): DistanceUnits {
+  return value === "km" ? "km" : "miles";
+}
+
+export function distanceLabel(units: DistanceUnits): string {
+  return units === "km" ? DISTANCE_LABEL_KM : DISTANCE_LABEL_MILES;
+}
+
+/** Convert a typed distance to meters. A bare number stays meters so existing logs still work. */
+export function parseDistanceMeters(raw: string): number | null {
+  const text = raw.trim().toLowerCase().replace(/,/g, "");
+  if (!text) return null;
+  const match = /^(\d+(?:\.\d+)?)\s*(m|meters?|metres?|km|kilometers?|kilometres?|k|mi|miles?)?$/.exec(text);
+  if (!match) return null;
+  const amount = Number(match[1]);
+  if (!Number.isFinite(amount) || amount <= 0) return null;
+  const unit = match[2] || "";
+  let meters = amount;
+  if (unit === "km" || unit === "k" || unit.startsWith("kilometer") || unit.startsWith("kilometre")) {
+    meters = amount * 1000;
+  } else if (unit === "mi" || unit.startsWith("mile")) {
+    meters = amount * MILE_M;
+  }
+  const rounded = Math.round(meters);
+  if (!Number.isSafeInteger(rounded) || rounded <= 0 || rounded > MAX_DISTANCE_M) return null;
+  return rounded;
+}
+
+export function shownDistance(meters: number): string {
+  return `${meters} m`;
+}
+
+export function shownElapsed(seconds: number): string {
+  const whole = Math.max(0, Math.round(seconds));
+  const hours = Math.floor(whole / 3600);
+  const minutes = Math.floor((whole % 3600) / 60);
+  const remain = whole % 60;
+  if (hours) return `${hours}:${String(minutes).padStart(2, "0")}:${String(remain).padStart(2, "0")}`;
+  return `${minutes}:${String(remain).padStart(2, "0")}`;
+}
+
 function realDay(value: string): boolean {
   const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value.trim());
   if (!match) return false;
@@ -72,7 +119,7 @@ function whole(text: string): number | null {
   return Number.isSafeInteger(value) ? value : null;
 }
 
-/** Elapsed time and rep times. A clock is whole seconds. A fraction is refused. */
+/** Elapsed time and rep times. A clock is whole seconds. A fraction rounds. */
 function elapsedWhole(text: string): number | null {
   return postelWholeSeconds(text);
 }
@@ -80,9 +127,8 @@ function elapsedWhole(text: string): number | null {
 /** A body the manual-run route accepts, or the same sentence the route returns. */
 export function logRunBody(fields: LogRunFields): { ok: true; body: LogRunBody } | { ok: false; error: string } {
   if (!realDay(fields.date)) return { ok: false, error: DATE_ERROR };
-  const distanceText = fields.distance.trim();
-  const distance = Number(distanceText);
-  if (!distanceText || !Number.isFinite(distance) || distance <= 0 || distance > MAX_DISTANCE_M) {
+  const distance = parseDistanceMeters(fields.distance);
+  if (distance == null) {
     return { ok: false, error: DISTANCE_ERROR };
   }
   const elapsed = elapsedWhole(fields.elapsed);

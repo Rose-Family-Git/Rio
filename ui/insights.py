@@ -919,8 +919,12 @@ def pace_why(
         value = target or "not set"
     else:
         value = clock or target or "not set"
+    if code in ("pace_why_off", "pace_why_none"):
+        line = "No pace target for this session."
+    else:
+        line = f"The pace rule is {rule}, and the input is {value}"
     payload = {
-        "line": _one_line(f"The pace rule is {rule}, and the input is {value}"),
+        "line": _one_line(line),
         "reason_code": code,
         "rule": rule,
         "input": value,

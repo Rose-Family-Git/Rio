@@ -148,7 +148,10 @@ def test_why_family_covers_every_session_in_all_eight_phases() -> None:
             raise AssertionError(why)
         if why["family"] == "session":
             raise AssertionError(session.get("template_id"))
-        if "pace rule" not in pace["line"].lower() or "input" not in pace["line"].lower():
+        if pace["reason_code"] in ("pace_why_off", "pace_why_none"):
+            if pace["line"] != "No pace target for this session.":
+                raise AssertionError(pace["line"])
+        elif "pace rule" not in pace["line"].lower() or "input" not in pace["line"].lower():
             raise AssertionError(pace["line"])
         clock = _clock(session)
         if pace["input"] not in {_GOAL, clock, "not set", "none"}:
@@ -232,6 +235,8 @@ def test_easy_pace_is_the_saved_pace_and_short_reps_use_the_goal() -> None:
     off = pace_why(off=True)
     if off["reason_code"] != "pace_why_off" or off["input"] != "none":
         raise AssertionError(off)
+    if off["line"] != "No pace target for this session.":
+        raise AssertionError(off["line"])
     if re.search(r"\d", off["line"]):
         raise AssertionError(off["line"])
     floor = pace_why(

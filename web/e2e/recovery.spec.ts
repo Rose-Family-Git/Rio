@@ -170,6 +170,7 @@ test("recovery lists every exercise, saves a rebuilding area, and the day shows 
   const monday = dayBlocks(today, [], []);
   const first = monday[0]?.exercises[0]?.exercise.name || "";
   await page.goto(`/session?date=${today}`);
+  await page.getByRole("tab", { name: "Warm-up & details" }).click();
   await page.getByRole("button", { name: "Injury prevention", exact: true }).click();
   await expect(page.getByRole("region", { name: "Injury prevention" })).toBeVisible();
   await expect(page.getByText(INJURY_DISCLAIMER).first()).toBeVisible();
@@ -261,6 +262,7 @@ test("rebuild and plyo stay off a hard day, and the two weeks before a race drop
   await expect(page.getByText("The 14 days before a race stay at the easy dose, and the jumps stay off.")).toBeVisible();
 
   await page.goto(`/session?date=${open}`);
+  await page.getByRole("tab", { name: "Warm-up & details" }).click();
   await page.getByRole("button", { name: "Injury prevention", exact: true }).click();
   const early = page.getByRole("region", { name: "Injury prevention" });
   await expect(early.getByRole("heading", { name: /Achilles tendon/ })).toBeVisible();
@@ -269,6 +271,7 @@ test("rebuild and plyo stay off a hard day, and the two weeks before a race drop
   await expect(early.getByText("Pogo hops").first()).toBeVisible();
 
   await page.goto(`/session?date=${hard}`);
+  await page.getByRole("tab", { name: "Warm-up & details" }).click();
   await page.getByRole("button", { name: "Injury prevention", exact: true }).click();
   const quality = page.getByRole("region", { name: "Injury prevention" });
   await expect(quality.getByText("Rebuild work and jumps stay off a hard day and the long run.")).toBeVisible();
@@ -276,6 +279,7 @@ test("rebuild and plyo stay off a hard day, and the two weeks before a race drop
   await expect(quality.getByRole("heading", { name: "Plyometrics" })).toHaveCount(0);
 
   await page.goto(`/session?date=${capped}`);
+  await page.getByRole("tab", { name: "Warm-up & details" }).click();
   await page.getByRole("button", { name: "Injury prevention", exact: true }).click();
   const taper = page.getByRole("region", { name: "Injury prevention" });
   await expect(taper.getByRole("heading", { name: /Achilles tendon/ })).toBeVisible();
@@ -366,6 +370,7 @@ test("a due area stays easy until the runner checks in", async ({ page }) => {
   await expect(page.getByRole("button", { name: "Check in and move up a level" })).toBeVisible();
 
   await page.goto(`/session?date=${today}`);
+  await page.getByRole("tab", { name: "Warm-up & details" }).click();
   await page.getByRole("button", { name: "Injury prevention", exact: true }).click();
   const block = page.getByRole("region", { name: "Injury prevention" });
   await expect(block.getByText("Isometric calf-raise holds").first()).toBeVisible();
