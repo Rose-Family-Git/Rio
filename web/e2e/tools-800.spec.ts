@@ -16,7 +16,9 @@ test("the static table is in the HTML with JavaScript off", async ({ request }) 
   expect(html).toContain("57.0 to 59.0");
   expect(html).toContain("1:28.0 to 1:30.0");
   expect(html).toContain('data-reason="pace_race_split_goal tool_800_rough_range"');
-  expect(html).not.toContain("<form");
+  expect(html).toContain("Build a full 800m plan");
+  expect(html).toContain('href="/create-account"');
+  expect(html).toContain("<table");
   expect(html).not.toContain('"readiness"');
   expect(html).not.toContain('"probability"');
   expect(html).not.toContain('"score"');
@@ -54,4 +56,17 @@ test("the sitemap lists the page and a visit sends nothing to the API", async ({
   expect(overflow).toBeLessThanOrEqual(1);
   await expect(page.getByRole("heading", { name: "800 splits" })).toBeVisible();
   await expect(page.locator("#t800-120")).toContainText("57.0 to 59.0");
+});
+
+test("a custom time with tenths shows splits and the plan link stays on the page", async ({ page }) => {
+  await page.goto("/tools/800");
+  await page.getByLabel("Your 800 time").fill("2:02.9");
+  await page.getByRole("button", { name: "Show splits" }).click();
+  const custom = page.locator(".rio-tool-custom");
+  await expect(custom).toContainText("2:02.9");
+  await expect(custom).toContainText("28.1");
+  await expect(custom).toContainText("59.4");
+  await expect(custom).toContainText("1:31.2");
+  await expect(page.getByRole("link", { name: "Build a full 800m plan" })).toHaveAttribute("href", "/create-account");
+  await expect(page.getByRole("table").first()).toBeVisible();
 });

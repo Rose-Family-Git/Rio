@@ -13,6 +13,7 @@ import { teamsEnabled } from "@/lib/flags";
 import { useReviewsEnabled } from "@/lib/reviews-flag";
 import { VIS15 } from "@/lib/vis-15";
 import "./vis-15.css";
+import "./web-01.css";
 
 export function MoreView({ reviewsOn = true }: { reviewsOn?: boolean }) {
   return (
@@ -85,6 +86,9 @@ function MoreBody({ reviewsOn }: { reviewsOn: boolean }) {
             </Link>
           ))}
         </div>
+        <p className="rio-web01-more-tool">
+          <Link href="/tools/800">800m Splits</Link>
+        </p>
         <Footer page="more" />
       </main>
     </div>

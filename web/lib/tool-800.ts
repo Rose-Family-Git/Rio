@@ -39,8 +39,14 @@ export type Tool800Row = {
 /** Tenths of a second. `milli` is the share in thousandths. Half up. */
 export function splitTenths(seconds: number, milli: number): number {
   if (!Number.isInteger(seconds) || seconds <= 0) throw new Error("800 seconds are not a whole mark");
+  return splitTenthsFromRace(seconds * 10, milli);
+}
+
+/** Race time in tenths. `milli` is the share in thousandths. Half up. */
+export function splitTenthsFromRace(raceTenths: number, milli: number): number {
+  if (!Number.isInteger(raceTenths) || raceTenths <= 0) throw new Error("800 tenths are not a mark");
   if (!Number.isInteger(milli) || milli <= 0) throw new Error("split share is not a thousandth");
-  return Math.floor((seconds * milli + 50) / 100);
+  return Math.floor((raceTenths * milli + 500) / 1000);
 }
 
 /** A tenth under a minute. From a minute up, m:ss.t. */
@@ -71,12 +77,23 @@ export function isTool800Path(pathname: string): boolean {
   return path === TOOL_800_PATH;
 }
 
-export function tool800Row(seconds: number): Tool800Row {
-  if (!Number.isInteger(seconds) || seconds < TOOL_800_MIN_S || seconds > TOOL_800_MAX_S) {
+const CLOCK = /^(\d+):([0-5]\d)(?:\.(\d))?$/;
+
+/** Parse `2:02.9` or `2:02` into tenths. Null when the text is not an 800 clock. */
+export function parseTool800Clock(value: string): number | null {
+  const match = CLOCK.exec(value.trim());
+  if (!match) return null;
+  const tenths = Number(match[1]) * 600 + Number(match[2]) * 10 + Number(match[3] ?? "0");
+  if (tenths < TOOL_800_MIN_S * 10 || tenths > TOOL_800_MAX_S * 10) return null;
+  return tenths;
+}
+
+export function tool800RowFromTenths(raceTenths: number): Tool800Row {
+  if (!Number.isInteger(raceTenths) || raceTenths < TOOL_800_MIN_S * 10 || raceTenths > TOOL_800_MAX_S * 10) {
     throw new Error("800 seconds are outside 1:30.0 through 4:10.0");
   }
-  const marks = RACE_SPLIT_MILLI.map((milli) => splitTenths(seconds, milli));
-  const finish = seconds * 10;
+  const marks = RACE_SPLIT_MILLI.map((milli) => splitTenthsFromRace(raceTenths, milli));
+  const finish = raceTenths;
   const tenths = [...marks, finish];
   if (tenths.some((item, index) => index > 0 && item <= tenths[index - 1]!)) {
     throw new Error("race splits are not in order");
@@ -85,7 +102,7 @@ export function tool800Row(seconds: number): Tool800Row {
   const goOut = marks[1]!;
   const close = finish - goOut;
   const row: Tool800Row = {
-    seconds,
+    seconds: raceTenths / 10,
     clock: splitClock(finish),
     splits,
     line: splits.join(" / "),
@@ -99,6 +116,13 @@ export function tool800Row(seconds: number): Tool800Row {
     if (BANNED.has(key)) throw new Error(`${key} is not an 800 tool field`);
   }
   return row;
+}
+
+export function tool800Row(seconds: number): Tool800Row {
+  if (!Number.isInteger(seconds) || seconds < TOOL_800_MIN_S || seconds > TOOL_800_MAX_S) {
+    throw new Error("800 seconds are outside 1:30.0 through 4:10.0");
+  }
+  return tool800RowFromTenths(seconds * 10);
 }
 
 export function tool800Rows(): Tool800Row[] {

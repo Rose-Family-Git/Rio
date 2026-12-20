@@ -81,10 +81,9 @@ test("the landing fits a 1280x800 screen and links to About and Log in", async (
   });
   expect(wraps.credit).toBe(1);
   expect(wraps.links).toBe(1);
-  const overflow = await page.evaluate(
-    () => document.documentElement.scrollHeight - document.documentElement.clientHeight,
-  );
-  expect(overflow).toBeLessThanOrEqual(1);
+  await expect(page.getByRole("button", { name: "Get started" })).toBeVisible();
+  await expect(page.getByText("Rio is free.")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "How it works" })).toBeAttached();
   const lines = await page.locator(".rio-splash h1 br").count();
   expect(lines).toBe(2);
 

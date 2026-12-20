@@ -12,7 +12,9 @@ import {
   TOOL_800_PATH,
   TOOL_ONTOLOGY,
   isTool800Path,
+  parseTool800Clock,
   tool800Row,
+  tool800RowFromTenths,
   tool800Rows,
 } from "./tool-800.ts";
 
@@ -97,13 +99,32 @@ test("the static table is every whole second and refuses the rest", () => {
   assert.throws(() => tool800Row(120.5), /1:30\.0 through 4:10\.0/);
 });
 
+test("a custom clock with tenths uses the same split model", () => {
+  assert.equal(parseTool800Clock("2:02.9"), 1229);
+  assert.equal(parseTool800Clock("2:00.0"), 1200);
+  assert.equal(parseTool800Clock("2:00"), 1200);
+  assert.equal(parseTool800Clock("1:29.9"), null);
+  assert.equal(parseTool800Clock("4:10.1"), null);
+  assert.equal(parseTool800Clock("2:02.99"), null);
+  const row = tool800RowFromTenths(1229);
+  assert.equal(row.clock, "2:02.9");
+  assert.equal(row.splits[3], "2:02.9");
+  assert.equal(row.line, "28.1 / 59.4 / 1:31.2 / 2:02.9");
+  assert.equal(tool800Row(120).line, tool800RowFromTenths(1200).line);
+});
+
 test("the page is static and the shell does not read a session there", () => {
   const page = readFileSync(new URL("../app/tools/800/page.tsx", import.meta.url), "utf8");
   assert.equal(page.includes("use client"), false);
-  assert.equal(page.includes("<form"), false);
   assert.equal(page.includes("fetch("), false);
   assert.equal(page.includes("searchParams"), false);
   assert.equal(page.includes("rough range"), true);
+  assert.equal(page.includes("Tool800Lookup"), true);
+  assert.equal(page.includes("Build a full 800m plan"), true);
+  assert.equal(page.includes("/create-account"), true);
+  const lookup = readFileSync(new URL("../app/tools/800/Tool800Lookup.tsx", import.meta.url), "utf8");
+  assert.equal(lookup.includes("use client"), true);
+  assert.equal(lookup.includes("fetch("), false);
   const auth = readFileSync(new URL("./auth.tsx", import.meta.url), "utf8");
   assert.equal(auth.includes("isTool800Path"), true);
   const lib = readFileSync(new URL("./tool-800.ts", import.meta.url), "utf8");

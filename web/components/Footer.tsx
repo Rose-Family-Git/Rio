@@ -3,6 +3,7 @@ import { MEDICAL_NOTE } from "@/lib/glossary";
 import type { PageMeaningId } from "@/lib/guide-copy";
 import { PageMeaning } from "./PageMeaning";
 import { SupportLine } from "./SupportLine";
+import "./web-01.css";
 
 export function Footer({
   onPhoto = false,
@@ -24,6 +25,8 @@ export function Footer({
         {page ? <span aria-hidden="true"> · </span> : null}
         {showAbout ? <Link href="/about">About</Link> : null}
         {showAbout ? <span aria-hidden="true"> · </span> : null}
+        <Link href="/tools/800">800m Splits</Link>
+        <span aria-hidden="true"> · </span>
         <Link href="/privacy">Privacy</Link>
         <span aria-hidden="true"> · </span>
         <Link href="/terms">Terms</Link>
