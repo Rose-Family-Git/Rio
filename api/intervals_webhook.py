@@ -121,6 +121,7 @@ def drain_pending(job, user_id: str, athlete_id: str) -> int:
                 fetched,
                 directory=getattr(job, "directory", None),
                 today=job._today(),
+                hub=getattr(job, "hub", None),
             ):
                 job.saved += 1
             _drop(job.store, user_id, activity_id)
@@ -292,7 +293,7 @@ def _analyzed(store, hub, user_id: str, athlete_id: str, activity_id: str, direc
         return
     fetched = dict(body)
     fetched["id"] = activity_id
-    store_hub_activity(store, user_id, fetched, directory=directory)
+    store_hub_activity(store, user_id, fetched, directory=directory, hub=hub)
     _drop(store, user_id, activity_id)
     _record(store, "ACTIVITY_ANALYZED", user_id, athlete_id, activity_id)
     _log("ACTIVITY_ANALYZED", athlete_id, activity_id)

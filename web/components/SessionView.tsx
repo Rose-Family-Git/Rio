@@ -529,6 +529,9 @@ function Workout({
               {adjust}
               {session.heart_rate ? <Field label="Avg HR" value={session.heart_rate} /> : null}
               <ZoneTime zones={session.zones} />
+              {session.hr_fallback ? (
+                <p className="rio-hr-fallback">{session.hr_fallback}</p>
+              ) : null}
               <section className="rio-session-section">
                 <p className="rio-mark-label">Reasons</p>
                 {session.reasons.length ? (

@@ -259,7 +259,7 @@ def _live_transport(method, url, headers):
     outgoing = urllib.request.Request(url, method=method, headers=safe)
     try:
         with urllib.request.urlopen(outgoing, timeout=20) as response:
-            raw = response.read(65536)
+            raw = response.read(1_000_000)
             body = json.loads(raw.decode("utf-8")) if raw else {}
             listed = {key: value for key, value in response.headers.items()}
             return response.status, listed, body

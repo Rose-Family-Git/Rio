@@ -776,7 +776,7 @@ def home_view(
     learned = (
         ranges_for_activities(
             counting_rows(season.activities),
-            streams or {},
+            {},
             heart.get("zones") if heart else [],
             easy_unit,
         )

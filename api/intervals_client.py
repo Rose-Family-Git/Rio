@@ -40,7 +40,8 @@ _METHODS = frozenset({"GET", "POST", "PUT", "DELETE"})
 _BLOCKED = ("oauth", "token", "refresh")
 _SCORE_WORDS = ("score", "probability", "readiness")
 _DATE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
-_QUERY_KEYS = ("oldest", "newest")
+_QUERY_KEYS = ("oldest", "newest", "types")
+_STREAM_TYPES = "time,heartrate,cadence,velocity_smooth,altitude"
 
 API_ROOT = "https://intervals.icu"
 HEADER_LIMIT = "X-RateLimit-Limit"
@@ -205,8 +206,9 @@ class IntervalsClient:
     def call(self, store, user_id: str, method: str, path: str, *, query: dict | None = None) -> dict:
         """One hub call, or the fixed daily refusal when the budget is spent.
 
-        query, when set, may carry only oldest and newest as YYYY-MM-DD.
-        The path itself still cannot contain a question mark.
+        query, when set, may carry oldest and newest as YYYY-MM-DD, or
+        types for one activity streams call. The path itself still cannot
+        contain a question mark.
         """
         if not configured():
             raise IntervalsClientError(MSG_OFF)
@@ -393,16 +395,23 @@ def _url(path: object, query: object = None) -> str | None:
 
 
 def _query(query: object) -> str | None:
-    """oldest and newest dates only. Anything else refuses the call."""
+    """oldest and newest dates, or the streams types list. Anything else refuses the call."""
     if not isinstance(query, dict):
         return None
     if any(key not in _QUERY_KEYS for key in query):
+        return None
+    if "types" in query and (("oldest" in query) or ("newest" in query)):
         return None
     parts = []
     for key in _QUERY_KEYS:
         if key not in query:
             continue
         value = query[key]
+        if key == "types":
+            if value != _STREAM_TYPES:
+                return None
+            parts.append("types=" + _STREAM_TYPES)
+            continue
         if not isinstance(value, str) or _DATE.fullmatch(value) is None:
             return None
         parts.append(key + "=" + value)

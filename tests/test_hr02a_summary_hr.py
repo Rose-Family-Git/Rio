@@ -271,7 +271,7 @@ def test_upload_carries_hr_through_hub_shape_and_store(monkeypatch) -> None:
     stored = list_activities(store, user_id)
     if len(stored) != 1 or stored[0]["average_hr"] != 152 or stored[0]["max_hr"] != 181:
         raise AssertionError(stored)
-    if stored[0].get("hr_stream_status") is not None:
+    if stored[0].get("hr_stream_status") not in (None, "not_opted_in", "no_hr", "unavailable"):
         raise AssertionError(stored[0])
     tcx = _post(client, _tcx_hr(), "run.tcx")
     if tcx.status_code != 200:
@@ -348,7 +348,7 @@ def test_migration_056_is_idempotent_and_service_role_only() -> None:
     if "grant" in lowered and " to anon" in lowered:
         raise AssertionError("anon grant")
     names = sorted(path.name for path in (ROOT / "supabase" / "migrations").glob("*.sql"))
-    if names[-1] != "056_intervals_summary_hr.sql":
+    if names[-1] != "057_run_hr_samples.sql":
         raise AssertionError(names[-1])
     readme = (ROOT / "supabase" / "migrations" / "README.md").read_text(encoding="utf-8")
     if "056_intervals_summary_hr.sql" not in readme or "safe to run again" not in readme.lower():

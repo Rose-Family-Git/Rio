@@ -68,6 +68,7 @@ _SESSION_FIELDS = {
     26: "u16",
 }
 _LAP_FIELDS = {7: "u32", 8: "u32", 9: "u32", 15: "u8", 16: "u8", 23: "u8", 24: "u8", 71: "u16"}
+_RECORD_FIELDS = {2: "u16", 3: "u8", 4: "u8", 5: "u32", 53: "u8", 73: "u32", 253: "u32"}
 _INTENSITY_ROLE = {1: "recovery", 2: "warmup", 3: "cooldown", 4: "recovery"}
 _KEEP_ATTRS = ("lat", "lon", "Sport", "StartTime")
 _ZIP_MAGIC = (b"PK\x03\x04", b"PK\x05\x06", b"PK\x07\x08")
@@ -93,6 +94,24 @@ def parse_activity_file(payload: bytes, filename: str) -> list[dict]:
     if kind is None:
         raise ActivityFileError("type")
     return _parse(payload, kind, inner, 0)
+
+
+def parse_activity_records(payload: bytes, filename: str) -> dict:
+    """Native HR samples keyed by the same activity id as parse_activity_file.
+
+    The public row stays free of samples. A parse miss returns {}.
+    """
+    try:
+        payload = _as_bytes(payload)
+        if not payload or len(payload) > MAX_UPLOAD_BYTES:
+            return {}
+        _check_name(filename)
+        kind, inner = _kind(filename)
+        if kind is None:
+            return {}
+        return _records(payload, kind, inner, 0)
+    except ActivityFileError:
+        return {}
 
 
 def _as_bytes(payload: object) -> bytes:
@@ -334,6 +353,203 @@ def _fit_rows(payload: bytes) -> list[dict]:
     return _emit_all(payload, runs)
 
 
+def _records(payload: bytes, kind: str, inner: str | None, depth: int) -> dict:
+    if kind == "zip":
+        return _records_zip(payload, depth)
+    if kind == "gz":
+        if depth >= MAX_ARCHIVE_DEPTH:
+            raise ActivityFileError("nested")
+        raw = _gunzip(payload)
+        if inner in ("zip", "gz") or _archive_magic(raw):
+            raise ActivityFileError("nested")
+        if inner not in ("fit", "gpx", "tcx"):
+            raise ActivityFileError("type")
+        return _records(raw, inner, None, depth + 1)
+    if kind == "fit":
+        return _fit_records(payload)
+    if kind == "tcx":
+        return _tcx_records(payload)
+    return {}
+
+
+def _records_zip(payload: bytes, depth: int) -> dict:
+    if depth >= MAX_ARCHIVE_DEPTH:
+        raise ActivityFileError("nested")
+    try:
+        archive = zipfile.ZipFile(io.BytesIO(payload))
+    except (zipfile.BadZipFile, RuntimeError, ValueError, OSError):
+        raise ActivityFileError("malformed") from None
+    found: dict = {}
+    try:
+        infos = archive.infolist()
+        if len(infos) > MAX_ZIP_ENTRIES:
+            raise ActivityFileError("entries")
+        chosen = _zip_members(infos)
+        many = False
+        blobs = []
+        for info, kind in chosen:
+            blob = _read_member(archive, info)
+            if _archive_magic(blob):
+                raise ActivityFileError("nested")
+            blobs.append((blob, kind))
+        rows_count = 0
+        parsed_rows = []
+        for blob, kind in blobs:
+            rows = _parse(blob, kind, None, depth + 1)
+            parsed_rows.append((blob, kind, rows))
+            rows_count += len(rows)
+        many = rows_count > 1
+        index = 0
+        for blob, kind, rows in parsed_rows:
+            records = _records(blob, kind, None, depth + 1)
+            for row in rows:
+                ident = row.get("activity_id") or row.get("id")
+                source_id = _ident(blob, 0, False)
+                record = records.get(source_id) or next(iter(records.values()), None)
+                if isinstance(ident, str) and isinstance(record, dict):
+                    copied = dict(record)
+                    copied["activity_id"] = ident
+                    found[ident] = copied
+                index += 1
+        del many
+    finally:
+        archive.close()
+    return found
+
+
+def _fit_records(payload: bytes) -> dict:
+    from engines.hr_stream import fit_cadence_spm, normalize_record
+
+    data = _fit_slice(payload)
+    reader = _Fit(data)
+    samples = []
+    start = None
+    last_stamp = None
+    while reader.i < reader.end:
+        reader.message()
+        if reader.global_num == 20 and isinstance(reader.values, dict):
+            stamp = reader.values.get(253)
+            if stamp is None and last_stamp is not None and reader.time_offset is not None:
+                stamp = (last_stamp & ~0x1F) + reader.time_offset
+                if stamp < last_stamp:
+                    stamp += 0x20
+            if isinstance(stamp, int):
+                last_stamp = stamp
+                clock = _fit_clock(stamp)
+                if start is None:
+                    start = clock
+            hr = reader.values.get(3)
+            cad = fit_cadence_spm(reader.values.get(4), reader.values.get(53))
+            speed = reader.values.get(73)
+            speed_mps = None if speed is None else speed / 1000.0
+            alt = reader.values.get(2)
+            alt_m = None if alt is None else (alt / 5.0) - 500.0
+            samples.append(
+                {
+                    "time": clock.isoformat() if clock is not None else (len(samples)),
+                    "hr": hr,
+                    "cadence": cad,
+                    "speed": speed_mps,
+                    "alt": alt_m,
+                }
+            )
+        if reader.messages > MAX_FIT_MESSAGES:
+            raise ActivityFileError("oversize")
+    rows = _fit_rows(payload)
+    if not rows or not samples:
+        return {}
+    ident = str(rows[0].get("activity_id") or "")
+    record = normalize_record(
+        source="fit",
+        activity_id=ident,
+        start_time=start or rows[0].get("started_at"),
+        times=[item["time"] for item in samples],
+        hr=[item["hr"] for item in samples],
+        cadence=[item["cadence"] for item in samples],
+        speed=[item["speed"] for item in samples],
+        altitude=[item["alt"] for item in samples],
+        cadence_kind="spm",
+        avg_hr=rows[0].get("average_hr"),
+        max_hr=rows[0].get("max_hr"),
+    )
+    return {ident: record} if record is not None and ident else {}
+
+
+def _tcx_records(payload: bytes) -> dict:
+    from engines.hr_stream import normalize_record
+
+    root = _xml(payload)
+    if root.tag != "TrainingCenterDatabase":
+        raise ActivityFileError("malformed")
+    rows = _tcx_rows(payload)
+    if not rows:
+        return {}
+    samples = []
+    points = 0
+    for activity in _children(_first(root, "Activities"), "Activity"):
+        sport = _attr(activity, "Sport")
+        if isinstance(sport, str) and sport.strip().lower() not in ("", "running"):
+            continue
+        for lap in _children(activity, "Lap"):
+            for track in _children(lap, "Track"):
+                for point in _children(track, "Trackpoint"):
+                    points += 1
+                    if points > MAX_TRACK_POINTS:
+                        raise ActivityFileError("oversize")
+                    when = _clock(_child_text(point, "Time"))
+                    hr_node = _first(point, "HeartRateBpm")
+                    hr = None
+                    if hr_node is not None:
+                        hr = _number(_child_text(hr_node, "Value") or hr_node.text.strip())
+                    cad = _number(_child_text(point, "Cadence"))
+                    dist = _number(_child_text(point, "DistanceMeters"))
+                    speed = None
+                    run_cad = None
+                    ext = _first(point, "Extensions")
+                    tpx = _first(ext, "TPX") if ext is not None else None
+                    if tpx is not None:
+                        speed = _number(_child_text(tpx, "Speed"))
+                        run_cad = _number(_child_text(tpx, "RunCadence"))
+                    samples.append(
+                        {
+                            "time": when.isoformat() if when is not None else len(samples),
+                            "hr": hr,
+                            "cadence": run_cad if run_cad is not None else cad,
+                            "speed": speed,
+                            "distance": dist,
+                        }
+                    )
+        break
+    if len(samples) >= 2:
+        for index in range(1, len(samples)):
+            if samples[index]["speed"] is not None:
+                continue
+            prev = samples[index - 1]
+            if prev.get("distance") is None or samples[index].get("distance") is None:
+                continue
+            t0 = _clock(prev["time"]) if isinstance(prev["time"], str) else None
+            t1 = _clock(samples[index]["time"]) if isinstance(samples[index]["time"], str) else None
+            if t0 is None or t1 is None:
+                continue
+            dt = (t1 - t0).total_seconds()
+            if dt > 0:
+                samples[index]["speed"] = (samples[index]["distance"] - prev["distance"]) / dt
+    ident = str(rows[0].get("activity_id") or "")
+    record = normalize_record(
+        source="tcx",
+        activity_id=ident,
+        start_time=rows[0].get("started_at"),
+        times=[item["time"] for item in samples],
+        hr=[item["hr"] for item in samples],
+        cadence=[item["cadence"] for item in samples],
+        speed=[item["speed"] for item in samples],
+        cadence_kind="unknown",
+        avg_hr=rows[0].get("average_hr"),
+        max_hr=rows[0].get("max_hr"),
+    )
+    return {ident: record} if record is not None and ident else {}
+
+
 def _fit_slice(payload: bytes) -> bytes:
     if len(payload) < 12:
         raise ActivityFileError("malformed")
@@ -362,6 +578,8 @@ class _Fit:
         self.defs: dict[int, tuple[str, int, list[tuple[int, int, int]], list[int]]] = {}
         self.global_num = -1
         self.values: dict | None = None
+        self.time_offset = None
+        self.last_stamp = None
 
     def message(self) -> None:
         self.messages += 1
@@ -369,8 +587,10 @@ class _Fit:
             raise ActivityFileError("oversize")
         header = self._byte()
         if header & 0x80:
+            self.time_offset = header & 0x1F
             self._data((header >> 5) & 0x03)
             return
+        self.time_offset = None
         local = header & 0x0F
         if header & 0x40:
             self._definition(local, bool(header & 0x20))
@@ -406,13 +626,23 @@ class _Fit:
         self.defs[local] = (endian, global_num, fields, dev)
         self.global_num = -1
         self.values = None
+        self.time_offset = None
+        self.last_stamp = None
 
     def _data(self, local: int) -> None:
         found = self.defs.get(local)
         if found is None:
             raise ActivityFileError("malformed")
         endian, global_num, fields, dev = found
-        wanted = _SESSION_FIELDS if global_num == 18 else _LAP_FIELDS if global_num == 19 else {}
+        wanted = (
+            _SESSION_FIELDS
+            if global_num == 18
+            else _LAP_FIELDS
+            if global_num == 19
+            else _RECORD_FIELDS
+            if global_num == 20
+            else {}
+        )
         values: dict[int, int] = {}
         for number, size, base in fields:
             raw = self._take(size)

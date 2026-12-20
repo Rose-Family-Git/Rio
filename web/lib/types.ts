@@ -250,6 +250,7 @@ export type HomeResponse = {
   preview?: TestPreview;
   race_date?: RaceDateNotice;
   race_week?: RaceWeek | null;
+  zone_weeks?: Record<string, { zone: number; name: string; seconds: number }[]>;
 };
 
 export type CoreState = {
@@ -665,6 +666,9 @@ export type SessionResponse = {
     target_zone: number | null;
     warning: string;
   } | null;
+  hr_fallback?: string;
+  average_hr?: number;
+  max_hr?: number;
 };
 
 export type ResultWrite = SeasonWrite & {
