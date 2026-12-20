@@ -47,21 +47,16 @@ test("the plan calendar fills the page, and a session log appears only inside a 
 
   for (const width of WIDTHS) {
     await page.setViewportSize({ width, height: 900 });
-    await page.goto("/plan");
-    await expect(page.getByRole("group", { name: "Season phases" })).toBeVisible();
+    await page.goto("/plan?view=calendar");
     await expect(page.locator(".rio-cal")).toBeVisible();
-    await expect(page.locator(".rio-phase-detail")).toHaveCount(0);
-    await page.locator(".rio-phase-now").click();
-    const planBox = await page.evaluate(() => {
+    await expect(page.getByRole("group", { name: "Season phases" })).toHaveCount(0);
+    const calendarBox = await page.evaluate(() => {
       const main = document.querySelector("main");
       const column = document.querySelector(".rio-plan-main");
       const cal = document.querySelector(".rio-cal");
-      const bar = document.querySelector(".rio-phase-bar");
-      const panel = document.querySelector(".rio-phase-detail");
-      if (!main || !column || !cal || !bar || !panel) return null;
+      if (!main || !column || !cal) return null;
       const style = getComputedStyle(main);
       const content = main.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
-      const button = document.querySelector(".rio-phase-week-list button");
       return {
         scroll: document.documentElement.scrollWidth,
         client: document.documentElement.clientWidth,
@@ -69,6 +64,27 @@ test("the plan calendar fills the page, and a session log appears only inside a 
         content,
         col: column.getBoundingClientRect().width,
         cal: cal.getBoundingClientRect().width,
+      };
+    });
+    expect(calendarBox, `${width} plan`).not.toBeNull();
+    expect(calendarBox!.split, `${width} phase column`).toBe(0);
+    expect(calendarBox!.scroll, `${width} plan overflow`).toBeLessThanOrEqual(calendarBox!.client + 1);
+    expect(Math.abs(calendarBox!.col - calendarBox!.content), `${width} calendar column`).toBeLessThan(4);
+    expect(calendarBox!.cal, `${width} calendar`).toBeGreaterThan(calendarBox!.col * 0.95);
+
+    await page.getByRole("tab", { name: "Phases" }).click();
+    await expect(page.getByRole("group", { name: "Season phases" })).toBeVisible();
+    await expect(page.locator(".rio-cal")).toHaveCount(0);
+    await expect(page.locator(".rio-phase-detail")).toHaveCount(0);
+    await page.locator(".rio-phase-now").click();
+    const planBox = await page.evaluate(() => {
+      const bar = document.querySelector(".rio-phase-bar");
+      const panel = document.querySelector(".rio-phase-detail");
+      if (!bar || !panel) return null;
+      const button = document.querySelector(".rio-phase-week-list button");
+      return {
+        scroll: document.documentElement.scrollWidth,
+        client: document.documentElement.clientWidth,
         panelTop: panel.getBoundingClientRect().top,
         barBottom: bar.getBoundingClientRect().bottom,
         panelLeft: panel.getBoundingClientRect().left,
@@ -76,11 +92,8 @@ test("the plan calendar fills the page, and a session log appears only inside a 
         weekButton: button ? Math.round(button.getBoundingClientRect().height) : 0,
       };
     });
-    expect(planBox, `${width} plan`).not.toBeNull();
-    expect(planBox!.split, `${width} phase column`).toBe(0);
-    expect(planBox!.scroll, `${width} plan overflow`).toBeLessThanOrEqual(planBox!.client + 1);
-    expect(Math.abs(planBox!.col - planBox!.content), `${width} calendar column`).toBeLessThan(4);
-    expect(planBox!.cal, `${width} calendar`).toBeGreaterThan(planBox!.col * 0.95);
+    expect(planBox, `${width} phases`).not.toBeNull();
+    expect(planBox!.scroll, `${width} phases overflow`).toBeLessThanOrEqual(planBox!.client + 1);
     expect(planBox!.panelTop, `${width} phase dropdown`).toBeGreaterThanOrEqual(planBox!.barBottom - 2);
     expect(Math.abs(planBox!.panelLeft - planBox!.barLeft), `${width} phase alignment`).toBeLessThan(8);
     expect(planBox!.weekButton, `${width} week button`).toBeGreaterThanOrEqual(44);

@@ -152,6 +152,7 @@ test("UX-01 /plan phase strip hides the native scrollbar and stays scrollable", 
   expect(season.ok()).toBeTruthy();
   await page.setViewportSize({ width: 375, height: 812 });
   await page.goto("/plan");
+  await page.getByRole("tab", { name: "Phases" }).click();
   await expect(page.getByRole("group", { name: "Season phases" })).toBeVisible();
   const phase = page.locator(".rio-phase-bar");
   await expect(phase).toBeVisible();

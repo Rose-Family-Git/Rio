@@ -212,7 +212,6 @@ test("the calendar and this week stay visible when entrance motion is paused", a
   await installApi(page, { season: true });
   await signIn(page);
   await page.goto("/plan");
-  await expect(page.locator("details.rio-weeks summary")).toBeVisible();
   await expect(page.getByRole("heading", { name: "November 2026" })).toBeVisible();
   await expect(page.getByLabel("Month")).toBeVisible();
   await expect(page.locator(".rio-cal-today")).toBeVisible();
@@ -269,6 +268,7 @@ test("a season shows the hero, phases, weeks, and all three views", async ({ pag
   await expect(page.getByText("Photo by Jan van der Wolf on Pexels")).toBeVisible();
   const stretches = await page.getByRole("link", { name: "Today's stretches" }).boundingBox();
   expect(Math.round(stretches?.height || 0)).toBeGreaterThanOrEqual(44);
+  await page.getByRole("tab", { name: "Phases" }).click();
   await expect(page.getByText("Phase 4 — Speed endurance arrives").first()).toBeVisible();
   await expect(page.getByText("Phase length 2 weeks").first()).toBeVisible();
   await expect(page.getByText("Season week 1").first()).toBeVisible();
@@ -299,6 +299,7 @@ test("a season shows the hero, phases, weeks, and all three views", async ({ pag
   await expect.poll(async () => (await page.locator(".rio-plan-view").boundingBox())?.y ?? 9999).toBeLessThan(160);
   await expect.poll(async () => page.evaluate(() => document.activeElement?.id || "")).toBe("rio-week-heading");
   await expect.poll(async () => page.locator("#rio-week-heading").evaluate((node) => getComputedStyle(node).outlineStyle)).toBe("solid");
+  await page.getByRole("tab", { name: "Calendar" }).click();
   await page.getByRole("radio", { name: "Calendar" }).click();
   if (process.env.RIO_SHOTS) {
     await page.setViewportSize({ width: 1280, height: 900 });
@@ -307,6 +308,7 @@ test("a season shows the hero, phases, weeks, and all three views", async ({ pag
     await page.screenshot({ path: `${process.env.RIO_ARTIFACTS || "test-results"}/plan-phases-phone.png` });
     await page.setViewportSize({ width: 1280, height: 720 });
   }
+  await page.getByRole("tab", { name: "Weeks" }).click();
   const weeks = page.locator("details.rio-weeks");
   await expect(weeks).not.toHaveAttribute("open", "");
   await weeks.locator("summary").click();
@@ -315,6 +317,7 @@ test("a season shows the hero, phases, weeks, and all three views", async ({ pag
   await expect(page.getByText("11 days to goal")).toBeVisible();
   await expect(page.getByText("2,400")).toHaveCount(0);
 
+  await page.getByRole("tab", { name: "Calendar" }).click();
   await expect(page.getByRole("radio", { name: "Calendar" })).toBeChecked();
   await expect(page.getByRole("heading", { name: "November 2026" })).toBeVisible();
   for (const name of ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"]) {
@@ -522,17 +525,21 @@ test("a brand-new account reaches Plan from Start and the week mark is not a but
   await page.goto("/plan");
   await expect(page.getByRole("heading", { name: /\d+ weeks/ })).toBeVisible();
   await expect(page.getByText("Progress: No runs yet")).toBeVisible();
+  const todayCell = page.locator(".rio-cal-today");
+  await expect(todayCell).toHaveAttribute("data-date", zone.today);
+  await expect(page.locator(".rio-cal-out a")).toHaveCount(0);
+  await page.getByRole("tab", { name: "Phases" }).click();
   await expect(page.getByText(/^Phase \d+ — /).first()).toBeVisible();
   await expect(page.getByText(/^Phase length \d+ weeks?$/).first()).toBeVisible();
   await expect(page.getByText(/^Season week \d+$/).first()).toBeVisible();
   await expect(page.locator(".rio-phase-now")).toBeVisible();
-  const todayCell = page.locator(".rio-cal-today");
-  await expect(todayCell).toHaveAttribute("data-date", zone.today);
-  await expect(page.locator(".rio-cal-out a")).toHaveCount(0);
   const phases = await page.locator(".rio-phase").count();
+  await page.getByRole("tab", { name: "Weeks" }).click();
+  await page.locator("details.rio-weeks summary").click();
   const weeks = await page.locator(".rio-progress").count();
   expect(phases).toBeGreaterThan(1);
   expect(weeks).toBeGreaterThan(phases);
+  await page.getByRole("tab", { name: "Calendar" }).click();
 
   await page.getByRole("radio", { name: "This week" }).click();
   await expect(

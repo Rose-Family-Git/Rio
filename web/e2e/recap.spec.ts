@@ -193,6 +193,7 @@ test("time in zone and extra work stay hidden when they are not tracked", async 
 test("Plan, Full season, and Past seasons show the recap read", async ({ page }) => {
   const urls = await install(page, { recap: recapReport });
   await page.goto("/plan");
+  await page.getByRole("tab", { name: "Phases" }).click();
   const block = page.getByTestId("block-recap");
   await expect(block.getByText("Phase 4.")).toBeVisible();
   await expect(block.getByText("1 of 2 sessions recorded.")).toBeVisible();
@@ -203,6 +204,7 @@ test("Plan, Full season, and Past seasons show the recap read", async ({ page })
   await expect(page.getByText(/probability|readiness/i)).toHaveCount(0);
   await expect.poll(() => urls.some((item) => item.includes("phase=4"))).toBe(true);
 
+  await page.getByRole("tab", { name: "Calendar" }).click();
   await page.getByRole("radio", { name: "This week" }).click();
   const week = page.locator(".rio-recap");
   await expect(week.getByText("Sessions done")).toBeVisible();
