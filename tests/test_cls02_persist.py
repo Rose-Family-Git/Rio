@@ -87,7 +87,7 @@ def _env(monkeypatch) -> None:
     monkeypatch.setenv("RIO_INTERVALS_CLIENT_ID", "x")
     monkeypatch.setenv("RIO_INTERVALS_CLIENT_SECRET", "x")
     monkeypatch.setenv("RIO_INTERVALS_WEBHOOK_SECRET", "x")
-    monkeypatch.setenv("RIO_INTERVALS_REDIRECT_URI", "http://localhost:3000/intervals/callback")
+    monkeypatch.setenv("RIO_INTERVALS_REDIRECT_URI", "x")
     for name in CREDENTIAL_NAMES:
         if not monkeypatch:
             raise AssertionError(name)
