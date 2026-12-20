@@ -148,7 +148,7 @@ def test_a_saved_easy_pace_replaces_only_continuous_aer() -> None:
 
 
 def test_an_easy_log_at_that_pace_does_not_move_quality() -> None:
-    """Running the saved easy pace is not a miss against the aerobic fraction."""
+    """An easy log does not move quality reps, with or without a saved easy pace."""
     prescribed = _workout("aer_4000_r0_x1", date(2026, 1, 3), easy_pace="7:25", easy_unit="mi")
     if prescribed is None:
         raise AssertionError("the easy run had no target")
@@ -159,10 +159,10 @@ def test_an_easy_log_at_that_pace_does_not_move_quality() -> None:
         raise AssertionError(held)
     shifted = _workout("se_400_r90_x6", MID, logs=[log])
     plain_se = _workout("se_400_r90_x6", MID)
-    if shifted is None or plain_se is None or shifted["factor"] != Decimal("1.01"):
+    if shifted is None or plain_se is None or shifted["factor"] != 1:
         raise AssertionError(shifted)
-    if shifted["reps"] == plain_se["reps"]:
-        raise AssertionError("the aerobic target did not treat the easy run as slow")
+    if shifted["reps"] != plain_se["reps"]:
+        raise AssertionError("an easy run slowed the quality rep")
 
 
 def test_the_pace_stays_on_the_athlete() -> None:

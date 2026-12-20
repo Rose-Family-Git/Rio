@@ -196,10 +196,10 @@ def test_rep_splits_tolerance_and_block() -> None:
         [PaceLog(date(2026, 1, 3), 10, target_seconds=20)],
     )
     plain = _workout("se_400_r90_x6", MID)
-    if tightened is None or plain is None or tightened["status"] != "ahead":
+    if tightened is None or plain is None or tightened["status"] != "on track":
         raise AssertionError(tightened)
-    if Decimal(tightened["reps"][0]["seconds"]) >= Decimal(plain["reps"][0]["seconds"]):
-        raise AssertionError("a fast log did not tighten the rep")
+    if tightened["factor"] != 1 or tightened["reps"] != plain["reps"]:
+        raise AssertionError("a quality log moved the quality rep")
     held = _workout(
         "spd_150_r150_x8",
         MID,
@@ -413,6 +413,122 @@ def test_the_page_60_table_and_the_two_exceptions() -> None:
         raise AssertionError(graded["factor"] if graded else None)
 
 
+def test_easy_logs_do_not_slow_quality_reps() -> None:
+    """ENG-02 C2. Eight weeks of 7:30/mi aer logs leave quality reps unchanged.
+
+    easy_pace is unset, so the old fallback judged those runs against 1.55.
+    Quality times stay on the no-log clock, including when pace_in_use is passed.
+    """
+    from engines.pace import METERS_PER_MILE
+
+    start = date(2026, 1, 4)
+    goal_day = date(2026, 3, 29)
+    on = date(2026, 3, 1)
+    mile = Decimal(450)
+    meters = 5000
+    actual = float((mile * Decimal(meters) / METERS_PER_MILE).quantize(Decimal("0.1")))
+    logs = [
+        PaceLog(start + timedelta(days=7 * week), actual, "aer_5000_r0_x1")
+        for week in range(8)
+    ]
+    quality = (
+        "se_400_r90_x6",
+        "an_600_r180_x3",
+        "ap_800_r90_x5",
+        "thr_1600_r90_x3",
+        "rr_800_r0_x1",
+        "spd_150_r150_x8",
+    )
+    for template in quality:
+        plain = workout_times(
+            template,
+            current_mark="2:00.0",
+            goal_mark="1:50.0",
+            start=start,
+            goal_date=goal_day,
+            on=on,
+        )
+        logged = workout_times(
+            template,
+            current_mark="2:00.0",
+            goal_mark="1:50.0",
+            start=start,
+            goal_date=goal_day,
+            on=on,
+            logs=logs,
+        )
+        wired = workout_times(
+            template,
+            current_mark="2:00.0",
+            goal_mark="1:50.0",
+            start=start,
+            goal_date=goal_day,
+            on=on,
+            logs=logs,
+            pace_in_use_seconds=Decimal("120.0"),
+            anchor_seconds=Decimal("120.0"),
+        )
+        wired_plain = workout_times(
+            template,
+            current_mark="2:00.0",
+            goal_mark="1:50.0",
+            start=start,
+            goal_date=goal_day,
+            on=on,
+            pace_in_use_seconds=Decimal("120.0"),
+            anchor_seconds=Decimal("120.0"),
+        )
+        if plain is None or logged is None or wired is None or wired_plain is None:
+            raise AssertionError(template)
+        if logged["reps"] != plain["reps"] or logged["factor"] != 1:
+            raise AssertionError((template, logged["factor"], logged["reps"], plain["reps"]))
+        if wired["reps"] != wired_plain["reps"] or wired["factor"] != 1:
+            raise AssertionError((template, wired["reps"], wired_plain["reps"]))
+    quality_log = PaceLog(start + timedelta(days=3), 40, target_seconds=20)
+    held = workout_times(
+        "se_400_r90_x6",
+        current_mark="2:00.0",
+        goal_mark="1:50.0",
+        start=start,
+        goal_date=goal_day,
+        on=on,
+        logs=[quality_log],
+    )
+    plain_se = workout_times(
+        "se_400_r90_x6",
+        current_mark="2:00.0",
+        goal_mark="1:50.0",
+        start=start,
+        goal_date=goal_day,
+        on=on,
+    )
+    if held is None or plain_se is None or held["reps"] != plain_se["reps"] or held["factor"] != 1:
+        raise AssertionError(held)
+    projected = project_800(
+        current_mark="2:00.0",
+        goal_mark="1:50.0",
+        start=start,
+        goal_date=goal_day,
+        on=on,
+        logs=[quality_log],
+    )
+    if projected["factor"] != Decimal("1.01"):
+        raise AssertionError(projected)
+    saved = workout_times(
+        "aer_5000_r0_x1",
+        current_mark="2:00.0",
+        goal_mark="1:50.0",
+        start=start,
+        goal_date=goal_day,
+        on=on,
+        logs=logs,
+        easy_pace="7:25",
+        easy_unit="mi",
+    )
+    if saved is None or saved["line"] != "7:25 per mile" or saved.get("easy_pace") != "7:25 per mile":
+        raise AssertionError(saved)
+
+
 def test_quality_reps_follow_the_proven_800_when_passed() -> None:
     """ENG-01 C1. Phase 7 with no proven 800 uses pace_in_use, not 115.0.
 
@@ -526,6 +642,7 @@ def main() -> None:
     test_rep_splits_tolerance_and_block()
     test_the_worked_table_and_the_line_order()
     test_the_page_60_table_and_the_two_exceptions()
+    test_easy_logs_do_not_slow_quality_reps()
     test_quality_reps_follow_the_proven_800_when_passed()
     print("pace ok")
 

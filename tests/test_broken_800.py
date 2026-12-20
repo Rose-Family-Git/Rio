@@ -167,23 +167,34 @@ def test_cards_print_the_sets_and_both_rests() -> None:
 
 
 def test_logging_the_anaerobic_time_is_slower_than_race_pace() -> None:
-    """A piece logged at the anaerobic band is behind the race-pace target."""
+    """A piece logged at the anaerobic band does not move later quality reps."""
     found = _times("an_400_r45_x6")
     if found is None:
         raise AssertionError(found)
     scheduled = found["scheduled_seconds"]
     anaerobic = (Decimal(400) * scheduled / Decimal(800)) * family_fraction("an", scheduled)
+    later_on = ON + timedelta(days=8)
     later = workout_times(
         "an_400_r45_x6",
         current_mark=CURRENT,
         goal_mark=GOAL,
         start=START,
         goal_date=GOAL_DAY,
-        on=ON + timedelta(days=8),
+        on=later_on,
         logs=[PaceLog(ON, float(anaerobic), template_id="an_400_r45_x6")],
     )
-    if later is None or later["factor"] != Decimal("1.01") or later["status"] != "behind":
+    plain = workout_times(
+        "an_400_r45_x6",
+        current_mark=CURRENT,
+        goal_mark=GOAL,
+        start=START,
+        goal_date=GOAL_DAY,
+        on=later_on,
+    )
+    if later is None or plain is None or later["factor"] != 1 or later["status"] != "on track":
         raise AssertionError(None if later is None else (later["factor"], later["status"]))
+    if later["reps"] != plain["reps"]:
+        raise AssertionError("a quality log moved the broken 800")
 
 
 def main() -> None:
