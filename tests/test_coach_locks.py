@@ -184,7 +184,13 @@ def _slide_pair(plan: dict):
             if session["template_id"] != before[session["date"]]
             and session["day_of_week"] in ("Tuesday", "Thursday")
         ]
-        if len(changed) >= 2:
+        if len(changed) < 2:
+            continue
+        locked = json.loads(json.dumps(plan))
+        held = next(session for session in locked["sessions"] if session["date"] == changed[1]["date"])
+        held["reason_codes"] = list(held["reason_codes"]) + [LOCK_REASON]
+        kept = adapt(locked, week, "smashing")
+        if kept["sessions"] != locked["sessions"]:
             return week, changed[0], changed[1]
     raise AssertionError("no slide changed two quality days")
 

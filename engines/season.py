@@ -23,11 +23,13 @@ Saturday long run, and three aer_5000 recovery days. With no usual long
 run saved, Saturday starts at 9.5 km. A saved usual can start as low as
 5 km. It steps up 500 m a week to 20 km. The 10% distance cap counts
 every planned work meter. Current weekly km on Start is the week-1 baseline.
-Hard distance, the meters in sessions that are not easy runs, rises by at
-most about 20%, or by 400 m from a low week. That rise does not break the
-10% total. Quality stays at two hard days. When a quality day has more than
-one eligible template, the higher primary-capacity weight wins, and that
-session records capacity_weight. The hard-distance cap may shorten that
+Hard distance, the meters in anaerobic and neuromuscular sessions
+(max velocity, speed, race readiness, speed endurance, anaerobic capacity),
+rises by at most about 20%, or by 400 m from a low week. Threshold and
+aerobic power stay quality work and do not count against that meter cap.
+That rise does not break the 10% total. Quality stays at two hard days.
+When a quality day has more than one eligible template, the higher
+primary-capacity weight wins, and that session records capacity_weight. The hard-distance cap may shorten that
 pair, and the week then records hard_session_cap.
 Phase 8 keeps the easy days and a short weekend run. The first taper
 week keeps about 58% of the last training week's work. The race week
@@ -66,6 +68,17 @@ _RISE_DEN = 10
 _HARD_RISE_NUM = 6
 _HARD_RISE_DEN = 5
 _HARD_DISTANCE_STEP = 400
+# Anaerobic / neuromuscular families. Threshold and aerobic power are quality
+# sessions, but they are not priced by this meter cap.
+_ANAEROBIC_HARD_FAMILIES = frozenset(
+    {
+        "max_velocity",
+        "speed",
+        "race_readiness",
+        "speed_endurance",
+        "anaerobic_capacity",
+    }
+)
 # Current weekly distance on Start. Blank is no baseline.
 _WEEKLY_KM_MIN = 1
 _WEEKLY_KM_MAX = 200
@@ -2728,11 +2741,15 @@ def _over_distance(ids, prev_volume) -> bool:
 
 
 def _hard_meters(ids, menu) -> int:
-    """Planned work meters on sessions whose family is not aerobic."""
+    """Planned work meters on anaerobic and neuromuscular sessions.
+
+    Families: max velocity, speed, race readiness, speed endurance, and
+    anaerobic capacity. Threshold and aerobic power do not count here.
+    """
     return sum(
         work_meters(template_id)
         for template_id in ids
-        if _family(template_id, menu) != "aerobic"
+        if _family(template_id, menu) in _ANAEROBIC_HARD_FAMILIES
     )
 
 
@@ -2751,10 +2768,12 @@ def _hard_distance_ceiling(previous: int) -> int:
 def _hard_distance_fits(new: int, previous: int | None) -> bool:
     """True when hard distance stays within about 20% or 400 m.
 
-    A missing previous week skips the test. A drop passes. The 10% total is
-    a separate test and is not waived by this one.
+    A missing previous week skips the test. A previous week with no
+    anaerobic meters also skips it, the same way the first week does.
+    A drop passes. The 10% total is a separate test and is not waived
+    by this one.
     """
-    if previous is None:
+    if previous is None or previous == 0:
         return True
     return new <= _hard_distance_ceiling(previous)
 
@@ -2810,7 +2829,7 @@ def _order_quality(ids: list[str], menu) -> list[str]:
 
 
 def _hard_distance_choice(quality, phase, menu, cap: int, prev_quality) -> list[str] | None:
-    """Longest quality set at or under `cap` meters.
+    """Longest quality set whose anaerobic meters stay at or under `cap`.
 
     A set that includes a primary family is preferred when one fits. Otherwise
     a set drawn from the phase's primary and secondary families is preferred.
@@ -2824,14 +2843,14 @@ def _hard_distance_choice(quality, phase, menu, cap: int, prev_quality) -> list[
     groups: list[tuple[str, ...]] = []
     if count == 1:
         for template_id in pool:
-            if work_meters(template_id) <= cap:
+            if _hard_meters([template_id], menu) <= cap:
                 groups.append((template_id,))
     else:
         for index, left in enumerate(pool):
             for right in pool[index + 1 :]:
                 if not _pair_ok([left, right]):
                     continue
-                if work_meters(left) + work_meters(right) <= cap:
+                if _hard_meters([left, right], menu) <= cap:
                     groups.append((left, right))
     if not groups:
         return None
@@ -2854,9 +2873,10 @@ def _hard_distance_choice(quality, phase, menu, cap: int, prev_quality) -> list[
     def score(group: tuple[str, ...]) -> tuple:
         families = {_family(template_id, menu) for template_id in group}
         # Bring in a primary stimulus the last week did not run, once it fits.
-        # Then use the meters the cap allows. Weight breaks the rest.
+        # Then fill the anaerobic meter cap. Threshold and aerobic-power
+        # meters do not buy a longer pair. Weight breaks the rest.
         new_primary = len((families & primary) - previous_families)
-        meters = sum(work_meters(template_id) for template_id in group)
+        meters = _hard_meters(group, menu)
         weight = sum(weights[_stimulus(template_id, menu)] for template_id in group)
         overlap = sum(1 for template_id in group if template_id in previous_ids)
         return (new_primary, meters, weight, overlap, tuple(sorted(group)))
@@ -2872,7 +2892,7 @@ def _limit_hard_distance(
     prev_quality,
     reserved_m: int = 0,
 ):
-    """Shorten quality work when hard meters would rise past the cap.
+    """Shorten quality work when anaerobic hard meters would rise past the cap.
 
     `reserved_m` stays on the week (the race). The flag is true when the
     quality ids changed. The caller still has to pass the 10% total.
@@ -2880,6 +2900,8 @@ def _limit_hard_distance(
     quality = list(quality)
     total = _hard_meters(quality, menu) + reserved_m
     if _hard_distance_fits(total, prev_hard_m):
+        return quality, False
+    if prev_hard_m is None or prev_hard_m == 0:
         return quality, False
     cap = _hard_distance_ceiling(prev_hard_m) - reserved_m
     chosen = _hard_distance_choice(quality, phase, menu, cap, prev_quality)

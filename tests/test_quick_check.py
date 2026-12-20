@@ -27,7 +27,7 @@ from ui.quick_check import CHANGES, REFUSED, save_check, today_ease
 START = date(2026, 4, 19)
 GOAL = date(2027, 3, 19)
 EASE_DAY = "2026-07-09"
-CAP_DAY = "2026-09-10"
+CAP_DAY = "2027-02-04"
 MOVE_DAY = "2026-04-21"
 LOW_DAY = "2026-04-23"
 EASY_DAY = "2026-04-20"

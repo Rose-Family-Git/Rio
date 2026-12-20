@@ -16,6 +16,7 @@ from engines.season import (
     _choose_quality,
     _ease,
     _hard_distance_fits,
+    _hard_meters,
     _menu,
     _place_taper,
     adapt,
@@ -255,11 +256,7 @@ def test_plan_rules() -> None:
             raise AssertionError(f"week {number} pairs the sharpen with 6 × 400")
         volume = _volume(week)
         hard = _hard(week, families)
-        hard_m = sum(
-            work_meters(session["template_id"])
-            for session in week
-            if families[session["template_id"]] != "aerobic"
-        )
+        hard_m = _hard_meters([session["template_id"] for session in week], menu)
         if previous_volume is not None:
             if volume * 10 > previous_volume * 11:
                 raise AssertionError(
@@ -495,7 +492,7 @@ def test_quality_weights() -> None:
         raise AssertionError("the long run recorded a quality-day weight")
 
     # aerobic power 0.16 over threshold 0.07. Same-weight threshold rotation stays.
-    # The built phase 3 week is shorter: hard distance may not jump to that pair.
+    # The anaerobic meter cap does not price this pair out.
     menu = _menu()
     slot = {"phase": 3, "index": 0, "count": 1, "last": False}
     chosen, weighted = _choose_quality(slot, menu)
@@ -507,11 +504,11 @@ def test_quality_weights() -> None:
     if rotated[1] != "thr_1200_r60_x4":
         raise AssertionError(rotated)
     opening = by_phase[3][0]
-    if "hard_session_cap" not in day(opening, "Tuesday")["reason_codes"]:
-        raise AssertionError("phase 3 did not name the hard-distance cap")
     opening_ids = {session["template_id"] for session in opening}
-    if "ap_600_r75_x6" in opening_ids and "thr_1000_r60_x5" in opening_ids:
-        raise AssertionError("phase 3 jumped to the full aerobic-power and threshold pair")
+    if "ap_600_r75_x6" not in opening_ids or "thr_1000_r60_x5" not in opening_ids:
+        raise AssertionError("phase 3 did not keep the aerobic-power and threshold pair")
+    if "hard_session_cap" in day(opening, "Tuesday")["reason_codes"]:
+        raise AssertionError("phase 3 named the hard-distance cap without an anaerobic cut")
 
     # speed endurance 0.28 then aerobic power 0.16. Rotation inside the weight stays.
     fifth = [(_id_list(week)[2], _id_list(week)[4]) for week in by_phase[5]]
@@ -527,17 +524,25 @@ def test_quality_weights() -> None:
         raise AssertionError("phase 5 Thursday recorded a weight it did not use")
 
     # speed endurance 0.28, then anaerobic 0.18 over speed 0.16.
-    if day(by_phase[6][0], "Tuesday")["template_id"] != "se_400_r90_x6":
-        raise AssertionError("phase 6 Tuesday did not prefer speed endurance")
-    if day(by_phase[6][0], "Thursday")["template_id"] != "an_400_r45_x6":
-        raise AssertionError("phase 6 Thursday did not prefer anaerobic capacity")
-    if day(by_phase[6][1], "Thursday")["template_id"] != "an_600_r180_x3":
-        raise AssertionError("phase 6 did not alternate anaerobic templates")
+    # The anaerobic meter cap may shorten the opening pair after phase 5.
+    if not any(
+        session["template_id"].startswith("an_")
+        for week in by_phase[6]
+        for session in week
+    ):
+        raise AssertionError("phase 6 placed no anaerobic-capacity session")
     if any("spd_150_r150_x8" in _id_list(week) for week in by_phase[6]):
         raise AssertionError("phase 6 kept the lower-weight speed day")
-    for name in ("Tuesday", "Thursday"):
-        if "capacity_weight" not in day(by_phase[6][0], name)["reason_codes"]:
-            raise AssertionError(f"phase 6 {name} did not record the weight")
+    if "hard_session_cap" not in day(by_phase[6][0], "Tuesday")["reason_codes"]:
+        raise AssertionError("phase 6 did not name the anaerobic hard-distance cap")
+    for week in by_phase[6]:
+        quality = [
+            session["template_id"]
+            for session in week
+            if session["day_of_week"] in ("Tuesday", "Thursday")
+        ]
+        if len(quality) != 2:
+            raise AssertionError(f"phase 6 quality count changed: {quality}")
 
     # Race readiness is 0.02. Speed endurance stays on both pre-comp weeks.
     # rr_400 cannot share a week with se_400.
