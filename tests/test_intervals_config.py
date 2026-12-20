@@ -246,6 +246,7 @@ def test_modules_do_not_call_out_or_store_a_credential() -> None:
         "052_intervals_budget.sql",
         "054_intervals_classification.sql",
         "056_intervals_summary_hr.sql",
+        "057_run_hr_samples.sql",
     }
     if "043_intervals.sql" not in named or any(name not in allowed for name in named):
         raise AssertionError(named)

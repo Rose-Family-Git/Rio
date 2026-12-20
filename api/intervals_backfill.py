@@ -221,7 +221,7 @@ class Backfill:
         for key in ("source", "external_source", "provider", "device_name", "device", "device_model"):
             if body.get(key) is not None:
                 merged[key] = body[key]
-        store_hub_activity(self.store, user_id, merged, directory=self.directory, today=self._today())
+        store_hub_activity(self.store, user_id, merged, directory=self.directory, today=self._today(), hub=self.hub)
         return "detailed"
 
     def _queue(self, user_id: str, body: list, newest: date, oldest: date, want_splits: bool) -> dict:
@@ -241,7 +241,7 @@ class Backfill:
             if current is not None and current.get("confirmed") is True:
                 continue
             if current is None:
-                if not store_hub_activity(self.store, user_id, item, directory=self.directory, today=self._today()):
+                if not store_hub_activity(self.store, user_id, item, directory=self.directory, today=self._today(), hub=self.hub):
                     continue
                 known[ident] = {"activity_id": ident, "confirmed": False, "splits": None}
                 self.saved += 1
@@ -400,7 +400,7 @@ class Backfill:
             return 0
 
 
-def store_hub_activity(store, user_id: str, body: dict, *, directory=None, today=None) -> bool:
+def store_hub_activity(store, user_id: str, body: dict, *, directory=None, today=None, hub=None) -> bool:
     """Map one hub activity through import_activities and store it.
 
     A confirmed row is left as written. A ride is not stored.
@@ -424,6 +424,18 @@ def store_hub_activity(store, user_id: str, body: dict, *, directory=None, today
     done = import_activities(store, user_id, [item], sessions=sessions, athlete=athlete)
     if not done or done[0].get("confirmed") is True:
         return False
+    try:
+        from api.hr_ingest import ingest_intervals_run
+
+        ingest_intervals_run(
+            store=store,
+            user_id=user_id,
+            activity=item,
+            directory=directory,
+            hub=hub,
+        )
+    except Exception:
+        pass
     return True
 
 

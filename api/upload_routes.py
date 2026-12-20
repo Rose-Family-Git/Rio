@@ -29,7 +29,7 @@ from api.intervals_flow import store_for
 from api.intervals_import import import_activities, summary_bpm
 from api.intervals_season import season_pair
 from api.routes import _resolved
-from ui.activity_files import MAX_UPLOAD_BYTES, ActivityFileError, parse_activity_file
+from ui.activity_files import MAX_UPLOAD_BYTES, ActivityFileError, parse_activity_file, parse_activity_records
 from ui.intervals_store import IntervalsStoreError, list_activities
 
 router = APIRouter(prefix="/activities", tags=["upload"])
@@ -93,6 +93,14 @@ async def upload_activity(request: Request, response: Response) -> dict:
     try:
         payload = await read_upload(request)
         parsed = parse_activity_file(payload, name)
+        records = {}
+        try:
+            from api.hr_consent import opted_in
+
+            if opted_in(who, request.app.state.directory):
+                records = parse_activity_records(payload, name)
+        except Exception:
+            records = {}
     except ActivityFileError as exc:
         raise _file_error(exc) from None
     try:
@@ -118,6 +126,19 @@ async def upload_activity(request: Request, response: Response) -> dict:
                 athlete=athlete,
                 allow_closed=True,
             )
+            try:
+                from api.hr_ingest import ingest_upload_records
+
+                ingest_upload_records(
+                    store=store,
+                    user_id=who.user_id,
+                    rows=saved or fresh,
+                    records=records,
+                    directory=request.app.state.directory,
+                    principal=who,
+                )
+            except Exception:
+                pass
     except IntervalsStoreError:
         raise ApiError(503, _SAVED) from None
     for row in saved:

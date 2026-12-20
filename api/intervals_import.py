@@ -329,6 +329,8 @@ def _from_stored(row: dict) -> dict:
         kept["elapsed_seconds"] = row.get("elapsed_seconds")
     kept["average_hr"] = summary_bpm(row.get("average_hr"))
     kept["max_hr"] = summary_bpm(row.get("max_hr"))
+    if isinstance(row.get("hr_stream_status"), str):
+        kept["hr_stream_status"] = row.get("hr_stream_status")
     if isinstance(row.get("classification"), dict):
         kept["classification"] = row["classification"]
     if isinstance(row.get("reference"), dict):
@@ -361,6 +363,9 @@ def _stored_row(row: dict) -> dict:
     stored["reference"] = row.get("reference") if isinstance(row.get("reference"), dict) else None
     stored["average_hr"] = summary_bpm(row.get("average_hr"))
     stored["max_hr"] = summary_bpm(row.get("max_hr"))
+    status = row.get("hr_stream_status")
+    if isinstance(status, str) and status:
+        stored["hr_stream_status"] = status
     return stored
 
 
@@ -812,6 +817,7 @@ def _rewrite_activity(store, user_id: str, activity_id: str, updates: dict) -> N
         "reference": row.get("reference") if isinstance(row.get("reference"), dict) else None,
         "average_hr": summary_bpm(row.get("average_hr")),
         "max_hr": summary_bpm(row.get("max_hr")),
+        "hr_stream_status": row.get("hr_stream_status") if isinstance(row.get("hr_stream_status"), str) else None,
     }
     if row.get("distance_m") is not None:
         payload["distance_m"] = row.get("distance_m")

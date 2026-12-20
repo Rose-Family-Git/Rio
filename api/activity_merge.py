@@ -16,9 +16,16 @@ from ui.stored_runs import stored_strava, to_stored_activity
 
 
 def streams_for(app, principal) -> dict:
-    """Heart-rate samples. The stored Strava stream table is gone."""
-    del app, principal
-    return {}
+    """Packed streams for this runner, opted in, last 90 days. Missing table is empty."""
+    try:
+        from api.hr_consent import read_streams
+        from api.hr_ingest import streams_from_rows
+
+        directory = getattr(app.state, "directory", None)
+        rows = read_streams(principal, directory)
+        return streams_from_rows(rows)
+    except Exception:
+        return {}
 
 
 def _by_id(rows: object) -> tuple[list[str], dict[str, dict]]:

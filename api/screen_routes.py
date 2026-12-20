@@ -106,7 +106,7 @@ def home(request: Request, just_generated: bool = False) -> dict:
         connected=False,
         strava={"connected": False, "configured": False, "athlete_name": "", "last_sync_at": None},
         just_generated=False,
-        streams={},
+        streams=streams_for(request.app, who),
     )
         from ui.accounts import hey
 
@@ -120,7 +120,8 @@ def home(request: Request, just_generated: bool = False) -> dict:
                 athlete["prefs"] = {**prefs, "preferred": ""}
         return _stamp(body, runs)
     season = _open(request, who, resolved["today"])
-    return home_view(
+    streams = streams_for(request.app, who)
+    body = home_view(
         who,
         request.app.state.directory,
         resolved["today"],
@@ -128,8 +129,16 @@ def home(request: Request, just_generated: bool = False) -> dict:
         connected=False,
         strava={"connected": False, "configured": False, "athlete_name": "", "last_sync_at": None},
         just_generated=just_generated is True,
-        streams={},
+        streams=streams,
     )
+    if season is not None:
+        from api.heart_rate_store import training_profile
+
+        heart = training_profile(who, request.app.state.directory)
+        zones = _zone_weeks(season, streams, heart)
+        if zones:
+            body["zone_weeks"] = zones
+    return body
 
 
 def _named_season(who, directory, today, current_time, start_date, goal_time, goal_date):
@@ -182,11 +191,11 @@ def plan(
 
     heart = training_profile(who, request.app.state.directory)
     learned = None
-    streams: dict = {}
+    streams = streams_for(request.app, who)
     if heart is not None:
         learned = ranges_for_activities(
             counting_rows(season.activities),
-            streams,
+            {},
             heart.get("zones"),
             resolved.get("easy_pace_unit") or "mi",
         )
@@ -248,7 +257,10 @@ def _zone_weeks(season, streams: dict, heart: dict | None) -> dict:
         week = season_week(start, day, length)
         if week is None:
             continue
-        report = zone_report(stream, heart.get("zones"), None)
+        from engines.zone_time import parse_hr_stream
+
+        parsed = parse_hr_stream(stream) if isinstance(stream, dict) and "heartrate" in stream else stream
+        report = zone_report(parsed, heart.get("zones"), None)
         if report:
             grouped.setdefault(week, []).append(report)
     found = {}
@@ -391,6 +403,28 @@ def put_goal(body: GoalBody, request: Request) -> dict:
     return _profile(request, who, resolved, again)
 
 
+def _attach_hr_fallback(found: dict, match: object, heart: dict | None) -> None:
+    """Calm line when a matched run has no stored stream. No-monitor runners see nothing."""
+    if not isinstance(found, dict):
+        return
+    if isinstance(heart, dict) and heart.get("no_monitor") is True:
+        return
+    if not isinstance(match, dict):
+        return
+    zones = found.get("zones")
+    if isinstance(zones, dict) and zones.get("zones"):
+        return
+    from api.hr_ingest import FALLBACK
+
+    found["hr_fallback"] = FALLBACK
+    average = match.get("average_hr")
+    maximum = match.get("max_hr")
+    if isinstance(average, int) and not isinstance(average, bool):
+        found["average_hr"] = average
+    if isinstance(maximum, int) and not isinstance(maximum, bool):
+        found["max_hr"] = maximum
+
+
 def attach_zone_reasons(report: dict | None, codes: tuple[str, ...] | list[str]) -> dict | None:
     """Copy zone-withholding reason codes onto a time-in-zone report.
 
@@ -422,7 +456,11 @@ def _zone_breakdown(request: Request, who, found: dict, heart: dict | None) -> d
     zone, codes = zone_assignment(str(session.get("template_id") or ""))
     streams = streams_for(request.app, who)
     sample = streams.get(activity_id) if isinstance(streams, dict) else None
-    return attach_zone_reasons(zone_report(sample, heart.get("zones"), zone), codes)
+    from engines.zone_time import parse_hr_stream
+
+    parsed = parse_hr_stream(sample) if isinstance(sample, dict) and "heartrate" in sample else sample
+    report = attach_zone_reasons(zone_report(parsed, heart.get("zones"), zone), codes)
+    return report
 
 
 @router.get("/sessions/{day}")
@@ -443,7 +481,7 @@ def one_session(day: str, request: Request) -> dict:
 
         learned = ranges_for_activities(
             counting_rows(season.activities),
-            streams_for(request.app, who),
+            {},
             heart.get("zones"),
             resolved.get("easy_pace_unit") or "mi",
         )
@@ -465,6 +503,7 @@ def one_session(day: str, request: Request) -> dict:
             found["zones"] = None
         else:
             found["zones"] = _zone_breakdown(request, who, found, heart)
+        _attach_hr_fallback(found, match, heart)
         stamp_reason(found, strava_left_out(activities))
         _attach_device_laps(request, who, season, found, undo=_saved_undo(season, day))
     if found is None:

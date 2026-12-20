@@ -640,7 +640,19 @@ def _activity_row(owner: str, row: object) -> dict:
     stored["reference"] = _stored_reference(row.get("reference"))
     stored["average_hr"] = _stored_bpm(row.get("average_hr"))
     stored["max_hr"] = _stored_bpm(row.get("max_hr"))
+    stored["hr_stream_status"] = _stored_stream_status(row.get("hr_stream_status"))
     return stored
+
+
+_STREAM_STATUS = frozenset({"stored", "not_opted_in", "unavailable", "no_hr", "budget"})
+
+
+def _stored_stream_status(value: object) -> str | None:
+    if value is None or value == "":
+        return None
+    if not isinstance(value, str) or value not in _STREAM_STATUS:
+        raise IntervalsStoreError("activity")
+    return value
 
 
 def _stored_bpm(value: object) -> int | None:

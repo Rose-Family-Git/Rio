@@ -1511,6 +1511,7 @@ button.rio-text-link:disabled {
   accent-color: var(--accent);
 }
 .rio-zone-breakdown { margin-top: 14.4px; }
+.rio-hr-fallback { margin: 11.2px 0 0; color: var(--muted, inherit); line-height: 1.4; }
 .rio-zone-warning {
   margin: 11.2px 0 0;
   padding: var(--space-3) 13.6px;

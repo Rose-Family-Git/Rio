@@ -264,7 +264,7 @@ def read_streams(principal: Principal, directory) -> list:
             client = directory._user_client(principal.token)
             rows = _rows(
                 client.table("run_hr_samples")
-                .select("activity_id,source,started_at,sample_count,encoding,cadence_unit,created_at")
+                .select("activity_id,source,started_at,sample_count,encoding,cadence_unit,samples,created_at")
                 .eq("user_id", principal.user_id)
                 .gte("started_at", cutoff().isoformat())
                 .execute()
