@@ -40,7 +40,7 @@ distance_cap: # MB7
 
 hard_session_cap: # MB9
   separate_from: distance_cap
-  meters: non_aerobic_work # reps times rep length; family is not aerobic
+  meters: anaerobic_work # mv, spd, rr, se, an; thr and ap do not count
   rise_max: 0.20
   test: "new * 5 <= previous * 6"
   low_week_meters: 400
@@ -110,9 +110,9 @@ Week 1 is judged as the full Sunday–Saturday week. Days before the start date 
 
 ## Hard-session cap (MB9)
 
-The hard-session distance cap is its own test. A hard session is one whose family is not aerobic. Hard distance is the sum of planned work meters on those sessions. From one week to the next that sum rises by at most about 20 percent, or by 400 m when the previous week is low. The 20 percent test is integer: `new * 5 <= previous * 6`. The low-week test is `new <= previous + 400`. A rise passes when either test passes. The ceiling is the larger of the two. A smaller new week passes. The first week has no previous hard distance, so this cap does not cut it. Current weekly kilometers are a total, not a hard-distance baseline.
+The hard-session distance cap is its own test. Hard distance is the sum of planned work meters on anaerobic and neuromuscular sessions: max velocity, speed, race readiness, speed endurance, and anaerobic capacity. Threshold and aerobic power stay quality sessions. They do not count toward this meter cap. The two-session count and the 10 percent total still limit them. From one week to the next that anaerobic sum rises by at most about 20 percent, or by 400 m when the previous week is low. The 20 percent test is integer: `new * 5 <= previous * 6`. The low-week test is `new <= previous + 400`. A rise passes when either test passes. The ceiling is the larger of the two. A smaller new week passes. The first week has no previous hard distance, so this cap does not cut it. A week with no anaerobic meters leaves the next week without an anaerobic baseline, the same way the first week does. Current weekly kilometers are a total, not a hard-distance baseline.
 
-The same week still has to pass the 10 percent total. A hard-distance rise that would push total planned work past `new * 10 <= previous * 11` is refused. A week can pass the total and fail the hard-distance cap. The phase 2 to phase 3 jump is that case: the total can rise by less than 10 percent while hard meters more than triple. The cap shortens the quality pair instead.
+The same week still has to pass the 10 percent total. A hard-distance rise that would push total planned work past `new * 10 <= previous * 11` is refused. A week can pass the total and fail the hard-distance cap. The cap then shortens the anaerobic quality pair. Threshold and aerobic power are not swapped out to satisfy this meter cap.
 
 A training week still places at most two quality sessions, Tuesday then Thursday. The count uses `new * 10 <= previous * 11` on the count alone. A third hard session is not placed. With two hard sessions, the next week may stay at two (`20 <= 22`) and may not go to three (`30 > 22`).
 

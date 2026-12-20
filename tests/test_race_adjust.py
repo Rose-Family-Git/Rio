@@ -111,19 +111,21 @@ def _phase(session: dict) -> int:
 def test_one_swap_per_week_and_the_third_week_stays() -> None:
     plan = _plan()
     before = deepcopy(plan)
-    result = apply_race_adjustment(plan, RACE_DAY, GOAL_TIME, SLOW, None, RACE_TODAY)
+    race_day = "2026-10-25"
+    race_today = date(2026, 10, 25)
+    result = apply_race_adjustment(plan, race_day, GOAL_TIME, SLOW, None, race_today)
     if plan != before:
         raise AssertionError("the caller's plan was edited")
     if not result["changed"] or result["reason_code"] != SWAPPED:
         raise AssertionError(result["reason_code"])
-    if result["weeks"] != [41, 42]:
+    if result["weeks"] != [29, 30]:
         raise AssertionError(result["weeks"])
     _banned(result)
     found = _swapped(result["plan"])
     by_week: dict[int, list] = {}
     for session in found:
         by_week.setdefault(session["week_number"], []).append(session)
-    if sorted(by_week) != [41, 42]:
+    if sorted(by_week) != [29, 30]:
         raise AssertionError(sorted(by_week))
     for week, rows in by_week.items():
         if len(rows) != 1:
@@ -136,15 +138,15 @@ def test_one_swap_per_week_and_the_third_week_stays() -> None:
         prior = next(item for item in result["swaps"] if item["date"] == session["date"])
         if work_meters(session["template_id"]) > work_meters(prior["from_template"]):
             raise AssertionError(prior)
-    if _ids(result["plan"], 43) != _ids(plan, 43):
+    if _ids(result["plan"], 31) != _ids(plan, 31):
         raise AssertionError("a third week changed")
-    later = apply_race_adjustment(plan, "2027-01-30", GOAL_TIME, SLOW, None, date(2027, 1, 30))
-    if not any(swap["week"] == 43 for swap in later["swaps"]):
-        raise AssertionError("week 43 could not swap, so the cap was not shown")
+    later = apply_race_adjustment(plan, "2026-11-01", GOAL_TIME, SLOW, None, date(2026, 11, 1))
+    if not any(swap["week"] == 31 for swap in later["swaps"]):
+        raise AssertionError("week 31 could not swap, so the cap was not shown")
     if _ids(result["plan"], 47) != _ids(plan, 47) or _ids(result["plan"], 48) != _ids(plan, 48):
         raise AssertionError("the taper changed")
     check_season(result["plan"])
-    again = apply_race_adjustment(result["plan"], RACE_DAY, GOAL_TIME, SLOW, None, RACE_TODAY)
+    again = apply_race_adjustment(result["plan"], race_day, GOAL_TIME, SLOW, None, race_today)
     if again["changed"] or again["reason_code"] != BOUND or _swapped(again["plan"]) != found:
         raise AssertionError("a repeat tap swapped again")
 
