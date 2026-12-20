@@ -1,0 +1,363 @@
+/* HR upgrade mockups. Type is 16/24/32/48. Space steps on 16. Targets are 44px. */
+.rio-hrm {
+  min-height: 100dvh;
+  background-color: var(--paper);
+  background-image: var(--pattern);
+  background-size: var(--pattern-size);
+  background-position: 0 0, 3px 5px;
+  color: var(--ink);
+  font-family: var(--font);
+  font-size: var(--fs-16);
+  line-height: 24px;
+  text-align: left;
+}
+
+.rio-hrm-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 16px;
+  min-height: 48px;
+  padding: 16px var(--gutter);
+}
+
+.rio-hrm-back,
+.rio-hrm-role a,
+.rio-hrm-states a,
+.rio-hrm-screens a,
+.rio-hrm-primary,
+.rio-hrm-secondary,
+.rio-hrm-equal button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 16px;
+  border-radius: var(--radius-pill);
+  font-size: var(--fs-16);
+  line-height: 24px;
+  font-weight: 700;
+}
+
+.rio-hrm-back,
+.rio-hrm-role a,
+.rio-hrm-states a,
+.rio-hrm-screens a,
+.rio-hrm-secondary,
+.rio-hrm-equal button {
+  border: var(--hairline);
+  background: var(--surface);
+  color: var(--ink);
+}
+
+.rio-hrm-role,
+.rio-hrm-states,
+.rio-hrm-screens,
+.rio-hrm-actions,
+.rio-hrm-equal,
+.rio-hrm-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  margin-top: 16px;
+}
+
+.rio-hrm-role {
+  margin-left: auto;
+  margin-top: 0;
+}
+
+.rio-hrm-tabs a,
+.rio-hrm-tabs span {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 16px;
+  border: var(--hairline);
+  border-radius: var(--radius-pill);
+  background: var(--surface);
+  color: var(--ink);
+  font-size: var(--fs-16);
+  line-height: 24px;
+  font-weight: 700;
+}
+
+.rio-hrm-role a[aria-current="page"],
+.rio-hrm-states a[aria-current="page"],
+.rio-hrm-tabs a[aria-current="page"],
+.rio-hrm-tabs span[aria-current="page"] {
+  background: var(--nav);
+  border-color: var(--nav);
+  color: var(--on-nav);
+}
+
+.rio-hrm-id {
+  margin: 0;
+  font-size: var(--fs-16);
+  line-height: 24px;
+  font-weight: 700;
+}
+
+.rio-hrm-main {
+  padding: 32px var(--gutter) 48px;
+  max-width: 72rem;
+}
+
+.rio-hrm h1,
+.rio-hrm h2,
+.rio-hrm p,
+.rio-hrm ul {
+  margin: 0;
+}
+
+.rio-hrm h1 {
+  font-family: var(--display);
+  font-weight: 800;
+  letter-spacing: -0.04em;
+  font-size: var(--fs-32);
+  line-height: 32px;
+}
+
+@media (min-width: 768px) {
+  .rio-hrm h1 {
+    font-size: var(--fs-48);
+    line-height: 48px;
+  }
+}
+
+.rio-hrm h2 {
+  font-size: var(--fs-24);
+  line-height: 32px;
+  font-weight: 700;
+}
+
+.rio-hrm-lede,
+.rio-hrm-main > p,
+.rio-hrm-card p,
+.rio-hrm-gate p,
+.rio-hrm-note,
+.rio-hrm-help {
+  margin-top: 16px;
+}
+
+.rio-hrm-lede {
+  max-width: 40rem;
+  color: var(--ink-2);
+}
+
+.rio-hrm-screens a {
+  justify-content: flex-start;
+}
+
+.rio-hrm-form,
+.rio-hrm-gate,
+.rio-hrm-panel {
+  max-width: 40rem;
+  margin-top: 16px;
+}
+
+.rio-hrm-field {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  margin-top: 16px;
+}
+
+.rio-hrm-label-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 16px;
+}
+
+.rio-hrm label {
+  font-size: var(--fs-16);
+  line-height: 24px;
+  font-weight: 700;
+}
+
+.rio-hrm-label-row span,
+.rio-hrm-check span,
+.rio-hrm-help,
+.rio-hrm-note {
+  font-weight: 400;
+}
+
+.rio-hrm input[type="text"],
+.rio-hrm input[type="email"],
+.rio-hrm input[type="password"],
+.rio-hrm textarea {
+  width: 100%;
+  min-height: 44px;
+  padding: 16px;
+  border: 1px solid var(--line-input);
+  border-radius: var(--radius-input);
+  background: var(--raised);
+  color: var(--ink);
+  font-size: var(--fs-16);
+  line-height: 24px;
+}
+
+.rio-hrm textarea {
+  min-height: 144px;
+  resize: vertical;
+}
+
+.rio-hrm-check {
+  display: flex;
+  align-items: flex-start;
+  gap: 16px;
+  min-height: 44px;
+  font-weight: 400;
+}
+
+.rio-hrm-check input {
+  width: 44px;
+  height: 44px;
+  min-width: 44px;
+  min-height: 44px;
+  margin: 0;
+  accent-color: var(--button);
+}
+
+.rio-hrm-check a,
+.rio-hrm-legal a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--ink);
+}
+
+.rio-hrm-note {
+  color: var(--ink);
+  font-size: var(--fs-16);
+  line-height: 24px;
+}
+
+.rio-hrm-help {
+  color: var(--ink-2);
+  font-size: var(--fs-16);
+  line-height: 24px;
+}
+
+.rio-hrm-primary {
+  margin-top: 16px;
+  border: 0;
+  background: var(--button);
+  color: #fff;
+  cursor: pointer;
+}
+
+.rio-hrm-primary:hover {
+  background: var(--button-hover);
+}
+
+.rio-hrm-primary:active {
+  background: var(--button-active);
+}
+
+.rio-hrm-primary:disabled {
+  cursor: default;
+  opacity: 0.56;
+}
+
+.rio-hrm-secondary,
+.rio-hrm-equal button {
+  cursor: pointer;
+}
+
+.rio-hrm-actions .rio-hrm-primary,
+.rio-hrm-actions .rio-hrm-secondary {
+  margin-top: 0;
+}
+
+.rio-hrm-equal button {
+  flex: 1 1 160px;
+  font-weight: 700;
+}
+
+.rio-hrm-card {
+  margin-top: 16px;
+  padding: 16px;
+  border: var(--hairline);
+  border-radius: var(--radius-card);
+  background: var(--surface);
+}
+
+.rio-hrm-zones {
+  margin: 16px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.rio-hrm-zones li {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 16px 0;
+  border-top: var(--hairline);
+}
+
+.rio-hrm-zone-name {
+  font-weight: 700;
+}
+
+.rio-hrm-zone-meta {
+  color: var(--ink-2);
+  font-weight: 400;
+}
+
+.rio-hrm-gate-list {
+  margin: 16px 0 0;
+  padding: 0 0 0 16px;
+}
+
+.rio-hrm-gate-list li {
+  margin-top: 16px;
+}
+
+.rio-hrm-picker {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  margin-top: 16px;
+}
+
+.rio-hrm-picker label {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  min-height: 44px;
+  font-weight: 400;
+}
+
+.rio-hrm-picker input {
+  width: 44px;
+  height: 44px;
+  min-width: 44px;
+  min-height: 44px;
+  margin: 0;
+  accent-color: var(--button);
+}
+
+.rio-hrm-toggle {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  min-height: 44px;
+  margin-top: 16px;
+  font-weight: 700;
+}
+
+.rio-hrm-toggle input {
+  width: 44px;
+  height: 44px;
+  min-width: 44px;
+  min-height: 44px;
+  margin: 0;
+  accent-color: var(--button);
+}
