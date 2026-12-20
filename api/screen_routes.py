@@ -136,8 +136,11 @@ def home(request: Request, just_generated: bool = False) -> dict:
 
         heart = training_profile(who, request.app.state.directory)
         zones = _zone_weeks(season, streams, heart)
+        notes = zones.pop("_notes", None) if isinstance(zones, dict) else None
         if zones:
             body["zone_weeks"] = zones
+        if notes:
+            body["zone_week_notes"] = notes
     return body
 
 
@@ -216,9 +219,12 @@ def plan(
         bikes=bike_rows,
     )
     zones = _zone_weeks(season, streams, heart)
+    notes = zones.pop("_notes", None) if isinstance(zones, dict) else None
     zones = _add_bike_zones(zones, who, request.app.state.directory, season)
     if zones:
         body["zone_weeks"] = zones
+    if notes:
+        body["zone_week_notes"] = notes
     activities = season.activities if isinstance(getattr(season, "activities", None), list) else []
     return stamp_reason(body, strava_left_out(activities) or strava_left_out(bike_rows))
 
@@ -239,6 +245,8 @@ def _zone_weeks(season, streams: dict, heart: dict | None) -> dict:
     from engines.activity_source import counts_toward_number
 
     grouped: dict[int, list] = {}
+    hidden: dict[int, list] = {}
+    lower: dict[int, bool] = {}
     activities = season.activities if isinstance(getattr(season, "activities", None), list) else []
     for activity in activities:
         if not isinstance(activity, dict) or not counts_toward_number(activity):
@@ -258,16 +266,40 @@ def _zone_weeks(season, streams: dict, heart: dict | None) -> dict:
         if week is None:
             continue
         parsed = _quality_stream(stream, activity)
-        if not isinstance(parsed, dict) or parsed.get("hide"):
+        if not isinstance(parsed, dict):
+            continue
+        if parsed.get("hide"):
+            hidden.setdefault(week, []).append(parsed)
             continue
         report = zone_report(parsed, heart.get("zones"), None)
         if report:
             grouped.setdefault(week, []).append(report)
+            if parsed.get("tiz_confidence"):
+                lower.setdefault(week, True)
     found = {}
+    notes = {}
     for week, reports in grouped.items():
         combined = sum_zone_reports(reports)
         if combined:
             found[str(week)] = combined["zones"]
+            if lower.get(week):
+                notes[str(week)] = "Lower confidence"
+    for week, rows in hidden.items():
+        key = str(week)
+        if key in found:
+            continue
+        message = ""
+        for row in rows:
+            text = row.get("message")
+            if text == "Heart rate looked unreliable for part of this run.":
+                message = text
+                break
+            if isinstance(text, str) and text and not message:
+                message = text
+        if message:
+            notes[key] = message
+    if notes:
+        found["_notes"] = notes
     return found
 
 
@@ -440,7 +472,7 @@ def attach_zone_reasons(report: dict | None, codes: tuple[str, ...] | list[str])
     return stamped
 
 
-def _zone_breakdown(request: Request, who, found: dict, heart: dict | None) -> dict | None:
+def _zone_breakdown(request: Request, who, found: dict, heart: dict | None, match: object = None) -> dict | None:
     """Time in zone for the run matched to this day. No stream means no breakdown.
 
     The target zone is the workout's heart-rate zone. Aerobic power has
@@ -460,7 +492,9 @@ def _zone_breakdown(request: Request, who, found: dict, heart: dict | None) -> d
     zone, codes = zone_assignment(str(session.get("template_id") or ""))
     streams = streams_for(request.app, who)
     sample = streams.get(activity_id) if isinstance(streams, dict) else None
-    parsed = _quality_stream(sample, found)
+    context = dict(match) if isinstance(match, dict) else {}
+    context["session"] = found.get("session") if isinstance(found.get("session"), dict) else {}
+    parsed = _quality_stream(sample, context)
     if not isinstance(parsed, dict):
         return None
     if parsed.get("hide"):
@@ -500,6 +534,8 @@ def _quality_stream(sample: object, context: object = None) -> dict | None:
             distance_m = context.get("work_m")
             if distance_m is None:
                 distance_m = context.get("distance")
+            if distance_m is None:
+                distance_m = context.get("distance_m")
         filtered = filtered_zone_stream(
             sample,
             session_kind=session_kind,
@@ -530,6 +566,7 @@ def one_session(day: str, request: Request) -> dict:
         season, _runs = preview
     else:
         season = open_season(who, request.app.state.directory, resolved["today"])
+        attach_activities(request.app, who, season)
     from api.heart_rate_store import training_profile
 
     heart = None if preview is not None else training_profile(who, request.app.state.directory)
@@ -561,7 +598,7 @@ def one_session(day: str, request: Request) -> dict:
         if isinstance(match, dict) and not counts_toward_number(match):
             found["zones"] = None
         else:
-            found["zones"] = _zone_breakdown(request, who, found, heart)
+            found["zones"] = _zone_breakdown(request, who, found, heart, match)
         _attach_hr_fallback(found, match, heart)
         stamp_reason(found, strava_left_out(activities))
         _attach_device_laps(request, who, season, found, undo=_saved_undo(season, day))

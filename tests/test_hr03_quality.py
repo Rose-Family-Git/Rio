@@ -18,6 +18,7 @@ from engines.hr_quality import (
     UNRELIABLE,
     assess_stream,
     clean_share,
+    elevation_gain,
     filtered_zone_stream,
     flag_samples,
     tiz_confidence,
@@ -91,8 +92,8 @@ def test_gap_45s_still_counts_30s_on_clean_prefix() -> None:
     if report is None:
         raise AssertionError("gap report")
     counted = sum(row["seconds"] for row in report["zones"])
-    # Nine 1 s steps, the 45 s gap capped at 30 s, then two 1 s steps after the gap sample is skipped.
-    if counted != 9 + 30 + 2:
+    # Nine 1 s steps, the 45 s gap capped at 30 s, then three 1 s steps. The gap flag stays on the first sample after the hole.
+    if counted != 9 + 30 + 3:
         raise AssertionError(counted)
     today = zone_report({"time": times, "hr": rates}, _zones(), None)
     if today is None or sum(row["seconds"] for row in today["zones"]) != 9 + 30 + 3:
@@ -247,3 +248,196 @@ def test_quality_errors_do_not_raise() -> None:
         raise AssertionError("none")
     if filtered_zone_stream({"heartrate": "bad"}) is not None:
         raise AssertionError("bad")
+
+
+def test_missing_altitude_zero_is_not_counted_as_climb() -> None:
+    altitude = []
+    for index in range(400):
+        if index % 50 == 0:
+            altitude.append(0)
+        else:
+            altitude.append(100.0 + (20.0 * index / 399.0))
+    gain = elevation_gain(altitude)
+    if gain is None or gain > 25 or gain < 15:
+        raise AssertionError(gain)
+    packed_missing = [None if index % 50 == 0 else 100.0 + (20.0 * index / 399.0) for index in range(400)]
+    skipped = elevation_gain(packed_missing)
+    if skipped is None or abs(skipped - gain) > 0.01:
+        raise AssertionError((gain, skipped))
+    if tiz_confidence(session_kind="easy", elevation_gain_m=gain, distance_km=8.0) != "":
+        raise AssertionError("sparse missing altitude labelled a flat run hilly")
+
+
+def _signed_client():
+    from datetime import date, timedelta
+
+    from fastapi.testclient import TestClient
+
+    from api.hr_consent import seed_stream_for_tests
+    from api.main import create_app
+    from engines.hr_stream import pack_samples
+    from ui.cloud_store import MemoryDirectory
+
+    directory = MemoryDirectory()
+    app = create_app(directory=directory, frontend_origin="http://localhost:3000", load_env=False)
+    client = TestClient(app, base_url="https://testserver")
+    directory.sign_up("ada@example.com", "correct-horse", "Ada")
+    signed = client.post("/auth/sign-in", json={"email": "ada@example.com", "password": "correct-horse"})
+    if signed.status_code != 200:
+        raise AssertionError(signed.text)
+    user_id = directory.by_email["ada@example.com"]
+    client.put("/heart-rate", json={"resting_hr": 60, "max_hr": 180})
+    client.put("/hr-consent", json={"streams_opt_in": True})
+    start = date.today()
+    made = client.post(
+        "/seasons",
+        json={
+            "current_time": "2:05.0",
+            "start_date": start.isoformat(),
+            "goal_time": "1:55.0",
+            "goal_date": (start + timedelta(days=140)).isoformat(),
+        },
+    )
+    if made.status_code != 200:
+        raise AssertionError(made.text)
+    plan = client.get("/plan")
+    if plan.status_code != 200:
+        raise AssertionError(plan.text)
+    easy = next(
+        row
+        for row in plan.json().get("sessions") or []
+        if isinstance(row, dict) and row.get("week_number") == 1 and str(row.get("template_id") or "").startswith("aer_")
+    )
+    return client, directory, user_id, easy, seed_stream_for_tests, pack_samples
+
+
+def _seed_run(client, directory, user_id, day, samples, seed_stream_for_tests, pack_samples, distance_m=8000):
+    from datetime import datetime, timezone
+
+    saved = client.post("/manual", json={"date": day, "distance_m": distance_m, "elapsed_seconds": 2400})
+    if saved.status_code != 200:
+        raise AssertionError(saved.text)
+    activity_id = saved.json()["activities"][0]["id"]
+    packed = pack_samples({"samples": samples, "cadence_unit": "spm"})
+    seed_stream_for_tests(
+        directory,
+        user_id,
+        {
+            "activity_id": activity_id,
+            "source": "fit",
+            "started_at": datetime.now(timezone.utc).isoformat(),
+            "samples": packed,
+            "cadence_unit": "spm",
+            "sample_count": len(samples),
+            "encoding": "packed-v1-gzip",
+        },
+    )
+    return activity_id
+
+
+def test_session_hilly_easy_run_is_lower_confidence() -> None:
+    client, directory, user_id, easy, seed_stream_for_tests, pack_samples = _signed_client()
+    samples = []
+    for index in range(200):
+        alt = 100.0 + (120.0 * index / 199.0)
+        if index % 50 == 0:
+            alt = None
+        samples.append(
+            {
+                "t_s": index,
+                "hr": 140,
+                "cadence_spm": 168,
+                "speed_mps": 3.1,
+                "alt_m": alt,
+            }
+        )
+    _seed_run(client, directory, user_id, easy["date"], samples, seed_stream_for_tests, pack_samples, 8000)
+    session = client.get(f"/sessions/{easy['date']}")
+    if session.status_code != 200:
+        raise AssertionError(session.text)
+    body = session.json()
+    if body.get("hr_fallback") != LOWER_CONFIDENCE:
+        raise AssertionError(body)
+    if not isinstance(body.get("zones"), dict) or not body["zones"].get("zones"):
+        raise AssertionError(body)
+
+
+def test_plan_and_home_surface_weekly_quality_lines() -> None:
+    client, directory, user_id, easy, seed_stream_for_tests, pack_samples = _signed_client()
+    incomplete = [
+        {"t_s": index, "hr": 20 if index < 160 else 140, "cadence_spm": 168, "speed_mps": 3.1, "alt_m": 110}
+        for index in range(200)
+    ]
+    _seed_run(client, directory, user_id, easy["date"], incomplete, seed_stream_for_tests, pack_samples, 8000)
+    plan = client.get("/plan")
+    home = client.get("/home")
+    if plan.status_code != 200 or home.status_code != 200:
+        raise AssertionError((plan.text, home.text))
+    if (plan.json().get("zone_week_notes") or {}).get("1") != INCOMPLETE:
+        raise AssertionError(plan.json().get("zone_week_notes"))
+    if (home.json().get("zone_week_notes") or {}).get("1") != INCOMPLETE:
+        raise AssertionError(home.json().get("zone_week_notes"))
+    if plan.json().get("zone_weeks"):
+        raise AssertionError(plan.json().get("zone_weeks"))
+
+    client2, directory2, user_id2, easy2, seed2, pack2 = _signed_client_other()
+    hilly = [
+        {
+            "t_s": index,
+            "hr": 140,
+            "cadence_spm": 168,
+            "speed_mps": 3.1,
+            "alt_m": 100.0 + (120.0 * index / 199.0),
+        }
+        for index in range(200)
+    ]
+    _seed_run(client2, directory2, user_id2, easy2["date"], hilly, seed2, pack2, 8000)
+    plan2 = client2.get("/plan")
+    home2 = client2.get("/home")
+    if (plan2.json().get("zone_week_notes") or {}).get("1") != LOWER_CONFIDENCE:
+        raise AssertionError(plan2.json())
+    if (home2.json().get("zone_week_notes") or {}).get("1") != LOWER_CONFIDENCE:
+        raise AssertionError(home2.json())
+    if not plan2.json().get("zone_weeks"):
+        raise AssertionError(plan2.json())
+
+
+def _signed_client_other():
+    from datetime import date, timedelta
+
+    from fastapi.testclient import TestClient
+
+    from api.hr_consent import seed_stream_for_tests
+    from api.main import create_app
+    from engines.hr_stream import pack_samples
+    from ui.cloud_store import MemoryDirectory
+
+    directory = MemoryDirectory()
+    app = create_app(directory=directory, frontend_origin="http://localhost:3000", load_env=False)
+    client = TestClient(app, base_url="https://testserver")
+    directory.sign_up("bea@example.com", "correct-horse", "Bea")
+    signed = client.post("/auth/sign-in", json={"email": "bea@example.com", "password": "correct-horse"})
+    if signed.status_code != 200:
+        raise AssertionError(signed.text)
+    user_id = directory.by_email["bea@example.com"]
+    client.put("/heart-rate", json={"resting_hr": 60, "max_hr": 180})
+    client.put("/hr-consent", json={"streams_opt_in": True})
+    start = date.today()
+    made = client.post(
+        "/seasons",
+        json={
+            "current_time": "2:05.0",
+            "start_date": start.isoformat(),
+            "goal_time": "1:55.0",
+            "goal_date": (start + timedelta(days=140)).isoformat(),
+        },
+    )
+    if made.status_code != 200:
+        raise AssertionError(made.text)
+    plan = client.get("/plan")
+    easy = next(
+        row
+        for row in plan.json().get("sessions") or []
+        if isinstance(row, dict) and row.get("week_number") == 1 and str(row.get("template_id") or "").startswith("aer_")
+    )
+    return client, directory, user_id, easy, seed_stream_for_tests, pack_samples

@@ -212,11 +212,11 @@ def zone_payload(record: dict) -> dict | None:
         spd = sample.get("speed_mps")
         speed.append(float(spd) if isinstance(spd, (int, float)) and not isinstance(spd, bool) else 0.0)
         alt = sample.get("alt_m")
-        if isinstance(alt, (int, float)) and not isinstance(alt, bool):
+        if isinstance(alt, (int, float)) and not isinstance(alt, bool) and alt != 0:
             altitude.append(float(alt))
             saw_alt = True
         else:
-            altitude.append(0.0)
+            altitude.append(None)
     if len(times) < 2:
         return None
     payload = {

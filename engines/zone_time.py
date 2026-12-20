@@ -72,7 +72,9 @@ def zone_report(stream: object, zones: object, target_zone: int | None) -> dict 
         bpm = _whole(rates[index])
         if start is None or end is None or bpm is None or end <= start:
             continue
-        if use_flags and flags[index] != "clean":
+        # Gap marks the first sample after a hole. The hole itself is already
+        # capped at 30 s on the previous span, so this sample still counts.
+        if use_flags and flags[index] not in ("clean", "gap"):
             continue
         span = end - start
         if span > 30:

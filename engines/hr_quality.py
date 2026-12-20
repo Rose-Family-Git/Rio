@@ -163,7 +163,9 @@ def tiz_confidence(
 
 
 def elevation_gain(altitude_m) -> float | None:
-    values = [item for item in _optional_series(altitude_m, None) or [] if item is not None]
+    """Climb from altitude samples. Packed 0 and missing values are absent."""
+    series = _optional_series(altitude_m, None) or []
+    values = [item for item in series if item is not None and item != 0]
     if len(values) < 2:
         return None
     gain = 0.0
