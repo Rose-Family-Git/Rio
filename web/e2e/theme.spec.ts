@@ -104,6 +104,7 @@ test("light stays light when the operating system is dark", async ({ page }) => 
 test("Appearance saves only theme and each segment is at least 44px", async ({ page }) => {
   const { person, patches } = await install(page);
   await page.goto("/settings");
+  await page.getByRole("tab", { name: "Training & logging" }).click();
   await page.locator("summary", { hasText: "Preferences" }).click();
   const group = page.getByRole("group", { name: "Appearance" });
   await expect(group).toBeVisible();
@@ -129,6 +130,7 @@ test("the account theme replaces a different device mirror", async ({ page }) =>
   person.prefs.theme = "dark";
   await page.addInitScript(() => localStorage.setItem("rio-theme", "light"));
   await page.goto("/settings");
+  await page.getByRole("tab", { name: "Training & logging" }).click();
   await page.locator("summary", { hasText: "Preferences" }).click();
   await expect(page.getByRole("radio", { name: "Dark" })).toBeChecked();
   await expect.poll(() => page.locator("html").getAttribute("data-theme")).toBe("dark");

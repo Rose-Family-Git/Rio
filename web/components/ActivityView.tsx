@@ -28,6 +28,7 @@ import { SourceLabel } from "./SourceLabel";
 import { ClassificationRead } from "./ClassificationRead";
 import { LogRun } from "./LogRun";
 import { PaceSection } from "./PaceSection";
+import { UploadRuns } from "./UploadRuns";
 import "./vis-13.css";
 
 type Mode = "loading" | "missing" | "bad" | "ready" | "error";
@@ -52,6 +53,8 @@ function ActivityBody() {
   const [busy, setBusy] = useState(false);
   const [rise, setRise] = useState(false);
   const [showIntervals, setShowIntervals] = useState(false);
+  const [intervalsConnected, setIntervalsConnected] = useState(false);
+  const [heartSet, setHeartSet] = useState(false);
 
   async function load(scope: "recent" | "read") {
     if (typeof window !== "undefined" && new URLSearchParams(window.location.search).get("preview") === "test") {
@@ -87,8 +90,6 @@ function ActivityBody() {
       setMode("bad");
       return;
     }
-    const probe = await intervalsProbe();
-    setShowIntervals(activitySource(probe).showIntervals);
     if (first) {
       setBody(first);
       setMode("ready");
@@ -114,6 +115,23 @@ function ActivityBody() {
       if (isSignedOut(caught) && statusRef.current !== "in") return;
       fail(caught, setMode, setProblem);
     });
+    void intervalsProbe()
+      .then((probe) => {
+        setShowIntervals(activitySource(probe).showIntervals);
+        setIntervalsConnected(probe.configured === true && probe.connected === true);
+      })
+      .catch(() => {
+        setShowIntervals(false);
+        setIntervalsConnected(false);
+      });
+    void api
+      .heartRate()
+      .then((profile) => {
+        setHeartSet(typeof profile.resting_hr === "number" && typeof profile.max_hr === "number");
+      })
+      .catch(() => {
+        setHeartSet(false);
+      });
   }, []);
 
   async function refresh() {
@@ -162,8 +180,22 @@ function ActivityBody() {
           </p>
         ) : null}
         {mode === "bad" ? <p className="rio-empty">—</p> : null}
+        {mode === "ready" || mode === "missing" || mode === "bad" || mode === "error" ? (
+          <p className="rio-activity-status">
+            {showIntervals ? (
+              <Link href="/settings#toc-intervals">
+                {intervalsConnected ? "Intervals.icu connected" : "Intervals.icu not connected"}
+              </Link>
+            ) : null}
+            <Link href="/settings#toc-heart-rate">{heartSet ? "Heart rate set" : "Heart rate not set"}</Link>
+          </p>
+        ) : null}
         {mode === "ready" && body ? (
           <>
+            <section className="rio-activity-upload">
+              <p className="rio-mark-label">Upload a watch file</p>
+              <UploadRuns onUploaded={() => void refresh()} />
+            </section>
             {cards.length ? (
               <section className="rio-activity-sync" aria-live="polite">
                 <p className="rio-note">
@@ -201,11 +233,6 @@ function ActivityBody() {
                     </p>
                   </>
                 )}
-                <div className="rio-activity-preview" aria-hidden="true">
-                  <span />
-                  <span />
-                  <span />
-                </div>
               </section>
             )}
             {noticeKind === "failed" ? (

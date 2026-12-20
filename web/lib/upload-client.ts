@@ -6,18 +6,40 @@ export const UPLOAD_PATH = "/activities/upload";
 export const SOURCE_LABEL = "Upload";
 export const MAX_UPLOAD_BYTES = 4 * 1024 * 1024;
 
+export type UploadActivity = {
+  activity_id?: string;
+  date?: string;
+};
+
 export type UploadReply = {
   ok: boolean;
   source_label: string;
   stored: number;
   duplicate: number;
+  activities?: UploadActivity[];
 };
 
 export function uploadResultLine(stored: number, duplicate: number): string {
-  if (duplicate > 0 && stored === 0) return "Already saved. Source: Upload.";
-  if (stored === 1) return "Saved 1 run. Source: Upload.";
-  if (stored > 1) return `Saved ${stored} runs. Source: Upload.`;
-  return "No run was in that file. Source: Upload.";
+  if (duplicate > 0 && stored === 0) {
+    return duplicate === 1
+      ? "Already saved. Source: Upload."
+      : `Already saved ${duplicate} duplicates. Source: Upload.`;
+  }
+  const saved =
+    stored === 1 ? "Saved 1 run." : stored > 1 ? `Saved ${stored} runs.` : "No run was in that file.";
+  if (duplicate === 1) return `${saved} 1 duplicate. Source: Upload.`;
+  if (duplicate > 1) return `${saved} ${duplicate} duplicates. Source: Upload.`;
+  return `${saved} Source: Upload.`;
+}
+
+export function uploadRunHref(reply: UploadReply): string {
+  const rows = Array.isArray(reply.activities) ? reply.activities : [];
+  for (const row of rows) {
+    if (row && typeof row.date === "string" && row.date.trim()) {
+      return `/session?date=${encodeURIComponent(row.date.trim())}`;
+    }
+  }
+  return "/activity";
 }
 
 export async function uploadActivity(file: File): Promise<UploadReply> {
