@@ -6,6 +6,8 @@ import { LoadingScreen } from "./LoadingScreen";
 import { SplashContinueContext } from "./SplashContinue";
 import { useAuth } from "@/lib/auth";
 import { destinationAfterSignIn } from "@/lib/enter";
+import { needsTerms } from "@/lib/legal";
+import { TermsGate } from "./TermsGate";
 import { splashMotion } from "@/lib/motion";
 import { OPENING_LABEL, LOAD_TOO_LONG, gateCover, type GateVisit } from "@/lib/sign-in-loading";
 import { useLoadDeadline } from "@/lib/skeleton";
@@ -64,6 +66,7 @@ export function Gate({ children }: { children: ReactNode }) {
       return;
     }
     if (!athlete) return;
+    if (needsTerms(athlete)) return;
     let live = true;
     void destinationAfterSignIn(athlete)
       .then((path) => {
@@ -143,6 +146,10 @@ export function Gate({ children }: { children: ReactNode }) {
         </button>
       </div>
     );
+  }
+
+  if (status === "in" && needsTerms(athlete)) {
+    return <TermsGate />;
   }
 
   return (

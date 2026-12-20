@@ -91,6 +91,7 @@ class MemoryDirectory:
         *,
         email_redirect_to: str | None = None,
         username_pending: str = "",
+        legal_pending: bool = False,
     ) -> dict:
         cleaned = normalize_email(email)
         stored_name = normalize_name(name)
@@ -121,7 +122,17 @@ class MemoryDirectory:
         self.results[user_id] = []
         if isinstance(username_pending, str) and username_pending.strip():
             self.users[user_id]["username_pending"] = username_pending.strip()
+        if legal_pending:
+            self.users[user_id]["legal_pending"] = {
+                "legal_version": "2026-12-v1",
+                "source": "signup_confirm",
+            }
         return self._open(user_id)
+
+    def user_id_for_email(self, email: object) -> str:
+        cleaned = normalize_email(email)
+        found = self.by_email.get(cleaned or "")
+        return found if isinstance(found, str) else ""
 
     def sign_in(self, email: object, password: object) -> dict:
         cleaned = normalize_email(email)
@@ -855,6 +866,7 @@ class SupabaseDirectory:
         *,
         email_redirect_to: str | None = None,
         username_pending: str = "",
+        legal_pending: bool = False,
     ) -> dict:
         cleaned = normalize_email(email)
         if cleaned is None:
@@ -877,7 +889,7 @@ class SupabaseDirectory:
                     "email": cleaned,
                     "password": password,
                     "options": {
-                        "data": _signup_metadata(stored_name, username_pending),
+                        "data": _signup_metadata(stored_name, username_pending, legal_pending),
                         "email_redirect_to": redirect,
                     },
                 }
@@ -916,8 +928,39 @@ class SupabaseDirectory:
         pending = _attr(_attr(signed_user, "user_metadata"), "username_pending")
         if isinstance(pending, str) and pending.strip():
             session["username_pending"] = pending.strip()
+        legal_pending = _attr(_attr(signed_user, "user_metadata"), "legal_pending")
+        if isinstance(legal_pending, str) and legal_pending.strip():
+            session["legal_pending"] = legal_pending.strip()
         self._ensure_profile(session, session.get("display_name") or "")
         return session
+
+    def legal_pending(self, access_token: object) -> dict | None:
+        user = self._auth_user(access_token)
+        if not isinstance(user, dict):
+            return None
+        meta = user.get("user_metadata")
+        if not isinstance(meta, dict):
+            return None
+        version = meta.get("legal_pending")
+        if not isinstance(version, str) or not version.strip():
+            return None
+        return {"legal_version": version.strip(), "source": "signup_confirm"}
+
+    def store_legal_pending(self, access_token: object, pending: dict) -> None:
+        if not isinstance(access_token, str) or not access_token:
+            return
+        version = pending.get("legal_version") if isinstance(pending, dict) else ""
+        if not isinstance(version, str) or not version.strip():
+            return
+        self._auth_user_update(access_token, {"legal_pending": version.strip(), "legal_pending_source": "signup_confirm"})
+
+    def clear_legal_pending(self, access_token: object) -> None:
+        if not isinstance(access_token, str) or not access_token:
+            return
+        self._auth_user_update(access_token, {"legal_pending": "", "legal_pending_source": ""})
+
+    def user_id_for_email(self, email: object) -> str:
+        return ""
 
     def sign_out(self, access_token: object) -> None:
         """Revoke this access token only. Other visitors' sessions stay."""
@@ -2794,11 +2837,14 @@ def _response_parts(response: object) -> tuple[object, object]:
     return getattr(response, "session", None), getattr(response, "user", None)
 
 
-def _signup_metadata(name: str, username_pending: str) -> dict:
+def _signup_metadata(name: str, username_pending: str, legal_pending: bool = False) -> dict:
     """The auth metadata for a new account. The pending handle is optional."""
     data = {"display_name": name}
     if isinstance(username_pending, str) and username_pending.strip():
         data["username_pending"] = username_pending.strip()
+    if legal_pending:
+        data["legal_pending"] = "2026-12-v1"
+        data["legal_pending_source"] = "signup_confirm"
     return data
 
 

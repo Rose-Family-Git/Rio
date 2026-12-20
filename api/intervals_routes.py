@@ -72,7 +72,14 @@ def intervals_status(request: Request) -> dict:
 @router.post("/disconnect", include_in_schema=False)
 async def intervals_disconnect(request: Request) -> dict:
     who = _open(request)
-    return disconnect(request.app, who.user_id, await _payload(request))
+    result = disconnect(request.app, who.user_id, await _payload(request))
+    try:
+        from api.hr_consent import delete_intervals_streams
+
+        delete_intervals_streams(who, request.app.state.directory)
+    except Exception:
+        pass
+    return result
 
 
 @router.post("/test-sync", include_in_schema=False)

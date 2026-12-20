@@ -34,6 +34,8 @@ export type Athlete = {
   role: string;
   kind: "hosted" | "local" | string;
   today: string;
+  legal_accepted?: boolean;
+  legal_version?: string;
   next_session?: string | null;
   prefs: {
     timezone?: string;

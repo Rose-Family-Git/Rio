@@ -13,6 +13,7 @@ import { INTERVALS_DISCONNECT, INTERVALS_NOT_OFFERED, LEGAL_INTERVALS_PERMISSION
 import { KEEP_REVIEW_LABEL, KEEP_REVIEW_NOTE } from "./review-privacy.ts";
 
 export const LEGAL_UPDATED = "December 19, 2026";
+export const LEGAL_VERSION = "2026-12-v1";
 
 export type LegalBlock =
   | { kind: "p"; text: string }
@@ -67,6 +68,16 @@ export const PRIVACY: LegalPage = {
           kind: "p",
           text: "RIO is not directed to children under 13. If RIO learns that a user is under 13, the account will be deleted on request.",
         },
+        {
+          kind: "ul",
+          items: [
+            "Rio gives training guidance. It is not medical advice.",
+            "Rio is for people 13 and older.",
+            "Rio does not sell or share your data, and shows no ads.",
+            "Heart-rate details from your watch are saved only if you turn that on separately.",
+            "You can delete your account and data from Settings.",
+          ],
+        },
       ],
     },
     {
@@ -88,6 +99,24 @@ export const PRIVACY: LegalPage = {
         {
           kind: "p",
           text: "A copy of the app run without our account provider keeps the account in a file on that computer. That mode does not offer password-reset email. The public site uses the hosted account.",
+        },
+      ],
+    },
+    {
+      id: "heart-rate-details",
+      title: "Heart-rate details",
+      blocks: [
+        {
+          kind: "p",
+          text: "Heart-rate details from your watch are saved only if you turn that on separately. The Terms checkbox does not turn this on. Save detailed heart-rate data starts off.",
+        },
+        {
+          kind: "p",
+          text: "When it is on, RIO can save second-by-second heart rate from your watch runs and your resting heart-rate history, so it can show time in zone, drift and trend hints. Second-by-second data is kept for 90 days. Resting heart-rate history lasts until you delete it.",
+        },
+        {
+          kind: "p",
+          text: "You can turn this off and delete it any time from Heart rate or Settings, Privacy. Delete my HR data removes the saved details and resting history. Your zones stay. Coaches do not see heart-rate details.",
         },
       ],
     },
@@ -302,6 +331,16 @@ export const TERMS: LegalPage = {
         {
           kind: "p",
           text: "The plan is not a prediction of your race. The app does not show a goal probability or a readiness score. It is not a medical device. Injury-prevention exercises, core circuits, and foam rolling say they are not medical advice, and to see a professional if it hurts.",
+        },
+        {
+          kind: "ul",
+          items: [
+            "Rio gives training guidance. It is not medical advice.",
+            "Rio is for people 13 and older.",
+            "Rio does not sell or share your data, and shows no ads.",
+            "Heart-rate details from your watch are saved only if you turn that on separately.",
+            "You can delete your account and data from Settings.",
+          ],
         },
       ],
     },

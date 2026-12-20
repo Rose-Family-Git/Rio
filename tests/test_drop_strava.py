@@ -53,7 +53,7 @@ def test_053_drops_strava_tables_and_keeps_the_json_coach_gate() -> None:
     names = sorted(path.name for path in (ROOT / "supabase" / "migrations").glob("*.sql"))
     if "053_drop_strava.sql" not in names:
         raise AssertionError(names)
-    if names[-1] != "054_intervals_classification.sql":
+    if names[-1] != "055_legal_hr_consent.sql":
         raise AssertionError(names[-1])
     if "052_intervals_budget.sql" not in names:
         raise AssertionError(names)

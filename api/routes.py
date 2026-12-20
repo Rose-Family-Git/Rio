@@ -339,7 +339,9 @@ def me(request: Request) -> dict:
     # The next planned day is on Home. Opening the season here held every
     # page, including the sign-in button, on a full plan read.
     payload["next_session"] = None
-    return payload
+    from api.legal import attach_status
+
+    return attach_status(payload, who, request.app.state.directory)
 
 
 @auth_router.get("/session")
@@ -354,6 +356,9 @@ def session(request: Request, response: Response) -> dict:
     payload = athlete_payload(who, resolved)
     payload["next_session"] = None
     payload["signed_in"] = True
+    from api.legal import attach_status
+
+    attach_status(payload, who, request.app.state.directory)
     set_theme_cookie(response, payload)
     return payload
 

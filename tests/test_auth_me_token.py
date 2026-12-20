@@ -15,6 +15,7 @@ ROOT = Path(__file__).resolve().parent.parent
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
+import pytest
 from fastapi.testclient import TestClient
 
 from api.identity import principal_from_cookie
@@ -256,6 +257,7 @@ def test_a_sealed_session_returns_the_athlete() -> None:
     _with_session_key(run)
 
 
+@pytest.mark.keep_terms_gate
 def test_an_invalid_token_with_a_failed_refresh_is_401() -> None:
     def run():
         client, store = _sign_in(_Store(accept=False, refresh=False))

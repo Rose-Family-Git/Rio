@@ -29,6 +29,7 @@ from api.heart_rate_routes import router as heart_rate_router
 from api.injury_routes import router as injury_router
 from api.insight_routes import router as insight_router
 from api.intervals_routes import router as intervals_router
+from api.legal_routes import router as legal_router
 from api.reminders import router as reminder_router
 from api.manual_routes import router as manual_router
 from api.pace_charts import router as pace_charts_router
@@ -100,6 +101,40 @@ def create_app(
         return await call_next(request)
 
     @app.middleware("http")
+    async def _terms_gate(request: Request, call_next):
+        """Signed-in app data stays closed until the current Terms version is accepted."""
+        if request.method == "OPTIONS":
+            return await call_next(request)
+        from api.identity import principal_from_cookie
+        from api.legal import path_open_before_terms, terms_required_body
+
+        path = request.url.path
+        if path_open_before_terms(path):
+            return await call_next(request)
+        settings = request.app.state.settings
+        try:
+            who = principal_from_cookie(
+                request.app,
+                request.app.state.directory,
+                request.app.state.accounts_path,
+                request.cookies.get(settings.cookie_name),
+            )
+        except Exception:
+            return await call_next(request)
+        if who is None:
+            return await call_next(request)
+        from api.legal import accepted, apply_pending
+
+        try:
+            apply_pending(who, request.app.state.directory)
+            allowed = accepted(who, request.app.state.directory)
+        except Exception:
+            return await call_next(request)
+        if allowed:
+            return await call_next(request)
+        return JSONResponse(status_code=403, content={"detail": terms_required_body()})
+
+    @app.middleware("http")
     async def _teams_no_store(request: Request, call_next):
         """Coach routes are not cached. A closed flag is still a teams path."""
         response = await call_next(request)
@@ -127,6 +162,7 @@ def create_app(
     app.include_router(auth_router)
     app.include_router(account_router)
     app.include_router(username_router)
+    app.include_router(legal_router)
     app.include_router(review_router)
     app.include_router(review_admin_router)
     app.include_router(season_router)
@@ -154,7 +190,7 @@ def create_app(
 
     @app.exception_handler(ApiError)
     def _api_error(_request: Request, exc: ApiError) -> JSONResponse:
-        content: dict[str, str] = {"detail": exc.message}
+        content: dict = {"detail": exc.detail if exc.detail is not None else exc.message}
         if exc.reason_code:
             content["reason_code"] = exc.reason_code
         return JSONResponse(status_code=exc.status, content=content)
