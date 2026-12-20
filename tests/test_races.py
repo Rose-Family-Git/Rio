@@ -475,11 +475,18 @@ def test_a_coach_lock_and_a_race_on_the_same_day_stays() -> None:
             if session["template_id"] != before[session["date"]]
             and session["day_of_week"] in ("Tuesday", "Thursday")
         ]
-        if len(changed) >= 2:
-            week = candidate
-            locked_day = changed[0]["date"]
-            open_day = changed[1]["date"]
-            break
+        if len(changed) < 2:
+            continue
+        locked_try = copy.deepcopy(plan)
+        held_try = _by_date(locked_try)[changed[0]["date"]]
+        held_try["reason_codes"] = list(held_try["reason_codes"]) + [LOCK_REASON]
+        checked = adapt(locked_try, candidate, "smashing", race_dates=[changed[0]["date"]])
+        if checked["sessions"] == locked_try["sessions"]:
+            continue
+        week = candidate
+        locked_day = changed[0]["date"]
+        open_day = changed[1]["date"]
+        break
     if week is None or locked_day is None or open_day is None:
         raise AssertionError("no slide changed two quality days")
 

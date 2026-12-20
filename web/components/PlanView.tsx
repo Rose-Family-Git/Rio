@@ -31,6 +31,7 @@ import { gapLineFromAdjustment, keepBody, keepOffered, raceAdjustBody } from "@/
 import { PHASE_PLAIN } from "@/lib/glossary";
 import { useLoadDeadline } from "@/lib/skeleton";
 import {
+  PLAN_SECTIONS,
   PLAN_VIEWS,
   activityNotice,
   addDays,
@@ -43,6 +44,7 @@ import {
   distancesFromRows,
   extrasBetween,
   formatDate,
+  isPlanSection,
   isPlanView,
   lengthText,
   linkError,
@@ -67,6 +69,8 @@ import {
   weekSpan,
   weekSunday,
   weekdayName,
+  planSectionFromQuery,
+  type PlanSectionName,
   type PlanViewName,
 } from "@/lib/plan";
 import { planConnectCard } from "@/lib/activity-source";
@@ -90,6 +94,7 @@ import {
 } from "./AthleteCoach";
 
 const VIEW_KEY = "rio_plan_last";
+const SECTION_KEY = "rio_plan_section";
 
 function sameSeason(
   open: CurrentSeason["inputs"] | undefined,
@@ -138,6 +143,7 @@ function PlanBody() {
   const [problem, setProblem] = useState("");
   const [activityNote, setActivityNote] = useState("");
   const [view, setView] = useState<PlanViewName>("Calendar");
+  const [section, setSection] = useState<PlanSectionName>("Calendar");
   const [rise, setRise] = useState(false);
   const [picked, setPicked] = useState<number | null>(null);
   const [attempt, setAttempt] = useState(0);
@@ -213,6 +219,14 @@ function PlanBody() {
       // eslint-disable-next-line react-hooks/set-state-in-effect
       setView(stored);
     }
+    const asked = planSectionFromQuery(new URLSearchParams(window.location.search).get("view"));
+    const storedSection = window.sessionStorage.getItem(SECTION_KEY);
+    if (asked) {
+      setSection(asked);
+      window.sessionStorage.setItem(SECTION_KEY, asked);
+    } else if (isPlanSection(storedSection)) {
+      setSection(storedSection);
+    }
     const motion = window.sessionStorage.getItem("rio-motion-page");
     if (motion !== "plan") setRise(true);
     window.sessionStorage.setItem("rio-motion-page", "plan");
@@ -223,6 +237,13 @@ function PlanBody() {
   function chooseView(next: PlanViewName) {
     setView(next);
     window.sessionStorage.setItem(VIEW_KEY, next);
+    setSection("Calendar");
+    window.sessionStorage.setItem(SECTION_KEY, "Calendar");
+  }
+
+  function chooseSection(next: PlanSectionName) {
+    setSection(next);
+    window.sessionStorage.setItem(SECTION_KEY, next);
   }
 
   const title = plan && mode === "ready" ? lengthText(plan.weeks.length) : "Plan";
@@ -285,9 +306,11 @@ function PlanBody() {
             activities={activities}
             activityNote={activityNote}
             view={view}
+            section={section}
             picked={picked}
             recapOn={recapOn}
             onView={chooseView}
+            onSection={chooseSection}
             onMonth={(month) => load(month)}
             onWeek={setPicked}
             onIgnored={() => setAttempt((value) => value + 1)}
@@ -307,9 +330,11 @@ function PlanReady({
   activities,
   activityNote,
   view,
+  section,
   picked,
   recapOn,
   onView,
+  onSection,
   onMonth,
   onWeek,
   onIgnored,
@@ -319,9 +344,11 @@ function PlanReady({
   activities: ActivitiesResponse | null;
   activityNote: string;
   view: PlanViewName;
+  section: PlanSectionName;
   picked: number | null;
   recapOn: boolean;
   onView: (view: PlanViewName) => void;
+  onSection: (section: PlanSectionName) => void;
   onMonth: (month: string) => void | Promise<void>;
   onWeek: (week: number) => void;
   onIgnored: () => void;
@@ -482,84 +509,128 @@ function PlanReady({
 
   return (
     <>
-      <section className="rio-card rio-card-tight">
-        <p className="rio-mark-label">Phases</p>
-        {line ? <p className="rio-phase-now-line">{line}</p> : null}
-        {lengthText || seasonText ? (
-          <p className="rio-phase-facts">
-            {lengthText ? <span>{lengthText}</span> : null}
-            {seasonText ? <span>{seasonText}</span> : null}
-          </p>
-        ) : null}
-        <div className="rio-phase-bar" role="group" aria-label="Season phases">
-          {spans.map((span) => {
-            const open = openPhase === span.key;
-            const weeks = span.weeks.length;
-            const spanLine = phaseLine(span.phase);
-            const spanLength = phaseLengthLabel(weeks);
-            const spoken = [spanLine, spanLength, span.currentWeek != null ? seasonWeekLabel(span.currentWeek) : ""]
-              .filter(Boolean)
-              .join(". ");
-            return (
-              <button
-                key={span.key}
-                type="button"
-                className={
-                  span.currentWeek != null
-                    ? "rio-phase rio-phase-now is-now"
-                    : current && span.weeks[span.weeks.length - 1] < current.week
-                      ? "rio-phase is-past"
-                      : "rio-phase"
-                }
-                data-phase={span.phase}
-                aria-expanded={open}
-                aria-controls={openPhase ? "rio-phase-panel" : undefined}
-                aria-label={spoken}
-                onClick={() => setOpenPhase((key) => (key === span.key ? "" : span.key))}
-              >
-                <span className="rio-phase-label">{spanLine}</span>
-                {spanLength ? <span className="rio-phase-mark">{spanLength}</span> : null}
-              </button>
-            );
-          })}
-        </div>
-        {openSpan ? (
-          <div id="rio-phase-panel" className="rio-phase-detail" role="region" aria-label={phaseLine(openSpan.phase) || openSpan.name}>
-            <p className="rio-phase-heading">{phaseLine(openSpan.phase) || openSpan.name}</p>
+      <div className="rio-segments rio-plan-sections" role="tablist" aria-label="Plan section">
+        {PLAN_SECTIONS.map((name) => (
+          <button
+            key={name}
+            type="button"
+            role="tab"
+            id={`rio-plan-section-${name.toLowerCase()}`}
+            aria-selected={section === name}
+            aria-controls={`rio-plan-panel-${name.toLowerCase()}`}
+            className={section === name ? "is-selected" : undefined}
+            onClick={() => onSection(name)}
+          >
+            {name}
+          </button>
+        ))}
+      </div>
+      {section === "Phases" ? (
+        <section className="rio-card rio-card-tight" id="rio-plan-panel-phases" role="tabpanel" aria-labelledby="rio-plan-section-phases">
+          <p className="rio-mark-label">Phases</p>
+          {line ? <p className="rio-phase-now-line">{line}</p> : null}
+          {lengthText || seasonText ? (
             <p className="rio-phase-facts">
-              <span>{phaseLengthLabel(openSpan.weeks.length)}</span>
-              {openSpan.currentWeek != null ? <span>{seasonWeekLabel(openSpan.currentWeek)}</span> : null}
+              {lengthText ? <span>{lengthText}</span> : null}
+              {seasonText ? <span>{seasonText}</span> : null}
             </p>
-            {PHASE_PLAIN[Number(openSpan.phase)] ? (
-              <p className="rio-phase-plain">{PHASE_PLAIN[Number(openSpan.phase)]}</p>
-            ) : null}
-            <ul className="rio-phase-week-list">
-              {openSpan.weeks.map((week) => (
-                <li key={week} className={week === openSpan.currentWeek ? "is-current" : undefined}>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      onWeek(week);
-                      onView("This week");
-                      requestAnimationFrame(() => {
-                        const view = document.querySelector(".rio-plan-view");
-                        view?.scrollIntoView({ block: "start" });
-                        const heading = view?.querySelector("#rio-week-heading");
-                        if (heading instanceof HTMLElement) heading.focus({ preventScroll: true });
-                      });
-                    }}
-                  >
-                    <span>{weekOption(plan.inputs.start_date, week, format)}</span>
-                    {week === openSpan.currentWeek ? <span className="rio-phase-this">Now</span> : null}
-                  </button>
-                </li>
-              ))}
-            </ul>
+          ) : null}
+          <div className="rio-phase-bar" role="group" aria-label="Season phases">
+            {spans.map((span) => {
+              const open = openPhase === span.key;
+              const weeks = span.weeks.length;
+              const spanLine = phaseLine(span.phase);
+              const spanLength = phaseLengthLabel(weeks);
+              const spoken = [spanLine, spanLength, span.currentWeek != null ? seasonWeekLabel(span.currentWeek) : ""]
+                .filter(Boolean)
+                .join(". ");
+              return (
+                <button
+                  key={span.key}
+                  type="button"
+                  className={
+                    span.currentWeek != null
+                      ? "rio-phase rio-phase-now is-now"
+                      : current && span.weeks[span.weeks.length - 1] < current.week
+                        ? "rio-phase is-past"
+                        : "rio-phase"
+                  }
+                  data-phase={span.phase}
+                  aria-expanded={open}
+                  aria-controls={openPhase ? "rio-phase-panel" : undefined}
+                  aria-label={spoken}
+                  onClick={() => setOpenPhase((key) => (key === span.key ? "" : span.key))}
+                >
+                  <span className="rio-phase-label">{spanLine}</span>
+                  {spanLength ? <span className="rio-phase-mark">{spanLength}</span> : null}
+                </button>
+              );
+            })}
           </div>
-        ) : null}
-        {recapOn ? <RecapLines part="block" phase={recapPhase(openSpan?.phase ?? current?.phase)} /> : null}
-      </section>
-      <div className="rio-plan-main">
+          {openSpan ? (
+            <div id="rio-phase-panel" className="rio-phase-detail" role="region" aria-label={phaseLine(openSpan.phase) || openSpan.name}>
+              <p className="rio-phase-heading">{phaseLine(openSpan.phase) || openSpan.name}</p>
+              <p className="rio-phase-facts">
+                <span>{phaseLengthLabel(openSpan.weeks.length)}</span>
+                {openSpan.currentWeek != null ? <span>{seasonWeekLabel(openSpan.currentWeek)}</span> : null}
+              </p>
+              {PHASE_PLAIN[Number(openSpan.phase)] ? (
+                <p className="rio-phase-plain">{PHASE_PLAIN[Number(openSpan.phase)]}</p>
+              ) : null}
+              <ul className="rio-phase-week-list">
+                {openSpan.weeks.map((week) => (
+                  <li key={week} className={week === openSpan.currentWeek ? "is-current" : undefined}>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        onWeek(week);
+                        onView("This week");
+                        requestAnimationFrame(() => {
+                          const view = document.querySelector(".rio-plan-view");
+                          view?.scrollIntoView({ block: "start" });
+                          const heading = view?.querySelector("#rio-week-heading");
+                          if (heading instanceof HTMLElement) heading.focus({ preventScroll: true });
+                        });
+                      }}
+                    >
+                      <span>{weekOption(plan.inputs.start_date, week, format)}</span>
+                      {week === openSpan.currentWeek ? <span className="rio-phase-this">Now</span> : null}
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ) : null}
+          {recapOn ? <RecapLines part="block" phase={recapPhase(openSpan?.phase ?? current?.phase)} /> : null}
+        </section>
+      ) : null}
+      {section === "Weeks" ? (
+        <div className="rio-plan-main" id="rio-plan-panel-weeks" role="tabpanel" aria-labelledby="rio-plan-section-weeks">
+          {recapOn ? <RecapLines part="season" /> : null}
+          <Expander className="rio-weeks rio-season" title={<span className="rio-weeks-label">Weeks</span>}>
+            {emptyWeeks ? (
+              <p className="rio-note">No runs logged yet. A week shows distance after a workout is saved.</p>
+            ) : null}
+            <div className="rio-progress-list">
+              {plan.weeks.map((row) => (
+                <div key={row.week} className={`rio-progress rio-progress-${row.status || "open"}`}>
+                  <span className="rio-progress-tick" />
+                  <div className="rio-progress-week">{seasonWeekLabel(row.week)}</div>
+                  <div className="rio-progress-phase">
+                    {phaseLine(row.phase) || `Phase ${row.phase}`}
+                    <div className="rio-progress-volume">{volumeLabel(row.meters, row.volume, units)}</div>
+                    <MovedWeek days={daysFor(plan, row.week)} />
+                  </div>
+                  <div className="rio-progress-status">{row.status || "—"}</div>
+                  <div className="rio-progress-days">{daysLabel(row.days_remaining)}</div>
+                </div>
+              ))}
+            </div>
+          </Expander>
+        </div>
+      ) : null}
+      {section === "Calendar" ? (
+      <div className="rio-plan-main" id="rio-plan-panel-calendar" role="tabpanel" aria-labelledby="rio-plan-section-calendar">
       {showTime && raceDate ? (
         <RaceTimeForm
           key={`${raceDate}:${savedTime}`}
@@ -582,27 +653,6 @@ function PlanReady({
           </label>
         ))}
       </fieldset>
-      <div className="rio-plan-gap" />
-      <Expander className="rio-weeks rio-season" title={<span className="rio-weeks-label">Weeks</span>}>
-        {emptyWeeks ? (
-          <p className="rio-note">No runs logged yet. A week shows distance after a workout is saved.</p>
-        ) : null}
-        <div className="rio-progress-list">
-          {plan.weeks.map((row) => (
-            <div key={row.week} className={`rio-progress rio-progress-${row.status || "open"}`}>
-              <span className="rio-progress-tick" />
-              <div className="rio-progress-week">{seasonWeekLabel(row.week)}</div>
-              <div className="rio-progress-phase">
-                {phaseLine(row.phase) || `Phase ${row.phase}`}
-                <div className="rio-progress-volume">{volumeLabel(row.meters, row.volume, units)}</div>
-                <MovedWeek days={daysFor(plan, row.week)} />
-              </div>
-              <div className="rio-progress-status">{row.status || "—"}</div>
-              <div className="rio-progress-days">{daysLabel(row.days_remaining)}</div>
-            </div>
-          ))}
-        </div>
-      </Expander>
       <CoachNotice />
       <MainRaceProposal onReload={onIgnored} />
       <CoachFrom
@@ -681,6 +731,7 @@ function PlanReady({
         />
       ) : null}
       </div>
+      ) : null}
     </>
   );
 }

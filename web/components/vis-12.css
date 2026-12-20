@@ -58,7 +58,8 @@
 .rio-v3.rio-vis12 .rio-pace-block,
 .rio-v3.rio-vis12 .rio-week-meta,
 .rio-v3.rio-vis12 .rio-pick label,
-.rio-v3.rio-vis12 .rio-segments label {
+.rio-v3.rio-vis12 .rio-segments label,
+.rio-v3.rio-vis12 .rio-plan-sections button {
   font-size: var(--fs-16);
   line-height: 24px;
 }
@@ -84,7 +85,8 @@
   padding: 0 16px;
 }
 .rio-v3.rio-vis12 .rio-watchless input { width: min(100%, 16rem); }
-.rio-v3.rio-vis12 .rio-segments label { min-width: 44px; min-height: 44px; }
+.rio-v3.rio-vis12 .rio-segments label,
+.rio-v3.rio-vis12 .rio-plan-sections button { min-width: 44px; min-height: 44px; }
 
 .rio-v3.rio-vis12 .rio-rep-groups {
   display: flex;

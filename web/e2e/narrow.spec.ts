@@ -186,6 +186,7 @@ test("home and plan stay inside a 320px viewport", async ({ page }) => {
   expect(narrowColumns.trim().split(/\s+/)).toHaveLength(1);
 
   await page.goto("/plan");
+  await page.getByRole("tab", { name: "Phases" }).click();
   await expect(page.getByRole("group", { name: "Season phases" }).locator(".rio-phase")).toHaveCount(8);
   const planBox = await overflow(page);
   expect(planBox.scroll, JSON.stringify(planBox)).toBeLessThanOrEqual(planBox.client);

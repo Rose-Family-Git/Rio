@@ -1388,7 +1388,8 @@
         "reason_codes": [
           "phase_3",
           "phase_secondary",
-          "hard_session_cap"
+          "ten_percent_easier_template",
+          "weekly_distance_cap"
         ],
         "target_outcome": "Hit: one continuous easy run, talkable the whole way."
       },
@@ -1400,7 +1401,8 @@
         "reason_codes": [
           "phase_3",
           "phase_secondary",
-          "hard_session_cap"
+          "ten_percent_easier_template",
+          "weekly_distance_cap"
         ],
         "target_outcome": "Hit: one continuous easy run, talkable the whole way."
       },
@@ -1408,13 +1410,15 @@
         "week_number": 21,
         "day_of_week": "Tuesday",
         "date": "2026-09-08",
-        "template_id": "spd_150_r150_x8",
+        "template_id": "ap_600_r75_x6",
         "reason_codes": [
           "phase_3",
-          "phase_secondary",
-          "hard_session_cap"
+          "phase_primary",
+          "capacity_weight",
+          "ten_percent_easier_template",
+          "weekly_distance_cap"
         ],
-        "target_outcome": "Hit: reps at 20.7 s or faster, the short-rep goal pace for 1:55.0, and rest stays long."
+        "target_outcome": "Hit: strong reps on the aerobic-power line, slower than goal 800 pace (1:55.0). Breathing is the limiter."
       },
       {
         "week_number": 21,
@@ -1424,7 +1428,8 @@
         "reason_codes": [
           "phase_3",
           "phase_secondary",
-          "hard_session_cap"
+          "ten_percent_easier_template",
+          "weekly_distance_cap"
         ],
         "target_outcome": "Hit: one continuous easy run, talkable the whole way."
       },
@@ -1432,25 +1437,28 @@
         "week_number": 21,
         "day_of_week": "Thursday",
         "date": "2026-09-10",
-        "template_id": "rr_300_r180_x3",
+        "template_id": "thr_1000_r60_x5",
         "reason_codes": [
           "phase_3",
-          "hard_session_cap"
+          "phase_primary",
+          "ten_percent_easier_template",
+          "weekly_distance_cap"
         ],
-        "target_outcome": "Hit: three reps at goal 800 pace (1:55.0), then stop."
+        "target_outcome": "Hit: comfortably hard, on the threshold line, not goal 800 pace (1:55.0)."
       },
       {
         "week_number": 21,
         "day_of_week": "Saturday",
         "date": "2026-09-12",
-        "template_id": "aer_19500_r0_x1",
+        "template_id": "aer_15500_r0_x1",
         "reason_codes": [
           "phase_3",
           "phase_secondary",
           "weekly_aerobic_long_run",
-          "hard_session_cap"
+          "ten_percent_easier_template",
+          "weekly_distance_cap"
         ],
-        "target_outcome": "Hit: one continuous easy 19.5 km, still talkable, not a long threshold."
+        "target_outcome": "Hit: one continuous easy 15.5 km, still talkable, not a long threshold."
       },
       {
         "week_number": 22,
@@ -1459,8 +1467,7 @@
         "template_id": "aer_5000_r0_x1",
         "reason_codes": [
           "phase_3",
-          "phase_secondary",
-          "hard_session_cap"
+          "phase_secondary"
         ],
         "target_outcome": "Hit: one continuous easy run, talkable the whole way."
       },
@@ -1471,8 +1478,7 @@
         "template_id": "aer_5000_r0_x1",
         "reason_codes": [
           "phase_3",
-          "phase_secondary",
-          "hard_session_cap"
+          "phase_secondary"
         ],
         "target_outcome": "Hit: one continuous easy run, talkable the whole way."
       },
@@ -1480,12 +1486,13 @@
         "week_number": 22,
         "day_of_week": "Tuesday",
         "date": "2026-09-15",
-        "template_id": "an_600_r180_x3",
+        "template_id": "ap_600_r75_x6",
         "reason_codes": [
           "phase_3",
-          "hard_session_cap"
+          "phase_primary",
+          "capacity_weight"
         ],
-        "target_outcome": "Hit: hard reps completed with the full rest, under control."
+        "target_outcome": "Hit: strong reps on the aerobic-power line, slower than goal 800 pace (1:55.0). Breathing is the limiter."
       },
       {
         "week_number": 22,
@@ -1494,8 +1501,7 @@
         "template_id": "aer_5000_r0_x1",
         "reason_codes": [
           "phase_3",
-          "phase_secondary",
-          "hard_session_cap"
+          "phase_secondary"
         ],
         "target_outcome": "Hit: one continuous easy run, talkable the whole way."
       },
@@ -1503,25 +1509,24 @@
         "week_number": 22,
         "day_of_week": "Thursday",
         "date": "2026-09-17",
-        "template_id": "mv_80_r180_x8",
+        "template_id": "thr_1200_r60_x4",
         "reason_codes": [
           "phase_3",
-          "hard_session_cap"
+          "phase_primary"
         ],
-        "target_outcome": "Hit: short fast reps at 9.4 s, the short-rep goal pace for 1:55.0, with full recovery. Form holds."
+        "target_outcome": "Hit: comfortably hard cruise reps on the threshold line, not a quality 800 day."
       },
       {
         "week_number": 22,
         "day_of_week": "Saturday",
         "date": "2026-09-19",
-        "template_id": "aer_20000_r0_x1",
+        "template_id": "aer_16000_r0_x1",
         "reason_codes": [
           "phase_3",
           "phase_secondary",
-          "weekly_aerobic_long_run",
-          "hard_session_cap"
+          "weekly_aerobic_long_run"
         ],
-        "target_outcome": "Hit: one continuous easy 20 km, still talkable, not a long threshold."
+        "target_outcome": "Hit: one continuous easy 16 km, still talkable, not a long threshold."
       },
       {
         "week_number": 23,
@@ -1530,8 +1535,7 @@
         "template_id": "aer_5000_r0_x1",
         "reason_codes": [
           "phase_3",
-          "phase_secondary",
-          "hard_session_cap"
+          "phase_secondary"
         ],
         "target_outcome": "Hit: one continuous easy run, talkable the whole way."
       },
@@ -1542,8 +1546,7 @@
         "template_id": "aer_5000_r0_x1",
         "reason_codes": [
           "phase_3",
-          "phase_secondary",
-          "hard_session_cap"
+          "phase_secondary"
         ],
         "target_outcome": "Hit: one continuous easy run, talkable the whole way."
       },
@@ -1551,12 +1554,13 @@
         "week_number": 23,
         "day_of_week": "Tuesday",
         "date": "2026-09-22",
-        "template_id": "se_500_r120_x4",
+        "template_id": "ap_600_r75_x6",
         "reason_codes": [
           "phase_3",
-          "hard_session_cap"
+          "phase_primary",
+          "capacity_weight"
         ],
-        "target_outcome": "Hit: reps near goal 800 pace (1:55.0). Four reps is the cap."
+        "target_outcome": "Hit: strong reps on the aerobic-power line, slower than goal 800 pace (1:55.0). Breathing is the limiter."
       },
       {
         "week_number": 23,
@@ -1565,8 +1569,7 @@
         "template_id": "aer_5000_r0_x1",
         "reason_codes": [
           "phase_3",
-          "phase_secondary",
-          "hard_session_cap"
+          "phase_secondary"
         ],
         "target_outcome": "Hit: one continuous easy run, talkable the whole way."
       },
@@ -1574,25 +1577,24 @@
         "week_number": 23,
         "day_of_week": "Thursday",
         "date": "2026-09-24",
-        "template_id": "rr_300_r180_x3",
+        "template_id": "thr_1000_r60_x5",
         "reason_codes": [
           "phase_3",
-          "hard_session_cap"
+          "phase_primary"
         ],
-        "target_outcome": "Hit: three reps at goal 800 pace (1:55.0), then stop."
+        "target_outcome": "Hit: comfortably hard, on the threshold line, not goal 800 pace (1:55.0)."
       },
       {
         "week_number": 23,
         "day_of_week": "Saturday",
         "date": "2026-09-26",
-        "template_id": "aer_20000_r0_x1",
+        "template_id": "aer_16500_r0_x1",
         "reason_codes": [
           "phase_3",
           "phase_secondary",
-          "weekly_aerobic_long_run",
-          "hard_session_cap"
+          "weekly_aerobic_long_run"
         ],
-        "target_outcome": "Hit: one continuous easy 20 km, still talkable, not a long threshold."
+        "target_outcome": "Hit: one continuous easy 16.5 km, still talkable, not a long threshold."
       },
       {
         "week_number": 24,
@@ -1601,8 +1603,7 @@
         "template_id": "aer_5000_r0_x1",
         "reason_codes": [
           "phase_3",
-          "phase_secondary",
-          "hard_session_cap"
+          "phase_secondary"
         ],
         "target_outcome": "Hit: one continuous easy run, talkable the whole way."
       },
@@ -1613,8 +1614,7 @@
         "template_id": "aer_5000_r0_x1",
         "reason_codes": [
           "phase_3",
-          "phase_secondary",
-          "hard_session_cap"
+          "phase_secondary"
         ],
         "target_outcome": "Hit: one continuous easy run, talkable the whole way."
       },
@@ -1622,12 +1622,13 @@
         "week_number": 24,
         "day_of_week": "Tuesday",
         "date": "2026-09-29",
-        "template_id": "se_400_r90_x6",
+        "template_id": "ap_600_r75_x6",
         "reason_codes": [
           "phase_3",
-          "hard_session_cap"
+          "phase_primary",
+          "capacity_weight"
         ],
-        "target_outcome": "Hit: reps near goal 800 pace (1:55.0) with the rest kept."
+        "target_outcome": "Hit: strong reps on the aerobic-power line, slower than goal 800 pace (1:55.0). Breathing is the limiter."
       },
       {
         "week_number": 24,
@@ -1636,8 +1637,7 @@
         "template_id": "aer_5000_r0_x1",
         "reason_codes": [
           "phase_3",
-          "phase_secondary",
-          "hard_session_cap"
+          "phase_secondary"
         ],
         "target_outcome": "Hit: one continuous easy run, talkable the whole way."
       },
@@ -1645,25 +1645,24 @@
         "week_number": 24,
         "day_of_week": "Thursday",
         "date": "2026-10-01",
-        "template_id": "rr_300_r180_x3",
+        "template_id": "thr_1200_r60_x4",
         "reason_codes": [
           "phase_3",
-          "hard_session_cap"
+          "phase_primary"
         ],
-        "target_outcome": "Hit: three reps at goal 800 pace (1:55.0), then stop."
+        "target_outcome": "Hit: comfortably hard cruise reps on the threshold line, not a quality 800 day."
       },
       {
         "week_number": 24,
         "day_of_week": "Saturday",
         "date": "2026-10-03",
-        "template_id": "aer_20000_r0_x1",
+        "template_id": "aer_17000_r0_x1",
         "reason_codes": [
           "phase_3",
           "phase_secondary",
-          "weekly_aerobic_long_run",
-          "hard_session_cap"
+          "weekly_aerobic_long_run"
         ],
-        "target_outcome": "Hit: one continuous easy 20 km, still talkable, not a long threshold."
+        "target_outcome": "Hit: one continuous easy 17 km, still talkable, not a long threshold."
       },
       {
         "week_number": 25,
@@ -1672,8 +1671,7 @@
         "template_id": "aer_5000_r0_x1",
         "reason_codes": [
           "phase_3",
-          "phase_secondary",
-          "hard_session_cap"
+          "phase_secondary"
         ],
         "target_outcome": "Hit: one continuous easy run, talkable the whole way."
       },
@@ -1684,8 +1682,7 @@
         "template_id": "aer_5000_r0_x1",
         "reason_codes": [
           "phase_3",
-          "phase_secondary",
-          "hard_session_cap"
+          "phase_secondary"
         ],
         "target_outcome": "Hit: one continuous easy run, talkable the whole way."
       },
@@ -1693,12 +1690,13 @@
         "week_number": 25,
         "day_of_week": "Tuesday",
         "date": "2026-10-06",
-        "template_id": "se_500_r120_x4",
+        "template_id": "ap_600_r75_x6",
         "reason_codes": [
           "phase_3",
-          "hard_session_cap"
+          "phase_primary",
+          "capacity_weight"
         ],
-        "target_outcome": "Hit: reps near goal 800 pace (1:55.0). Four reps is the cap."
+        "target_outcome": "Hit: strong reps on the aerobic-power line, slower than goal 800 pace (1:55.0). Breathing is the limiter."
       },
       {
         "week_number": 25,
@@ -1707,8 +1705,7 @@
         "template_id": "aer_5000_r0_x1",
         "reason_codes": [
           "phase_3",
-          "phase_secondary",
-          "hard_session_cap"
+          "phase_secondary"
         ],
         "target_outcome": "Hit: one continuous easy run, talkable the whole way."
       },
@@ -1716,25 +1713,24 @@
         "week_number": 25,
         "day_of_week": "Thursday",
         "date": "2026-10-08",
-        "template_id": "an_600_r180_x3",
+        "template_id": "thr_1000_r60_x5",
         "reason_codes": [
           "phase_3",
-          "hard_session_cap"
+          "phase_primary"
         ],
-        "target_outcome": "Hit: hard reps completed with the full rest, under control."
+        "target_outcome": "Hit: comfortably hard, on the threshold line, not goal 800 pace (1:55.0)."
       },
       {
         "week_number": 25,
         "day_of_week": "Saturday",
         "date": "2026-10-10",
-        "template_id": "aer_20000_r0_x1",
+        "template_id": "aer_17500_r0_x1",
         "reason_codes": [
           "phase_3",
           "phase_secondary",
-          "weekly_aerobic_long_run",
-          "hard_session_cap"
+          "weekly_aerobic_long_run"
         ],
-        "target_outcome": "Hit: one continuous easy 20 km, still talkable, not a long threshold."
+        "target_outcome": "Hit: one continuous easy 17.5 km, still talkable, not a long threshold."
       },
       {
         "week_number": 26,
@@ -1743,8 +1739,7 @@
         "template_id": "aer_5000_r0_x1",
         "reason_codes": [
           "phase_3",
-          "phase_secondary",
-          "hard_session_cap"
+          "phase_secondary"
         ],
         "target_outcome": "Hit: one continuous easy run, talkable the whole way."
       },
@@ -1755,8 +1750,7 @@
         "template_id": "aer_5000_r0_x1",
         "reason_codes": [
           "phase_3",
-          "phase_secondary",
-          "hard_session_cap"
+          "phase_secondary"
         ],
         "target_outcome": "Hit: one continuous easy run, talkable the whole way."
       },
@@ -1768,8 +1762,7 @@
         "reason_codes": [
           "phase_3",
           "phase_primary",
-          "capacity_weight",
-          "hard_session_cap"
+          "capacity_weight"
         ],
         "target_outcome": "Hit: strong reps on the aerobic-power line, slower than goal 800 pace (1:55.0). Breathing is the limiter."
       },
@@ -1780,8 +1773,7 @@
         "template_id": "aer_5000_r0_x1",
         "reason_codes": [
           "phase_3",
-          "phase_secondary",
-          "hard_session_cap"
+          "phase_secondary"
         ],
         "target_outcome": "Hit: one continuous easy run, talkable the whole way."
       },
@@ -1789,25 +1781,24 @@
         "week_number": 26,
         "day_of_week": "Thursday",
         "date": "2026-10-15",
-        "template_id": "rr_300_r180_x3",
+        "template_id": "thr_1200_r60_x4",
         "reason_codes": [
           "phase_3",
-          "hard_session_cap"
+          "phase_primary"
         ],
-        "target_outcome": "Hit: three reps at goal 800 pace (1:55.0), then stop."
+        "target_outcome": "Hit: comfortably hard cruise reps on the threshold line, not a quality 800 day."
       },
       {
         "week_number": 26,
         "day_of_week": "Saturday",
         "date": "2026-10-17",
-        "template_id": "aer_20000_r0_x1",
+        "template_id": "aer_18000_r0_x1",
         "reason_codes": [
           "phase_3",
           "phase_secondary",
-          "weekly_aerobic_long_run",
-          "hard_session_cap"
+          "weekly_aerobic_long_run"
         ],
-        "target_outcome": "Hit: one continuous easy 20 km, still talkable, not a long threshold."
+        "target_outcome": "Hit: one continuous easy 18 km, still talkable, not a long threshold."
       },
       {
         "week_number": 27,
@@ -1816,8 +1807,7 @@
         "template_id": "aer_5000_r0_x1",
         "reason_codes": [
           "phase_3",
-          "phase_secondary",
-          "hard_session_cap"
+          "phase_secondary"
         ],
         "target_outcome": "Hit: one continuous easy run, talkable the whole way."
       },
@@ -1828,8 +1818,7 @@
         "template_id": "aer_5000_r0_x1",
         "reason_codes": [
           "phase_3",
-          "phase_secondary",
-          "hard_session_cap"
+          "phase_secondary"
         ],
         "target_outcome": "Hit: one continuous easy run, talkable the whole way."
       },
@@ -1837,12 +1826,13 @@
         "week_number": 27,
         "day_of_week": "Tuesday",
         "date": "2026-10-20",
-        "template_id": "mv_60_r120_x10",
+        "template_id": "ap_600_r75_x6",
         "reason_codes": [
           "phase_3",
-          "hard_session_cap"
+          "phase_primary",
+          "capacity_weight"
         ],
-        "target_outcome": "Hit: fast reps at 7.1 s, the short-rep goal pace for 1:55.0, from a rolling start. Form holds. Stop the set if form breaks."
+        "target_outcome": "Hit: strong reps on the aerobic-power line, slower than goal 800 pace (1:55.0). Breathing is the limiter."
       },
       {
         "week_number": 27,
@@ -1851,8 +1841,7 @@
         "template_id": "aer_5000_r0_x1",
         "reason_codes": [
           "phase_3",
-          "phase_secondary",
-          "hard_session_cap"
+          "phase_secondary"
         ],
         "target_outcome": "Hit: one continuous easy run, talkable the whole way."
       },
@@ -1860,26 +1849,24 @@
         "week_number": 27,
         "day_of_week": "Thursday",
         "date": "2026-10-22",
-        "template_id": "thr_1200_r60_x4",
+        "template_id": "thr_1000_r60_x5",
         "reason_codes": [
           "phase_3",
-          "phase_primary",
-          "hard_session_cap"
+          "phase_primary"
         ],
-        "target_outcome": "Hit: comfortably hard cruise reps on the threshold line, not a quality 800 day."
+        "target_outcome": "Hit: comfortably hard, on the threshold line, not goal 800 pace (1:55.0)."
       },
       {
         "week_number": 27,
         "day_of_week": "Saturday",
         "date": "2026-10-24",
-        "template_id": "aer_20000_r0_x1",
+        "template_id": "aer_18500_r0_x1",
         "reason_codes": [
           "phase_3",
           "phase_secondary",
-          "weekly_aerobic_long_run",
-          "hard_session_cap"
+          "weekly_aerobic_long_run"
         ],
-        "target_outcome": "Hit: one continuous easy 20 km, still talkable, not a long threshold."
+        "target_outcome": "Hit: one continuous easy 18.5 km, still talkable, not a long threshold."
       },
       {
         "week_number": 28,
@@ -1888,8 +1875,7 @@
         "template_id": "aer_5000_r0_x1",
         "reason_codes": [
           "phase_3",
-          "phase_secondary",
-          "hard_session_cap"
+          "phase_secondary"
         ],
         "target_outcome": "Hit: one continuous easy run, talkable the whole way."
       },
@@ -1900,8 +1886,7 @@
         "template_id": "aer_5000_r0_x1",
         "reason_codes": [
           "phase_3",
-          "phase_secondary",
-          "hard_session_cap"
+          "phase_secondary"
         ],
         "target_outcome": "Hit: one continuous easy run, talkable the whole way."
       },
@@ -1909,12 +1894,13 @@
         "week_number": 28,
         "day_of_week": "Tuesday",
         "date": "2026-10-27",
-        "template_id": "se_400_r90_x6",
+        "template_id": "ap_600_r75_x6",
         "reason_codes": [
           "phase_3",
-          "hard_session_cap"
+          "phase_primary",
+          "capacity_weight"
         ],
-        "target_outcome": "Hit: reps near goal 800 pace (1:55.0) with the rest kept."
+        "target_outcome": "Hit: strong reps on the aerobic-power line, slower than goal 800 pace (1:55.0). Breathing is the limiter."
       },
       {
         "week_number": 28,
@@ -1923,8 +1909,7 @@
         "template_id": "aer_5000_r0_x1",
         "reason_codes": [
           "phase_3",
-          "phase_secondary",
-          "hard_session_cap"
+          "phase_secondary"
         ],
         "target_outcome": "Hit: one continuous easy run, talkable the whole way."
       },
@@ -1932,26 +1917,24 @@
         "week_number": 28,
         "day_of_week": "Thursday",
         "date": "2026-10-29",
-        "template_id": "ap_800_r90_x5",
+        "template_id": "thr_1200_r60_x4",
         "reason_codes": [
           "phase_3",
-          "phase_primary",
-          "hard_session_cap"
+          "phase_primary"
         ],
-        "target_outcome": "Hit: strong reps on the aerobic-power line, clearly slower than goal 800 pace (1:55.0). Not a race."
+        "target_outcome": "Hit: comfortably hard cruise reps on the threshold line, not a quality 800 day."
       },
       {
         "week_number": 28,
         "day_of_week": "Saturday",
         "date": "2026-10-31",
-        "template_id": "aer_20000_r0_x1",
+        "template_id": "aer_19000_r0_x1",
         "reason_codes": [
           "phase_3",
           "phase_secondary",
-          "weekly_aerobic_long_run",
-          "hard_session_cap"
+          "weekly_aerobic_long_run"
         ],
-        "target_outcome": "Hit: one continuous easy 20 km, still talkable, not a long threshold."
+        "target_outcome": "Hit: one continuous easy 19 km, still talkable, not a long threshold."
       },
       {
         "week_number": 29,
@@ -1960,8 +1943,7 @@
         "template_id": "aer_5000_r0_x1",
         "reason_codes": [
           "phase_3",
-          "phase_secondary",
-          "hard_session_cap"
+          "phase_secondary"
         ],
         "target_outcome": "Hit: one continuous easy run, talkable the whole way."
       },
@@ -1972,8 +1954,7 @@
         "template_id": "aer_5000_r0_x1",
         "reason_codes": [
           "phase_3",
-          "phase_secondary",
-          "hard_session_cap"
+          "phase_secondary"
         ],
         "target_outcome": "Hit: one continuous easy run, talkable the whole way."
       },
@@ -1981,12 +1962,13 @@
         "week_number": 29,
         "day_of_week": "Tuesday",
         "date": "2026-11-03",
-        "template_id": "se_400_r90_x6",
+        "template_id": "ap_600_r75_x6",
         "reason_codes": [
           "phase_3",
-          "hard_session_cap"
+          "phase_primary",
+          "capacity_weight"
         ],
-        "target_outcome": "Hit: reps near goal 800 pace (1:55.0) with the rest kept."
+        "target_outcome": "Hit: strong reps on the aerobic-power line, slower than goal 800 pace (1:55.0). Breathing is the limiter."
       },
       {
         "week_number": 29,
@@ -1995,8 +1977,7 @@
         "template_id": "aer_5000_r0_x1",
         "reason_codes": [
           "phase_3",
-          "phase_secondary",
-          "hard_session_cap"
+          "phase_secondary"
         ],
         "target_outcome": "Hit: one continuous easy run, talkable the whole way."
       },
@@ -2007,8 +1988,7 @@
         "template_id": "thr_1000_r60_x5",
         "reason_codes": [
           "phase_3",
-          "phase_primary",
-          "hard_session_cap"
+          "phase_primary"
         ],
         "target_outcome": "Hit: comfortably hard, on the threshold line, not goal 800 pace (1:55.0)."
       },
@@ -2016,14 +1996,13 @@
         "week_number": 29,
         "day_of_week": "Saturday",
         "date": "2026-11-07",
-        "template_id": "aer_20000_r0_x1",
+        "template_id": "aer_19500_r0_x1",
         "reason_codes": [
           "phase_3",
           "phase_secondary",
-          "weekly_aerobic_long_run",
-          "hard_session_cap"
+          "weekly_aerobic_long_run"
         ],
-        "target_outcome": "Hit: one continuous easy 20 km, still talkable, not a long threshold."
+        "target_outcome": "Hit: one continuous easy 19.5 km, still talkable, not a long threshold."
       },
       {
         "week_number": 30,
@@ -2859,7 +2838,8 @@
         "date": "2027-01-31",
         "template_id": "aer_5000_r0_x1",
         "reason_codes": [
-          "phase_6"
+          "phase_6",
+          "hard_session_cap"
         ],
         "target_outcome": "Hit: one continuous easy run, talkable the whole way."
       },
@@ -2869,7 +2849,8 @@
         "date": "2027-02-01",
         "template_id": "aer_5000_r0_x1",
         "reason_codes": [
-          "phase_6"
+          "phase_6",
+          "hard_session_cap"
         ],
         "target_outcome": "Hit: one continuous easy run, talkable the whole way."
       },
@@ -2877,14 +2858,14 @@
         "week_number": 42,
         "day_of_week": "Tuesday",
         "date": "2027-02-02",
-        "template_id": "se_400_r90_x6",
+        "template_id": "an_600_r180_x3",
         "reason_codes": [
           "phase_6",
-          "phase_secondary",
-          "priority_speed_endurance",
-          "capacity_weight"
+          "phase_primary",
+          "priority_anaerobic_capacity",
+          "hard_session_cap"
         ],
-        "target_outcome": "Hit: reps near goal 800 pace (1:55.0) with the rest kept."
+        "target_outcome": "Hit: hard reps completed with the full rest, under control."
       },
       {
         "week_number": 42,
@@ -2892,7 +2873,8 @@
         "date": "2027-02-03",
         "template_id": "aer_5000_r0_x1",
         "reason_codes": [
-          "phase_6"
+          "phase_6",
+          "hard_session_cap"
         ],
         "target_outcome": "Hit: one continuous easy run, talkable the whole way."
       },
@@ -2900,14 +2882,12 @@
         "week_number": 42,
         "day_of_week": "Thursday",
         "date": "2027-02-04",
-        "template_id": "an_400_r45_x6",
+        "template_id": "rr_300_r180_x3",
         "reason_codes": [
           "phase_6",
-          "phase_primary",
-          "priority_anaerobic_capacity",
-          "capacity_weight"
+          "hard_session_cap"
         ],
-        "target_outcome": "Hit: broken 800s near goal 800 pace (1:55.0) or faster, short rest kept."
+        "target_outcome": "Hit: three reps at goal 800 pace (1:55.0), then stop."
       },
       {
         "week_number": 42,
@@ -2916,7 +2896,8 @@
         "template_id": "aer_20000_r0_x1",
         "reason_codes": [
           "phase_6",
-          "weekly_aerobic_long_run"
+          "weekly_aerobic_long_run",
+          "hard_session_cap"
         ],
         "target_outcome": "Hit: one continuous easy 20 km, still talkable, not a long threshold."
       },
@@ -2926,7 +2907,8 @@
         "date": "2027-02-07",
         "template_id": "aer_5000_r0_x1",
         "reason_codes": [
-          "phase_6"
+          "phase_6",
+          "hard_session_cap"
         ],
         "target_outcome": "Hit: one continuous easy run, talkable the whole way."
       },
@@ -2936,7 +2918,8 @@
         "date": "2027-02-08",
         "template_id": "aer_5000_r0_x1",
         "reason_codes": [
-          "phase_6"
+          "phase_6",
+          "hard_session_cap"
         ],
         "target_outcome": "Hit: one continuous easy run, talkable the whole way."
       },
@@ -2944,14 +2927,14 @@
         "week_number": 43,
         "day_of_week": "Tuesday",
         "date": "2027-02-09",
-        "template_id": "se_400_r90_x6",
+        "template_id": "an_400_r45_x6",
         "reason_codes": [
           "phase_6",
-          "phase_secondary",
-          "priority_speed_endurance",
-          "capacity_weight"
+          "phase_primary",
+          "priority_anaerobic_capacity",
+          "hard_session_cap"
         ],
-        "target_outcome": "Hit: reps near goal 800 pace (1:55.0) with the rest kept."
+        "target_outcome": "Hit: broken 800s near goal 800 pace (1:55.0) or faster, short rest kept."
       },
       {
         "week_number": 43,
@@ -2959,7 +2942,8 @@
         "date": "2027-02-10",
         "template_id": "aer_5000_r0_x1",
         "reason_codes": [
-          "phase_6"
+          "phase_6",
+          "hard_session_cap"
         ],
         "target_outcome": "Hit: one continuous easy run, talkable the whole way."
       },
@@ -2967,14 +2951,12 @@
         "week_number": 43,
         "day_of_week": "Thursday",
         "date": "2027-02-11",
-        "template_id": "an_600_r180_x3",
+        "template_id": "rr_400_r240_x2",
         "reason_codes": [
           "phase_6",
-          "phase_primary",
-          "priority_anaerobic_capacity",
-          "capacity_weight"
+          "hard_session_cap"
         ],
-        "target_outcome": "Hit: hard reps completed with the full rest, under control."
+        "target_outcome": "Hit: two reps at goal 800 pace (1:55.0) feel repeatable. Not a 6 \u00d7 400."
       },
       {
         "week_number": 43,
@@ -2983,7 +2965,8 @@
         "template_id": "aer_20000_r0_x1",
         "reason_codes": [
           "phase_6",
-          "weekly_aerobic_long_run"
+          "weekly_aerobic_long_run",
+          "hard_session_cap"
         ],
         "target_outcome": "Hit: one continuous easy 20 km, still talkable, not a long threshold."
       },
@@ -2993,7 +2976,8 @@
         "date": "2027-02-14",
         "template_id": "aer_5000_r0_x1",
         "reason_codes": [
-          "phase_6"
+          "phase_6",
+          "hard_session_cap"
         ],
         "target_outcome": "Hit: one continuous easy run, talkable the whole way."
       },
@@ -3003,7 +2987,8 @@
         "date": "2027-02-15",
         "template_id": "aer_5000_r0_x1",
         "reason_codes": [
-          "phase_6"
+          "phase_6",
+          "hard_session_cap"
         ],
         "target_outcome": "Hit: one continuous easy run, talkable the whole way."
       },
@@ -3011,14 +2996,14 @@
         "week_number": 44,
         "day_of_week": "Tuesday",
         "date": "2027-02-16",
-        "template_id": "se_400_r90_x6",
+        "template_id": "se_500_r120_x4",
         "reason_codes": [
           "phase_6",
           "phase_secondary",
           "priority_speed_endurance",
-          "capacity_weight"
+          "hard_session_cap"
         ],
-        "target_outcome": "Hit: reps near goal 800 pace (1:55.0) with the rest kept."
+        "target_outcome": "Hit: reps near goal 800 pace (1:55.0). Four reps is the cap."
       },
       {
         "week_number": 44,
@@ -3026,7 +3011,8 @@
         "date": "2027-02-17",
         "template_id": "aer_5000_r0_x1",
         "reason_codes": [
-          "phase_6"
+          "phase_6",
+          "hard_session_cap"
         ],
         "target_outcome": "Hit: one continuous easy run, talkable the whole way."
       },
@@ -3034,14 +3020,14 @@
         "week_number": 44,
         "day_of_week": "Thursday",
         "date": "2027-02-18",
-        "template_id": "an_400_r45_x6",
+        "template_id": "an_600_r180_x3",
         "reason_codes": [
           "phase_6",
           "phase_primary",
           "priority_anaerobic_capacity",
-          "capacity_weight"
+          "hard_session_cap"
         ],
-        "target_outcome": "Hit: broken 800s near goal 800 pace (1:55.0) or faster, short rest kept."
+        "target_outcome": "Hit: hard reps completed with the full rest, under control."
       },
       {
         "week_number": 44,
@@ -3050,7 +3036,8 @@
         "template_id": "aer_20000_r0_x1",
         "reason_codes": [
           "phase_6",
-          "weekly_aerobic_long_run"
+          "weekly_aerobic_long_run",
+          "hard_session_cap"
         ],
         "target_outcome": "Hit: one continuous easy 20 km, still talkable, not a long threshold."
       },
@@ -4709,7 +4696,8 @@
         "reason_codes": [
           "phase_3",
           "phase_secondary",
-          "hard_session_cap"
+          "ten_percent_easier_template",
+          "weekly_distance_cap"
         ],
         "target_outcome": "Hit: one continuous easy run, talkable the whole way."
       },
@@ -4721,7 +4709,8 @@
         "reason_codes": [
           "phase_3",
           "phase_secondary",
-          "hard_session_cap"
+          "ten_percent_easier_template",
+          "weekly_distance_cap"
         ],
         "target_outcome": "Hit: one continuous easy run, talkable the whole way."
       },
@@ -4729,13 +4718,15 @@
         "week_number": 21,
         "day_of_week": "Tuesday",
         "date": "2026-09-08",
-        "template_id": "spd_150_r150_x8",
+        "template_id": "ap_600_r75_x6",
         "reason_codes": [
           "phase_3",
-          "phase_secondary",
-          "hard_session_cap"
+          "phase_primary",
+          "capacity_weight",
+          "ten_percent_easier_template",
+          "weekly_distance_cap"
         ],
-        "target_outcome": "Hit: reps at 20.7 s or faster, the short-rep goal pace for 1:55.0, and rest stays long."
+        "target_outcome": "Hit: strong reps on the aerobic-power line, slower than goal 800 pace (1:55.0). Breathing is the limiter."
       },
       {
         "week_number": 21,
@@ -4745,7 +4736,8 @@
         "reason_codes": [
           "phase_3",
           "phase_secondary",
-          "hard_session_cap"
+          "ten_percent_easier_template",
+          "weekly_distance_cap"
         ],
         "target_outcome": "Hit: one continuous easy run, talkable the whole way."
       },
@@ -4753,25 +4745,28 @@
         "week_number": 21,
         "day_of_week": "Thursday",
         "date": "2026-09-10",
-        "template_id": "rr_300_r180_x3",
+        "template_id": "thr_1000_r60_x5",
         "reason_codes": [
           "phase_3",
-          "hard_session_cap"
+          "phase_primary",
+          "ten_percent_easier_template",
+          "weekly_distance_cap"
         ],
-        "target_outcome": "Hit: three reps at goal 800 pace (1:55.0), then stop."
+        "target_outcome": "Hit: comfortably hard, on the threshold line, not goal 800 pace (1:55.0)."
       },
       {
         "week_number": 21,
         "day_of_week": "Saturday",
         "date": "2026-09-12",
-        "template_id": "aer_19500_r0_x1",
+        "template_id": "aer_15500_r0_x1",
         "reason_codes": [
           "phase_3",
           "phase_secondary",
           "weekly_aerobic_long_run",
-          "hard_session_cap"
+          "ten_percent_easier_template",
+          "weekly_distance_cap"
         ],
-        "target_outcome": "Hit: one continuous easy 19.5 km, still talkable, not a long threshold."
+        "target_outcome": "Hit: one continuous easy 15.5 km, still talkable, not a long threshold."
       },
       {
         "week_number": 22,
@@ -4780,8 +4775,7 @@
         "template_id": "aer_5000_r0_x1",
         "reason_codes": [
           "phase_3",
-          "phase_secondary",
-          "hard_session_cap"
+          "phase_secondary"
         ],
         "target_outcome": "Hit: one continuous easy run, talkable the whole way."
       },
@@ -4792,8 +4786,7 @@
         "template_id": "aer_5000_r0_x1",
         "reason_codes": [
           "phase_3",
-          "phase_secondary",
-          "hard_session_cap"
+          "phase_secondary"
         ],
         "target_outcome": "Hit: one continuous easy run, talkable the whole way."
       },
@@ -4801,12 +4794,13 @@
         "week_number": 22,
         "day_of_week": "Tuesday",
         "date": "2026-09-15",
-        "template_id": "an_600_r180_x3",
+        "template_id": "ap_600_r75_x6",
         "reason_codes": [
           "phase_3",
-          "hard_session_cap"
+          "phase_primary",
+          "capacity_weight"
         ],
-        "target_outcome": "Hit: hard reps completed with the full rest, under control."
+        "target_outcome": "Hit: strong reps on the aerobic-power line, slower than goal 800 pace (1:55.0). Breathing is the limiter."
       },
       {
         "week_number": 22,
@@ -4815,8 +4809,7 @@
         "template_id": "aer_5000_r0_x1",
         "reason_codes": [
           "phase_3",
-          "phase_secondary",
-          "hard_session_cap"
+          "phase_secondary"
         ],
         "target_outcome": "Hit: one continuous easy run, talkable the whole way."
       },
@@ -4824,25 +4817,24 @@
         "week_number": 22,
         "day_of_week": "Thursday",
         "date": "2026-09-17",
-        "template_id": "mv_80_r180_x8",
+        "template_id": "thr_1200_r60_x4",
         "reason_codes": [
           "phase_3",
-          "hard_session_cap"
+          "phase_primary"
         ],
-        "target_outcome": "Hit: short fast reps at 9.4 s, the short-rep goal pace for 1:55.0, with full recovery. Form holds."
+        "target_outcome": "Hit: comfortably hard cruise reps on the threshold line, not a quality 800 day."
       },
       {
         "week_number": 22,
         "day_of_week": "Saturday",
         "date": "2026-09-19",
-        "template_id": "aer_20000_r0_x1",
+        "template_id": "aer_16000_r0_x1",
         "reason_codes": [
           "phase_3",
           "phase_secondary",
-          "weekly_aerobic_long_run",
-          "hard_session_cap"
+          "weekly_aerobic_long_run"
         ],
-        "target_outcome": "Hit: one continuous easy 20 km, still talkable, not a long threshold."
+        "target_outcome": "Hit: one continuous easy 16 km, still talkable, not a long threshold."
       },
       {
         "week_number": 23,
@@ -4851,8 +4843,7 @@
         "template_id": "aer_5000_r0_x1",
         "reason_codes": [
           "phase_3",
-          "phase_secondary",
-          "hard_session_cap"
+          "phase_secondary"
         ],
         "target_outcome": "Hit: one continuous easy run, talkable the whole way."
       },
@@ -4863,8 +4854,7 @@
         "template_id": "aer_5000_r0_x1",
         "reason_codes": [
           "phase_3",
-          "phase_secondary",
-          "hard_session_cap"
+          "phase_secondary"
         ],
         "target_outcome": "Hit: one continuous easy run, talkable the whole way."
       },
@@ -4872,12 +4862,13 @@
         "week_number": 23,
         "day_of_week": "Tuesday",
         "date": "2026-09-22",
-        "template_id": "se_500_r120_x4",
+        "template_id": "ap_600_r75_x6",
         "reason_codes": [
           "phase_3",
-          "hard_session_cap"
+          "phase_primary",
+          "capacity_weight"
         ],
-        "target_outcome": "Hit: reps near goal 800 pace (1:55.0). Four reps is the cap."
+        "target_outcome": "Hit: strong reps on the aerobic-power line, slower than goal 800 pace (1:55.0). Breathing is the limiter."
       },
       {
         "week_number": 23,
@@ -4886,8 +4877,7 @@
         "template_id": "aer_5000_r0_x1",
         "reason_codes": [
           "phase_3",
-          "phase_secondary",
-          "hard_session_cap"
+          "phase_secondary"
         ],
         "target_outcome": "Hit: one continuous easy run, talkable the whole way."
       },
@@ -4895,25 +4885,24 @@
         "week_number": 23,
         "day_of_week": "Thursday",
         "date": "2026-09-24",
-        "template_id": "rr_300_r180_x3",
+        "template_id": "thr_1000_r60_x5",
         "reason_codes": [
           "phase_3",
-          "hard_session_cap"
+          "phase_primary"
         ],
-        "target_outcome": "Hit: three reps at goal 800 pace (1:55.0), then stop."
+        "target_outcome": "Hit: comfortably hard, on the threshold line, not goal 800 pace (1:55.0)."
       },
       {
         "week_number": 23,
         "day_of_week": "Saturday",
         "date": "2026-09-26",
-        "template_id": "aer_20000_r0_x1",
+        "template_id": "aer_16500_r0_x1",
         "reason_codes": [
           "phase_3",
           "phase_secondary",
-          "weekly_aerobic_long_run",
-          "hard_session_cap"
+          "weekly_aerobic_long_run"
         ],
-        "target_outcome": "Hit: one continuous easy 20 km, still talkable, not a long threshold."
+        "target_outcome": "Hit: one continuous easy 16.5 km, still talkable, not a long threshold."
       },
       {
         "week_number": 24,
@@ -4922,8 +4911,7 @@
         "template_id": "aer_5000_r0_x1",
         "reason_codes": [
           "phase_3",
-          "phase_secondary",
-          "hard_session_cap"
+          "phase_secondary"
         ],
         "target_outcome": "Hit: one continuous easy run, talkable the whole way."
       },
@@ -4934,8 +4922,7 @@
         "template_id": "aer_5000_r0_x1",
         "reason_codes": [
           "phase_3",
-          "phase_secondary",
-          "hard_session_cap"
+          "phase_secondary"
         ],
         "target_outcome": "Hit: one continuous easy run, talkable the whole way."
       },
@@ -4943,12 +4930,13 @@
         "week_number": 24,
         "day_of_week": "Tuesday",
         "date": "2026-09-29",
-        "template_id": "se_400_r90_x6",
+        "template_id": "ap_600_r75_x6",
         "reason_codes": [
           "phase_3",
-          "hard_session_cap"
+          "phase_primary",
+          "capacity_weight"
         ],
-        "target_outcome": "Hit: reps near goal 800 pace (1:55.0) with the rest kept."
+        "target_outcome": "Hit: strong reps on the aerobic-power line, slower than goal 800 pace (1:55.0). Breathing is the limiter."
       },
       {
         "week_number": 24,
@@ -4957,8 +4945,7 @@
         "template_id": "aer_5000_r0_x1",
         "reason_codes": [
           "phase_3",
-          "phase_secondary",
-          "hard_session_cap"
+          "phase_secondary"
         ],
         "target_outcome": "Hit: one continuous easy run, talkable the whole way."
       },
@@ -4966,25 +4953,24 @@
         "week_number": 24,
         "day_of_week": "Thursday",
         "date": "2026-10-01",
-        "template_id": "rr_300_r180_x3",
+        "template_id": "thr_1200_r60_x4",
         "reason_codes": [
           "phase_3",
-          "hard_session_cap"
+          "phase_primary"
         ],
-        "target_outcome": "Hit: three reps at goal 800 pace (1:55.0), then stop."
+        "target_outcome": "Hit: comfortably hard cruise reps on the threshold line, not a quality 800 day."
       },
       {
         "week_number": 24,
         "day_of_week": "Saturday",
         "date": "2026-10-03",
-        "template_id": "aer_20000_r0_x1",
+        "template_id": "aer_17000_r0_x1",
         "reason_codes": [
           "phase_3",
           "phase_secondary",
-          "weekly_aerobic_long_run",
-          "hard_session_cap"
+          "weekly_aerobic_long_run"
         ],
-        "target_outcome": "Hit: one continuous easy 20 km, still talkable, not a long threshold."
+        "target_outcome": "Hit: one continuous easy 17 km, still talkable, not a long threshold."
       },
       {
         "week_number": 25,
@@ -4993,8 +4979,7 @@
         "template_id": "aer_5000_r0_x1",
         "reason_codes": [
           "phase_3",
-          "phase_secondary",
-          "hard_session_cap"
+          "phase_secondary"
         ],
         "target_outcome": "Hit: one continuous easy run, talkable the whole way."
       },
@@ -5005,8 +4990,7 @@
         "template_id": "aer_5000_r0_x1",
         "reason_codes": [
           "phase_3",
-          "phase_secondary",
-          "hard_session_cap"
+          "phase_secondary"
         ],
         "target_outcome": "Hit: one continuous easy run, talkable the whole way."
       },
@@ -5014,12 +4998,13 @@
         "week_number": 25,
         "day_of_week": "Tuesday",
         "date": "2026-10-06",
-        "template_id": "se_500_r120_x4",
+        "template_id": "ap_600_r75_x6",
         "reason_codes": [
           "phase_3",
-          "hard_session_cap"
+          "phase_primary",
+          "capacity_weight"
         ],
-        "target_outcome": "Hit: reps near goal 800 pace (1:55.0). Four reps is the cap."
+        "target_outcome": "Hit: strong reps on the aerobic-power line, slower than goal 800 pace (1:55.0). Breathing is the limiter."
       },
       {
         "week_number": 25,
@@ -5028,8 +5013,7 @@
         "template_id": "aer_5000_r0_x1",
         "reason_codes": [
           "phase_3",
-          "phase_secondary",
-          "hard_session_cap"
+          "phase_secondary"
         ],
         "target_outcome": "Hit: one continuous easy run, talkable the whole way."
       },
@@ -5037,25 +5021,24 @@
         "week_number": 25,
         "day_of_week": "Thursday",
         "date": "2026-10-08",
-        "template_id": "an_600_r180_x3",
+        "template_id": "thr_1000_r60_x5",
         "reason_codes": [
           "phase_3",
-          "hard_session_cap"
+          "phase_primary"
         ],
-        "target_outcome": "Hit: hard reps completed with the full rest, under control."
+        "target_outcome": "Hit: comfortably hard, on the threshold line, not goal 800 pace (1:55.0)."
       },
       {
         "week_number": 25,
         "day_of_week": "Saturday",
         "date": "2026-10-10",
-        "template_id": "aer_20000_r0_x1",
+        "template_id": "aer_17500_r0_x1",
         "reason_codes": [
           "phase_3",
           "phase_secondary",
-          "weekly_aerobic_long_run",
-          "hard_session_cap"
+          "weekly_aerobic_long_run"
         ],
-        "target_outcome": "Hit: one continuous easy 20 km, still talkable, not a long threshold."
+        "target_outcome": "Hit: one continuous easy 17.5 km, still talkable, not a long threshold."
       },
       {
         "week_number": 26,
@@ -5064,8 +5047,7 @@
         "template_id": "aer_5000_r0_x1",
         "reason_codes": [
           "phase_3",
-          "phase_secondary",
-          "hard_session_cap"
+          "phase_secondary"
         ],
         "target_outcome": "Hit: one continuous easy run, talkable the whole way."
       },
@@ -5076,8 +5058,7 @@
         "template_id": "aer_5000_r0_x1",
         "reason_codes": [
           "phase_3",
-          "phase_secondary",
-          "hard_session_cap"
+          "phase_secondary"
         ],
         "target_outcome": "Hit: one continuous easy run, talkable the whole way."
       },
@@ -5089,8 +5070,7 @@
         "reason_codes": [
           "phase_3",
           "phase_primary",
-          "capacity_weight",
-          "hard_session_cap"
+          "capacity_weight"
         ],
         "target_outcome": "Hit: strong reps on the aerobic-power line, slower than goal 800 pace (1:55.0). Breathing is the limiter."
       },
@@ -5101,8 +5081,7 @@
         "template_id": "aer_5000_r0_x1",
         "reason_codes": [
           "phase_3",
-          "phase_secondary",
-          "hard_session_cap"
+          "phase_secondary"
         ],
         "target_outcome": "Hit: one continuous easy run, talkable the whole way."
       },
@@ -5110,25 +5089,24 @@
         "week_number": 26,
         "day_of_week": "Thursday",
         "date": "2026-10-15",
-        "template_id": "rr_300_r180_x3",
+        "template_id": "thr_1200_r60_x4",
         "reason_codes": [
           "phase_3",
-          "hard_session_cap"
+          "phase_primary"
         ],
-        "target_outcome": "Hit: three reps at goal 800 pace (1:55.0), then stop."
+        "target_outcome": "Hit: comfortably hard cruise reps on the threshold line, not a quality 800 day."
       },
       {
         "week_number": 26,
         "day_of_week": "Saturday",
         "date": "2026-10-17",
-        "template_id": "aer_20000_r0_x1",
+        "template_id": "aer_18000_r0_x1",
         "reason_codes": [
           "phase_3",
           "phase_secondary",
-          "weekly_aerobic_long_run",
-          "hard_session_cap"
+          "weekly_aerobic_long_run"
         ],
-        "target_outcome": "Hit: one continuous easy 20 km, still talkable, not a long threshold."
+        "target_outcome": "Hit: one continuous easy 18 km, still talkable, not a long threshold."
       },
       {
         "week_number": 27,
@@ -5137,8 +5115,7 @@
         "template_id": "aer_5000_r0_x1",
         "reason_codes": [
           "phase_3",
-          "phase_secondary",
-          "hard_session_cap"
+          "phase_secondary"
         ],
         "target_outcome": "Hit: one continuous easy run, talkable the whole way."
       },
@@ -5149,8 +5126,7 @@
         "template_id": "aer_5000_r0_x1",
         "reason_codes": [
           "phase_3",
-          "phase_secondary",
-          "hard_session_cap"
+          "phase_secondary"
         ],
         "target_outcome": "Hit: one continuous easy run, talkable the whole way."
       },
@@ -5158,12 +5134,13 @@
         "week_number": 27,
         "day_of_week": "Tuesday",
         "date": "2026-10-20",
-        "template_id": "mv_60_r120_x10",
+        "template_id": "ap_600_r75_x6",
         "reason_codes": [
           "phase_3",
-          "hard_session_cap"
+          "phase_primary",
+          "capacity_weight"
         ],
-        "target_outcome": "Hit: fast reps at 7.1 s, the short-rep goal pace for 1:55.0, from a rolling start. Form holds. Stop the set if form breaks."
+        "target_outcome": "Hit: strong reps on the aerobic-power line, slower than goal 800 pace (1:55.0). Breathing is the limiter."
       },
       {
         "week_number": 27,
@@ -5172,8 +5149,7 @@
         "template_id": "aer_5000_r0_x1",
         "reason_codes": [
           "phase_3",
-          "phase_secondary",
-          "hard_session_cap"
+          "phase_secondary"
         ],
         "target_outcome": "Hit: one continuous easy run, talkable the whole way."
       },
@@ -5181,26 +5157,24 @@
         "week_number": 27,
         "day_of_week": "Thursday",
         "date": "2026-10-22",
-        "template_id": "thr_1200_r60_x4",
+        "template_id": "thr_1000_r60_x5",
         "reason_codes": [
           "phase_3",
-          "phase_primary",
-          "hard_session_cap"
+          "phase_primary"
         ],
-        "target_outcome": "Hit: comfortably hard cruise reps on the threshold line, not a quality 800 day."
+        "target_outcome": "Hit: comfortably hard, on the threshold line, not goal 800 pace (1:55.0)."
       },
       {
         "week_number": 27,
         "day_of_week": "Saturday",
         "date": "2026-10-24",
-        "template_id": "aer_20000_r0_x1",
+        "template_id": "aer_18500_r0_x1",
         "reason_codes": [
           "phase_3",
           "phase_secondary",
-          "weekly_aerobic_long_run",
-          "hard_session_cap"
+          "weekly_aerobic_long_run"
         ],
-        "target_outcome": "Hit: one continuous easy 20 km, still talkable, not a long threshold."
+        "target_outcome": "Hit: one continuous easy 18.5 km, still talkable, not a long threshold."
       },
       {
         "week_number": 28,
@@ -5209,8 +5183,7 @@
         "template_id": "aer_5000_r0_x1",
         "reason_codes": [
           "phase_3",
-          "phase_secondary",
-          "hard_session_cap"
+          "phase_secondary"
         ],
         "target_outcome": "Hit: one continuous easy run, talkable the whole way."
       },
@@ -5221,8 +5194,7 @@
         "template_id": "aer_5000_r0_x1",
         "reason_codes": [
           "phase_3",
-          "phase_secondary",
-          "hard_session_cap"
+          "phase_secondary"
         ],
         "target_outcome": "Hit: one continuous easy run, talkable the whole way."
       },
@@ -5230,12 +5202,13 @@
         "week_number": 28,
         "day_of_week": "Tuesday",
         "date": "2026-10-27",
-        "template_id": "se_400_r90_x6",
+        "template_id": "ap_600_r75_x6",
         "reason_codes": [
           "phase_3",
-          "hard_session_cap"
+          "phase_primary",
+          "capacity_weight"
         ],
-        "target_outcome": "Hit: reps near goal 800 pace (1:55.0) with the rest kept."
+        "target_outcome": "Hit: strong reps on the aerobic-power line, slower than goal 800 pace (1:55.0). Breathing is the limiter."
       },
       {
         "week_number": 28,
@@ -5244,8 +5217,7 @@
         "template_id": "aer_5000_r0_x1",
         "reason_codes": [
           "phase_3",
-          "phase_secondary",
-          "hard_session_cap"
+          "phase_secondary"
         ],
         "target_outcome": "Hit: one continuous easy run, talkable the whole way."
       },
@@ -5253,26 +5225,24 @@
         "week_number": 28,
         "day_of_week": "Thursday",
         "date": "2026-10-29",
-        "template_id": "ap_800_r90_x5",
+        "template_id": "thr_1200_r60_x4",
         "reason_codes": [
           "phase_3",
-          "phase_primary",
-          "hard_session_cap"
+          "phase_primary"
         ],
-        "target_outcome": "Hit: strong reps on the aerobic-power line, clearly slower than goal 800 pace (1:55.0). Not a race."
+        "target_outcome": "Hit: comfortably hard cruise reps on the threshold line, not a quality 800 day."
       },
       {
         "week_number": 28,
         "day_of_week": "Saturday",
         "date": "2026-10-31",
-        "template_id": "aer_20000_r0_x1",
+        "template_id": "aer_19000_r0_x1",
         "reason_codes": [
           "phase_3",
           "phase_secondary",
-          "weekly_aerobic_long_run",
-          "hard_session_cap"
+          "weekly_aerobic_long_run"
         ],
-        "target_outcome": "Hit: one continuous easy 20 km, still talkable, not a long threshold."
+        "target_outcome": "Hit: one continuous easy 19 km, still talkable, not a long threshold."
       },
       {
         "week_number": 29,
@@ -5281,8 +5251,7 @@
         "template_id": "aer_5000_r0_x1",
         "reason_codes": [
           "phase_3",
-          "phase_secondary",
-          "hard_session_cap"
+          "phase_secondary"
         ],
         "target_outcome": "Hit: one continuous easy run, talkable the whole way."
       },
@@ -5293,8 +5262,7 @@
         "template_id": "aer_5000_r0_x1",
         "reason_codes": [
           "phase_3",
-          "phase_secondary",
-          "hard_session_cap"
+          "phase_secondary"
         ],
         "target_outcome": "Hit: one continuous easy run, talkable the whole way."
       },
@@ -5302,12 +5270,13 @@
         "week_number": 29,
         "day_of_week": "Tuesday",
         "date": "2026-11-03",
-        "template_id": "se_400_r90_x6",
+        "template_id": "ap_600_r75_x6",
         "reason_codes": [
           "phase_3",
-          "hard_session_cap"
+          "phase_primary",
+          "capacity_weight"
         ],
-        "target_outcome": "Hit: reps near goal 800 pace (1:55.0) with the rest kept."
+        "target_outcome": "Hit: strong reps on the aerobic-power line, slower than goal 800 pace (1:55.0). Breathing is the limiter."
       },
       {
         "week_number": 29,
@@ -5316,8 +5285,7 @@
         "template_id": "aer_5000_r0_x1",
         "reason_codes": [
           "phase_3",
-          "phase_secondary",
-          "hard_session_cap"
+          "phase_secondary"
         ],
         "target_outcome": "Hit: one continuous easy run, talkable the whole way."
       },
@@ -5328,8 +5296,7 @@
         "template_id": "thr_1000_r60_x5",
         "reason_codes": [
           "phase_3",
-          "phase_primary",
-          "hard_session_cap"
+          "phase_primary"
         ],
         "target_outcome": "Hit: comfortably hard, on the threshold line, not goal 800 pace (1:55.0)."
       },
@@ -5337,14 +5304,13 @@
         "week_number": 29,
         "day_of_week": "Saturday",
         "date": "2026-11-07",
-        "template_id": "aer_20000_r0_x1",
+        "template_id": "aer_19500_r0_x1",
         "reason_codes": [
           "phase_3",
           "phase_secondary",
-          "weekly_aerobic_long_run",
-          "hard_session_cap"
+          "weekly_aerobic_long_run"
         ],
-        "target_outcome": "Hit: one continuous easy 20 km, still talkable, not a long threshold."
+        "target_outcome": "Hit: one continuous easy 19.5 km, still talkable, not a long threshold."
       },
       {
         "week_number": 30,
@@ -6180,7 +6146,8 @@
         "date": "2027-01-31",
         "template_id": "aer_5000_r0_x1",
         "reason_codes": [
-          "phase_6"
+          "phase_6",
+          "hard_session_cap"
         ],
         "target_outcome": "Hit: one continuous easy run, talkable the whole way."
       },
@@ -6190,7 +6157,8 @@
         "date": "2027-02-01",
         "template_id": "aer_5000_r0_x1",
         "reason_codes": [
-          "phase_6"
+          "phase_6",
+          "hard_session_cap"
         ],
         "target_outcome": "Hit: one continuous easy run, talkable the whole way."
       },
@@ -6198,14 +6166,14 @@
         "week_number": 42,
         "day_of_week": "Tuesday",
         "date": "2027-02-02",
-        "template_id": "se_400_r90_x6",
+        "template_id": "an_600_r180_x3",
         "reason_codes": [
           "phase_6",
-          "phase_secondary",
-          "priority_speed_endurance",
-          "capacity_weight"
+          "phase_primary",
+          "priority_anaerobic_capacity",
+          "hard_session_cap"
         ],
-        "target_outcome": "Hit: reps near goal 800 pace (1:55.0) with the rest kept."
+        "target_outcome": "Hit: hard reps completed with the full rest, under control."
       },
       {
         "week_number": 42,
@@ -6213,7 +6181,8 @@
         "date": "2027-02-03",
         "template_id": "aer_5000_r0_x1",
         "reason_codes": [
-          "phase_6"
+          "phase_6",
+          "hard_session_cap"
         ],
         "target_outcome": "Hit: one continuous easy run, talkable the whole way."
       },
@@ -6221,14 +6190,12 @@
         "week_number": 42,
         "day_of_week": "Thursday",
         "date": "2027-02-04",
-        "template_id": "an_400_r45_x6",
+        "template_id": "rr_300_r180_x3",
         "reason_codes": [
           "phase_6",
-          "phase_primary",
-          "priority_anaerobic_capacity",
-          "capacity_weight"
+          "hard_session_cap"
         ],
-        "target_outcome": "Hit: broken 800s near goal 800 pace (1:55.0) or faster, short rest kept."
+        "target_outcome": "Hit: three reps at goal 800 pace (1:55.0), then stop."
       },
       {
         "week_number": 42,
@@ -6237,7 +6204,8 @@
         "template_id": "aer_20000_r0_x1",
         "reason_codes": [
           "phase_6",
-          "weekly_aerobic_long_run"
+          "weekly_aerobic_long_run",
+          "hard_session_cap"
         ],
         "target_outcome": "Hit: one continuous easy 20 km, still talkable, not a long threshold."
       },
@@ -6247,7 +6215,8 @@
         "date": "2027-02-07",
         "template_id": "aer_5000_r0_x1",
         "reason_codes": [
-          "phase_6"
+          "phase_6",
+          "hard_session_cap"
         ],
         "target_outcome": "Hit: one continuous easy run, talkable the whole way."
       },
@@ -6257,7 +6226,8 @@
         "date": "2027-02-08",
         "template_id": "aer_5000_r0_x1",
         "reason_codes": [
-          "phase_6"
+          "phase_6",
+          "hard_session_cap"
         ],
         "target_outcome": "Hit: one continuous easy run, talkable the whole way."
       },
@@ -6265,14 +6235,14 @@
         "week_number": 43,
         "day_of_week": "Tuesday",
         "date": "2027-02-09",
-        "template_id": "se_400_r90_x6",
+        "template_id": "an_400_r45_x6",
         "reason_codes": [
           "phase_6",
-          "phase_secondary",
-          "priority_speed_endurance",
-          "capacity_weight"
+          "phase_primary",
+          "priority_anaerobic_capacity",
+          "hard_session_cap"
         ],
-        "target_outcome": "Hit: reps near goal 800 pace (1:55.0) with the rest kept."
+        "target_outcome": "Hit: broken 800s near goal 800 pace (1:55.0) or faster, short rest kept."
       },
       {
         "week_number": 43,
@@ -6280,7 +6250,8 @@
         "date": "2027-02-10",
         "template_id": "aer_5000_r0_x1",
         "reason_codes": [
-          "phase_6"
+          "phase_6",
+          "hard_session_cap"
         ],
         "target_outcome": "Hit: one continuous easy run, talkable the whole way."
       },
@@ -6288,14 +6259,12 @@
         "week_number": 43,
         "day_of_week": "Thursday",
         "date": "2027-02-11",
-        "template_id": "an_600_r180_x3",
+        "template_id": "rr_400_r240_x2",
         "reason_codes": [
           "phase_6",
-          "phase_primary",
-          "priority_anaerobic_capacity",
-          "capacity_weight"
+          "hard_session_cap"
         ],
-        "target_outcome": "Hit: hard reps completed with the full rest, under control."
+        "target_outcome": "Hit: two reps at goal 800 pace (1:55.0) feel repeatable. Not a 6 \u00d7 400."
       },
       {
         "week_number": 43,
@@ -6304,7 +6273,8 @@
         "template_id": "aer_20000_r0_x1",
         "reason_codes": [
           "phase_6",
-          "weekly_aerobic_long_run"
+          "weekly_aerobic_long_run",
+          "hard_session_cap"
         ],
         "target_outcome": "Hit: one continuous easy 20 km, still talkable, not a long threshold."
       },
@@ -6314,7 +6284,8 @@
         "date": "2027-02-14",
         "template_id": "aer_5000_r0_x1",
         "reason_codes": [
-          "phase_6"
+          "phase_6",
+          "hard_session_cap"
         ],
         "target_outcome": "Hit: one continuous easy run, talkable the whole way."
       },
@@ -6324,7 +6295,8 @@
         "date": "2027-02-15",
         "template_id": "aer_5000_r0_x1",
         "reason_codes": [
-          "phase_6"
+          "phase_6",
+          "hard_session_cap"
         ],
         "target_outcome": "Hit: one continuous easy run, talkable the whole way."
       },
@@ -6332,14 +6304,14 @@
         "week_number": 44,
         "day_of_week": "Tuesday",
         "date": "2027-02-16",
-        "template_id": "se_400_r90_x6",
+        "template_id": "se_500_r120_x4",
         "reason_codes": [
           "phase_6",
           "phase_secondary",
           "priority_speed_endurance",
-          "capacity_weight"
+          "hard_session_cap"
         ],
-        "target_outcome": "Hit: reps near goal 800 pace (1:55.0) with the rest kept."
+        "target_outcome": "Hit: reps near goal 800 pace (1:55.0). Four reps is the cap."
       },
       {
         "week_number": 44,
@@ -6347,7 +6319,8 @@
         "date": "2027-02-17",
         "template_id": "aer_5000_r0_x1",
         "reason_codes": [
-          "phase_6"
+          "phase_6",
+          "hard_session_cap"
         ],
         "target_outcome": "Hit: one continuous easy run, talkable the whole way."
       },
@@ -6355,14 +6328,14 @@
         "week_number": 44,
         "day_of_week": "Thursday",
         "date": "2027-02-18",
-        "template_id": "an_400_r45_x6",
+        "template_id": "an_600_r180_x3",
         "reason_codes": [
           "phase_6",
           "phase_primary",
           "priority_anaerobic_capacity",
-          "capacity_weight"
+          "hard_session_cap"
         ],
-        "target_outcome": "Hit: broken 800s near goal 800 pace (1:55.0) or faster, short rest kept."
+        "target_outcome": "Hit: hard reps completed with the full rest, under control."
       },
       {
         "week_number": 44,
@@ -6371,7 +6344,8 @@
         "template_id": "aer_20000_r0_x1",
         "reason_codes": [
           "phase_6",
-          "weekly_aerobic_long_run"
+          "weekly_aerobic_long_run",
+          "hard_session_cap"
         ],
         "target_outcome": "Hit: one continuous easy 20 km, still talkable, not a long threshold."
       },
@@ -8030,7 +8004,8 @@
         "reason_codes": [
           "phase_3",
           "phase_secondary",
-          "hard_session_cap"
+          "ten_percent_easier_template",
+          "weekly_distance_cap"
         ],
         "target_outcome": "Hit: one continuous easy run, talkable the whole way."
       },
@@ -8042,7 +8017,8 @@
         "reason_codes": [
           "phase_3",
           "phase_secondary",
-          "hard_session_cap"
+          "ten_percent_easier_template",
+          "weekly_distance_cap"
         ],
         "target_outcome": "Hit: one continuous easy run, talkable the whole way."
       },
@@ -8050,13 +8026,15 @@
         "week_number": 21,
         "day_of_week": "Tuesday",
         "date": "2026-09-08",
-        "template_id": "spd_150_r150_x8",
+        "template_id": "ap_600_r75_x6",
         "reason_codes": [
           "phase_3",
-          "phase_secondary",
-          "hard_session_cap"
+          "phase_primary",
+          "capacity_weight",
+          "ten_percent_easier_template",
+          "weekly_distance_cap"
         ],
-        "target_outcome": "Hit: reps at 20.7 s or faster, the short-rep goal pace for 1:55.0, and rest stays long."
+        "target_outcome": "Hit: strong reps on the aerobic-power line, slower than goal 800 pace (1:55.0). Breathing is the limiter."
       },
       {
         "week_number": 21,
@@ -8066,7 +8044,8 @@
         "reason_codes": [
           "phase_3",
           "phase_secondary",
-          "hard_session_cap"
+          "ten_percent_easier_template",
+          "weekly_distance_cap"
         ],
         "target_outcome": "Hit: one continuous easy run, talkable the whole way."
       },
@@ -8074,25 +8053,28 @@
         "week_number": 21,
         "day_of_week": "Thursday",
         "date": "2026-09-10",
-        "template_id": "rr_300_r180_x3",
+        "template_id": "thr_1000_r60_x5",
         "reason_codes": [
           "phase_3",
-          "hard_session_cap"
+          "phase_primary",
+          "ten_percent_easier_template",
+          "weekly_distance_cap"
         ],
-        "target_outcome": "Hit: three reps at goal 800 pace (1:55.0), then stop."
+        "target_outcome": "Hit: comfortably hard, on the threshold line, not goal 800 pace (1:55.0)."
       },
       {
         "week_number": 21,
         "day_of_week": "Saturday",
         "date": "2026-09-12",
-        "template_id": "aer_19500_r0_x1",
+        "template_id": "aer_15500_r0_x1",
         "reason_codes": [
           "phase_3",
           "phase_secondary",
           "weekly_aerobic_long_run",
-          "hard_session_cap"
+          "ten_percent_easier_template",
+          "weekly_distance_cap"
         ],
-        "target_outcome": "Hit: one continuous easy 19.5 km, still talkable, not a long threshold."
+        "target_outcome": "Hit: one continuous easy 15.5 km, still talkable, not a long threshold."
       },
       {
         "week_number": 22,
@@ -8101,8 +8083,7 @@
         "template_id": "aer_5000_r0_x1",
         "reason_codes": [
           "phase_3",
-          "phase_secondary",
-          "hard_session_cap"
+          "phase_secondary"
         ],
         "target_outcome": "Hit: one continuous easy run, talkable the whole way."
       },
@@ -8113,8 +8094,7 @@
         "template_id": "aer_5000_r0_x1",
         "reason_codes": [
           "phase_3",
-          "phase_secondary",
-          "hard_session_cap"
+          "phase_secondary"
         ],
         "target_outcome": "Hit: one continuous easy run, talkable the whole way."
       },
@@ -8122,12 +8102,13 @@
         "week_number": 22,
         "day_of_week": "Tuesday",
         "date": "2026-09-15",
-        "template_id": "an_600_r180_x3",
+        "template_id": "ap_600_r75_x6",
         "reason_codes": [
           "phase_3",
-          "hard_session_cap"
+          "phase_primary",
+          "capacity_weight"
         ],
-        "target_outcome": "Hit: hard reps completed with the full rest, under control."
+        "target_outcome": "Hit: strong reps on the aerobic-power line, slower than goal 800 pace (1:55.0). Breathing is the limiter."
       },
       {
         "week_number": 22,
@@ -8136,8 +8117,7 @@
         "template_id": "aer_5000_r0_x1",
         "reason_codes": [
           "phase_3",
-          "phase_secondary",
-          "hard_session_cap"
+          "phase_secondary"
         ],
         "target_outcome": "Hit: one continuous easy run, talkable the whole way."
       },
@@ -8145,25 +8125,24 @@
         "week_number": 22,
         "day_of_week": "Thursday",
         "date": "2026-09-17",
-        "template_id": "mv_80_r180_x8",
+        "template_id": "thr_1200_r60_x4",
         "reason_codes": [
           "phase_3",
-          "hard_session_cap"
+          "phase_primary"
         ],
-        "target_outcome": "Hit: short fast reps at 9.4 s, the short-rep goal pace for 1:55.0, with full recovery. Form holds."
+        "target_outcome": "Hit: comfortably hard cruise reps on the threshold line, not a quality 800 day."
       },
       {
         "week_number": 22,
         "day_of_week": "Saturday",
         "date": "2026-09-19",
-        "template_id": "aer_20000_r0_x1",
+        "template_id": "aer_16000_r0_x1",
         "reason_codes": [
           "phase_3",
           "phase_secondary",
-          "weekly_aerobic_long_run",
-          "hard_session_cap"
+          "weekly_aerobic_long_run"
         ],
-        "target_outcome": "Hit: one continuous easy 20 km, still talkable, not a long threshold."
+        "target_outcome": "Hit: one continuous easy 16 km, still talkable, not a long threshold."
       },
       {
         "week_number": 23,
@@ -8172,8 +8151,7 @@
         "template_id": "aer_5000_r0_x1",
         "reason_codes": [
           "phase_3",
-          "phase_secondary",
-          "hard_session_cap"
+          "phase_secondary"
         ],
         "target_outcome": "Hit: one continuous easy run, talkable the whole way."
       },
@@ -8184,8 +8162,7 @@
         "template_id": "aer_5000_r0_x1",
         "reason_codes": [
           "phase_3",
-          "phase_secondary",
-          "hard_session_cap"
+          "phase_secondary"
         ],
         "target_outcome": "Hit: one continuous easy run, talkable the whole way."
       },
@@ -8193,12 +8170,13 @@
         "week_number": 23,
         "day_of_week": "Tuesday",
         "date": "2026-09-22",
-        "template_id": "se_500_r120_x4",
+        "template_id": "ap_600_r75_x6",
         "reason_codes": [
           "phase_3",
-          "hard_session_cap"
+          "phase_primary",
+          "capacity_weight"
         ],
-        "target_outcome": "Hit: reps near goal 800 pace (1:55.0). Four reps is the cap."
+        "target_outcome": "Hit: strong reps on the aerobic-power line, slower than goal 800 pace (1:55.0). Breathing is the limiter."
       },
       {
         "week_number": 23,
@@ -8207,8 +8185,7 @@
         "template_id": "aer_5000_r0_x1",
         "reason_codes": [
           "phase_3",
-          "phase_secondary",
-          "hard_session_cap"
+          "phase_secondary"
         ],
         "target_outcome": "Hit: one continuous easy run, talkable the whole way."
       },
@@ -8216,25 +8193,24 @@
         "week_number": 23,
         "day_of_week": "Thursday",
         "date": "2026-09-24",
-        "template_id": "rr_300_r180_x3",
+        "template_id": "thr_1000_r60_x5",
         "reason_codes": [
           "phase_3",
-          "hard_session_cap"
+          "phase_primary"
         ],
-        "target_outcome": "Hit: three reps at goal 800 pace (1:55.0), then stop."
+        "target_outcome": "Hit: comfortably hard, on the threshold line, not goal 800 pace (1:55.0)."
       },
       {
         "week_number": 23,
         "day_of_week": "Saturday",
         "date": "2026-09-26",
-        "template_id": "aer_20000_r0_x1",
+        "template_id": "aer_16500_r0_x1",
         "reason_codes": [
           "phase_3",
           "phase_secondary",
-          "weekly_aerobic_long_run",
-          "hard_session_cap"
+          "weekly_aerobic_long_run"
         ],
-        "target_outcome": "Hit: one continuous easy 20 km, still talkable, not a long threshold."
+        "target_outcome": "Hit: one continuous easy 16.5 km, still talkable, not a long threshold."
       },
       {
         "week_number": 24,
@@ -8243,8 +8219,7 @@
         "template_id": "aer_5000_r0_x1",
         "reason_codes": [
           "phase_3",
-          "phase_secondary",
-          "hard_session_cap"
+          "phase_secondary"
         ],
         "target_outcome": "Hit: one continuous easy run, talkable the whole way."
       },
@@ -8255,8 +8230,7 @@
         "template_id": "aer_5000_r0_x1",
         "reason_codes": [
           "phase_3",
-          "phase_secondary",
-          "hard_session_cap"
+          "phase_secondary"
         ],
         "target_outcome": "Hit: one continuous easy run, talkable the whole way."
       },
@@ -8264,12 +8238,13 @@
         "week_number": 24,
         "day_of_week": "Tuesday",
         "date": "2026-09-29",
-        "template_id": "se_400_r90_x6",
+        "template_id": "ap_600_r75_x6",
         "reason_codes": [
           "phase_3",
-          "hard_session_cap"
+          "phase_primary",
+          "capacity_weight"
         ],
-        "target_outcome": "Hit: reps near goal 800 pace (1:55.0) with the rest kept."
+        "target_outcome": "Hit: strong reps on the aerobic-power line, slower than goal 800 pace (1:55.0). Breathing is the limiter."
       },
       {
         "week_number": 24,
@@ -8278,8 +8253,7 @@
         "template_id": "aer_5000_r0_x1",
         "reason_codes": [
           "phase_3",
-          "phase_secondary",
-          "hard_session_cap"
+          "phase_secondary"
         ],
         "target_outcome": "Hit: one continuous easy run, talkable the whole way."
       },
@@ -8287,25 +8261,24 @@
         "week_number": 24,
         "day_of_week": "Thursday",
         "date": "2026-10-01",
-        "template_id": "rr_300_r180_x3",
+        "template_id": "thr_1200_r60_x4",
         "reason_codes": [
           "phase_3",
-          "hard_session_cap"
+          "phase_primary"
         ],
-        "target_outcome": "Hit: three reps at goal 800 pace (1:55.0), then stop."
+        "target_outcome": "Hit: comfortably hard cruise reps on the threshold line, not a quality 800 day."
       },
       {
         "week_number": 24,
         "day_of_week": "Saturday",
         "date": "2026-10-03",
-        "template_id": "aer_20000_r0_x1",
+        "template_id": "aer_17000_r0_x1",
         "reason_codes": [
           "phase_3",
           "phase_secondary",
-          "weekly_aerobic_long_run",
-          "hard_session_cap"
+          "weekly_aerobic_long_run"
         ],
-        "target_outcome": "Hit: one continuous easy 20 km, still talkable, not a long threshold."
+        "target_outcome": "Hit: one continuous easy 17 km, still talkable, not a long threshold."
       },
       {
         "week_number": 25,
@@ -8314,8 +8287,7 @@
         "template_id": "aer_5000_r0_x1",
         "reason_codes": [
           "phase_3",
-          "phase_secondary",
-          "hard_session_cap"
+          "phase_secondary"
         ],
         "target_outcome": "Hit: one continuous easy run, talkable the whole way."
       },
@@ -8326,8 +8298,7 @@
         "template_id": "aer_5000_r0_x1",
         "reason_codes": [
           "phase_3",
-          "phase_secondary",
-          "hard_session_cap"
+          "phase_secondary"
         ],
         "target_outcome": "Hit: one continuous easy run, talkable the whole way."
       },
@@ -8335,12 +8306,13 @@
         "week_number": 25,
         "day_of_week": "Tuesday",
         "date": "2026-10-06",
-        "template_id": "se_500_r120_x4",
+        "template_id": "ap_600_r75_x6",
         "reason_codes": [
           "phase_3",
-          "hard_session_cap"
+          "phase_primary",
+          "capacity_weight"
         ],
-        "target_outcome": "Hit: reps near goal 800 pace (1:55.0). Four reps is the cap."
+        "target_outcome": "Hit: strong reps on the aerobic-power line, slower than goal 800 pace (1:55.0). Breathing is the limiter."
       },
       {
         "week_number": 25,
@@ -8349,8 +8321,7 @@
         "template_id": "aer_5000_r0_x1",
         "reason_codes": [
           "phase_3",
-          "phase_secondary",
-          "hard_session_cap"
+          "phase_secondary"
         ],
         "target_outcome": "Hit: one continuous easy run, talkable the whole way."
       },
@@ -8358,25 +8329,24 @@
         "week_number": 25,
         "day_of_week": "Thursday",
         "date": "2026-10-08",
-        "template_id": "an_600_r180_x3",
+        "template_id": "thr_1000_r60_x5",
         "reason_codes": [
           "phase_3",
-          "hard_session_cap"
+          "phase_primary"
         ],
-        "target_outcome": "Hit: hard reps completed with the full rest, under control."
+        "target_outcome": "Hit: comfortably hard, on the threshold line, not goal 800 pace (1:55.0)."
       },
       {
         "week_number": 25,
         "day_of_week": "Saturday",
         "date": "2026-10-10",
-        "template_id": "aer_20000_r0_x1",
+        "template_id": "aer_17500_r0_x1",
         "reason_codes": [
           "phase_3",
           "phase_secondary",
-          "weekly_aerobic_long_run",
-          "hard_session_cap"
+          "weekly_aerobic_long_run"
         ],
-        "target_outcome": "Hit: one continuous easy 20 km, still talkable, not a long threshold."
+        "target_outcome": "Hit: one continuous easy 17.5 km, still talkable, not a long threshold."
       },
       {
         "week_number": 26,
@@ -8385,8 +8355,7 @@
         "template_id": "aer_5000_r0_x1",
         "reason_codes": [
           "phase_3",
-          "phase_secondary",
-          "hard_session_cap"
+          "phase_secondary"
         ],
         "target_outcome": "Hit: one continuous easy run, talkable the whole way."
       },
@@ -8397,8 +8366,7 @@
         "template_id": "aer_5000_r0_x1",
         "reason_codes": [
           "phase_3",
-          "phase_secondary",
-          "hard_session_cap"
+          "phase_secondary"
         ],
         "target_outcome": "Hit: one continuous easy run, talkable the whole way."
       },
@@ -8410,8 +8378,7 @@
         "reason_codes": [
           "phase_3",
           "phase_primary",
-          "capacity_weight",
-          "hard_session_cap"
+          "capacity_weight"
         ],
         "target_outcome": "Hit: strong reps on the aerobic-power line, slower than goal 800 pace (1:55.0). Breathing is the limiter."
       },
@@ -8422,8 +8389,7 @@
         "template_id": "aer_5000_r0_x1",
         "reason_codes": [
           "phase_3",
-          "phase_secondary",
-          "hard_session_cap"
+          "phase_secondary"
         ],
         "target_outcome": "Hit: one continuous easy run, talkable the whole way."
       },
@@ -8431,25 +8397,24 @@
         "week_number": 26,
         "day_of_week": "Thursday",
         "date": "2026-10-15",
-        "template_id": "rr_300_r180_x3",
+        "template_id": "thr_1200_r60_x4",
         "reason_codes": [
           "phase_3",
-          "hard_session_cap"
+          "phase_primary"
         ],
-        "target_outcome": "Hit: three reps at goal 800 pace (1:55.0), then stop."
+        "target_outcome": "Hit: comfortably hard cruise reps on the threshold line, not a quality 800 day."
       },
       {
         "week_number": 26,
         "day_of_week": "Saturday",
         "date": "2026-10-17",
-        "template_id": "aer_20000_r0_x1",
+        "template_id": "aer_18000_r0_x1",
         "reason_codes": [
           "phase_3",
           "phase_secondary",
-          "weekly_aerobic_long_run",
-          "hard_session_cap"
+          "weekly_aerobic_long_run"
         ],
-        "target_outcome": "Hit: one continuous easy 20 km, still talkable, not a long threshold."
+        "target_outcome": "Hit: one continuous easy 18 km, still talkable, not a long threshold."
       },
       {
         "week_number": 27,
@@ -8458,8 +8423,7 @@
         "template_id": "aer_5000_r0_x1",
         "reason_codes": [
           "phase_3",
-          "phase_secondary",
-          "hard_session_cap"
+          "phase_secondary"
         ],
         "target_outcome": "Hit: one continuous easy run, talkable the whole way."
       },
@@ -8470,8 +8434,7 @@
         "template_id": "aer_5000_r0_x1",
         "reason_codes": [
           "phase_3",
-          "phase_secondary",
-          "hard_session_cap"
+          "phase_secondary"
         ],
         "target_outcome": "Hit: one continuous easy run, talkable the whole way."
       },
@@ -8479,12 +8442,13 @@
         "week_number": 27,
         "day_of_week": "Tuesday",
         "date": "2026-10-20",
-        "template_id": "mv_60_r120_x10",
+        "template_id": "ap_600_r75_x6",
         "reason_codes": [
           "phase_3",
-          "hard_session_cap"
+          "phase_primary",
+          "capacity_weight"
         ],
-        "target_outcome": "Hit: fast reps at 7.1 s, the short-rep goal pace for 1:55.0, from a rolling start. Form holds. Stop the set if form breaks."
+        "target_outcome": "Hit: strong reps on the aerobic-power line, slower than goal 800 pace (1:55.0). Breathing is the limiter."
       },
       {
         "week_number": 27,
@@ -8493,8 +8457,7 @@
         "template_id": "aer_5000_r0_x1",
         "reason_codes": [
           "phase_3",
-          "phase_secondary",
-          "hard_session_cap"
+          "phase_secondary"
         ],
         "target_outcome": "Hit: one continuous easy run, talkable the whole way."
       },
@@ -8502,26 +8465,24 @@
         "week_number": 27,
         "day_of_week": "Thursday",
         "date": "2026-10-22",
-        "template_id": "thr_1200_r60_x4",
+        "template_id": "thr_1000_r60_x5",
         "reason_codes": [
           "phase_3",
-          "phase_primary",
-          "hard_session_cap"
+          "phase_primary"
         ],
-        "target_outcome": "Hit: comfortably hard cruise reps on the threshold line, not a quality 800 day."
+        "target_outcome": "Hit: comfortably hard, on the threshold line, not goal 800 pace (1:55.0)."
       },
       {
         "week_number": 27,
         "day_of_week": "Saturday",
         "date": "2026-10-24",
-        "template_id": "aer_20000_r0_x1",
+        "template_id": "aer_18500_r0_x1",
         "reason_codes": [
           "phase_3",
           "phase_secondary",
-          "weekly_aerobic_long_run",
-          "hard_session_cap"
+          "weekly_aerobic_long_run"
         ],
-        "target_outcome": "Hit: one continuous easy 20 km, still talkable, not a long threshold."
+        "target_outcome": "Hit: one continuous easy 18.5 km, still talkable, not a long threshold."
       },
       {
         "week_number": 28,
@@ -8530,8 +8491,7 @@
         "template_id": "aer_5000_r0_x1",
         "reason_codes": [
           "phase_3",
-          "phase_secondary",
-          "hard_session_cap"
+          "phase_secondary"
         ],
         "target_outcome": "Hit: one continuous easy run, talkable the whole way."
       },
@@ -8542,8 +8502,7 @@
         "template_id": "aer_5000_r0_x1",
         "reason_codes": [
           "phase_3",
-          "phase_secondary",
-          "hard_session_cap"
+          "phase_secondary"
         ],
         "target_outcome": "Hit: one continuous easy run, talkable the whole way."
       },
@@ -8551,12 +8510,13 @@
         "week_number": 28,
         "day_of_week": "Tuesday",
         "date": "2026-10-27",
-        "template_id": "se_400_r90_x6",
+        "template_id": "ap_600_r75_x6",
         "reason_codes": [
           "phase_3",
-          "hard_session_cap"
+          "phase_primary",
+          "capacity_weight"
         ],
-        "target_outcome": "Hit: reps near goal 800 pace (1:55.0) with the rest kept."
+        "target_outcome": "Hit: strong reps on the aerobic-power line, slower than goal 800 pace (1:55.0). Breathing is the limiter."
       },
       {
         "week_number": 28,
@@ -8565,8 +8525,7 @@
         "template_id": "aer_5000_r0_x1",
         "reason_codes": [
           "phase_3",
-          "phase_secondary",
-          "hard_session_cap"
+          "phase_secondary"
         ],
         "target_outcome": "Hit: one continuous easy run, talkable the whole way."
       },
@@ -8574,26 +8533,24 @@
         "week_number": 28,
         "day_of_week": "Thursday",
         "date": "2026-10-29",
-        "template_id": "ap_800_r90_x5",
+        "template_id": "thr_1200_r60_x4",
         "reason_codes": [
           "phase_3",
-          "phase_primary",
-          "hard_session_cap"
+          "phase_primary"
         ],
-        "target_outcome": "Hit: strong reps on the aerobic-power line, clearly slower than goal 800 pace (1:55.0). Not a race."
+        "target_outcome": "Hit: comfortably hard cruise reps on the threshold line, not a quality 800 day."
       },
       {
         "week_number": 28,
         "day_of_week": "Saturday",
         "date": "2026-10-31",
-        "template_id": "aer_20000_r0_x1",
+        "template_id": "aer_19000_r0_x1",
         "reason_codes": [
           "phase_3",
           "phase_secondary",
-          "weekly_aerobic_long_run",
-          "hard_session_cap"
+          "weekly_aerobic_long_run"
         ],
-        "target_outcome": "Hit: one continuous easy 20 km, still talkable, not a long threshold."
+        "target_outcome": "Hit: one continuous easy 19 km, still talkable, not a long threshold."
       },
       {
         "week_number": 29,
@@ -8602,8 +8559,7 @@
         "template_id": "aer_5000_r0_x1",
         "reason_codes": [
           "phase_3",
-          "phase_secondary",
-          "hard_session_cap"
+          "phase_secondary"
         ],
         "target_outcome": "Hit: one continuous easy run, talkable the whole way."
       },
@@ -8614,8 +8570,7 @@
         "template_id": "aer_5000_r0_x1",
         "reason_codes": [
           "phase_3",
-          "phase_secondary",
-          "hard_session_cap"
+          "phase_secondary"
         ],
         "target_outcome": "Hit: one continuous easy run, talkable the whole way."
       },
@@ -8623,12 +8578,13 @@
         "week_number": 29,
         "day_of_week": "Tuesday",
         "date": "2026-11-03",
-        "template_id": "se_400_r90_x6",
+        "template_id": "ap_600_r75_x6",
         "reason_codes": [
           "phase_3",
-          "hard_session_cap"
+          "phase_primary",
+          "capacity_weight"
         ],
-        "target_outcome": "Hit: reps near goal 800 pace (1:55.0) with the rest kept."
+        "target_outcome": "Hit: strong reps on the aerobic-power line, slower than goal 800 pace (1:55.0). Breathing is the limiter."
       },
       {
         "week_number": 29,
@@ -8637,8 +8593,7 @@
         "template_id": "aer_5000_r0_x1",
         "reason_codes": [
           "phase_3",
-          "phase_secondary",
-          "hard_session_cap"
+          "phase_secondary"
         ],
         "target_outcome": "Hit: one continuous easy run, talkable the whole way."
       },
@@ -8649,8 +8604,7 @@
         "template_id": "thr_1000_r60_x5",
         "reason_codes": [
           "phase_3",
-          "phase_primary",
-          "hard_session_cap"
+          "phase_primary"
         ],
         "target_outcome": "Hit: comfortably hard, on the threshold line, not goal 800 pace (1:55.0)."
       },
@@ -8658,14 +8612,13 @@
         "week_number": 29,
         "day_of_week": "Saturday",
         "date": "2026-11-07",
-        "template_id": "aer_20000_r0_x1",
+        "template_id": "aer_19500_r0_x1",
         "reason_codes": [
           "phase_3",
           "phase_secondary",
-          "weekly_aerobic_long_run",
-          "hard_session_cap"
+          "weekly_aerobic_long_run"
         ],
-        "target_outcome": "Hit: one continuous easy 20 km, still talkable, not a long threshold."
+        "target_outcome": "Hit: one continuous easy 19.5 km, still talkable, not a long threshold."
       },
       {
         "week_number": 30,
@@ -9511,7 +9464,8 @@
         "date": "2027-01-31",
         "template_id": "aer_5000_r0_x1",
         "reason_codes": [
-          "phase_6"
+          "phase_6",
+          "hard_session_cap"
         ],
         "target_outcome": "Hit: one continuous easy run, talkable the whole way."
       },
@@ -9521,7 +9475,8 @@
         "date": "2027-02-01",
         "template_id": "aer_5000_r0_x1",
         "reason_codes": [
-          "phase_6"
+          "phase_6",
+          "hard_session_cap"
         ],
         "target_outcome": "Hit: one continuous easy run, talkable the whole way."
       },
@@ -9529,14 +9484,14 @@
         "week_number": 42,
         "day_of_week": "Tuesday",
         "date": "2027-02-02",
-        "template_id": "se_400_r90_x6",
+        "template_id": "an_600_r180_x3",
         "reason_codes": [
           "phase_6",
-          "phase_secondary",
-          "priority_speed_endurance",
-          "capacity_weight"
+          "phase_primary",
+          "priority_anaerobic_capacity",
+          "hard_session_cap"
         ],
-        "target_outcome": "Hit: reps near goal 800 pace (1:55.0) with the rest kept."
+        "target_outcome": "Hit: hard reps completed with the full rest, under control."
       },
       {
         "week_number": 42,
@@ -9544,7 +9499,8 @@
         "date": "2027-02-03",
         "template_id": "aer_5000_r0_x1",
         "reason_codes": [
-          "phase_6"
+          "phase_6",
+          "hard_session_cap"
         ],
         "target_outcome": "Hit: one continuous easy run, talkable the whole way."
       },
@@ -9552,14 +9508,12 @@
         "week_number": 42,
         "day_of_week": "Thursday",
         "date": "2027-02-04",
-        "template_id": "an_400_r45_x6",
+        "template_id": "rr_300_r180_x3",
         "reason_codes": [
           "phase_6",
-          "phase_primary",
-          "priority_anaerobic_capacity",
-          "capacity_weight"
+          "hard_session_cap"
         ],
-        "target_outcome": "Hit: broken 800s near goal 800 pace (1:55.0) or faster, short rest kept."
+        "target_outcome": "Hit: three reps at goal 800 pace (1:55.0), then stop."
       },
       {
         "week_number": 42,
@@ -9568,7 +9522,8 @@
         "template_id": "aer_20000_r0_x1",
         "reason_codes": [
           "phase_6",
-          "weekly_aerobic_long_run"
+          "weekly_aerobic_long_run",
+          "hard_session_cap"
         ],
         "target_outcome": "Hit: one continuous easy 20 km, still talkable, not a long threshold."
       },
@@ -9578,7 +9533,8 @@
         "date": "2027-02-07",
         "template_id": "aer_5000_r0_x1",
         "reason_codes": [
-          "phase_6"
+          "phase_6",
+          "hard_session_cap"
         ],
         "target_outcome": "Hit: one continuous easy run, talkable the whole way."
       },
@@ -9588,7 +9544,8 @@
         "date": "2027-02-08",
         "template_id": "aer_5000_r0_x1",
         "reason_codes": [
-          "phase_6"
+          "phase_6",
+          "hard_session_cap"
         ],
         "target_outcome": "Hit: one continuous easy run, talkable the whole way."
       },
@@ -9596,14 +9553,14 @@
         "week_number": 43,
         "day_of_week": "Tuesday",
         "date": "2027-02-09",
-        "template_id": "se_400_r90_x6",
+        "template_id": "an_400_r45_x6",
         "reason_codes": [
           "phase_6",
-          "phase_secondary",
-          "priority_speed_endurance",
-          "capacity_weight"
+          "phase_primary",
+          "priority_anaerobic_capacity",
+          "hard_session_cap"
         ],
-        "target_outcome": "Hit: reps near goal 800 pace (1:55.0) with the rest kept."
+        "target_outcome": "Hit: broken 800s near goal 800 pace (1:55.0) or faster, short rest kept."
       },
       {
         "week_number": 43,
@@ -9611,7 +9568,8 @@
         "date": "2027-02-10",
         "template_id": "aer_5000_r0_x1",
         "reason_codes": [
-          "phase_6"
+          "phase_6",
+          "hard_session_cap"
         ],
         "target_outcome": "Hit: one continuous easy run, talkable the whole way."
       },
@@ -9619,14 +9577,12 @@
         "week_number": 43,
         "day_of_week": "Thursday",
         "date": "2027-02-11",
-        "template_id": "an_600_r180_x3",
+        "template_id": "rr_400_r240_x2",
         "reason_codes": [
           "phase_6",
-          "phase_primary",
-          "priority_anaerobic_capacity",
-          "capacity_weight"
+          "hard_session_cap"
         ],
-        "target_outcome": "Hit: hard reps completed with the full rest, under control."
+        "target_outcome": "Hit: two reps at goal 800 pace (1:55.0) feel repeatable. Not a 6 \u00d7 400."
       },
       {
         "week_number": 43,
@@ -9635,7 +9591,8 @@
         "template_id": "aer_20000_r0_x1",
         "reason_codes": [
           "phase_6",
-          "weekly_aerobic_long_run"
+          "weekly_aerobic_long_run",
+          "hard_session_cap"
         ],
         "target_outcome": "Hit: one continuous easy 20 km, still talkable, not a long threshold."
       },
@@ -9645,7 +9602,8 @@
         "date": "2027-02-14",
         "template_id": "aer_5000_r0_x1",
         "reason_codes": [
-          "phase_6"
+          "phase_6",
+          "hard_session_cap"
         ],
         "target_outcome": "Hit: one continuous easy run, talkable the whole way."
       },
@@ -9655,7 +9613,8 @@
         "date": "2027-02-15",
         "template_id": "aer_5000_r0_x1",
         "reason_codes": [
-          "phase_6"
+          "phase_6",
+          "hard_session_cap"
         ],
         "target_outcome": "Hit: one continuous easy run, talkable the whole way."
       },
@@ -9663,14 +9622,14 @@
         "week_number": 44,
         "day_of_week": "Tuesday",
         "date": "2027-02-16",
-        "template_id": "se_400_r90_x6",
+        "template_id": "se_500_r120_x4",
         "reason_codes": [
           "phase_6",
           "phase_secondary",
           "priority_speed_endurance",
-          "capacity_weight"
+          "hard_session_cap"
         ],
-        "target_outcome": "Hit: reps near goal 800 pace (1:55.0) with the rest kept."
+        "target_outcome": "Hit: reps near goal 800 pace (1:55.0). Four reps is the cap."
       },
       {
         "week_number": 44,
@@ -9678,7 +9637,8 @@
         "date": "2027-02-17",
         "template_id": "aer_5000_r0_x1",
         "reason_codes": [
-          "phase_6"
+          "phase_6",
+          "hard_session_cap"
         ],
         "target_outcome": "Hit: one continuous easy run, talkable the whole way."
       },
@@ -9686,14 +9646,14 @@
         "week_number": 44,
         "day_of_week": "Thursday",
         "date": "2027-02-18",
-        "template_id": "an_400_r45_x6",
+        "template_id": "an_600_r180_x3",
         "reason_codes": [
           "phase_6",
           "phase_primary",
           "priority_anaerobic_capacity",
-          "capacity_weight"
+          "hard_session_cap"
         ],
-        "target_outcome": "Hit: broken 800s near goal 800 pace (1:55.0) or faster, short rest kept."
+        "target_outcome": "Hit: hard reps completed with the full rest, under control."
       },
       {
         "week_number": 44,
@@ -9702,7 +9662,8 @@
         "template_id": "aer_20000_r0_x1",
         "reason_codes": [
           "phase_6",
-          "weekly_aerobic_long_run"
+          "weekly_aerobic_long_run",
+          "hard_session_cap"
         ],
         "target_outcome": "Hit: one continuous easy 20 km, still talkable, not a long threshold."
       },
@@ -11361,7 +11322,8 @@
         "reason_codes": [
           "phase_3",
           "phase_secondary",
-          "hard_session_cap"
+          "ten_percent_easier_template",
+          "weekly_distance_cap"
         ],
         "target_outcome": "Hit: one continuous easy run, talkable the whole way."
       },
@@ -11373,7 +11335,8 @@
         "reason_codes": [
           "phase_3",
           "phase_secondary",
-          "hard_session_cap"
+          "ten_percent_easier_template",
+          "weekly_distance_cap"
         ],
         "target_outcome": "Hit: one continuous easy run, talkable the whole way."
       },
@@ -11381,13 +11344,15 @@
         "week_number": 21,
         "day_of_week": "Tuesday",
         "date": "2026-09-08",
-        "template_id": "spd_150_r150_x8",
+        "template_id": "ap_600_r75_x6",
         "reason_codes": [
           "phase_3",
-          "phase_secondary",
-          "hard_session_cap"
+          "phase_primary",
+          "capacity_weight",
+          "ten_percent_easier_template",
+          "weekly_distance_cap"
         ],
-        "target_outcome": "Hit: reps at 20.7 s or faster, the short-rep goal pace for 1:55.0, and rest stays long."
+        "target_outcome": "Hit: strong reps on the aerobic-power line, slower than goal 800 pace (1:55.0). Breathing is the limiter."
       },
       {
         "week_number": 21,
@@ -11397,7 +11362,8 @@
         "reason_codes": [
           "phase_3",
           "phase_secondary",
-          "hard_session_cap"
+          "ten_percent_easier_template",
+          "weekly_distance_cap"
         ],
         "target_outcome": "Hit: one continuous easy run, talkable the whole way."
       },
@@ -11405,25 +11371,28 @@
         "week_number": 21,
         "day_of_week": "Thursday",
         "date": "2026-09-10",
-        "template_id": "rr_300_r180_x3",
+        "template_id": "thr_1000_r60_x5",
         "reason_codes": [
           "phase_3",
-          "hard_session_cap"
+          "phase_primary",
+          "ten_percent_easier_template",
+          "weekly_distance_cap"
         ],
-        "target_outcome": "Hit: three reps at goal 800 pace (1:55.0), then stop."
+        "target_outcome": "Hit: comfortably hard, on the threshold line, not goal 800 pace (1:55.0)."
       },
       {
         "week_number": 21,
         "day_of_week": "Saturday",
         "date": "2026-09-12",
-        "template_id": "aer_19500_r0_x1",
+        "template_id": "aer_15500_r0_x1",
         "reason_codes": [
           "phase_3",
           "phase_secondary",
           "weekly_aerobic_long_run",
-          "hard_session_cap"
+          "ten_percent_easier_template",
+          "weekly_distance_cap"
         ],
-        "target_outcome": "Hit: one continuous easy 19.5 km, still talkable, not a long threshold."
+        "target_outcome": "Hit: one continuous easy 15.5 km, still talkable, not a long threshold."
       },
       {
         "week_number": 22,
@@ -11432,8 +11401,7 @@
         "template_id": "aer_5000_r0_x1",
         "reason_codes": [
           "phase_3",
-          "phase_secondary",
-          "hard_session_cap"
+          "phase_secondary"
         ],
         "target_outcome": "Hit: one continuous easy run, talkable the whole way."
       },
@@ -11444,8 +11412,7 @@
         "template_id": "aer_5000_r0_x1",
         "reason_codes": [
           "phase_3",
-          "phase_secondary",
-          "hard_session_cap"
+          "phase_secondary"
         ],
         "target_outcome": "Hit: one continuous easy run, talkable the whole way."
       },
@@ -11453,12 +11420,13 @@
         "week_number": 22,
         "day_of_week": "Tuesday",
         "date": "2026-09-15",
-        "template_id": "an_600_r180_x3",
+        "template_id": "ap_600_r75_x6",
         "reason_codes": [
           "phase_3",
-          "hard_session_cap"
+          "phase_primary",
+          "capacity_weight"
         ],
-        "target_outcome": "Hit: hard reps completed with the full rest, under control."
+        "target_outcome": "Hit: strong reps on the aerobic-power line, slower than goal 800 pace (1:55.0). Breathing is the limiter."
       },
       {
         "week_number": 22,
@@ -11467,8 +11435,7 @@
         "template_id": "aer_5000_r0_x1",
         "reason_codes": [
           "phase_3",
-          "phase_secondary",
-          "hard_session_cap"
+          "phase_secondary"
         ],
         "target_outcome": "Hit: one continuous easy run, talkable the whole way."
       },
@@ -11476,25 +11443,24 @@
         "week_number": 22,
         "day_of_week": "Thursday",
         "date": "2026-09-17",
-        "template_id": "mv_80_r180_x8",
+        "template_id": "thr_1200_r60_x4",
         "reason_codes": [
           "phase_3",
-          "hard_session_cap"
+          "phase_primary"
         ],
-        "target_outcome": "Hit: short fast reps at 9.4 s, the short-rep goal pace for 1:55.0, with full recovery. Form holds."
+        "target_outcome": "Hit: comfortably hard cruise reps on the threshold line, not a quality 800 day."
       },
       {
         "week_number": 22,
         "day_of_week": "Saturday",
         "date": "2026-09-19",
-        "template_id": "aer_20000_r0_x1",
+        "template_id": "aer_16000_r0_x1",
         "reason_codes": [
           "phase_3",
           "phase_secondary",
-          "weekly_aerobic_long_run",
-          "hard_session_cap"
+          "weekly_aerobic_long_run"
         ],
-        "target_outcome": "Hit: one continuous easy 20 km, still talkable, not a long threshold."
+        "target_outcome": "Hit: one continuous easy 16 km, still talkable, not a long threshold."
       },
       {
         "week_number": 23,
@@ -11503,8 +11469,7 @@
         "template_id": "aer_5000_r0_x1",
         "reason_codes": [
           "phase_3",
-          "phase_secondary",
-          "hard_session_cap"
+          "phase_secondary"
         ],
         "target_outcome": "Hit: one continuous easy run, talkable the whole way."
       },
@@ -11515,8 +11480,7 @@
         "template_id": "aer_5000_r0_x1",
         "reason_codes": [
           "phase_3",
-          "phase_secondary",
-          "hard_session_cap"
+          "phase_secondary"
         ],
         "target_outcome": "Hit: one continuous easy run, talkable the whole way."
       },
@@ -11524,12 +11488,13 @@
         "week_number": 23,
         "day_of_week": "Tuesday",
         "date": "2026-09-22",
-        "template_id": "se_500_r120_x4",
+        "template_id": "ap_600_r75_x6",
         "reason_codes": [
           "phase_3",
-          "hard_session_cap"
+          "phase_primary",
+          "capacity_weight"
         ],
-        "target_outcome": "Hit: reps near goal 800 pace (1:55.0). Four reps is the cap."
+        "target_outcome": "Hit: strong reps on the aerobic-power line, slower than goal 800 pace (1:55.0). Breathing is the limiter."
       },
       {
         "week_number": 23,
@@ -11538,8 +11503,7 @@
         "template_id": "aer_5000_r0_x1",
         "reason_codes": [
           "phase_3",
-          "phase_secondary",
-          "hard_session_cap"
+          "phase_secondary"
         ],
         "target_outcome": "Hit: one continuous easy run, talkable the whole way."
       },
@@ -11547,25 +11511,24 @@
         "week_number": 23,
         "day_of_week": "Thursday",
         "date": "2026-09-24",
-        "template_id": "rr_300_r180_x3",
+        "template_id": "thr_1000_r60_x5",
         "reason_codes": [
           "phase_3",
-          "hard_session_cap"
+          "phase_primary"
         ],
-        "target_outcome": "Hit: three reps at goal 800 pace (1:55.0), then stop."
+        "target_outcome": "Hit: comfortably hard, on the threshold line, not goal 800 pace (1:55.0)."
       },
       {
         "week_number": 23,
         "day_of_week": "Saturday",
         "date": "2026-09-26",
-        "template_id": "aer_20000_r0_x1",
+        "template_id": "aer_16500_r0_x1",
         "reason_codes": [
           "phase_3",
           "phase_secondary",
-          "weekly_aerobic_long_run",
-          "hard_session_cap"
+          "weekly_aerobic_long_run"
         ],
-        "target_outcome": "Hit: one continuous easy 20 km, still talkable, not a long threshold."
+        "target_outcome": "Hit: one continuous easy 16.5 km, still talkable, not a long threshold."
       },
       {
         "week_number": 24,
@@ -11574,8 +11537,7 @@
         "template_id": "aer_5000_r0_x1",
         "reason_codes": [
           "phase_3",
-          "phase_secondary",
-          "hard_session_cap"
+          "phase_secondary"
         ],
         "target_outcome": "Hit: one continuous easy run, talkable the whole way."
       },
@@ -11586,8 +11548,7 @@
         "template_id": "aer_5000_r0_x1",
         "reason_codes": [
           "phase_3",
-          "phase_secondary",
-          "hard_session_cap"
+          "phase_secondary"
         ],
         "target_outcome": "Hit: one continuous easy run, talkable the whole way."
       },
@@ -11595,12 +11556,13 @@
         "week_number": 24,
         "day_of_week": "Tuesday",
         "date": "2026-09-29",
-        "template_id": "se_400_r90_x6",
+        "template_id": "ap_600_r75_x6",
         "reason_codes": [
           "phase_3",
-          "hard_session_cap"
+          "phase_primary",
+          "capacity_weight"
         ],
-        "target_outcome": "Hit: reps near goal 800 pace (1:55.0) with the rest kept."
+        "target_outcome": "Hit: strong reps on the aerobic-power line, slower than goal 800 pace (1:55.0). Breathing is the limiter."
       },
       {
         "week_number": 24,
@@ -11609,8 +11571,7 @@
         "template_id": "aer_5000_r0_x1",
         "reason_codes": [
           "phase_3",
-          "phase_secondary",
-          "hard_session_cap"
+          "phase_secondary"
         ],
         "target_outcome": "Hit: one continuous easy run, talkable the whole way."
       },
@@ -11618,25 +11579,24 @@
         "week_number": 24,
         "day_of_week": "Thursday",
         "date": "2026-10-01",
-        "template_id": "rr_300_r180_x3",
+        "template_id": "thr_1200_r60_x4",
         "reason_codes": [
           "phase_3",
-          "hard_session_cap"
+          "phase_primary"
         ],
-        "target_outcome": "Hit: three reps at goal 800 pace (1:55.0), then stop."
+        "target_outcome": "Hit: comfortably hard cruise reps on the threshold line, not a quality 800 day."
       },
       {
         "week_number": 24,
         "day_of_week": "Saturday",
         "date": "2026-10-03",
-        "template_id": "aer_20000_r0_x1",
+        "template_id": "aer_17000_r0_x1",
         "reason_codes": [
           "phase_3",
           "phase_secondary",
-          "weekly_aerobic_long_run",
-          "hard_session_cap"
+          "weekly_aerobic_long_run"
         ],
-        "target_outcome": "Hit: one continuous easy 20 km, still talkable, not a long threshold."
+        "target_outcome": "Hit: one continuous easy 17 km, still talkable, not a long threshold."
       },
       {
         "week_number": 25,
@@ -11645,8 +11605,7 @@
         "template_id": "aer_5000_r0_x1",
         "reason_codes": [
           "phase_3",
-          "phase_secondary",
-          "hard_session_cap"
+          "phase_secondary"
         ],
         "target_outcome": "Hit: one continuous easy run, talkable the whole way."
       },
@@ -11657,8 +11616,7 @@
         "template_id": "aer_5000_r0_x1",
         "reason_codes": [
           "phase_3",
-          "phase_secondary",
-          "hard_session_cap"
+          "phase_secondary"
         ],
         "target_outcome": "Hit: one continuous easy run, talkable the whole way."
       },
@@ -11666,12 +11624,13 @@
         "week_number": 25,
         "day_of_week": "Tuesday",
         "date": "2026-10-06",
-        "template_id": "se_500_r120_x4",
+        "template_id": "ap_600_r75_x6",
         "reason_codes": [
           "phase_3",
-          "hard_session_cap"
+          "phase_primary",
+          "capacity_weight"
         ],
-        "target_outcome": "Hit: reps near goal 800 pace (1:55.0). Four reps is the cap."
+        "target_outcome": "Hit: strong reps on the aerobic-power line, slower than goal 800 pace (1:55.0). Breathing is the limiter."
       },
       {
         "week_number": 25,
@@ -11680,8 +11639,7 @@
         "template_id": "aer_5000_r0_x1",
         "reason_codes": [
           "phase_3",
-          "phase_secondary",
-          "hard_session_cap"
+          "phase_secondary"
         ],
         "target_outcome": "Hit: one continuous easy run, talkable the whole way."
       },
@@ -11689,25 +11647,24 @@
         "week_number": 25,
         "day_of_week": "Thursday",
         "date": "2026-10-08",
-        "template_id": "an_600_r180_x3",
+        "template_id": "thr_1000_r60_x5",
         "reason_codes": [
           "phase_3",
-          "hard_session_cap"
+          "phase_primary"
         ],
-        "target_outcome": "Hit: hard reps completed with the full rest, under control."
+        "target_outcome": "Hit: comfortably hard, on the threshold line, not goal 800 pace (1:55.0)."
       },
       {
         "week_number": 25,
         "day_of_week": "Saturday",
         "date": "2026-10-10",
-        "template_id": "aer_20000_r0_x1",
+        "template_id": "aer_17500_r0_x1",
         "reason_codes": [
           "phase_3",
           "phase_secondary",
-          "weekly_aerobic_long_run",
-          "hard_session_cap"
+          "weekly_aerobic_long_run"
         ],
-        "target_outcome": "Hit: one continuous easy 20 km, still talkable, not a long threshold."
+        "target_outcome": "Hit: one continuous easy 17.5 km, still talkable, not a long threshold."
       },
       {
         "week_number": 26,
@@ -11716,8 +11673,7 @@
         "template_id": "aer_5000_r0_x1",
         "reason_codes": [
           "phase_3",
-          "phase_secondary",
-          "hard_session_cap"
+          "phase_secondary"
         ],
         "target_outcome": "Hit: one continuous easy run, talkable the whole way."
       },
@@ -11728,8 +11684,7 @@
         "template_id": "aer_5000_r0_x1",
         "reason_codes": [
           "phase_3",
-          "phase_secondary",
-          "hard_session_cap"
+          "phase_secondary"
         ],
         "target_outcome": "Hit: one continuous easy run, talkable the whole way."
       },
@@ -11741,8 +11696,7 @@
         "reason_codes": [
           "phase_3",
           "phase_primary",
-          "capacity_weight",
-          "hard_session_cap"
+          "capacity_weight"
         ],
         "target_outcome": "Hit: strong reps on the aerobic-power line, slower than goal 800 pace (1:55.0). Breathing is the limiter."
       },
@@ -11753,8 +11707,7 @@
         "template_id": "aer_5000_r0_x1",
         "reason_codes": [
           "phase_3",
-          "phase_secondary",
-          "hard_session_cap"
+          "phase_secondary"
         ],
         "target_outcome": "Hit: one continuous easy run, talkable the whole way."
       },
@@ -11762,25 +11715,24 @@
         "week_number": 26,
         "day_of_week": "Thursday",
         "date": "2026-10-15",
-        "template_id": "rr_300_r180_x3",
+        "template_id": "thr_1200_r60_x4",
         "reason_codes": [
           "phase_3",
-          "hard_session_cap"
+          "phase_primary"
         ],
-        "target_outcome": "Hit: three reps at goal 800 pace (1:55.0), then stop."
+        "target_outcome": "Hit: comfortably hard cruise reps on the threshold line, not a quality 800 day."
       },
       {
         "week_number": 26,
         "day_of_week": "Saturday",
         "date": "2026-10-17",
-        "template_id": "aer_20000_r0_x1",
+        "template_id": "aer_18000_r0_x1",
         "reason_codes": [
           "phase_3",
           "phase_secondary",
-          "weekly_aerobic_long_run",
-          "hard_session_cap"
+          "weekly_aerobic_long_run"
         ],
-        "target_outcome": "Hit: one continuous easy 20 km, still talkable, not a long threshold."
+        "target_outcome": "Hit: one continuous easy 18 km, still talkable, not a long threshold."
       },
       {
         "week_number": 27,
@@ -11789,8 +11741,7 @@
         "template_id": "aer_5000_r0_x1",
         "reason_codes": [
           "phase_3",
-          "phase_secondary",
-          "hard_session_cap"
+          "phase_secondary"
         ],
         "target_outcome": "Hit: one continuous easy run, talkable the whole way."
       },
@@ -11801,8 +11752,7 @@
         "template_id": "aer_5000_r0_x1",
         "reason_codes": [
           "phase_3",
-          "phase_secondary",
-          "hard_session_cap"
+          "phase_secondary"
         ],
         "target_outcome": "Hit: one continuous easy run, talkable the whole way."
       },
@@ -11810,12 +11760,13 @@
         "week_number": 27,
         "day_of_week": "Tuesday",
         "date": "2026-10-20",
-        "template_id": "mv_60_r120_x10",
+        "template_id": "ap_600_r75_x6",
         "reason_codes": [
           "phase_3",
-          "hard_session_cap"
+          "phase_primary",
+          "capacity_weight"
         ],
-        "target_outcome": "Hit: fast reps at 7.1 s, the short-rep goal pace for 1:55.0, from a rolling start. Form holds. Stop the set if form breaks."
+        "target_outcome": "Hit: strong reps on the aerobic-power line, slower than goal 800 pace (1:55.0). Breathing is the limiter."
       },
       {
         "week_number": 27,
@@ -11824,8 +11775,7 @@
         "template_id": "aer_5000_r0_x1",
         "reason_codes": [
           "phase_3",
-          "phase_secondary",
-          "hard_session_cap"
+          "phase_secondary"
         ],
         "target_outcome": "Hit: one continuous easy run, talkable the whole way."
       },
@@ -11833,26 +11783,24 @@
         "week_number": 27,
         "day_of_week": "Thursday",
         "date": "2026-10-22",
-        "template_id": "thr_1200_r60_x4",
+        "template_id": "thr_1000_r60_x5",
         "reason_codes": [
           "phase_3",
-          "phase_primary",
-          "hard_session_cap"
+          "phase_primary"
         ],
-        "target_outcome": "Hit: comfortably hard cruise reps on the threshold line, not a quality 800 day."
+        "target_outcome": "Hit: comfortably hard, on the threshold line, not goal 800 pace (1:55.0)."
       },
       {
         "week_number": 27,
         "day_of_week": "Saturday",
         "date": "2026-10-24",
-        "template_id": "aer_20000_r0_x1",
+        "template_id": "aer_18500_r0_x1",
         "reason_codes": [
           "phase_3",
           "phase_secondary",
-          "weekly_aerobic_long_run",
-          "hard_session_cap"
+          "weekly_aerobic_long_run"
         ],
-        "target_outcome": "Hit: one continuous easy 20 km, still talkable, not a long threshold."
+        "target_outcome": "Hit: one continuous easy 18.5 km, still talkable, not a long threshold."
       },
       {
         "week_number": 28,
@@ -11861,8 +11809,7 @@
         "template_id": "aer_5000_r0_x1",
         "reason_codes": [
           "phase_3",
-          "phase_secondary",
-          "hard_session_cap"
+          "phase_secondary"
         ],
         "target_outcome": "Hit: one continuous easy run, talkable the whole way."
       },
@@ -11873,8 +11820,7 @@
         "template_id": "aer_5000_r0_x1",
         "reason_codes": [
           "phase_3",
-          "phase_secondary",
-          "hard_session_cap"
+          "phase_secondary"
         ],
         "target_outcome": "Hit: one continuous easy run, talkable the whole way."
       },
@@ -11882,12 +11828,13 @@
         "week_number": 28,
         "day_of_week": "Tuesday",
         "date": "2026-10-27",
-        "template_id": "se_400_r90_x6",
+        "template_id": "ap_600_r75_x6",
         "reason_codes": [
           "phase_3",
-          "hard_session_cap"
+          "phase_primary",
+          "capacity_weight"
         ],
-        "target_outcome": "Hit: reps near goal 800 pace (1:55.0) with the rest kept."
+        "target_outcome": "Hit: strong reps on the aerobic-power line, slower than goal 800 pace (1:55.0). Breathing is the limiter."
       },
       {
         "week_number": 28,
@@ -11896,8 +11843,7 @@
         "template_id": "aer_5000_r0_x1",
         "reason_codes": [
           "phase_3",
-          "phase_secondary",
-          "hard_session_cap"
+          "phase_secondary"
         ],
         "target_outcome": "Hit: one continuous easy run, talkable the whole way."
       },
@@ -11905,26 +11851,24 @@
         "week_number": 28,
         "day_of_week": "Thursday",
         "date": "2026-10-29",
-        "template_id": "ap_800_r90_x5",
+        "template_id": "thr_1200_r60_x4",
         "reason_codes": [
           "phase_3",
-          "phase_primary",
-          "hard_session_cap"
+          "phase_primary"
         ],
-        "target_outcome": "Hit: strong reps on the aerobic-power line, clearly slower than goal 800 pace (1:55.0). Not a race."
+        "target_outcome": "Hit: comfortably hard cruise reps on the threshold line, not a quality 800 day."
       },
       {
         "week_number": 28,
         "day_of_week": "Saturday",
         "date": "2026-10-31",
-        "template_id": "aer_20000_r0_x1",
+        "template_id": "aer_19000_r0_x1",
         "reason_codes": [
           "phase_3",
           "phase_secondary",
-          "weekly_aerobic_long_run",
-          "hard_session_cap"
+          "weekly_aerobic_long_run"
         ],
-        "target_outcome": "Hit: one continuous easy 20 km, still talkable, not a long threshold."
+        "target_outcome": "Hit: one continuous easy 19 km, still talkable, not a long threshold."
       },
       {
         "week_number": 29,
@@ -11993,14 +11937,14 @@
         "week_number": 29,
         "day_of_week": "Saturday",
         "date": "2026-11-07",
-        "template_id": "aer_20000_r0_x1",
+        "template_id": "aer_19500_r0_x1",
         "reason_codes": [
           "phase_4",
           "phase_secondary",
           "weekly_aerobic_long_run",
           "skipped_ahead_one_week"
         ],
-        "target_outcome": "Hit: one continuous easy 20 km, still talkable, not a long threshold."
+        "target_outcome": "Hit: one continuous easy 19.5 km, still talkable, not a long threshold."
       },
       {
         "week_number": 30,
@@ -12836,7 +12780,8 @@
         "date": "2027-01-31",
         "template_id": "aer_5000_r0_x1",
         "reason_codes": [
-          "phase_6"
+          "phase_6",
+          "hard_session_cap"
         ],
         "target_outcome": "Hit: one continuous easy run, talkable the whole way."
       },
@@ -12846,7 +12791,8 @@
         "date": "2027-02-01",
         "template_id": "aer_5000_r0_x1",
         "reason_codes": [
-          "phase_6"
+          "phase_6",
+          "hard_session_cap"
         ],
         "target_outcome": "Hit: one continuous easy run, talkable the whole way."
       },
@@ -12854,14 +12800,14 @@
         "week_number": 42,
         "day_of_week": "Tuesday",
         "date": "2027-02-02",
-        "template_id": "se_400_r90_x6",
+        "template_id": "an_600_r180_x3",
         "reason_codes": [
           "phase_6",
-          "phase_secondary",
-          "priority_speed_endurance",
-          "capacity_weight"
+          "phase_primary",
+          "priority_anaerobic_capacity",
+          "hard_session_cap"
         ],
-        "target_outcome": "Hit: reps near goal 800 pace (1:55.0) with the rest kept."
+        "target_outcome": "Hit: hard reps completed with the full rest, under control."
       },
       {
         "week_number": 42,
@@ -12869,7 +12815,8 @@
         "date": "2027-02-03",
         "template_id": "aer_5000_r0_x1",
         "reason_codes": [
-          "phase_6"
+          "phase_6",
+          "hard_session_cap"
         ],
         "target_outcome": "Hit: one continuous easy run, talkable the whole way."
       },
@@ -12877,14 +12824,12 @@
         "week_number": 42,
         "day_of_week": "Thursday",
         "date": "2027-02-04",
-        "template_id": "an_400_r45_x6",
+        "template_id": "rr_300_r180_x3",
         "reason_codes": [
           "phase_6",
-          "phase_primary",
-          "priority_anaerobic_capacity",
-          "capacity_weight"
+          "hard_session_cap"
         ],
-        "target_outcome": "Hit: broken 800s near goal 800 pace (1:55.0) or faster, short rest kept."
+        "target_outcome": "Hit: three reps at goal 800 pace (1:55.0), then stop."
       },
       {
         "week_number": 42,
@@ -12893,7 +12838,8 @@
         "template_id": "aer_20000_r0_x1",
         "reason_codes": [
           "phase_6",
-          "weekly_aerobic_long_run"
+          "weekly_aerobic_long_run",
+          "hard_session_cap"
         ],
         "target_outcome": "Hit: one continuous easy 20 km, still talkable, not a long threshold."
       },
@@ -12903,7 +12849,8 @@
         "date": "2027-02-07",
         "template_id": "aer_5000_r0_x1",
         "reason_codes": [
-          "phase_6"
+          "phase_6",
+          "hard_session_cap"
         ],
         "target_outcome": "Hit: one continuous easy run, talkable the whole way."
       },
@@ -12913,7 +12860,8 @@
         "date": "2027-02-08",
         "template_id": "aer_5000_r0_x1",
         "reason_codes": [
-          "phase_6"
+          "phase_6",
+          "hard_session_cap"
         ],
         "target_outcome": "Hit: one continuous easy run, talkable the whole way."
       },
@@ -12921,14 +12869,14 @@
         "week_number": 43,
         "day_of_week": "Tuesday",
         "date": "2027-02-09",
-        "template_id": "se_400_r90_x6",
+        "template_id": "an_400_r45_x6",
         "reason_codes": [
           "phase_6",
-          "phase_secondary",
-          "priority_speed_endurance",
-          "capacity_weight"
+          "phase_primary",
+          "priority_anaerobic_capacity",
+          "hard_session_cap"
         ],
-        "target_outcome": "Hit: reps near goal 800 pace (1:55.0) with the rest kept."
+        "target_outcome": "Hit: broken 800s near goal 800 pace (1:55.0) or faster, short rest kept."
       },
       {
         "week_number": 43,
@@ -12936,7 +12884,8 @@
         "date": "2027-02-10",
         "template_id": "aer_5000_r0_x1",
         "reason_codes": [
-          "phase_6"
+          "phase_6",
+          "hard_session_cap"
         ],
         "target_outcome": "Hit: one continuous easy run, talkable the whole way."
       },
@@ -12944,14 +12893,12 @@
         "week_number": 43,
         "day_of_week": "Thursday",
         "date": "2027-02-11",
-        "template_id": "an_600_r180_x3",
+        "template_id": "rr_400_r240_x2",
         "reason_codes": [
           "phase_6",
-          "phase_primary",
-          "priority_anaerobic_capacity",
-          "capacity_weight"
+          "hard_session_cap"
         ],
-        "target_outcome": "Hit: hard reps completed with the full rest, under control."
+        "target_outcome": "Hit: two reps at goal 800 pace (1:55.0) feel repeatable. Not a 6 \u00d7 400."
       },
       {
         "week_number": 43,
@@ -12960,7 +12907,8 @@
         "template_id": "aer_20000_r0_x1",
         "reason_codes": [
           "phase_6",
-          "weekly_aerobic_long_run"
+          "weekly_aerobic_long_run",
+          "hard_session_cap"
         ],
         "target_outcome": "Hit: one continuous easy 20 km, still talkable, not a long threshold."
       },
@@ -12970,7 +12918,8 @@
         "date": "2027-02-14",
         "template_id": "aer_5000_r0_x1",
         "reason_codes": [
-          "phase_6"
+          "phase_6",
+          "hard_session_cap"
         ],
         "target_outcome": "Hit: one continuous easy run, talkable the whole way."
       },
@@ -12980,7 +12929,8 @@
         "date": "2027-02-15",
         "template_id": "aer_5000_r0_x1",
         "reason_codes": [
-          "phase_6"
+          "phase_6",
+          "hard_session_cap"
         ],
         "target_outcome": "Hit: one continuous easy run, talkable the whole way."
       },
@@ -12988,14 +12938,14 @@
         "week_number": 44,
         "day_of_week": "Tuesday",
         "date": "2027-02-16",
-        "template_id": "se_400_r90_x6",
+        "template_id": "se_500_r120_x4",
         "reason_codes": [
           "phase_6",
           "phase_secondary",
           "priority_speed_endurance",
-          "capacity_weight"
+          "hard_session_cap"
         ],
-        "target_outcome": "Hit: reps near goal 800 pace (1:55.0) with the rest kept."
+        "target_outcome": "Hit: reps near goal 800 pace (1:55.0). Four reps is the cap."
       },
       {
         "week_number": 44,
@@ -13003,7 +12953,8 @@
         "date": "2027-02-17",
         "template_id": "aer_5000_r0_x1",
         "reason_codes": [
-          "phase_6"
+          "phase_6",
+          "hard_session_cap"
         ],
         "target_outcome": "Hit: one continuous easy run, talkable the whole way."
       },
@@ -13011,14 +12962,14 @@
         "week_number": 44,
         "day_of_week": "Thursday",
         "date": "2027-02-18",
-        "template_id": "an_400_r45_x6",
+        "template_id": "an_600_r180_x3",
         "reason_codes": [
           "phase_6",
           "phase_primary",
           "priority_anaerobic_capacity",
-          "capacity_weight"
+          "hard_session_cap"
         ],
-        "target_outcome": "Hit: broken 800s near goal 800 pace (1:55.0) or faster, short rest kept."
+        "target_outcome": "Hit: hard reps completed with the full rest, under control."
       },
       {
         "week_number": 44,
@@ -13027,7 +12978,8 @@
         "template_id": "aer_20000_r0_x1",
         "reason_codes": [
           "phase_6",
-          "weekly_aerobic_long_run"
+          "weekly_aerobic_long_run",
+          "hard_session_cap"
         ],
         "target_outcome": "Hit: one continuous easy 20 km, still talkable, not a long threshold."
       },

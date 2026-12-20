@@ -37,7 +37,7 @@
         {
           "date": "2026-06-16",
           "day_of_week": "Tuesday",
-          "template_id": "se_400_r90_x6"
+          "template_id": "se_300_r75_x8"
         },
         {
           "date": "2026-06-17",
@@ -47,17 +47,17 @@
         {
           "date": "2026-06-18",
           "day_of_week": "Thursday",
-          "template_id": "rr_300_r180_x3"
+          "template_id": "rr_400_r240_x2"
         },
         {
           "date": "2026-06-20",
           "day_of_week": "Saturday",
-          "template_id": "aer_13500_r0_x1"
+          "template_id": "aer_9000_r0_x1"
         },
         {
           "date": "2026-06-21",
           "day_of_week": "Sunday",
-          "template_id": "aer_5000_r0_x1"
+          "template_id": "aer_4000_r0_x1"
         },
         {
           "date": "2026-06-22",
@@ -122,7 +122,7 @@
         {
           "date": "2026-06-16",
           "day_of_week": "Tuesday",
-          "template_id": "se_400_r90_x6"
+          "template_id": "se_300_r75_x8"
         },
         {
           "date": "2026-06-17",
@@ -132,17 +132,17 @@
         {
           "date": "2026-06-18",
           "day_of_week": "Thursday",
-          "template_id": "rr_300_r180_x3"
+          "template_id": "rr_400_r240_x2"
         },
         {
           "date": "2026-06-20",
           "day_of_week": "Saturday",
-          "template_id": "aer_13500_r0_x1"
+          "template_id": "aer_9000_r0_x1"
         },
         {
           "date": "2026-06-21",
           "day_of_week": "Sunday",
-          "template_id": "aer_5000_r0_x1"
+          "template_id": "aer_4000_r0_x1"
         },
         {
           "date": "2026-06-22",
@@ -207,7 +207,7 @@
         {
           "date": "2026-06-16",
           "day_of_week": "Tuesday",
-          "template_id": "se_400_r90_x6"
+          "template_id": "se_300_r75_x8"
         },
         {
           "date": "2026-06-17",
@@ -217,17 +217,17 @@
         {
           "date": "2026-06-18",
           "day_of_week": "Thursday",
-          "template_id": "rr_300_r180_x3"
+          "template_id": "rr_400_r240_x2"
         },
         {
           "date": "2026-06-20",
           "day_of_week": "Saturday",
-          "template_id": "aer_13500_r0_x1"
+          "template_id": "aer_9000_r0_x1"
         },
         {
           "date": "2026-06-21",
           "day_of_week": "Sunday",
-          "template_id": "aer_5000_r0_x1"
+          "template_id": "aer_4000_r0_x1"
         },
         {
           "date": "2026-06-22",
@@ -302,17 +302,17 @@
         {
           "date": "2026-06-18",
           "day_of_week": "Thursday",
-          "template_id": "rr_300_r180_x3"
+          "template_id": "rr_400_r240_x2"
         },
         {
           "date": "2026-06-20",
           "day_of_week": "Saturday",
-          "template_id": "aer_13500_r0_x1"
+          "template_id": "aer_9000_r0_x1"
         },
         {
           "date": "2026-06-21",
           "day_of_week": "Sunday",
-          "template_id": "aer_5000_r0_x1"
+          "template_id": "aer_4000_r0_x1"
         },
         {
           "date": "2026-06-22",
@@ -387,17 +387,17 @@
         {
           "date": "2026-06-18",
           "day_of_week": "Thursday",
-          "template_id": "rr_300_r180_x3"
+          "template_id": "rr_400_r240_x2"
         },
         {
           "date": "2026-06-20",
           "day_of_week": "Saturday",
-          "template_id": "aer_13500_r0_x1"
+          "template_id": "aer_9000_r0_x1"
         },
         {
           "date": "2026-06-21",
           "day_of_week": "Sunday",
-          "template_id": "aer_5000_r0_x1"
+          "template_id": "aer_4000_r0_x1"
         },
         {
           "date": "2026-06-22",
@@ -477,12 +477,12 @@
         {
           "date": "2026-06-20",
           "day_of_week": "Saturday",
-          "template_id": "aer_13500_r0_x1"
+          "template_id": "aer_9000_r0_x1"
         },
         {
           "date": "2026-06-21",
           "day_of_week": "Sunday",
-          "template_id": "aer_5000_r0_x1"
+          "template_id": "aer_4000_r0_x1"
         },
         {
           "date": "2026-06-22",
@@ -562,12 +562,12 @@
         {
           "date": "2026-06-20",
           "day_of_week": "Saturday",
-          "template_id": "aer_13500_r0_x1"
+          "template_id": "aer_9000_r0_x1"
         },
         {
           "date": "2026-06-21",
           "day_of_week": "Sunday",
-          "template_id": "aer_5000_r0_x1"
+          "template_id": "aer_4000_r0_x1"
         },
         {
           "date": "2026-06-22",

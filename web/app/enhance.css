@@ -627,7 +627,12 @@ html[data-rio-vt] .rio-stagger > * { animation: none; }
   font-weight: 600;
   line-height: 18px;
 }
-.rio-v3 .rio-phase-bar { display: flex; gap: 4px; min-height: 40px; }
+.rio-v3 .rio-phase-bar {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 4px;
+  min-height: 40px;
+}
 .rio-v3 .rio-phase {
   flex: 1 1 0;
   min-height: 44px;
@@ -727,6 +732,7 @@ html[data-rio-vt] .rio-stagger > * { animation: none; }
 .rio-v3 .rio-bodies { width: 100%; margin-left: 0; margin-right: 0; }
 @media (max-width: 767px) {
   .rio-v3 .rio-phase-bar {
+    display: flex;
     overflow-x: auto;
     scroll-snap-type: x mandatory;
     min-width: 0;
@@ -735,8 +741,19 @@ html[data-rio-vt] .rio-stagger > * { animation: none; }
     scrollbar-width: none;
   }
   .rio-v3 .rio-phase-bar::-webkit-scrollbar { display: none; }
-  .rio-v3 .rio-phase { min-width: 96px; scroll-snap-align: start; }
+  .rio-v3 .rio-phase { min-width: 152px; scroll-snap-align: start; flex: 0 0 auto; }
   .rio-v3 .rio-cal-label { font-size: var(--fs-floor); line-height: 18px; }
+}
+.rio-v3 .rio-plan-sections { margin-top: 16px; }
+.rio-v3 .rio-plan-sections button {
+  min-height: 44px;
+  border-radius: var(--radius-pill);
+  padding: 0 14px;
+}
+.rio-v3 .rio-plan-sections button.is-selected,
+.rio-v3 .rio-plan-sections button[aria-selected="true"] {
+  background: var(--chip-on-bg);
+  color: var(--chip-on-ink);
 }
 .rio-v3 .rio-plan-view { animation: none; opacity: 1; scroll-margin-top: calc(var(--nav-h) + 12px); }
 .rio-v3 .rio-plan-view.is-next,

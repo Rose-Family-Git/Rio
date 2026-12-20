@@ -348,10 +348,38 @@ def test_entries_match_the_week_recap_and_the_week_review() -> None:
         raise AssertionError((entry["review"], review))
     if entry["review"]["to_watch"] != review["to_watch"]:
         raise AssertionError((entry["review"], review))
-    if "Tuesday splits were within 2%." not in view["block"]["lines"]:
+    joined_block = "\n".join(view["block"]["lines"])
+    if "Tuesday splits were within 2%." not in joined_block:
         raise AssertionError(view["block"]["lines"])
-    if "0 of 1 easy days done." not in view["block"]["lines"]:
+    if "0 of 1 easy days done." not in joined_block:
         raise AssertionError(view["block"]["lines"])
+    if "Week 1 went well: Tuesday splits were within 2%." not in view["block"]["lines"]:
+        raise AssertionError(view["block"]["lines"])
+    if "Week 1 to watch: 0 of 1 easy days done." not in view["block"]["lines"]:
+        raise AssertionError(view["block"]["lines"])
+    joined = "\n".join(view["block"]["lines"] + view["season"]["lines"])
+    if ".." in joined:
+        raise AssertionError(joined)
+    if "Unknown" in joined:
+        raise AssertionError(joined)
+
+
+def test_week_lines_keep_one_period_and_unknown_is_one_sentence() -> None:
+    """A next-week sentence already ends in a period. A finished empty week is one line."""
+    view = _report()
+    next_lines = [line for line in view["block"]["lines"] if line.startswith("Week 1: Next week")]
+    if next_lines != ["Week 1: Next week stays as written."]:
+        raise AssertionError(view["block"]["lines"])
+    empty = _report(actuals={}, marks={}, activities=[], distances={})
+    lines = empty["block"]["lines"] + empty["season"]["lines"]
+    if any(".." in line or "Unknown" in line for line in lines):
+        raise AssertionError(lines)
+    if "Week 1: no results recorded yet." not in empty["block"]["lines"]:
+        raise AssertionError(empty["block"]["lines"])
+    if empty["block"]["lines"].count("Week 1: no results recorded yet.") != 1:
+        raise AssertionError(empty["block"]["lines"])
+    if "Week 1: no results recorded yet." not in empty["season"]["lines"]:
+        raise AssertionError(empty["season"]["lines"])
 
 
 def _client(directory: MemoryDirectory) -> TestClient:
@@ -456,6 +484,7 @@ def main() -> None:
     test_strava_rows_and_an_unconfirmed_fill_change_no_number()
     test_a_confirmed_row_counts_and_a_race_day_does_not()
     test_entries_match_the_week_recap_and_the_week_review()
+    test_week_lines_keep_one_period_and_unknown_is_one_sentence()
     test_the_recap_route_is_a_read()
     print("recap block ok")
 

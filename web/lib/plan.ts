@@ -86,6 +86,9 @@ export function paceStatusTone(status: string | undefined): "behind" | "ahead" |
 export const PLAN_VIEWS = ["Calendar", "This week", "Full season"] as const;
 export type PlanViewName = (typeof PLAN_VIEWS)[number];
 
+export const PLAN_SECTIONS = ["Calendar", "Phases", "Weeks"] as const;
+export type PlanSectionName = (typeof PLAN_SECTIONS)[number];
+
 export const MARKS = ["on_track", "not_hitting", "smashing"] as const;
 export type MarkChoice = (typeof MARKS)[number];
 
@@ -210,6 +213,19 @@ export type ActualRow = {
 
 export function isPlanView(value: string | null): value is PlanViewName {
   return value === "Calendar" || value === "This week" || value === "Full season";
+}
+
+export function isPlanSection(value: string | null): value is PlanSectionName {
+  return value === "Calendar" || value === "Phases" || value === "Weeks";
+}
+
+/** `?view=` on /plan. Calendar, Phases, and Weeks only. */
+export function planSectionFromQuery(value: string | null): PlanSectionName | null {
+  const text = (value || "").trim().toLowerCase();
+  if (text === "calendar") return "Calendar";
+  if (text === "phases") return "Phases";
+  if (text === "weeks") return "Weeks";
+  return null;
 }
 
 export function lengthText(length: number): string {

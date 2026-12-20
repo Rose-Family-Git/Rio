@@ -222,14 +222,22 @@ def _part(
         recap = entry["recap"]
         lines.extend(
             [
-                f"Week {week}: {recap['completed']}.",
-                f"Week {week} marks: {recap['marks']}.",
-                f"Week {week} volume: {recap['volume']}.",
-                f"Week {week}: {recap['next']}.",
+                f"Week {week}: {_sentence(recap['completed'])}",
+                f"Week {week} marks: {_sentence(recap['marks'])}",
+                f"Week {week} volume: {_sentence(recap['volume'])}",
+                f"Week {week}: {_sentence(recap['next'])}",
             ]
         )
-        lines.extend(entry["review"]["went_well"])
-        lines.extend(entry["review"]["to_watch"])
+        review = entry["review"]
+        if review.get("unknown") is True:
+            lines.append(f"Week {week}: no results recorded yet.")
+        else:
+            went = [item for item in review.get("went_well") or [] if item and item != "Unknown"]
+            watch = [item for item in review.get("to_watch") or [] if item and item != "Unknown"]
+            if went:
+                lines.append(f"Week {week} went well: {' '.join(_sentence(item) for item in went)}")
+            if watch:
+                lines.append(f"Week {week} to watch: {' '.join(_sentence(item) for item in watch)}")
     shown = []
     for entry in entries:
         public = {
@@ -294,6 +302,16 @@ def _span(weeks: list[int]) -> str:
 
 def _meter_label(meters: int) -> str:
     return f"{meters:,} m"
+
+
+def _sentence(text: object) -> str:
+    """One trailing period. A value that already ends in '.' does not get another."""
+    value = "" if text is None else str(text).strip()
+    if value.endswith("."):
+        value = value[:-1].rstrip()
+    if not value:
+        return ""
+    return f"{value}."
 
 
 def _include(review: dict, done: int, marked: bool, volume: int) -> bool:
