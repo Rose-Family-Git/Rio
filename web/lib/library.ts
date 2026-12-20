@@ -5,6 +5,14 @@ export function countLabel(count: number): string {
   return `${count} ${noun}`;
 }
 
+/** First paint shows one page. Show more adds the next page. */
+export const LIBRARY_PAGE = 20;
+
+export function libraryPage<T>(rows: T[], shown: number): T[] {
+  const limit = Number.isFinite(shown) ? Math.max(0, Math.floor(shown)) : 0;
+  return rows.slice(0, limit);
+}
+
 export function capacityClass(family: string): string {
   const token = family.toLowerCase().replace(/[^a-z0-9_]/g, "");
   return token ? `rio-lib-cap rio-cap rio-cap-${token}` : "rio-lib-cap rio-cap";

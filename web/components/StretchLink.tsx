@@ -4,8 +4,9 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { api } from "@/lib/api";
 import { prescribe, type StretchSession } from "@/lib/stretch";
+import "./ux-02a.css";
 
-/** A small link to today's stretches. The date is the one the page already loaded. */
+/** Today's stretch and recovery. The date is the one the page already loaded. */
 export function StretchLink({
   today,
   session,
@@ -53,6 +54,7 @@ export function StretchLink({
   return (
     <p className="rio-stretch-link">
       <Link href="/stretch">Today&apos;s stretches</Link>
+      <Link href="/recovery">Today&apos;s recovery</Link>
       {names ? <span>{names}</span> : null}
     </p>
   );

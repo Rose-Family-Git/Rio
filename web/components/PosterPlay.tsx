@@ -1,7 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
-import { FOCUS_CLIP_POSTER, FOCUS_CLIP_SRC } from "@/lib/focus-clip";
+import { FOCUS_CLIP_POSTER, FOCUS_CLIP_SRC, focusClipReady } from "@/lib/focus-clip";
 
 type Props = {
   label: string;
@@ -11,6 +11,8 @@ type Props = {
 export function PosterPlay({ label }: Props) {
   const videoRef = useRef<HTMLVideoElement>(null);
   const [playing, setPlaying] = useState(false);
+
+  if (!focusClipReady()) return null;
 
   function play() {
     const video = videoRef.current;

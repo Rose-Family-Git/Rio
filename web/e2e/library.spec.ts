@@ -155,6 +155,12 @@ test("the menu, a search, an empty result, and a load error", async ({ page }) =
   await expect(page.locator("#library-capacity")).toContainText("Aerobic power");
   await expect(page.locator("#library-phase")).toContainText("Phase 8");
   await expect(page.getByText("4 workouts")).toBeVisible();
+  const mobility = page.locator(".rio-lib-mobility");
+  await expect(mobility.getByRole("heading", { name: "Mobility & recovery" })).toBeVisible();
+  await expect(mobility.getByRole("link", { name: "Stretch" })).toHaveAttribute("href", "/stretch");
+  await expect(mobility.getByRole("link", { name: "Recovery" })).toHaveAttribute("href", "/recovery");
+  await expect(mobility.getByRole("link", { name: "Core" })).toHaveAttribute("href", "/core");
+  await expect(mobility.getByRole("link", { name: "Foam" })).toHaveAttribute("href", "/foam");
   await expect(page.getByText("Easy 50–60 min, about 6.2 mi")).toBeVisible();
   await expect(page.getByText("800 m race")).toBeVisible();
   await expect(page.getByText("aer_10000_r0_x1")).toHaveCount(0);
@@ -223,6 +229,49 @@ test("a focus card opens over the library and closes every way", async ({ page }
   await expect(page.getByTestId("library-focus")).toBeVisible();
   await page.goBack();
   await expect(page.getByTestId("library-focus")).toHaveCount(0);
+});
+
+test("the first library paint shows one page and Show more reveals the rest", async ({ page }) => {
+  const many = Array.from({ length: 21 }, (_, index) => ({
+    id: `aer_${4000 + index * 100}_r0_x1`,
+    description: `Easy page row ${index + 1}`,
+    capacity: "Aerobic",
+    family: "aerobic",
+    phases: [1, 2, 3, 4, 5, 6, 7, 8],
+  }));
+  await page.route("**/*", async (route) => {
+    const url = new URL(route.request().url());
+    if (url.port !== "8000") {
+      await route.continue();
+      return;
+    }
+    if (url.pathname === "/auth/me") {
+      await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(athlete) });
+      return;
+    }
+    if (url.pathname === "/library") {
+      const family = url.searchParams.get("family") || "";
+      const rows = family ? many.filter((row) => row.family === family) : many;
+      await route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify({ count: rows.length, workouts: rows, families }),
+      });
+      return;
+    }
+    await route.fulfill({ status: 404, contentType: "application/json", body: JSON.stringify({ detail: "Not mocked." }) });
+  });
+  await page.goto("/library");
+  await expect(page.getByText("21 workouts")).toBeVisible();
+  await expect(page.locator(".rio-lib-row")).toHaveCount(20);
+  await expect(page.getByText("Easy page row 1", { exact: true })).toBeVisible();
+  await expect(page.getByText("Easy page row 21", { exact: true })).toHaveCount(0);
+  await page.getByRole("button", { name: "Show more" }).click();
+  await expect(page.locator(".rio-lib-row")).toHaveCount(21);
+  await expect(page.getByText("Easy page row 21", { exact: true })).toBeVisible();
+  await page.locator("#library-capacity").selectOption("aerobic");
+  await expect(page.getByText("21 workouts")).toBeVisible();
+  await expect(page.locator(".rio-lib-row")).toHaveCount(20);
 });
 
 test("More still lists its pages under the nav", async ({ page }) => {

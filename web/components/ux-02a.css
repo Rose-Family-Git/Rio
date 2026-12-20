@@ -1,0 +1,94 @@
+/* UX-02a. Library pagination, Mobility & recovery, and the focus modal. */
+
+.page-library .rio-lib-mobility {
+  margin: 16px 0;
+  max-width: 60rem;
+}
+.page-library .rio-lib-mobility h2 {
+  margin: 0 0 8px;
+  font-size: var(--fs-24);
+  line-height: 32px;
+  font-weight: 800;
+}
+.page-library .rio-lib-mobility ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.page-library .rio-lib-mobility a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 16px;
+  border: var(--hairline);
+  border-radius: var(--radius-pill);
+  color: inherit;
+  font-size: var(--fs-16);
+  line-height: 24px;
+  text-decoration: none;
+}
+.page-library .rio-lib-more {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 44px;
+  min-height: 44px;
+  margin: 8px 0 16px;
+  padding: 0 16px;
+}
+
+.rio-lib-focus-panel {
+  scrollbar-width: none;
+}
+.rio-lib-focus-panel::-webkit-scrollbar {
+  display: none;
+  width: 0;
+  height: 0;
+}
+.rio-lib-focus-close {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  z-index: 2;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  min-width: 44px;
+  min-height: 44px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  font-size: var(--fs-16);
+  line-height: 24px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.rio-lib-focus-panel h2 {
+  padding-right: 52px;
+}
+.rio-lib-focus-footer {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 24px;
+}
+.rio-stretch-link a + a {
+  margin-left: 12px;
+}
+
+@media (min-width: 720px) {
+  .rio-lib-focus-close {
+    top: 12px;
+    right: 12px;
+  }
+}
