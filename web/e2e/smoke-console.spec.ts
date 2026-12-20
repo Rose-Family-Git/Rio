@@ -113,7 +113,7 @@ async function targets(page: Page, path: string, width: number) {
   if (path !== "/settings" && path !== "/guide") return;
   const small = await page.evaluate((which) => {
     const selector = which === "/settings"
-      ? ".rio-settings-index a, .rio-v3.page-settings input:not([type=checkbox]):not([type=radio]), .rio-v3.page-settings select, .rio-settings-button, .rio-danger-button"
+      ? ".rio-settings-index a, .rio-settings-index button, .rio-v3.page-settings input:not([type=checkbox]):not([type=radio]), .rio-v3.page-settings select, .rio-settings-button, .rio-danger-button"
       : ".rio-on-page nav a";
     return [...document.querySelectorAll<HTMLElement>(selector)].flatMap((node) => {
       const box = node.getBoundingClientRect();

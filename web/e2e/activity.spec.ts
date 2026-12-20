@@ -98,6 +98,7 @@ async function install(
     sync?: { status: number; body: unknown };
     delaySync?: Promise<void>;
     intervals?: boolean;
+    heartSet?: boolean;
   },
 ) {
   let signed = false;
@@ -138,6 +139,23 @@ async function install(
         });
       }
       return json(route, { detail: "Not Found" }, 404);
+    }
+    if (path === "/heart-rate") {
+      return json(route, {
+        no_monitor: false,
+        resting_hr: options.heartSet ? 60 : null,
+        max_hr: options.heartSet ? 180 : null,
+        zones: [],
+      });
+    }
+    if (path === "/activities/upload" && route.request().method() === "POST") {
+      return json(route, {
+        ok: true,
+        source_label: "Upload",
+        stored: 1,
+        duplicate: 0,
+        activities: [{ activity_id: "f0123456789abcdef", date: "2026-11-09" }],
+      });
     }
     if (path === "/activities") {
       if (options.season === "none") return json(route, { detail: "No current season." }, 404);
@@ -364,6 +382,38 @@ test("an imported run shows the classification check and a legacy row does not",
   await expect(page.getByRole("button", { name: "Looks right" })).toBeVisible();
   await expect(page.getByRole("link", { name: "Fix laps" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Looks right" })).toBeEnabled();
+});
+
+test("activity uploads a watch file and shows the connection chip", async ({ page }) => {
+  await install(page, { cards: false, intervals: true, heartSet: false });
+  await sign(page);
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto("/activity");
+  await expect(page.getByRole("link", { name: "Intervals.icu not connected" })).toHaveAttribute("href", "/settings#toc-intervals");
+  await expect(page.getByRole("link", { name: "Heart rate not set" })).toHaveAttribute("href", "/settings#toc-heart-rate");
+  await expect(page.locator(".rio-activity-preview")).toHaveCount(0);
+  const input = page.locator("#upload-activity");
+  await expect(input).toBeVisible();
+  await expect(input).toHaveAttribute("accept", ".fit,.gpx,.tcx,.zip,.gz");
+  await input.setInputFiles({
+    name: "run.gpx",
+    mimeType: "application/gpx+xml",
+    buffer: Buffer.from("<gpx></gpx>"),
+  });
+  await page.getByRole("button", { name: "Upload" }).click();
+  await expect(page.getByText("Saved 1 run. Source: Upload.")).toBeVisible();
+  await expect(page.getByRole("link", { name: "Open the uploaded run" })).toHaveAttribute("href", "/session?date=2026-11-09");
+});
+
+test("a closed guard keeps Intervals off the activity chip and still has no gray preview", async ({ page }) => {
+  await install(page, { cards: false });
+  await sign(page);
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto("/activity");
+  await expect(page.getByRole("link", { name: "Heart rate not set" })).toBeVisible();
+  await expect(page.getByText("Intervals.icu")).toHaveCount(0);
+  await expect(page.locator(".rio-activity-preview")).toHaveCount(0);
+  await expect(page.locator("#upload-activity")).toBeVisible();
 });
 
 test("a stored row with no classification shows no read line", async ({ page }) => {

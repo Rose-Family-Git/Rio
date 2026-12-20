@@ -19,6 +19,13 @@ import { ApiError, api, isSignedOut } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { STAGGER_HOLD_MS } from "@/lib/motion";
 import { VIS15, settingsSubmitClass } from "@/lib/vis-15";
+import {
+  sectionFromHash,
+  settingsTabs,
+  tabFromHash,
+  tabHash,
+  type SettingsTabId,
+} from "@/lib/settings-tabs";
 import { applyTheme, type ThemePref } from "@/lib/theme";
 import {
   APP_VERSION,
@@ -48,67 +55,67 @@ function hubWarning(hub: IntervalsProbe | null): string {
   return extra.warning;
 }
 
-const SETTINGS_SECTIONS = [
-  ["toc-account", "Account"],
-  ["toc-logging", "Logging"],
-  ["toc-heart-rate", "Heart rate"],
-  ["toc-preferences", "Preferences"],
-  ["toc-data", "Data"],
-  ["toc-email", "Email"],
-  ["toc-privacy", "Privacy"],
-  ["toc-about", "About"],
-  ["toc-danger-zone", "Danger zone"],
-] as const;
-
-function settingsSections(teams: boolean, intervals: boolean): readonly (readonly [string, string])[] {
-  const next: (readonly [string, string])[] = [];
-  for (const item of SETTINGS_SECTIONS) {
-    if (intervals && item[0] === "toc-about") next.push(["toc-intervals", "Intervals.icu"]);
-    next.push(item);
-    if (teams && item[0] === "toc-account") next.push(["toc-team", "Your team"]);
+function SettingsTabs({
+  tabs,
+  current,
+  onChange,
+}: {
+  tabs: ReturnType<typeof settingsTabs>;
+  current: SettingsTabId;
+  onChange: (tab: SettingsTabId) => void;
+}) {
+  function move(delta: number) {
+    const index = tabs.findIndex((tab) => tab.id === current);
+    const next = tabs[(index + delta + tabs.length) % tabs.length];
+    if (!next) return;
+    onChange(next.id);
+    window.requestAnimationFrame(() => {
+      document.getElementById(`settings-tab-${next.id}`)?.focus();
+    });
   }
-  return next;
-}
-
-function SettingsIndex({ sections }: { sections: readonly (readonly [string, string])[] }) {
-  const [current, setCurrent] = useState<string>(sections[0][0]);
-  useEffect(() => {
-    const nodes = sections.map(([id]) => document.getElementById(id)).filter(
-      (node): node is HTMLElement => node instanceof HTMLElement,
-    );
-    if (nodes.length === 0) return;
-    const observer = new IntersectionObserver(
-      (entries) => {
-        const visible = entries
-          .filter((entry) => entry.isIntersecting)
-          .sort((a, b) => b.intersectionRatio - a.intersectionRatio)[0];
-        if (visible?.target.id) setCurrent(visible.target.id);
-      },
-      { rootMargin: "-15% 0px -70% 0px", threshold: [0.1, 0.3, 0.6] },
-    );
-    nodes.forEach((node) => observer.observe(node));
-    return () => observer.disconnect();
-  }, [sections]);
   return (
-    <nav className="rio-settings-index" aria-label="Settings sections">
-      {sections.map(([id, title]) => (
-        <a
-          key={id}
-          href={`#${id}`}
-          aria-current={current === id ? "true" : undefined}
-          onClick={(event) => {
-            event.preventDefault();
-            setCurrent(id);
-            const section = document.getElementById(id);
-            if (section instanceof HTMLDetailsElement) section.open = true;
-            const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-            section?.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" });
-          }}
-        >
-          {title}
-        </a>
-      ))}
-    </nav>
+    <div className="rio-settings-index" role="tablist" aria-label="Settings sections">
+      {tabs.map((tab) => {
+        const selected = current === tab.id;
+        return (
+          <button
+            key={tab.id}
+            type="button"
+            role="tab"
+            id={`settings-tab-${tab.id}`}
+            aria-selected={selected}
+            aria-controls={`settings-panel-${tab.id}`}
+            aria-current={selected ? "true" : undefined}
+            tabIndex={selected ? 0 : -1}
+            onClick={() => onChange(tab.id)}
+            onKeyDown={(event) => {
+              if (event.key === "ArrowRight" || event.key === "ArrowDown") {
+                event.preventDefault();
+                move(1);
+              } else if (event.key === "ArrowLeft" || event.key === "ArrowUp") {
+                event.preventDefault();
+                move(-1);
+              } else if (event.key === "Home") {
+                event.preventDefault();
+                onChange(tabs[0].id);
+                window.requestAnimationFrame(() => {
+                  document.getElementById(`settings-tab-${tabs[0].id}`)?.focus();
+                });
+              } else if (event.key === "End") {
+                event.preventDefault();
+                const last = tabs[tabs.length - 1];
+                onChange(last.id);
+                window.requestAnimationFrame(() => {
+                  document.getElementById(`settings-tab-${last.id}`)?.focus();
+                });
+              }
+            }}
+          >
+            {tab.label}
+          </button>
+        );
+      })}
+    </div>
   );
 }
 
@@ -164,9 +171,11 @@ function SettingsBody({ teams }: { teams: boolean }) {
   const [busy, setBusy] = useState(false);
   const [choiceSaved, setChoiceSaved] = useState(false);
   const [hub, setHub] = useState<IntervalsProbe | null>(null);
+  const [tab, setTab] = useState<SettingsTabId>("account");
+  const [section, setSection] = useState("");
   const choiceTimer = useRef(0);
   const showIntervals = hub?.configured === true;
-  const sections = useMemo(() => settingsSections(teams, showIntervals), [teams, showIntervals]);
+  const tabs = useMemo(() => settingsTabs(showIntervals), [showIntervals]);
 
   function flashChoice() {
     setChoiceSaved(true);
@@ -189,6 +198,25 @@ function SettingsBody({ teams }: { teams: boolean }) {
       live = false;
     };
   }, []);
+
+  useEffect(() => {
+    function applyHash() {
+      const hash = window.location.hash;
+      if (!hash) return;
+      setTab(tabFromHash(hash, showIntervals));
+      setSection(sectionFromHash(hash));
+    }
+    applyHash();
+    window.addEventListener("hashchange", applyHash);
+    return () => window.removeEventListener("hashchange", applyHash);
+  }, [showIntervals]);
+
+  function chooseTab(next: SettingsTabId) {
+    setTab(next);
+    setSection(tabHash(next));
+    const hash = `#${tabHash(next)}`;
+    if (window.location.hash !== hash) window.history.replaceState(null, "", hash);
+  }
 
   useEffect(() => {
     const key = "rio-motion-page";
@@ -621,11 +649,13 @@ function SettingsBody({ teams }: { teams: boolean }) {
           <h1>Settings</h1>
         </header>
         <div className="rio-settings-layout">
-        <SettingsIndex sections={sections} />
+        <SettingsTabs tabs={tabs} current={tab} onChange={chooseTab} />
         <div>
         {problem ? <ErrorText>{problem}</ErrorText> : null}
         {note ? <p className="rio-settings-note rio-settings-flash">{note}</p> : null}
 
+        {tab === "account" ? (
+        <div role="tabpanel" id="settings-panel-account" aria-labelledby="settings-tab-account">
         <Expander id="toc-account" title="Account" defaultOpen>
           <label className="rio-stack" htmlFor="settings-username">
             {storedHandle ? "Username" : "Pick a username"}
@@ -702,9 +732,14 @@ function SettingsBody({ teams }: { teams: boolean }) {
           </form>
         </Expander>
 
+        {/* Your team stays on the Account tab when teams are on. */}
         <YourTeam teams={teams} />
+        </div>
+        ) : null}
 
-        <Expander id="toc-logging" title="Logging">
+        {tab === "training" ? (
+        <div role="tabpanel" id="settings-panel-training" aria-labelledby="settings-tab-training">
+        <Expander id="toc-logging" title="Logging" defaultOpen={section !== "toc-heart-rate" && section !== "toc-preferences"}>
           <label className="rio-toggle">
             <input type="checkbox" checked={noWatch} onChange={(event) => void commitNoWatch(event.target.checked)} />
             {"I don't use a watch"}
@@ -713,11 +748,11 @@ function SettingsBody({ teams }: { teams: boolean }) {
           <UploadRuns />
         </Expander>
 
-        <Expander id="toc-heart-rate" title="Heart rate">
+        <Expander id="toc-heart-rate" title="Heart rate" defaultOpen={section === "toc-heart-rate"}>
           <HeartRateSettings />
         </Expander>
 
-        <Expander id="toc-preferences" title="Preferences">
+        <Expander id="toc-preferences" title="Preferences" defaultOpen={section === "toc-preferences"}>
           <fieldset className="rio-choice-set">
             <legend>Appearance</legend>
             <div className="rio-appearance" role="presentation">
@@ -797,8 +832,12 @@ function SettingsBody({ teams }: { teams: boolean }) {
             Ask me before a timed run changes later weeks
           </label>
         </Expander>
+        </div>
+        ) : null}
 
-        <Expander id="toc-data" title="Data">
+        {tab === "data" ? (
+        <div role="tabpanel" id="settings-panel-data" aria-labelledby="settings-tab-data">
+        <Expander id="toc-data" title="Data" defaultOpen={section !== "toc-email" && section !== "toc-privacy" && section !== "toc-about" && section !== "toc-danger-zone"}>
           {hasSeason ? (
             <button type="button" className="rio-settings-button" onClick={() => void exportSeason()}>
               Export season as JSON
@@ -810,7 +849,7 @@ function SettingsBody({ teams }: { teams: boolean }) {
           )}
         </Expander>
 
-        <Expander id="toc-email" title="Email">
+        <Expander id="toc-email" title="Email" defaultOpen={section === "toc-email"}>
           <label className="rio-toggle">
             <input
               type="checkbox"
@@ -846,35 +885,19 @@ function SettingsBody({ teams }: { teams: boolean }) {
           </form>
         </Expander>
 
-        <Expander id="toc-privacy" title="Privacy">
+        <Expander id="toc-privacy" title="Privacy" defaultOpen={section === "toc-privacy"}>
           <p className="rio-settings-note">{clearNote}</p>
         </Expander>
 
-        <Expander id="toc-about" title="About">
+        <Expander id="toc-about" title="About" defaultOpen={section === "toc-about"}>
           <p className="rio-settings-note">RIO {APP_VERSION}</p>
         </Expander>
-
-        {showIntervals && hub?.configured ? (
-          <Expander id="toc-intervals" title="Intervals.icu">
-            <p className="rio-settings-note">{INTERVALS_PERMISSION}</p>
-            <p className="rio-settings-note">{INTERVALS_DISCONNECT}</p>
-            <IntervalsPanel
-              connected={hub.connected}
-              problem={hub.problem}
-              warning={hubWarning(hub)}
-              onConnected={(connected) => setHub({ configured: true, connected, problem: "" })}
-            />
-            <p className="rio-settings-note">
-              <Link href="/privacy#intervals">Privacy policy</Link>
-            </p>
-          </Expander>
-        ) : null}
 
         <p className="rio-danger-kicker">Danger zone</p>
         <p className="rio-settings-note">
           Reset the plan, delete this account, or clear this browser. These sit apart from the settings above.
         </p>
-        <Expander id="toc-danger-zone" title="Danger zone" className="rio-expander-danger">
+        <Expander id="toc-danger-zone" title="Danger zone" className="rio-expander-danger" defaultOpen={section === "toc-danger-zone"}>
           <p className="rio-mark-label">Data</p>
           <label className="rio-check">
             <input type="checkbox" checked={clearMarksOk} onChange={(event) => setClearMarksOk(event.target.checked)} />
@@ -942,6 +965,26 @@ function SettingsBody({ teams }: { teams: boolean }) {
           </button>
           <p className="rio-settings-note">{clearNote}</p>
         </Expander>
+        </div>
+        ) : null}
+
+        {tab === "connections" && showIntervals && hub?.configured ? (
+          <div role="tabpanel" id="settings-panel-connections" aria-labelledby="settings-tab-connections">
+          <Expander id="toc-intervals" title="Intervals.icu" defaultOpen>
+            <p className="rio-settings-note">{INTERVALS_PERMISSION}</p>
+            <p className="rio-settings-note">{INTERVALS_DISCONNECT}</p>
+            <IntervalsPanel
+              connected={hub.connected}
+              problem={hub.problem}
+              warning={hubWarning(hub)}
+              onConnected={(connected) => setHub({ configured: true, connected, problem: "" })}
+            />
+            <p className="rio-settings-note">
+              <Link href="/privacy#intervals">Privacy policy</Link>
+            </p>
+          </Expander>
+          </div>
+        ) : null}
         </div>
         </div>
         <Footer page="settings" />

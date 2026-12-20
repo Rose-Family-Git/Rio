@@ -82,6 +82,7 @@ async function install(page: Page) {
 test("a theme change snaps and the save is a toast", async ({ page }) => {
   await install(page);
   await page.goto("/settings");
+  await page.getByRole("tab", { name: "Training & logging" }).click();
   await page.locator("summary", { hasText: "Preferences" }).click();
   const group = page.getByRole("group", { name: "Appearance" });
   const labels = group.locator("label");

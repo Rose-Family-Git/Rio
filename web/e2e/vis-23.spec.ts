@@ -247,27 +247,39 @@ test("SV16 a collapsed settings card hugs the title and an open card keeps 24px"
   await signedIn(page);
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto("/settings");
-  const logging = page.locator("#toc-logging");
   const account = page.locator("#toc-account");
-  await expect(logging).toBeVisible();
-  await expect(logging).not.toHaveAttribute("open", "");
+  await expect(account).toBeVisible();
   await expect(account).toHaveAttribute("open", "");
-  const pads = await page.evaluate(() => {
-    const box = (id: string) => {
-      const card = document.getElementById(id);
-      const summary = card?.querySelector("summary");
-      if (!card || !summary) return { pad: -1, extra: -1 };
-      const cardBox = card.getBoundingClientRect();
-      const summaryBox = summary.getBoundingClientRect();
-      return {
-        pad: parseFloat(getComputedStyle(card).paddingBottom),
-        extra: Math.round(cardBox.bottom - summaryBox.bottom),
-      };
+  const accountPad = await page.evaluate(() => {
+    const card = document.getElementById("toc-account");
+    const summary = card?.querySelector("summary");
+    if (!card || !summary) return { pad: -1, extra: -1 };
+    const cardBox = card.getBoundingClientRect();
+    const summaryBox = summary.getBoundingClientRect();
+    return {
+      pad: parseFloat(getComputedStyle(card).paddingBottom),
+      extra: Math.round(cardBox.bottom - summaryBox.bottom),
     };
-    return { logging: box("toc-logging"), account: box("toc-account") };
   });
-  expect(pads.logging.pad).toBe(0);
-  expect(pads.logging.extra).toBeLessThanOrEqual(1);
-  expect(pads.account.pad).toBe(24);
-  expect(pads.account.extra).toBeGreaterThan(24);
+  expect(accountPad.pad).toBe(24);
+  expect(accountPad.extra).toBeGreaterThan(24);
+  await page.getByRole("tab", { name: "Training & logging" }).click();
+  const logging = page.locator("#toc-logging");
+  await expect(logging).toBeVisible();
+  await expect(logging).toHaveAttribute("open", "");
+  await page.locator("#toc-logging > summary").click();
+  await expect(logging).not.toHaveAttribute("open", "");
+  const loggingPad = await page.evaluate(() => {
+    const card = document.getElementById("toc-logging");
+    const summary = card?.querySelector("summary");
+    if (!card || !summary) return { pad: -1, extra: -1 };
+    const cardBox = card.getBoundingClientRect();
+    const summaryBox = summary.getBoundingClientRect();
+    return {
+      pad: parseFloat(getComputedStyle(card).paddingBottom),
+      extra: Math.round(cardBox.bottom - summaryBox.bottom),
+    };
+  });
+  expect(loggingPad.pad).toBe(0);
+  expect(loggingPad.extra).toBeLessThanOrEqual(1);
 });

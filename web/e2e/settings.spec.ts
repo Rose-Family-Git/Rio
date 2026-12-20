@@ -155,7 +155,13 @@ async function install(
     }
     if (path === "/activities/upload" && method === "POST") {
       posts.push({ path, body: null });
-      return json(route, { ok: true, source_label: "Upload", stored: 1, duplicate: 0 });
+      return json(route, {
+        ok: true,
+        source_label: "Upload",
+        stored: 1,
+        duplicate: 0,
+        activities: [{ activity_id: "f0123456789abcdef", date: "2026-11-09" }],
+      });
     }
     return json(route, { detail: "Not mocked." }, 404);
   });
@@ -167,21 +173,20 @@ async function openSettings(page: Page) {
   await expect(page.getByRole("heading", { name: "Settings" })).toBeVisible();
 }
 
+async function openTab(page: Page, name: string) {
+  await page.getByRole("tab", { name }).click();
+}
+
 test("settings shows every section, and the hidden leftovers stay hidden", async ({ page }) => {
   await install(page);
   await openSettings(page);
-  const summaries = page.locator(".page-settings summary");
-  await expect(summaries).toHaveText([
-    "Account",
-    "Logging",
-    "Heart rate",
-    "Preferences",
-    "Data",
-    "Email",
-    "Privacy",
-    "About",
-    "Danger zone",
-  ]);
+  await expect(page.getByRole("tab", { name: "Account" })).toHaveAttribute("aria-current", "true");
+  await expect(page.locator(".page-settings summary")).toHaveText(["Account"]);
+  await openTab(page, "Training & logging");
+  await expect(page.locator(".page-settings summary")).toHaveText(["Logging", "Heart rate", "Preferences"]);
+  await openTab(page, "Data & privacy");
+  await expect(page.locator(".page-settings summary")).toHaveText(["Data", "Email", "Privacy", "About", "Danger zone"]);
+  await openTab(page, "Account");
   await expect(page.getByRole("heading", { name: "Settings" })).toBeVisible();
   await expect(page.locator("body")).not.toContainText("SYNTHETIC");
   await expect(page.locator("body")).not.toContainText("DEMO");
@@ -189,14 +194,18 @@ test("settings shows every section, and the hidden leftovers stay hidden", async
   await expect(page.locator("#settings-email")).toBeDisabled();
   await expect(page.locator("#settings-timezone")).toHaveValue("UTC");
   await expect(page.getByRole("button", { name: "Change password" })).toBeVisible();
+  await openTab(page, "Training & logging");
+  await page.locator("summary", { hasText: "Preferences" }).click();
   const hidden = page.locator(".page-settings [hidden]");
   await expect(hidden).toContainText("Notifications");
   await expect(hidden).toContainText("Placeholder. Nothing is sent.");
   await expect(hidden).toBeHidden();
   await expect(page.getByText("Theme", { exact: true })).toHaveCount(0);
   await expect(page.getByLabel("Show template ids")).toHaveCount(0);
+  await openTab(page, "Data & privacy");
   await expect(page.locator(".rio-settings-kept")).toContainText("Delete account");
   await expect(page.locator(".rio-settings-kept")).toBeHidden();
+  await openTab(page, "Account");
   const label = page.locator("label[for='settings-name']");
   const input = page.locator("#settings-name");
   const labelColor = await label.evaluate((el) => getComputedStyle(el).color);
@@ -225,7 +234,7 @@ test("timezone, pace, and each toggle are saved", async ({ page }) => {
   await openSettings(page);
   await page.locator("#settings-timezone").selectOption("Pacific/Auckland");
   await expect.poll(() => state.user.prefs.timezone).toBe("Pacific/Auckland");
-  await page.locator("summary", { hasText: "Logging" }).click();
+  await openTab(page, "Training & logging");
   await expect(page.getByLabel("I don't use a watch")).toBeVisible();
   await page.getByLabel("I don't use a watch").check();
   await page.locator("summary", { hasText: "Preferences" }).click();
@@ -235,6 +244,7 @@ test("timezone, pace, and each toggle are saved", async ({ page }) => {
   await page.getByLabel("Compact mode").check();
   await page.getByLabel("ISO").check();
   await page.getByLabel("Ask me before a timed run changes later weeks").check();
+  await openTab(page, "Data & privacy");
   await page.locator("summary", { hasText: "Email" }).click();
   await expect(page.getByLabel("Weekly email")).not.toBeChecked();
   await page.getByLabel("Weekly email").check();
@@ -251,11 +261,14 @@ test("timezone, pace, and each toggle are saved", async ({ page }) => {
   ]);
   await expect.poll(() => state.user.prefs.weekly_email).toBe(true);
   await page.reload();
+  await openTab(page, "Account");
   await expect(page.locator("#settings-timezone")).toHaveValue("Pacific/Auckland");
-  await page.locator("summary", { hasText: "Logging" }).click();
+  await openTab(page, "Training & logging");
   await expect(page.getByLabel("I don't use a watch")).toBeChecked();
+  await openTab(page, "Data & privacy");
   await page.locator("summary", { hasText: "Email" }).click();
   await expect(page.getByLabel("Weekly email")).toBeChecked();
+  await openTab(page, "Account");
   await page.locator("#settings-current-password").fill("secret");
   await expect(page.locator("#settings-current-password")).toHaveAttribute("type", "password");
   await page.getByRole("button", { name: "Show password" }).first().click();
@@ -265,6 +278,7 @@ test("timezone, pace, and each toggle are saved", async ({ page }) => {
 test("show intro guide opens the guide again", async ({ page }) => {
   const state = await install(page);
   await openSettings(page);
+  await openTab(page, "Training & logging");
   await page.locator("summary", { hasText: "Preferences" }).click();
   await page.getByRole("button", { name: "Show intro guide" }).click();
   await expect(page).toHaveURL(/\/intro$/);
@@ -275,7 +289,7 @@ test("show intro guide opens the guide again", async ({ page }) => {
 test("export downloads the season, and an empty account says to start", async ({ page }) => {
   await install(page);
   await openSettings(page);
-  await page.locator("summary", { hasText: "Data" }).click();
+  await openTab(page, "Data & privacy");
   const downloadPromise = page.waitForEvent("download");
   await page.getByRole("button", { name: "Export season as JSON" }).click();
   const download = await downloadPromise;
@@ -295,7 +309,7 @@ test("export downloads the season, and an empty account says to start", async ({
 test("settings export without a season points at Start", async ({ page }) => {
   await install(page, { empty: true });
   await openSettings(page);
-  await page.locator("summary", { hasText: "Data" }).click();
+  await openTab(page, "Data & privacy");
   await expect(page.getByText("Generate a season on Start.")).toBeVisible();
   await expect(page.getByRole("button", { name: "Export season as JSON" })).toHaveCount(0);
 });
@@ -311,11 +325,13 @@ test("password and email keep the person signed in when the secret is wrong", as
   await page.getByLabel("Current password").fill("correct-horse");
   await page.getByRole("button", { name: "Change password" }).click();
   await expect(page.locator(".rio-settings-flash")).toHaveText("Password updated.");
+  await openTab(page, "Data & privacy");
   await page.locator("summary", { hasText: "Email" }).click();
   await page.getByLabel("New email").fill("taken@example.com");
   await page.locator("#settings-email-password").fill("correct-horse");
   await page.getByRole("button", { name: "Change email" }).click();
   await expect(page.locator(".rio-error")).toHaveText("Error: An account with that email already exists.");
+  await openTab(page, "Account");
   await expect(page.locator("#settings-email")).toHaveValue("ada@example.com");
 });
 
@@ -323,6 +339,7 @@ test("hosted email success can ask for a confirmation mail", async ({ page }) =>
   await install(page, { hosted: true });
   await openSettings(page);
   await expect(page.getByText("First name is enough. Saved to your RIO account.")).toBeVisible();
+  await openTab(page, "Data & privacy");
   await page.locator("summary", { hasText: "Privacy" }).click();
   await expect(
     page.locator("details", { has: page.locator("summary", { hasText: /^Privacy$/ }) }).locator(".rio-settings-note"),
@@ -340,6 +357,7 @@ test("about is the version, and Settings has no Strava panel", async ({ page }) 
   await expect(page.getByText("Intervals.icu")).toHaveCount(0);
   await expect(page.getByText("ACTIVITY:READ")).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Connect Intervals.icu" })).toHaveCount(0);
+  await openTab(page, "Data & privacy");
   await page.locator("summary", { hasText: "About" }).click();
   await expect(page.getByText("RIO 0.1")).toBeVisible();
   await expect(page.locator("summary", { hasText: "Strava" })).toHaveCount(0);
@@ -351,18 +369,8 @@ test("a closed Intervals guard does not offer Strava", async ({ page }) => {
   await openSettings(page);
   await expect(page.getByText("Intervals.icu")).toHaveCount(0);
   await expect(page.getByText("ACTIVITY:READ")).toHaveCount(0);
-  const summaries = page.locator(".page-settings summary");
-  await expect(summaries).toHaveText([
-    "Account",
-    "Logging",
-    "Heart rate",
-    "Preferences",
-    "Data",
-    "Email",
-    "Privacy",
-    "About",
-    "Danger zone",
-  ]);
+  await expect(page.getByRole("tab", { name: "Connections" })).toHaveCount(0);
+  await expect(page.locator(".page-settings summary")).toHaveText(["Account"]);
   await expect(page.getByRole("button", { name: "Connect with Strava" })).toHaveCount(0);
 });
 
@@ -372,10 +380,9 @@ test("an open Intervals guard does not offer Strava", async ({ page }) => {
     await route.fulfill({ status: 200, contentType: "text/html", body: "<title>Intervals</title><p>Authorize</p>" });
   });
   await openSettings(page);
-  const summaries = page.locator(".page-settings summary");
-  await expect(summaries.filter({ hasText: "Intervals.icu" })).toBeVisible();
+  await openTab(page, "Connections");
+  await expect(page.locator(".page-settings summary").filter({ hasText: "Intervals.icu" })).toBeVisible();
   await expect(page.locator("summary", { hasText: "Strava" })).toHaveCount(0);
-  await page.locator("summary", { hasText: "Intervals.icu" }).click();
   await expect(page.getByText("RIO asks only for ACTIVITY:READ")).toBeVisible();
   await expect(page.getByRole("link", { name: "Privacy policy" })).toHaveAttribute("href", "/privacy#intervals");
   await expect(page.getByText("must-not-render")).toHaveCount(0);
@@ -392,7 +399,7 @@ test("an open Intervals guard does not offer Strava", async ({ page }) => {
 test("a connected Intervals account can disconnect without showing a token", async ({ page }) => {
   const state = await install(page, { strava: "on", intervals: "connected" });
   await openSettings(page);
-  await page.locator("summary", { hasText: "Intervals.icu" }).click();
+  await openTab(page, "Connections");
   await expect(page.getByText("Connected.", { exact: true })).toBeVisible();
   await expect(page.getByText("must-not-render")).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Connect Intervals.icu" })).toHaveCount(0);
@@ -409,6 +416,7 @@ test("a connected Intervals account can disconnect without showing a token", asy
 test("danger actions ask before they run", async ({ page }) => {
   const state = await install(page);
   await openSettings(page);
+  await openTab(page, "Data & privacy");
   await expect(page.locator(".rio-danger-kicker")).toHaveText("Danger zone");
   await expect(
     page.getByText("Reset the plan, delete this account, or clear this browser. These sit apart from the settings above."),
@@ -437,6 +445,7 @@ test("danger actions ask before they run", async ({ page }) => {
 test("a hosted delete leaves the review unchecked by default", async ({ page }) => {
   const state = await install(page, { hosted: true });
   await openSettings(page);
+  await openTab(page, "Data & privacy");
   await page.locator("summary", { hasText: "Danger zone" }).click();
   await expect(page.getByLabel("Keep my review")).not.toBeChecked();
   await expect(page.getByText("Leave this unchecked and your review is deleted with the account.")).toBeVisible();
@@ -449,6 +458,7 @@ test("a hosted delete leaves the review unchecked by default", async ({ page }) 
 test("a hosted delete can keep the review", async ({ page }) => {
   const state = await install(page, { hosted: true });
   await openSettings(page);
+  await openTab(page, "Data & privacy");
   await page.locator("summary", { hasText: "Danger zone" }).click();
   await page.getByLabel("Keep my review").check();
   await page.getByLabel("I understand this permanently deletes my season and runs").check();
@@ -468,6 +478,7 @@ test("save failures use the account sentences", async ({ page }) => {
   });
   await page.getByRole("button", { name: "Change password" }).click();
   await expect(page.locator(".rio-error")).toHaveText("Error: This session could not be saved.");
+  await openTab(page, "Data & privacy");
   await page.locator("summary", { hasText: "Email" }).click();
   await page.route("**/auth/email", async (route) => {
     await json(route, { detail: "This account could not be saved." }, 400);
@@ -481,7 +492,7 @@ test("save failures use the account sentences", async ({ page }) => {
 test("logging uploads an activity file and shows the result under the button", async ({ page }) => {
   const state = await install(page);
   await openSettings(page);
-  await page.locator("summary", { hasText: "Logging" }).click();
+  await openTab(page, "Training & logging");
   const input = page.locator("#upload-activity");
   const button = page.getByRole("button", { name: "Upload" });
   await expect(input).toBeVisible();
@@ -501,6 +512,7 @@ test("logging uploads an activity file and shows the result under the button", a
   await button.click();
   const result = page.getByText("Saved 1 run. Source: Upload.");
   await expect(result).toBeVisible();
+  await expect(page.getByRole("link", { name: "Open the uploaded run" })).toHaveAttribute("href", "/session?date=2026-11-09");
   const buttonBox = await button.boundingBox();
   const resultBox = await result.boundingBox();
   expect(buttonBox && resultBox && resultBox.y > buttonBox.y).toBeTruthy();

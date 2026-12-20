@@ -954,7 +954,7 @@ html[data-rio-vt] .rio-stagger > * { animation: none; }
 
 /* Activity */
 .rio-v3 .rio-refresh { display: grid; gap: 16px; padding: 24px; }
-@media (min-width: 1280px) { .rio-v3 .rio-refresh { grid-template-columns: 1fr 1fr; align-items: center; } }
+@media (min-width: 1280px) { .rio-v3 .rio-refresh { grid-template-columns: 1fr; align-items: start; } }
 .rio-v3 .rio-strava-settings a {
   display: inline-flex;
   align-items: center;
@@ -965,9 +965,6 @@ html[data-rio-vt] .rio-stagger > * { animation: none; }
   background: var(--button);
   color: #fff;
 }
-.rio-v3 .rio-activity-preview { display: none; }
-@media (min-width: 768px) { .rio-v3 .rio-activity-preview { display: grid; gap: 8px; } }
-.rio-v3 .rio-activity-preview span { display: block; height: 48px; border-radius: var(--radius-sm); background: var(--tag); animation: rio-shimmer var(--rio-doherty) linear infinite; background-image: linear-gradient(90deg, var(--tag) 0%, var(--skel-b) 50%, var(--tag) 100%); background-size: 200% 100%; }
 .rio-v3 .rio-run { min-height: 56px; font-variant-numeric: tabular-nums; }
 
 /* Session */
@@ -1557,7 +1554,6 @@ html[data-rio-visit="returning"] .rio-splash {
   ::view-transition-old(*),
   ::view-transition-new(*) { animation: rio-fade var(--rio-dur-xs) linear both !important; }
   html { scroll-behavior: auto !important; }
-  .rio-activity-preview span,
   .rio-skel { animation: none !important; }
   .rio-result-figure,
   .rio-win-burst,
@@ -1677,7 +1673,6 @@ html[data-rio-visit="returning"] .rio-splash {
   .rio-v3 .rio-refresh > .rio-mark-label { grid-area: label; }
   .rio-v3 .rio-refresh > .rio-note { grid-area: note; margin: 0; }
   .rio-v3 .rio-refresh > :is(.rio-strava-settings, button) { grid-area: cta; justify-self: start; margin-top: var(--space-2); }
-  .rio-v3 .rio-refresh > .rio-activity-preview { grid-area: prev; }
 }
 @media (max-width: 767px) {
   .rio-v3 .rio-library { position: static; }
@@ -2748,3 +2743,95 @@ body,
 .page-fixture .rio-field-error { margin: 0; }
 .page-fixture .rio-table th,
 .page-fixture .rio-table td { padding: 8px 16px; }
+
+/* UX-02c — Settings tabs and Activity upload / status */
+.rio-v3.page-settings .rio-settings-layout { grid-template-columns: 1fr; }
+.rio-v3.page-settings .rio-settings-index {
+  position: sticky;
+  top: var(--nav-h);
+  flex-direction: row;
+  overflow-x: auto;
+  gap: 8px;
+  padding: 8px 0;
+  background: var(--paper);
+  z-index: 4;
+  scrollbar-width: none;
+}
+.rio-v3.page-settings .rio-settings-index::-webkit-scrollbar { display: none; }
+.rio-v3.page-settings .rio-settings-index button {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 14px;
+  border: var(--hairline);
+  border-radius: var(--radius-pill);
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 16px;
+  font-weight: 500;
+  line-height: 20px;
+  white-space: nowrap;
+  flex: none;
+}
+.rio-v3.page-settings .rio-settings-index button[aria-current="true"],
+.rio-v3.page-settings .rio-settings-index button[aria-selected="true"] {
+  background: var(--chip-on-bg);
+  color: var(--chip-on-ink);
+  border-color: transparent;
+}
+@media (min-width: 1280px) {
+  .rio-v3.page-settings .rio-settings-layout { grid-template-columns: 1fr; }
+  .rio-v3.page-settings .rio-settings-index {
+    position: sticky;
+    top: calc(var(--nav-h) + 16px);
+    flex-direction: row;
+    overflow-x: auto;
+  }
+}
+.rio-v3 .rio-activity-status {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0 0 16px;
+}
+.rio-v3 .rio-activity-status a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 14px;
+  border: var(--hairline);
+  border-radius: var(--radius-pill);
+  background: var(--surface);
+  color: var(--ink);
+  text-decoration: none;
+  font-size: 16px;
+  line-height: 20px;
+}
+.rio-v3 .rio-activity-upload {
+  background: var(--surface);
+  border: var(--hairline);
+  border-radius: var(--radius-card);
+  padding: 16px;
+  margin: 0 0 16px;
+}
+.rio-v3 .rio-activity-upload .rio-primary { width: auto; min-width: 8rem; }
+.rio-v3 .rio-activity-upload form { display: grid; gap: 16px; }
+.rio-v3 .rio-activity-upload .rio-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.rio-v3 .rio-activity-upload .rio-stack input { min-height: 44px; }
+@media (min-width: 768px) {
+  .rio-v3 .rio-refresh { grid-template-columns: 1fr; }
+}
+@media (min-width: 1024px) {
+  .rio-v3 .rio-refresh {
+    grid-template-columns: 1fr;
+    grid-template-areas: none;
+  }
+  .rio-v3 .rio-refresh > .rio-mark-label,
+  .rio-v3 .rio-refresh > .rio-note,
+  .rio-v3 .rio-refresh > .rio-strava-settings,
+  .rio-v3 .rio-refresh > button { grid-area: auto; }
+}
