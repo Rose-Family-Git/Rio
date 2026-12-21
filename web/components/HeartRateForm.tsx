@@ -469,7 +469,7 @@ export function HeartRateForm({ profile, mode }: { profile: HeartRateProfile; mo
                 <input
                   type="radio"
                   name="zone-mode"
-                  checked={zoneMode === "karvonen" && pendingSwitch !== "karvonen"}
+                  checked={pendingSwitch ? pendingSwitch === "karvonen" : zoneMode === "karvonen"}
                   onChange={() => chooseMode("karvonen")}
                 />
                 Resting + max HR (Karvonen)
@@ -478,7 +478,7 @@ export function HeartRateForm({ profile, mode }: { profile: HeartRateProfile; mo
                 <input
                   type="radio"
                   name="zone-mode"
-                  checked={zoneMode === "lthr" || pendingSwitch === "lthr"}
+                  checked={pendingSwitch ? pendingSwitch === "lthr" : zoneMode === "lthr"}
                   onChange={() => chooseMode("lthr")}
                 />
                 Threshold HR (LTHR)

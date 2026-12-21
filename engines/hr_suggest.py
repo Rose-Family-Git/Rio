@@ -190,13 +190,17 @@ def best_20min_average(series: dict) -> float | None:
 
 def highest_30s_median(series: dict) -> int | None:
     points = _clean_points(series)
-    if not points:
+    if len(points) < 2:
         return None
     best = None
     start = 0
     for end in range(len(points)):
         while points[end][0] - points[start][0] > MAX_WINDOW_S:
             start += 1
+        if points[end][0] - points[start][0] < MAX_WINDOW_S - 1:
+            continue
+        if (end - start + 1) < 2:
+            continue
         window = sorted(bpm for _t, bpm in points[start : end + 1])
         if not window:
             continue
@@ -266,6 +270,9 @@ def max_hr_candidate_from_streams(rows: object, *, now: datetime | None = None) 
         session_peaks.append(peak)
     if not session_peaks:
         return None
-    candidate = max(session_peaks)
+    if len(session_peaks) == 1:
+        return {"candidate_bpm": session_peaks[0], "sessions_within_60_days": 1}
+    sorted_peaks = sorted(session_peaks, reverse=True)
+    candidate = sorted_peaks[1]
     seen = sum(1 for peak in session_peaks if peak >= candidate)
     return {"candidate_bpm": candidate, "sessions_within_60_days": seen}

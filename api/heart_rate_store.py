@@ -273,7 +273,7 @@ def _apply(current: dict, patch: dict) -> dict:
             raise ApiError(400, str(exc)) from exc
         if method == LTHR_METHOD and "zones" not in patch and not reset and not _custom_present({"zones": zones}):
             zones = None
-    if "max_hr" in patch and "resting_hr" not in patch and method == LTHR_METHOD:
+    if "max_hr" in patch and "resting_hr" not in patch and method == LTHR_METHOD and resting is not None:
         try:
             parsed = parse_bpm(patch["max_hr"])
             if parsed is None or parsed < MAX_LOW or parsed > MAX_HIGH:

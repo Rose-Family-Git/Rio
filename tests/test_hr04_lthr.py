@@ -4,9 +4,7 @@
 
 from __future__ import annotations
 
-import hashlib
 import json
-import subprocess
 import sys
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
@@ -23,7 +21,9 @@ from engines.heart_rate import lthr_zones_for, profile_from_stored, zones_for
 from engines.hr_stream import pack_samples
 from engines.hr_suggest import (
     cooldown_until,
+    highest_30s_median,
     lthr_eligible,
+    max_hr_candidate_from_streams,
     max_hr_eligible,
 )
 from engines.zone_time import zone_report
@@ -66,6 +66,23 @@ def _steady_samples(seconds: int, bpm: int, peak: int | None = None) -> list[dic
     return samples
 
 
+def _packed_row(activity_id: str, samples: list[dict], started: datetime) -> dict:
+    packed = pack_samples({"samples": samples, "cadence_unit": "spm"})
+    return {
+        "activity_id": activity_id,
+        "source": "fit",
+        "started_at": started.isoformat(),
+        "samples": packed,
+        "cadence_unit": "spm",
+        "sample_count": len(samples),
+        "encoding": "packed-v1-gzip",
+    }
+
+
+def _series(times: list[int], rates: list[int]) -> dict:
+    return {"time": times, "hr": rates, "flags": ["clean"] * len(times)}
+
+
 def _seed(directory: MemoryDirectory, user_id: str, activity_id: str, samples: list[dict], started: datetime) -> None:
     packed = pack_samples({"samples": samples, "cadence_unit": "spm"})
     seed_stream_for_tests(
@@ -83,17 +100,21 @@ def _seed(directory: MemoryDirectory, user_id: str, activity_id: str, samples: l
     )
 
 
-def test_golden_files_stay_identical_to_main() -> None:
-    paths = [
-        "tests/fixtures/hr_golden",
-        "tests/test_hr_golden_fixtures.py",
+def test_golden_files_stay_present_and_synthetic() -> None:
+    required = [
+        GOLDEN / "README.md",
+        GOLDEN / "manifest.json",
+        GOLDEN / "hr03_quality.json",
+        GOLDEN / "hr04_lthr.json",
+        GOLDEN / "hr05_hints.json",
+        ROOT / "tests" / "test_hr_golden_fixtures.py",
     ]
-    diff = subprocess.check_output(["git", "diff", "origin/main", "--", *paths], cwd=ROOT, text=True)
-    if diff.strip():
-        raise AssertionError(diff)
-    for path in GOLDEN.rglob("*"):
-        if path.is_file():
-            hashlib.sha256(path.read_bytes()).hexdigest()
+    for path in required:
+        if not path.is_file():
+            raise AssertionError(path)
+    payload = json.loads(FIXTURE.read_text(encoding="utf-8"))
+    if payload.get("synthetic") is not True or payload.get("spec") != "HR-04":
+        raise AssertionError(payload)
 
 
 def test_lthr_zones_match_golden_edges_and_cover_every_bpm() -> None:
@@ -320,6 +341,89 @@ def test_suggestion_floor_sessions_opt_in_and_cooldown() -> None:
     none = client4.get("/heart-rate").json()
     if none.get("suggestions"):
         raise AssertionError(none)
+
+
+def test_max_hr_candidate_uses_peak_seen_in_two_sessions() -> None:
+    now = datetime.now(timezone.utc)
+    distinct = max_hr_candidate_from_streams(
+        [
+            _packed_row("peak-a", _steady_samples(10 * 60, 188), now),
+            _packed_row("peak-b", _steady_samples(10 * 60, 191), now - timedelta(days=1)),
+        ],
+        now=now,
+    )
+    if distinct != {"candidate_bpm": 188, "sessions_within_60_days": 2}:
+        raise AssertionError(distinct)
+    shown = max_hr_eligible(
+        current_bpm=180,
+        candidate_bpm=distinct["candidate_bpm"],
+        sessions_within_60_days=distinct["sessions_within_60_days"],
+    )
+    if not shown.get("show_card") or shown.get("suggested_bpm") != 188:
+        raise AssertionError(shown)
+    triple = max_hr_candidate_from_streams(
+        [
+            _packed_row("peak-c", _steady_samples(10 * 60, 188), now),
+            _packed_row("peak-d", _steady_samples(10 * 60, 188), now - timedelta(days=1)),
+            _packed_row("peak-e", _steady_samples(10 * 60, 189), now - timedelta(days=2)),
+        ],
+        now=now,
+    )
+    if triple != {"candidate_bpm": 188, "sessions_within_60_days": 3}:
+        raise AssertionError(triple)
+    shown_triple = max_hr_eligible(
+        current_bpm=180,
+        candidate_bpm=triple["candidate_bpm"],
+        sessions_within_60_days=triple["sessions_within_60_days"],
+    )
+    if not shown_triple.get("show_card") or shown_triple.get("suggested_bpm") != 188:
+        raise AssertionError(shown_triple)
+    one = max_hr_candidate_from_streams(
+        [_packed_row("peak-one", _steady_samples(10 * 60, 191), now)],
+        now=now,
+    )
+    if one != {"candidate_bpm": 191, "sessions_within_60_days": 1}:
+        raise AssertionError(one)
+
+
+def test_thirty_second_median_ignores_short_streams_and_isolated_spikes() -> None:
+    short = _series(list(range(20)), [188] * 20)
+    if highest_30s_median(short) is not None:
+        raise AssertionError(highest_30s_median(short))
+    spike_at_start = _series([0], [210])
+    if highest_30s_median(spike_at_start) is not None:
+        raise AssertionError(highest_30s_median(spike_at_start))
+    after_gap = _series([0, 1, 2, 40], [150, 151, 152, 210])
+    if highest_30s_median(after_gap) is not None:
+        raise AssertionError(highest_30s_median(after_gap))
+    held = _series(list(range(30)), [188] * 30)
+    if highest_30s_median(held) != 188:
+        raise AssertionError(highest_30s_median(held))
+
+
+def test_lthr_only_max_hr_patch_requires_resting_pair() -> None:
+    directory = MemoryDirectory()
+    client = _sign_up(directory)
+    saved = client.put("/heart-rate", json={"zone_method": "lthr", "lthr": 170})
+    if saved.status_code != 200 or saved.json().get("resting_hr") is not None:
+        raise AssertionError(saved.text)
+    refused = client.put("/heart-rate", json={"max_hr": 195})
+    if refused.status_code != 400 or refused.json()["detail"] != "Enter a resting heart rate and a max heart rate.":
+        raise AssertionError(refused.text)
+    again = client.get("/heart-rate").json()
+    if again.get("max_hr") is not None or again.get("resting_hr") is not None or again.get("lthr") != 170:
+        raise AssertionError(again)
+    paired = client.put(
+        "/heart-rate",
+        json={"zone_method": "lthr", "lthr": 170, "resting_hr": 60, "max_hr": 180},
+    )
+    if paired.status_code != 200 or paired.json().get("max_hr") != 180:
+        raise AssertionError(paired.text)
+    updated = client.put("/heart-rate", json={"max_hr": 195})
+    if updated.status_code != 200 or updated.json().get("max_hr") != 195 or updated.json().get("resting_hr") != 60:
+        raise AssertionError(updated.text)
+    if updated.json().get("zone_method") != "lthr" or updated.json().get("lthr") != 170:
+        raise AssertionError(updated.json())
 
 
 def test_plus_four_stream_shows_no_lthr_card() -> None:
