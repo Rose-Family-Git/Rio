@@ -8,6 +8,18 @@ export type HeartZone = {
   high_bpm: number;
 };
 
+export type HeartSuggestion = {
+  kind: "lthr" | "max_hr" | string;
+  suggested_bpm: number;
+  current_bpm: number;
+  status: string;
+  shown_at?: string | null;
+  copy: string;
+  use_label: string;
+  keep_label: string;
+  equal_weight: boolean;
+};
+
 export type HeartRateProfile = {
   method: string;
   method_label: string;
@@ -18,12 +30,9 @@ export type HeartRateProfile = {
   max_hr: number | null;
   custom: boolean;
   zones: HeartZone[];
-  strava_prefill: {
-    resting_hr: number | null;
-    max_hr: number | null;
-    available: boolean;
-    note: string;
-  };
+  zone_method?: "karvonen" | "lthr" | string;
+  lthr?: number | null;
+  suggestions?: HeartSuggestion[];
 };
 
 export type Athlete = {

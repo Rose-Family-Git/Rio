@@ -192,7 +192,7 @@ async function install(page: Page) {
       });
     }
     if (path === "/heart-rate") {
-      return json(route, { no_monitor: false, resting_hr: null, max_hr: null, zones: [], custom: false, method: "karvonen", method_label: "Karvonen", method_sentence: "Zones use Karvonen.", safety: "Not medical advice.", strava_prefill: { available: false } });
+      return json(route, { no_monitor: false, resting_hr: null, max_hr: null, zones: [], custom: false, method: "karvonen", method_label: "Karvonen", method_sentence: "Zones use Karvonen.", safety: "Not medical advice." });
     }
     if (path === "/stretch") return json(route, { today, spots: [], completions: [] });
     if (path === "/core") return json(route, { today, completions: [] });

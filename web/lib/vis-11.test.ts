@@ -89,7 +89,8 @@ test("Home, Start, Intro, and Heart rate each keep one primary in a state", () =
   const easy = heart.slice(heart.indexOf('mode === "settings" && noMonitor'));
   assert.equal(onboarding.match(/rio-primary/g)?.length, 1);
   assert.equal(easy.match(/rio-primary/g)?.length, 1);
-  assert.match(heart, /filledCheckLine\(showIntervals\)/);
+  assert.equal(heart.includes("strava_prefill"), false);
+  assert.equal(heart.includes("Strava"), false);
 });
 
 test("these pages use the four type sizes on a 16px rhythm", () => {

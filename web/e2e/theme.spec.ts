@@ -75,7 +75,6 @@ async function install(page: Page) {
         max_hr: null,
         custom: false,
         zones: [],
-        strava_prefill: { resting_hr: null, max_hr: null, available: false, note: "" },
       });
     }
     if (path === "/seasons/current") return json(route, { detail: "No season." }, 404);

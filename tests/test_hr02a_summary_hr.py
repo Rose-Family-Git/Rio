@@ -348,7 +348,7 @@ def test_migration_056_is_idempotent_and_service_role_only() -> None:
     if "grant" in lowered and " to anon" in lowered:
         raise AssertionError("anon grant")
     names = sorted(path.name for path in (ROOT / "supabase" / "migrations").glob("*.sql"))
-    if names[-1] != "057_run_hr_samples.sql":
+    if names[-1] != "058_lthr_and_hr_suggestions.sql":
         raise AssertionError(names[-1])
     readme = (ROOT / "supabase" / "migrations" / "README.md").read_text(encoding="utf-8")
     if "056_intervals_summary_hr.sql" not in readme or "safe to run again" not in readme.lower():

@@ -8,8 +8,10 @@ import {
   boundsError,
   formatRange,
   karvonenZones,
+  lthrZones,
   maxHrFromAge,
   moveEdge,
+  suggestionCopy,
   zonesMatch,
 } from "./heart-rate.ts";
 
@@ -67,4 +69,32 @@ test("a moved boundary stays shared with the next zone", () => {
   assert.equal(zonesMatch(moved, defaults), false);
   const broken = moveEdge(defaults, 0, "low", 200);
   assert.match(boundsError(broken), /in order|30 and 230/);
+});
+
+test("LTHR zones stay contiguous and match the golden edges", () => {
+  assert.deepEqual(
+    lthrZones(170).map((zone) => [zone.lowBpm, zone.highBpm]),
+    [
+      [30, 144],
+      [145, 152],
+      [153, 161],
+      [162, 169],
+      [170, 230],
+    ],
+  );
+  assert.deepEqual(
+    lthrZones(165).map((zone) => [zone.lowBpm, zone.highBpm]),
+    [
+      [30, 139],
+      [140, 148],
+      [149, 156],
+      [157, 164],
+      [165, 230],
+    ],
+  );
+  assert.equal(
+    suggestionCopy("lthr", 175),
+    "Your recent runs suggest your threshold heart rate may be about 175 bpm.",
+  );
+  assert.equal(suggestionCopy("max_hr", 188), "Your recent runs suggest your max heart rate may be about 188 bpm.");
 });

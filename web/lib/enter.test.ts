@@ -48,6 +48,7 @@ describe("where sign-in lands", () => {
     assert.equal(needsHeartRate({ no_monitor: true, resting_hr: null, max_hr: null }), false);
     assert.equal(needsHeartRate({ no_monitor: false, resting_hr: null, max_hr: null }), true);
     assert.equal(needsHeartRate({ no_monitor: false, resting_hr: 60, max_hr: 180 }), false);
+    assert.equal(needsHeartRate({ no_monitor: false, resting_hr: null, max_hr: null, zone_method: "lthr", lthr: 170 }), false);
     assert.equal(pathAfterSeason(athlete, season), "/home");
     assert.equal(heartPromptOpen({ no_monitor: false, resting_hr: null, max_hr: null }, false), true);
     assert.equal(heartPromptOpen({ no_monitor: false, resting_hr: null, max_hr: null }, true), false);

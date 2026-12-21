@@ -140,7 +140,7 @@ async function install(page: Page) {
     if (path === "/plan") return json(route, plan);
     if (path === "/seasons/current") return json(route, { today, inputs, digest: "digest-1", plan: { sessions: plan.sessions } });
     if (path === "/activities") return json(route, { connected: false, rows: [], all: [], weeks: [] });
-    if (path === "/heart-rate") return json(route, { no_monitor: true, resting_hr: null, max_hr: null, zones: [], custom: false, method: "karvonen", method_label: "Karvonen", method_sentence: "Zones use Karvonen.", safety: "Not medical advice.", strava_prefill: { available: false } });
+    if (path === "/heart-rate") return json(route, { no_monitor: true, resting_hr: null, max_hr: null, zones: [], custom: false, method: "karvonen", method_label: "Karvonen", method_sentence: "Zones use Karvonen.", safety: "Not medical advice." });
     if (path.startsWith("/bike")) return json(route, { tracked: false, dates: [], minutes: 0, distance_m: 0, zone2_seconds: 0, zone_seconds: 0 });
     return json(route, { detail: "Not mocked." }, 404);
   });

@@ -125,7 +125,6 @@ async function signedIn(page: Page) {
         max_hr: null,
         custom: false,
         zones: [],
-        strava_prefill: { resting_hr: null, max_hr: null, available: false, note: "" },
       });
     }
     return json(route, { detail: "Not mocked." }, 404);
