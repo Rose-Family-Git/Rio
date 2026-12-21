@@ -580,6 +580,19 @@ export const api = {
   saveHeartRate: (body: Record<string, unknown>) =>
     request<HeartRateProfile>("/heart-rate", { method: "PUT", body: JSON.stringify(body) }),
 
+  restingHr: (day?: string) => {
+    const query = day ? `?day=${encodeURIComponent(day)}` : "";
+    return request<{ day: string; resting_hr: number | null; saved: boolean; opt_in: boolean }>(
+      `/heart-rate/resting${query}`,
+    );
+  },
+
+  saveRestingHr: (restingHr: number, day: string) =>
+    request<{ saved: boolean; history_written: boolean; day: string; resting_hr: number | null }>("/heart-rate/resting", {
+      method: "PUT",
+      body: JSON.stringify({ resting_hr: restingHr, day }),
+    }),
+
   decideHeartSuggestion: (kind: string, action: string) =>
     request<HeartRateProfile>("/heart-rate/suggestions", {
       method: "POST",

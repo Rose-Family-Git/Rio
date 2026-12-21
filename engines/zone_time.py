@@ -4,17 +4,16 @@
 is not adjusted. A run with no stream has no breakdown.
 
 When the workout had a target zone and more time was spent above that zone
-than inside it, the note tells the runner to slow down or stop next time.
+than inside it, the note says so in ordinary words. It does not grade the run.
 """
 
 from __future__ import annotations
 
 from datetime import date, timedelta
 
-WARNING = (
-    "You were above Zone {zone} for much of this run. Next time, slow down or stop "
-    "until your heart rate is back in the zone."
-)
+from engines.hr_config import GAP_S
+
+WARNING = "You spent time above your Zone {zone} on this run."
 
 
 def parse_hr_stream(payload: object) -> dict | None:
@@ -73,12 +72,12 @@ def zone_report(stream: object, zones: object, target_zone: int | None) -> dict 
         if start is None or end is None or bpm is None or end <= start:
             continue
         # Gap marks the first sample after a hole. The hole itself is already
-        # capped at 30 s on the previous span, so this sample still counts.
+        # capped on the previous span, so this sample still counts.
         if use_flags and flags[index] not in ("clean", "gap"):
             continue
         span = end - start
-        if span > 30:
-            span = 30
+        if span > GAP_S:
+            span = GAP_S
         slot = _slot(bpm, bands)
         counted += span
         if slot is None:

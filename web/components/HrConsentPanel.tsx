@@ -10,7 +10,7 @@ type Consent = {
   no_monitor: boolean;
 };
 
-export function HrConsentPanel({ hidden = false }: { hidden?: boolean }) {
+export function HrConsentPanel({ hidden = false, onConsent }: { hidden?: boolean; onConsent?: (optedIn: boolean) => void }) {
   const boxId = useId();
   const [consent, setConsent] = useState<Consent | null>(null);
   const [confirmDelete, setConfirmDelete] = useState(false);
@@ -39,7 +39,9 @@ export function HrConsentPanel({ hidden = false }: { hidden?: boolean }) {
     setError("");
     try {
       const body = await api.saveHrConsent(next);
-      setConsent({ streams_opt_in: body.streams_opt_in === true, no_monitor: body.no_monitor === true });
+      const opted = body.streams_opt_in === true;
+      setConsent({ streams_opt_in: opted, no_monitor: body.no_monitor === true });
+      onConsent?.(opted);
       setDeleted(!next);
       setConfirmDelete(false);
       setPendingOff(false);
@@ -53,6 +55,7 @@ export function HrConsentPanel({ hidden = false }: { hidden?: boolean }) {
     try {
       const body = await api.deleteHrData();
       setConsent({ streams_opt_in: false, no_monitor: body.no_monitor === true });
+      onConsent?.(false);
       setDeleted(true);
       setConfirmDelete(false);
       setPendingOff(false);
@@ -62,7 +65,7 @@ export function HrConsentPanel({ hidden = false }: { hidden?: boolean }) {
   }
 
   return (
-    <div className="rio-hr-consent">
+    <div className="rio-hr-consent" id="save-detailed-heart-rate">
       <label className="rio-legal-check">
         <input
           id={boxId}

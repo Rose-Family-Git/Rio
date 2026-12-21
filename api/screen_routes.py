@@ -141,6 +141,14 @@ def home(request: Request, just_generated: bool = False) -> dict:
             body["zone_weeks"] = zones
         if notes:
             body["zone_week_notes"] = notes
+        _attach_hr_hint(
+            body,
+            season,
+            streams,
+            heart,
+            resolved["today"],
+            resting_rows=_resting_rows(request, who),
+        )
     return body
 
 
@@ -225,8 +233,109 @@ def plan(
         body["zone_weeks"] = zones
     if notes:
         body["zone_week_notes"] = notes
+    _attach_hr_hint(
+        body,
+        season,
+        streams,
+        heart,
+        resolved["today"],
+        resting_rows=_resting_rows(request, who),
+    )
     activities = season.activities if isinstance(getattr(season, "activities", None), list) else []
     return stamp_reason(body, strava_left_out(activities) or strava_left_out(bike_rows))
+
+
+def _resting_rows(request: Request, who) -> list:
+    try:
+        from api.hr_consent import read_resting
+
+        rows = read_resting(who, request.app.state.directory)
+        return rows if isinstance(rows, list) else []
+    except Exception:
+        return []
+
+
+def _attach_hr_hint(
+    body: dict,
+    season,
+    streams,
+    heart,
+    today,
+    *,
+    session_kind: str | None = None,
+    focus_day: str | None = None,
+    resting_rows: list | None = None,
+) -> None:
+    """One calm hint. Interval and track sessions stay on pace, with no hint."""
+    try:
+        from datetime import date as date_cls
+
+        from engines.activity_source import counts_toward_number
+        from engines.hr_hints import display_hint, kind_from_template, summarize_stream, zone2_high
+        from ui.activities import activity_day
+
+        if session_kind == "interval":
+            zones = body.get("zones") if isinstance(body, dict) else None
+            if isinstance(zones, dict) and zones.get("warning"):
+                quiet = dict(zones)
+                quiet["warning"] = ""
+                body["zones"] = quiet
+            return
+        if isinstance(today, date_cls):
+            on = today
+        elif isinstance(today, str) and len(today) >= 10:
+            on = date_cls.fromisoformat(today[:10])
+        else:
+            return
+        ceiling = zone2_high(heart.get("zones")) if isinstance(heart, dict) else None
+        templates: dict[str, str] = {}
+        plan = season.plan if isinstance(getattr(season, "plan", None), dict) else {}
+        sessions = plan.get("sessions") if isinstance(plan, dict) else None
+        if isinstance(sessions, list):
+            for session in sessions:
+                if isinstance(session, dict) and session.get("date"):
+                    templates[str(session["date"])] = str(session.get("template_id") or "")
+        runs = []
+        activities = season.activities if isinstance(getattr(season, "activities", None), list) else []
+        stream_map = streams if isinstance(streams, dict) else {}
+        for activity in activities:
+            if not isinstance(activity, dict) or not counts_toward_number(activity):
+                continue
+            day_text = activity_day(activity)
+            if not day_text:
+                continue
+            kind = kind_from_template(templates.get(day_text, ""))
+            if kind not in {"easy", "long"}:
+                continue
+            ident = str(activity.get("id") or "")
+            sample = stream_map.get(ident)
+            if sample is None and ident.startswith("intervals-"):
+                sample = stream_map.get(ident[len("intervals-") :])
+            if not isinstance(sample, dict):
+                continue
+            distance = activity.get("distance_m")
+            if distance is None:
+                distance = activity.get("distance")
+            summary = summarize_stream(
+                sample,
+                kind=kind,
+                zone_high=ceiling,
+                distance_m=distance,
+                day=day_text,
+            )
+            if summary:
+                runs.append(summary)
+        hint = display_hint(
+            runs,
+            today=on,
+            resting_rows=resting_rows,
+            session_kind=session_kind,
+            focus_day=focus_day,
+        )
+        if hint:
+            body["hr_hint"] = hint
+    except Exception:
+        return
 
 
 def _zone_weeks(season, streams: dict, heart: dict | None) -> dict:
@@ -602,6 +711,18 @@ def one_session(day: str, request: Request) -> dict:
         _attach_hr_fallback(found, match, heart)
         stamp_reason(found, strava_left_out(activities))
         _attach_device_laps(request, who, season, found, undo=_saved_undo(season, day))
+        session = found.get("session") if isinstance(found.get("session"), dict) else {}
+        from engines.hr_hints import kind_from_template
+
+        _attach_hr_hint(
+            found,
+            season,
+            streams_for(request.app, who),
+            heart,
+            resolved["today"],
+            session_kind=kind_from_template(session.get("template_id")),
+            focus_day=day,
+        )
     if found is None:
         raise ApiError(404, "That day is not in this season.")
     return found

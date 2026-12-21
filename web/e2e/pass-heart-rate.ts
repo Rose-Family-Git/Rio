@@ -9,7 +9,7 @@ export async function saveMeasuredHeartRate(page: Page, resting = "60", max = "1
     await page.goto("/heart-rate");
     await expect(heading).toBeVisible();
   }
-  await page.getByLabel("Resting heart rate").fill(resting);
+  await page.locator("#resting-hr").fill(resting);
   await page.getByLabel("Max heart rate").fill(max);
   await page.getByRole("button", { name: "Save heart rate" }).click();
 }

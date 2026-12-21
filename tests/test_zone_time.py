@@ -30,7 +30,7 @@ def test_time_in_zone_ignores_drift_and_warns_when_the_run_is_above_the_target()
     by_zone = {row["zone"]: row["seconds"] for row in report["zones"]}
     if by_zone[2] != 60 or by_zone[4] < 170:
         raise AssertionError(by_zone)
-    if "slow down or stop" not in report["warning"] or "Zone 2" not in report["warning"]:
+    if "above your Zone 2" not in report["warning"]:
         raise AssertionError(report["warning"])
     inside = zone_report({"time": times, "hr": [138] * len(times)}, _zones(), 2)
     if inside is None or inside["warning"]:

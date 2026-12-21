@@ -21,12 +21,14 @@ from __future__ import annotations
 import math
 from decimal import Decimal, InvalidOperation, ROUND_HALF_UP
 
-RESTING_LOW = Decimal("30")
-RESTING_HIGH = Decimal("100")
-MAX_LOW = Decimal("140")
-MAX_HIGH = Decimal("230")
-BOUND_LOW = 30
-BOUND_HIGH = 230
+from engines.hr_config import HR_BOUND_HIGH, HR_BOUND_LOW, MAX_LOW, RESTING_HIGH
+
+RESTING_LOW = Decimal(HR_BOUND_LOW)
+RESTING_HIGH = Decimal(RESTING_HIGH)
+MAX_LOW = Decimal(MAX_LOW)
+MAX_HIGH = Decimal(HR_BOUND_HIGH)
+BOUND_LOW = HR_BOUND_LOW
+BOUND_HIGH = HR_BOUND_HIGH
 LTHR_LOW = Decimal("100")
 LTHR_HIGH = Decimal("220")
 

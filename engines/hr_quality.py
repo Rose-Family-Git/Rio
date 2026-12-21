@@ -1,8 +1,8 @@
 # hr_quality.py — mark suspect native heart-rate samples in memory.
 
 """Watch glitches are flagged on the stored native samples. Stored bytes
-are never rewritten. Cut-offs live in this block so a later spec can move
-them. Classification is rules, not a model.
+are never rewritten. Cut-offs live in engines/hr_config.py. Classification
+is rules, not a model.
 """
 
 from __future__ import annotations
@@ -10,45 +10,36 @@ from __future__ import annotations
 import math
 from typing import Iterable
 
-# Stream bounds. Entered-value bounds in heart_rate.py stay as they are.
-HR_MIN = 30
-HR_MAX = 230
+from engines.hr_config import (
+    FALLBACK_HR_SD,
+    FALLBACK_MIN_S,
+    FALLBACK_RISE_BPM,
+    FLAT_ROBUST_BPM,
+    GAP_S,
+    HILL_M_PER_KM,
+    HR_BOUND_HIGH,
+    HR_BOUND_LOW,
+    LOCK_BAND_BPM,
+    LOCK_CADENCE_SD,
+    LOCK_HR_SD,
+    LOCK_MIN_S,
+    LOCK_SHARE,
+    PRIOR_S,
+    SPEED_CHANGE_SHARE,
+    SPEED_HOLD_SHARE,
+    SPIKE_NEIGHBOUR_BPM,
+    SPIKE_RATE_BPM_PER_S,
+    SPIKE_RETURN_BPM,
+    SPIKE_RETURN_S,
+    CLEAN_SHARE_HINTS,
+    CLEAN_SHARE_TIZ,
+)
 
-# Single-point spike: both neighbours differ by more than this, same direction.
-SPIKE_NEIGHBOUR_BPM = 12
-
-# Multi-second spike: faster than this, and HR returns.
-SPIKE_RATE_BPM_PER_S = 10
-SPIKE_RETURN_S = 10
-SPIKE_RETURN_BPM = 8
-
-# Gaps longer than this are marked. zone_time still caps the counted span at 30 s.
-GAP_S = 30
-
-# Cadence-lock candidate.
-LOCK_SHARE = 0.80
-LOCK_BAND_BPM = 5
-LOCK_MIN_S = 60
-LOCK_HR_SD = 4.0
-LOCK_CADENCE_SD = 5.0
-
-# Pace decoupling that confirms a candidate.
-FLAT_ROBUST_BPM = 4.0
-SPEED_CHANGE_SHARE = 0.08
-SPEED_HOLD_SHARE = 0.03
-PRIOR_S = 30
-
-# No-cadence / TCX fallback.
-FALLBACK_MIN_S = 90
-FALLBACK_HR_SD = 1.5
-FALLBACK_RISE_BPM = 15.0
-
-# Clean-share trust.
-TIZ_SHARE = 0.70
-HINT_SHARE = 0.85
-
-# Hilly when altitude exists.
-HILL_M_PER_KM = 10.0
+# Names HR-03 already uses. The numbers live in hr_config.
+HR_MIN = HR_BOUND_LOW
+HR_MAX = HR_BOUND_HIGH
+TIZ_SHARE = CLEAN_SHARE_TIZ
+HINT_SHARE = CLEAN_SHARE_HINTS
 
 INCOMPLETE = "Heart rate incomplete for this run."
 UNRELIABLE = "Heart rate looked unreliable for part of this run."

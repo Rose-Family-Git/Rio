@@ -715,6 +715,7 @@ function PlanReady({
             })}
             zones={zoneRows(plan.zone_weeks?.[String(selected)])}
             zoneNote={plan.zone_week_notes?.[String(selected)]}
+            hrHint={plan.hr_hint?.copy}
             units={units}
             activities={activities}
             activityNote={activityNote}
@@ -1021,6 +1022,7 @@ function ThisWeek({
   goal,
   zones,
   zoneNote,
+  hrHint,
   units,
   activities,
   activityNote,
@@ -1036,6 +1038,7 @@ function ThisWeek({
   goal: string;
   zones: { zone: number; name?: string; seconds: number }[] | null;
   zoneNote?: string;
+  hrHint?: string;
   units: string;
   activities: ActivitiesResponse | null;
   activityNote: string;
@@ -1119,6 +1122,7 @@ function ThisWeek({
             </div>
           ) : null}
           {zoneNote ? <p className="rio-hr-fallback">{zoneNote}</p> : null}
+          {hrHint ? <p className="rio-hr-hint">{hrHint}</p> : null}
           <RecapMore start={weekSunday(plan.inputs.start_date, week)} end={addDays(weekSunday(plan.inputs.start_date, week), 6)} />
           <div className="rio-field">
             <dt>Goal</dt>

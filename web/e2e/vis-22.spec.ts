@@ -116,7 +116,7 @@ test("SV6 the heart-rate sentence is on the page before the form loads", async (
       "Resting and max heart rate set five Karvonen zones. Skip this if you have no monitor, and RIO keeps using your easy pace.",
     ),
   ).toBeVisible();
-  await expect(page.getByLabel("Resting heart rate")).toHaveCount(0);
+  await expect(page.locator("#resting-hr")).toHaveCount(0);
   release();
   await expect(page.getByText("Zones use the Karvonen (heart rate reserve) method.")).toBeVisible();
 });

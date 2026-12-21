@@ -10,7 +10,10 @@ from __future__ import annotations
 from fastapi import APIRouter, Request
 from pydantic import BaseModel, ConfigDict
 
+from datetime import date
+
 from api.heart_rate_store import load_profile, save_profile
+from api.hr_consent import read_resting, save_resting
 from api.hr_suggest_store import decide_suggestion
 from api.routes import _resolved
 
@@ -41,6 +44,13 @@ class SuggestionBody(BaseModel):
 
     kind: str
     action: str
+
+
+class RestingBody(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+
+    resting_hr: float | None = None
+    day: str | None = None
 
 
 @router.get("")
@@ -78,3 +88,37 @@ def write_suggestion(body: SuggestionBody, request: Request) -> dict:
     profile = load_profile(who, directory)
     profile["decision"] = decided
     return profile
+
+
+def _today(resolved: dict) -> str:
+    today = resolved.get("today") if isinstance(resolved, dict) else None
+    if isinstance(today, date):
+        return today.isoformat()
+    if isinstance(today, str) and len(today) >= 10:
+        return today[:10]
+    return date.today().isoformat()
+
+
+@router.get("/resting")
+def read_resting_hr(request: Request, day: str | None = None) -> dict:
+    who, resolved = _resolved(request)
+    on = day or _today(resolved)
+    rows = read_resting(who, request.app.state.directory)
+    match = next((row for row in rows if str(row.get("day")) == on[:10]), None)
+    bpm = match.get("resting_hr") if isinstance(match, dict) else None
+    from api.hr_consent import opted_in
+
+    return {
+        "day": on[:10],
+        "resting_hr": bpm,
+        "saved": match is not None,
+        "opt_in": opted_in(who, request.app.state.directory),
+    }
+
+
+@router.put("/resting")
+def write_resting_hr(body: RestingBody, request: Request) -> dict:
+    """Optional daily resting heart rate. This does not change the zone anchor."""
+    who, resolved = _resolved(request)
+    on = body.day or _today(resolved)
+    return save_resting(who, request.app.state.directory, day=on, resting_hr=body.resting_hr)

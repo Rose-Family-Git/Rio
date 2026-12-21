@@ -22,12 +22,12 @@ test("onboarding saves Karvonen zones and settings can edit them", async ({ page
   await expect(page.getByText("Zones use the Karvonen (heart rate reserve) method.")).toBeVisible();
   await expect(page.getByText("This is not medical advice. Stop and seek help if your heart rate stays unusually high or you feel unwell.")).toBeVisible();
   await expect(page.getByText("Not medical advice. If pain is sharp or getting worse, or your heart rate stays unusually high, stop and see a doctor or physio.")).toBeVisible();
-  await page.getByLabel("Resting heart rate").fill("20");
+  await page.locator("#resting-hr").fill("20");
   await page.getByLabel("Max heart rate").fill("180");
   await page.getByRole("button", { name: "Save heart rate" }).click();
   await expect(page.getByText("Enter a resting heart rate between 30 and 100.")).toBeVisible();
 
-  await page.getByLabel("Resting heart rate").fill("60");
+  await page.locator("#resting-hr").fill("60");
   await page.getByLabel("Max heart rate").fill("180");
   await expect(page.getByText("120–132 bpm")).toBeVisible();
   await expect(page.getByText("168–180 bpm")).toBeVisible();
@@ -43,7 +43,7 @@ test("onboarding saves Karvonen zones and settings can edit them", async ({ page
   await expect(page.getByText("Zones use the Karvonen (heart rate reserve) method.")).toBeVisible();
   await expect(page.getByText("120–132 bpm")).toBeVisible();
   await page.getByLabel("Max heart rate").fill("190");
-  await page.getByLabel("Resting heart rate").click();
+  await page.locator("#resting-hr").click();
   await expect(page.getByText("125–138 bpm")).toBeVisible();
   await expect(page.getByText("177–190 bpm")).toBeVisible();
 
@@ -83,10 +83,10 @@ test("LTHR mode hides resting and max, then Karvonen shows them again", async ({
   await page.getByRole("button", { name: "Create account" }).click();
   await expect(page).toHaveURL(/\/easy-pace$/);
   await page.goto("/heart-rate");
-  await expect(page.getByLabel("Resting heart rate")).toBeVisible();
+  await expect(page.locator("#resting-hr")).toBeVisible();
   await expect(page.getByLabel("Max heart rate")).toBeVisible();
   await page.getByLabel("Threshold HR (LTHR)").check();
-  await expect(page.getByLabel("Resting heart rate")).toHaveCount(0);
+  await expect(page.locator("#resting-hr")).toHaveCount(0);
   await expect(page.getByLabel("Max heart rate")).toHaveCount(0);
   await expect(page.getByLabel("Threshold heart rate")).toBeVisible();
   await expect(
@@ -96,7 +96,7 @@ test("LTHR mode hides resting and max, then Karvonen shows them again", async ({
   await expect(page.getByText("30–144 bpm")).toBeVisible();
   await expect(page.getByText("170–230 bpm")).toBeVisible();
   await page.getByLabel("Resting + max HR (Karvonen)").check();
-  await expect(page.getByLabel("Resting heart rate")).toBeVisible();
+  await expect(page.locator("#resting-hr")).toBeVisible();
   await expect(page.getByLabel("Max heart rate")).toBeVisible();
   await page.getByLabel("Threshold HR (LTHR)").check();
   await page.getByRole("button", { name: "Save heart rate" }).click();
