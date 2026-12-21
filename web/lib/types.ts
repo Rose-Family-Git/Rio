@@ -251,6 +251,7 @@ export type HomeResponse = {
   race_date?: RaceDateNotice;
   race_week?: RaceWeek | null;
   zone_weeks?: Record<string, { zone: number; name: string; seconds: number }[]>;
+  zone_week_notes?: Record<string, string>;
 };
 
 export type CoreState = {
@@ -398,6 +399,7 @@ export type PlanResponse = {
   >;
   /** Seconds in each heart-rate zone for a plan week. Absent when no stream was saved. */
   zone_weeks?: Record<string, { zone: number; name: string; seconds: number }[]>;
+  zone_week_notes?: Record<string, string>;
   preview?: TestPreview;
 };
 

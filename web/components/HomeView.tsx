@@ -434,7 +434,7 @@ function HomeMain({
           <Stat label="This week" value={season.view.focus || "—"} />
           <Stat label="Progress" value={season.pace_status || "No runs yet"} />
         </div>
-        <HomeZones weeks={home.zone_weeks} week={season.view.mark?.week} />
+        <HomeZones weeks={home.zone_weeks} notes={home.zone_week_notes} week={season.view.mark?.week} />
         <HomeCredit />
       </header>
       <RaceWeekCard
@@ -617,30 +617,38 @@ function Stat({ label, value }: { label: string; value: string }) {
 
 function HomeZones({
   weeks,
+  notes,
   week,
 }: {
   weeks?: Record<string, { zone: number; name: string; seconds: number }[]>;
+  notes?: Record<string, string>;
   week?: number;
 }) {
   const rows = week != null ? weeks?.[String(week)] : undefined;
-  if (!rows?.length) return null;
+  const note = week != null ? notes?.[String(week)] : undefined;
+  if (!rows?.length && !note) return null;
   return (
     <section className="rio-zone-breakdown" aria-label="Time in zone">
-      <p className="rio-mark-label">Time in zone</p>
-      <ul className="rio-zone-list">
-        {rows.map((row) => (
-          <li key={row.zone}>
-            <p className="rio-zone-name">
-              Zone {row.zone}
-              {row.name ? ` · ${row.name}` : ""}
-            </p>
-            <p className="rio-zone-bpm">
-              {Math.floor(Math.max(0, Math.round(row.seconds)) / 60)}:
-              {String(Math.max(0, Math.round(row.seconds)) % 60).padStart(2, "0")}
-            </p>
-          </li>
-        ))}
-      </ul>
+      {rows?.length ? (
+        <>
+          <p className="rio-mark-label">Time in zone</p>
+          <ul className="rio-zone-list">
+            {rows.map((row) => (
+              <li key={row.zone}>
+                <p className="rio-zone-name">
+                  Zone {row.zone}
+                  {row.name ? ` · ${row.name}` : ""}
+                </p>
+                <p className="rio-zone-bpm">
+                  {Math.floor(Math.max(0, Math.round(row.seconds)) / 60)}:
+                  {String(Math.max(0, Math.round(row.seconds)) % 60).padStart(2, "0")}
+                </p>
+              </li>
+            ))}
+          </ul>
+        </>
+      ) : null}
+      {note ? <p className="rio-hr-fallback">{note}</p> : null}
     </section>
   );
 }
