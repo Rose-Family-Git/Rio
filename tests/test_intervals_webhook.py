@@ -650,7 +650,7 @@ def test_migration_048_is_service_role_only() -> None:
     if "048_intervals_webhook.sql" not in readme or "safe to run again" not in readme.lower():
         raise AssertionError("readme")
     names = sorted(path.name for path in (ROOT / "supabase" / "migrations").glob("*.sql"))
-    if not names[-1].startswith("057_"):
+    if not names[-1].startswith("058_"):
         raise AssertionError(names[-1])
     numbers = [int(name.split("_", 1)[0]) for name in names]
     if numbers != sorted(numbers) or len(numbers) != len(set(numbers)) or 4 in numbers:

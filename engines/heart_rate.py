@@ -1,13 +1,17 @@
-# heart_rate.py — Karvonen zones from a measured resting and max heart rate.
+# heart_rate.py — Karvonen zones, or contiguous LTHR zones from threshold HR.
 
-"""Five zones from heart-rate reserve. Later prescriptions and analysis
-should call zones_for. This module does not read a database or Strava.
+"""Five zones from heart-rate reserve, or from lactate-threshold heart rate.
+Later prescriptions and analysis should call zones_for or lthr_zones_for.
+This module does not read a database.
 
 target = resting + (max - resting) x percent
 
 Zone 1 recovery is 50–60%, zone 2 easy/long 60–70%, zone 3 tempo 70–80%,
 zone 4 threshold 80–90%, and zone 5 VO2max/race 90–100%. Beats are rounded
 half up to a whole number.
+
+LTHR zones use Friel running cuts at 85%, 90%, 95%, and 100% of LTHR,
+mapped onto Rio's five zones with no gaps and no overlaps.
 
 max_hr_from_age is the hook for a later age formula. It does not estimate.
 """
@@ -23,17 +27,21 @@ MAX_LOW = Decimal("140")
 MAX_HIGH = Decimal("230")
 BOUND_LOW = 30
 BOUND_HIGH = 230
+LTHR_LOW = Decimal("100")
+LTHR_HIGH = Decimal("220")
 
 METHOD = "karvonen"
 METHOD_LABEL = "Karvonen (heart rate reserve)"
 METHOD_SENTENCE = "Zones use the Karvonen (heart rate reserve) method."
+LTHR_METHOD = "lthr"
+LTHR_METHOD_LABEL = "Threshold HR (LTHR)"
+LTHR_METHOD_SENTENCE = "Zones use threshold heart rate (LTHR)."
+LTHR_HELP = (
+    "Your threshold heart rate is about your average heart rate for the last 20 minutes of a hard 30-minute solo effort."
+)
+SWITCH_PROMPT = "Switching will replace your edited zones."
 SAFETY_NOTE = (
     "This is not medical advice. Stop and seek help if your heart rate stays unusually high or you feel unwell."
-)
-STRAVA_PREFILL_NOTE = (
-    "Strava is not used to fill these yet. Connect uses the activity:read_all scope, "
-    "and athlete heart-rate zones need profile:read_all. A later update can prefill "
-    "resting and max heart rate when that data is available."
 )
 
 # Percent of heart-rate reserve, low then high. Names stay here so a stored
@@ -46,8 +54,13 @@ ZONES = (
     (5, "vo2", "VO2max / race", 90, 100),
 )
 
-_REST_KEYS = ("resting_heartrate", "resting_heart_rate", "resting_hr")
-_MAX_KEYS = ("max_heartrate", "max_heart_rate", "max_hr")
+LTHR_ZONES = (
+    (1, "recovery", "Recovery", 0, 85),
+    (2, "easy", "Easy / long", 85, 90),
+    (3, "tempo", "Tempo", 90, 95),
+    (4, "threshold", "Threshold", 95, 100),
+    (5, "vo2", "VO2max / race", 100, 100),
+)
 
 
 class HeartRateInput(ValueError):
@@ -110,6 +123,31 @@ def karvonen_bpm(resting: Decimal, maximum: Decimal, percent: int) -> int:
     top = int((maximum * 10).quantize(Decimal("1"), rounding=ROUND_HALF_UP))
     raw = Decimal(rest) + Decimal(top - rest) * Decimal(percent) / Decimal(100)
     return int((raw / Decimal(10)).quantize(Decimal("1"), rounding=ROUND_HALF_UP))
+
+
+def round_bpm(value: object) -> int:
+    """Whole beats, rounded half up. Matches karvonen_bpm and the golden fixtures."""
+    number = value if isinstance(value, Decimal) else Decimal(str(value))
+    return int(number.quantize(Decimal("1"), rounding=ROUND_HALF_UP))
+
+
+def require_lthr(value: object) -> Decimal:
+    """Measured threshold heart rate, or HeartRateInput with a sentence."""
+    number = parse_bpm(value)
+    if number is None or number < LTHR_LOW or number > LTHR_HIGH:
+        raise HeartRateInput("Enter a threshold heart rate between 100 and 220.")
+    return number
+
+
+def lthr_cut_points(lthr: object) -> dict[str, int]:
+    """Friel cuts rounded half up: 85%, 90%, 95%, and 100% of LTHR."""
+    anchor = require_lthr(lthr)
+    return {
+        "c1": round_bpm(Decimal(85) / Decimal(100) * anchor),
+        "c2": round_bpm(Decimal(90) / Decimal(100) * anchor),
+        "c3": round_bpm(Decimal(95) / Decimal(100) * anchor),
+        "c4": round_bpm(anchor),
+    }
 
 
 def _public_number(number: Decimal) -> int | float:
@@ -206,6 +244,8 @@ def zones_for(resting: object, maximum: object, bounds: object = None) -> dict:
         "method_label": METHOD_LABEL,
         "method_sentence": METHOD_SENTENCE,
         "safety": SAFETY_NOTE,
+        "zone_method": METHOD,
+        "lthr": None,
         "resting_hr": _public_number(low),
         "max_hr": _public_number(high),
         "custom": custom is not None,
@@ -213,82 +253,161 @@ def zones_for(resting: object, maximum: object, bounds: object = None) -> dict:
     }
 
 
-def anchors_from_strava(payload: object) -> tuple[int | float | None, int | float | None]:
-    """Resting and max when the payload states them.
+def default_lthr_zones(lthr: object) -> list[dict]:
+    """The five contiguous LTHR ranges. Zone 1 starts at 30. Zone 5 ends at 230."""
+    cuts = lthr_cut_points(lthr)
+    edges = (
+        (BOUND_LOW, cuts["c1"] - 1),
+        (cuts["c1"], cuts["c2"] - 1),
+        (cuts["c2"], cuts["c3"] - 1),
+        (cuts["c3"], cuts["c4"] - 1),
+        (cuts["c4"], BOUND_HIGH),
+    )
+    rows = []
+    for spec, (low_bpm, high_bpm) in zip(LTHR_ZONES, edges):
+        rows.append(_zone_row(spec, low_bpm, high_bpm))
+    return rows
 
-    Strava's /athlete/zones list does not include a resting heart rate.
-    A top zone max of -1 is not a measured max, so that shape returns nothing.
-    Explicit resting_heartrate and max_heartrate fields are kept when they
-    fall in range. The live call is not made from here.
+
+def normalize_lthr_bounds(lthr: object, bounds: object) -> list[dict] | None:
+    """Custom LTHR edges, or None when they match the LTHR defaults.
+
+    Five zones, each inside 30–230, contiguous, and strictly ordered.
+    Resting and max heart rate are not used.
     """
-    if not isinstance(payload, dict):
-        return None, None
-    resting = _named(payload, _REST_KEYS)
-    maximum = _named(payload, _MAX_KEYS)
-    heart = payload.get("heart_rate")
-    if isinstance(heart, dict):
-        if resting is None:
-            resting = _named(heart, _REST_KEYS)
-        if maximum is None:
-            maximum = _named(heart, _MAX_KEYS)
-    low = resting if resting is not None and RESTING_LOW <= resting <= RESTING_HIGH else None
-    high = maximum if maximum is not None and MAX_LOW <= maximum <= MAX_HIGH else None
-    if low is not None and high is not None and high <= low:
-        return None, None
-    return (_public_number(low) if low is not None else None, _public_number(high) if high is not None else None)
+    if not isinstance(bounds, list) or len(bounds) != 5:
+        raise HeartRateInput("Zone boundaries have to stay in order.")
+    found: dict[int, tuple[int, int]] = {}
+    for row in bounds:
+        if not isinstance(row, dict):
+            raise HeartRateInput("Zone boundaries have to stay in order.")
+        zone = row.get("zone")
+        if isinstance(zone, bool) or not isinstance(zone, int) or zone not in range(1, 6) or zone in found:
+            raise HeartRateInput("Zone boundaries have to stay in order.")
+        low = _bound_bpm(row.get("low_bpm"))
+        high = _bound_bpm(row.get("high_bpm"))
+        if low is None or high is None:
+            raise HeartRateInput("Enter a heart rate between 30 and 230.")
+        if low >= high:
+            raise HeartRateInput("Zone boundaries have to stay in order.")
+        found[zone] = (low, high)
+    if set(found) != {1, 2, 3, 4, 5}:
+        raise HeartRateInput("Zone boundaries have to stay in order.")
+    if found[1][0] != BOUND_LOW or found[5][1] != BOUND_HIGH:
+        raise HeartRateInput("Zone boundaries have to stay in order.")
+    for zone in range(1, 5):
+        if found[zone][1] + 1 != found[zone + 1][0]:
+            raise HeartRateInput("Zone boundaries have to stay in order.")
+        if found[zone][0] >= found[zone + 1][0]:
+            raise HeartRateInput("Zone boundaries have to stay in order.")
+    defaults = default_lthr_zones(lthr)
+    custom = []
+    same = True
+    for spec, default in zip(LTHR_ZONES, defaults):
+        low, high = found[spec[0]]
+        if low != default["low_bpm"] or high != default["high_bpm"]:
+            same = False
+        custom.append(_zone_row(spec, low, high))
+    if same:
+        return None
+    return custom
 
 
-def _named(payload: dict, keys: tuple[str, ...]) -> Decimal | None:
-    for key in keys:
-        if key in payload:
-            return parse_bpm(payload.get(key))
-    return None
-
-
-def strava_prefill() -> dict:
-    """Nothing is filled from Strava until the zones endpoint is in scope."""
+def lthr_zones_for(lthr: object, bounds: object = None) -> dict:
+    """Contiguous LTHR zones. Does not call require_anchors."""
+    anchor = require_lthr(lthr)
+    defaults = default_lthr_zones(anchor)
+    custom = None
+    if bounds is not None:
+        custom = normalize_lthr_bounds(anchor, bounds)
+    zones = custom if custom is not None else defaults
     return {
-        "resting_hr": None,
-        "max_hr": None,
-        "available": False,
-        "note": STRAVA_PREFILL_NOTE,
+        "method": LTHR_METHOD,
+        "method_label": LTHR_METHOD_LABEL,
+        "method_sentence": LTHR_METHOD_SENTENCE,
+        "safety": SAFETY_NOTE,
+        "zone_method": LTHR_METHOD,
+        "lthr": _public_number(anchor),
+        "custom": custom is not None,
+        "zones": zones,
+        "cut_points": lthr_cut_points(anchor),
     }
 
 
+def _stored_pair(raw: dict) -> tuple[int | float | None, int | float | None]:
+    resting = parse_bpm(raw.get("resting_hr"))
+    maximum = parse_bpm(raw.get("max_hr"))
+    low = None
+    high = None
+    if resting is not None and RESTING_LOW <= resting <= RESTING_HIGH:
+        low = _public_number(resting)
+    if maximum is not None and MAX_LOW <= maximum <= MAX_HIGH:
+        high = _public_number(maximum)
+    if resting is not None and maximum is not None and maximum <= resting:
+        return None, None
+    if (low is None) != (high is None):
+        return None, None
+    return low, high
+
+
 def empty_profile() -> dict:
-    """No anchors yet. Zones stay empty until both numbers are saved."""
+    """No anchors yet. Zones stay empty until Karvonen or LTHR inputs are saved."""
     return {
         "method": METHOD,
         "method_label": METHOD_LABEL,
         "method_sentence": METHOD_SENTENCE,
         "safety": SAFETY_NOTE,
+        "zone_method": METHOD,
+        "lthr": None,
         "no_monitor": False,
         "resting_hr": None,
         "max_hr": None,
         "custom": False,
         "zones": [],
-        "strava_prefill": strava_prefill(),
+        "suggestions": [],
     }
 
 
 def profile_from_stored(raw: dict) -> dict:
-    """The API body for one stored row. A bad custom list falls back to Karvonen."""
+    """The API body for one stored row. A bad custom list falls back to the method defaults."""
     no_monitor = raw.get("no_monitor") is True
+    method = raw.get("zone_method") if raw.get("zone_method") in (METHOD, LTHR_METHOD) else METHOD
+    stored_lthr = parse_bpm(raw.get("lthr"))
+    resting_hr, max_hr = _stored_pair(raw)
+    bounds = raw.get("zones")
+    if method == LTHR_METHOD and stored_lthr is not None and LTHR_LOW <= stored_lthr <= LTHR_HIGH:
+        try:
+            body = lthr_zones_for(stored_lthr, bounds if bounds else None)
+        except HeartRateInput:
+            body = lthr_zones_for(stored_lthr, None)
+        body["no_monitor"] = no_monitor
+        body["resting_hr"] = resting_hr
+        body["max_hr"] = max_hr
+        body["suggestions"] = []
+        return body
     resting = parse_bpm(raw.get("resting_hr"))
     maximum = parse_bpm(raw.get("max_hr"))
     if resting is None or maximum is None or resting < RESTING_LOW or resting > RESTING_HIGH:
         body = empty_profile()
         body["no_monitor"] = no_monitor
+        body["zone_method"] = method
+        if stored_lthr is not None and LTHR_LOW <= stored_lthr <= LTHR_HIGH:
+            body["lthr"] = _public_number(stored_lthr)
         return body
     if maximum < MAX_LOW or maximum > MAX_HIGH or maximum <= resting:
         body = empty_profile()
         body["no_monitor"] = no_monitor
+        body["zone_method"] = method
+        if stored_lthr is not None and LTHR_LOW <= stored_lthr <= LTHR_HIGH:
+            body["lthr"] = _public_number(stored_lthr)
         return body
-    bounds = raw.get("zones")
     try:
         body = zones_for(resting, maximum, bounds if bounds else None)
     except HeartRateInput:
         body = zones_for(resting, maximum, None)
     body["no_monitor"] = no_monitor
-    body["strava_prefill"] = strava_prefill()
+    body["zone_method"] = METHOD
+    if stored_lthr is not None and LTHR_LOW <= stored_lthr <= LTHR_HIGH:
+        body["lthr"] = _public_number(stored_lthr)
+    body["suggestions"] = []
     return body

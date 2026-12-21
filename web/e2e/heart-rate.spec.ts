@@ -71,6 +71,38 @@ test("onboarding saves Karvonen zones and settings can edit them", async ({ page
   await page.screenshot({ path: `${shots}/heart-rate-settings-mobile.png`, fullPage: true });
 });
 
+test("LTHR mode hides resting and max, then Karvonen shows them again", async ({ page }) => {
+  test.setTimeout(90_000);
+  const email = `hr-lthr-${Date.now()}@example.com`;
+  await page.goto("/create-account");
+  await page.getByLabel("Name", { exact: true }).fill("Len");
+  await page.getByLabel("Email").fill(email);
+  await page.getByLabel("Password", { exact: true }).fill("correct-horse");
+  await page.getByLabel("Username").fill(email.replace(/[^a-z0-9]/gi, "").slice(0, 20));
+  await page.getByRole("checkbox", { name: /I agree to the/ }).check();
+  await page.getByRole("button", { name: "Create account" }).click();
+  await expect(page).toHaveURL(/\/easy-pace$/);
+  await page.goto("/heart-rate");
+  await expect(page.getByLabel("Resting heart rate")).toBeVisible();
+  await expect(page.getByLabel("Max heart rate")).toBeVisible();
+  await page.getByLabel("Threshold HR (LTHR)").check();
+  await expect(page.getByLabel("Resting heart rate")).toHaveCount(0);
+  await expect(page.getByLabel("Max heart rate")).toHaveCount(0);
+  await expect(page.getByLabel("Threshold heart rate")).toBeVisible();
+  await expect(
+    page.getByText("Your threshold heart rate is about your average heart rate for the last 20 minutes of a hard 30-minute solo effort."),
+  ).toBeVisible();
+  await page.getByLabel("Threshold heart rate").fill("170");
+  await expect(page.getByText("30–144 bpm")).toBeVisible();
+  await expect(page.getByText("170–230 bpm")).toBeVisible();
+  await page.getByLabel("Resting + max HR (Karvonen)").check();
+  await expect(page.getByLabel("Resting heart rate")).toBeVisible();
+  await expect(page.getByLabel("Max heart rate")).toBeVisible();
+  await page.getByLabel("Threshold HR (LTHR)").check();
+  await page.getByRole("button", { name: "Save heart rate" }).click();
+  await expect(page.getByRole("heading", { name: "Your easy pace" })).toBeVisible();
+});
+
 test("the monitor toggle skips heart rate and keeps the easy pace question", async ({ page }) => {
   test.setTimeout(90_000);
   const email = `hr-skip-${Date.now()}@example.com`;

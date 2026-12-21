@@ -1,7 +1,8 @@
-# heart_rate_routes.py — resting heart rate, max heart rate, and Karvonen zones.
+# heart_rate_routes.py — resting heart rate, max heart rate, LTHR, and zones.
 
-"""GET returns the saved zones. PUT saves resting, max, the monitor toggle,
-or edited boundaries. Nothing here changes a workout.
+"""GET returns the saved zones. PUT saves resting, max, LTHR, the monitor
+toggle, or edited boundaries. Suggestion cards wait for the runner to press
+a button. Nothing here changes a workout.
 """
 
 from __future__ import annotations
@@ -10,6 +11,7 @@ from fastapi import APIRouter, Request
 from pydantic import BaseModel, ConfigDict
 
 from api.heart_rate_store import load_profile, save_profile
+from api.hr_suggest_store import decide_suggestion
 from api.routes import _resolved
 
 router = APIRouter(prefix="/heart-rate", tags=["heart-rate"])
@@ -29,6 +31,16 @@ class HeartRateBody(BaseModel):
     max_hr: float | None = None
     zones: list[ZoneBody] | None = None
     reset: bool | None = None
+    zone_method: str | None = None
+    lthr: float | None = None
+    replace_custom: bool | None = None
+
+
+class SuggestionBody(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+
+    kind: str
+    action: str
 
 
 @router.get("")
@@ -44,3 +56,25 @@ def write_heart_rate(body: HeartRateBody, request: Request) -> dict:
     if "zones" in patch and patch["zones"] is not None:
         patch["zones"] = [dict(row) for row in patch["zones"]]
     return save_profile(who, request.app.state.directory, patch)
+
+
+@router.post("/suggestions")
+def write_suggestion(body: SuggestionBody, request: Request) -> dict:
+    who, _resolved_prefs = _resolved(request)
+    directory = request.app.state.directory
+    decided = decide_suggestion(who, directory, body.kind, body.action)
+    if decided.get("status") == "accepted":
+        kind = decided.get("kind")
+        bpm = decided.get("suggested_bpm")
+        if kind == "lthr":
+            save_profile(who, directory, {"lthr": bpm})
+        elif kind == "max_hr":
+            profile = load_profile(who, directory)
+            resting = profile.get("resting_hr")
+            if resting is None:
+                save_profile(who, directory, {"max_hr": bpm})
+            else:
+                save_profile(who, directory, {"resting_hr": resting, "max_hr": bpm})
+    profile = load_profile(who, directory)
+    profile["decision"] = decided
+    return profile

@@ -18,7 +18,6 @@ from api.main import create_app
 from engines.heart_rate import (
     METHOD_SENTENCE,
     SAFETY_NOTE,
-    anchors_from_strava,
     anchors_in_order,
     karvonen_bpm,
     max_hr_from_age,
@@ -127,7 +126,7 @@ def test_karvonen_rounds_half_up_and_refuses_a_bad_pair() -> None:
             raise AssertionError((resting, maximum))
 
 
-def test_custom_bounds_reset_to_karvonen_and_strava_zones_do_not_guess() -> None:
+def test_custom_bounds_reset_to_karvonen() -> None:
     edited = [
         {"zone": 1, "low_bpm": 118, "high_bpm": 130},
         {"zone": 2, "low_bpm": 130, "high_bpm": 144},
@@ -156,29 +155,6 @@ def test_custom_bounds_reset_to_karvonen_and_strava_zones_do_not_guess() -> None
                 raise AssertionError(str(exc)) from exc
         else:
             raise AssertionError(bounds)
-    standard = {
-        "heart_rate": {
-            "custom_zones": False,
-            "zones": [
-                {"min": 0, "max": 115},
-                {"min": 115, "max": 145},
-                {"min": 145, "max": 163},
-                {"min": 163, "max": 180},
-                {"min": 180, "max": -1},
-            ],
-        }
-    }
-    if anchors_from_strava(standard) != (None, None):
-        raise AssertionError(anchors_from_strava(standard))
-    if anchors_from_strava({"resting_heartrate": 48, "max_heartrate": 192}) != (48, 192):
-        raise AssertionError("explicit Strava anchors")
-    nested = anchors_from_strava({"heart_rate": {"resting_hr": 55, "max_hr": 90}})
-    if nested != (55, None):
-        raise AssertionError(nested)
-    if anchors_from_strava({"resting_hr": 120, "max_hr": 180}) != (None, 180):
-        raise AssertionError("resting out of range")
-    if anchors_from_strava([]) != (None, None):
-        raise AssertionError("a list is not athlete zones")
 
 
 def test_migration_015_is_the_only_new_number_and_scopes_the_row() -> None:
@@ -219,8 +195,8 @@ def test_put_saves_zones_for_one_athlete_and_refuses_a_bad_value(tmp_path: Path)
     opened = client.get("/heart-rate")
     if opened.status_code != 200 or opened.json()["resting_hr"] is not None or opened.json()["zones"] != []:
         raise AssertionError(opened.text)
-    if opened.json()["strava_prefill"]["available"] is not False or "profile:read_all" not in opened.json()["strava_prefill"]["note"]:
-        raise AssertionError(opened.json()["strava_prefill"])
+    if "strava_prefill" in opened.json() or "Strava" in opened.text:
+        raise AssertionError(opened.text)
     empty = client.put("/heart-rate", json={})
     if empty.status_code != 400 or empty.json()["detail"] != "Nothing to save.":
         raise AssertionError(empty.text)

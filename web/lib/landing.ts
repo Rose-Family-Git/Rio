@@ -8,11 +8,14 @@ export type HeartGate = {
   no_monitor?: boolean;
   resting_hr?: number | null;
   max_hr?: number | null;
+  zone_method?: string | null;
+  lthr?: number | null;
 } | null;
 
 /** True when this runner still needs the heart-rate step. A missing read does not block them. */
 export function needsHeartRate(profile: HeartGate): boolean {
   if (!profile || profile.no_monitor) return false;
+  if (profile.zone_method === "lthr" && profile.lthr != null) return false;
   return profile.resting_hr == null || profile.max_hr == null;
 }
 

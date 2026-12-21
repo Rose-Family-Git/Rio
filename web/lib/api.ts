@@ -580,6 +580,12 @@ export const api = {
   saveHeartRate: (body: Record<string, unknown>) =>
     request<HeartRateProfile>("/heart-rate", { method: "PUT", body: JSON.stringify(body) }),
 
+  decideHeartSuggestion: (kind: string, action: string) =>
+    request<HeartRateProfile>("/heart-rate/suggestions", {
+      method: "POST",
+      body: JSON.stringify({ kind, action }),
+    }),
+
   autoLaps: (date: string, undo: boolean) =>
     request<{
       date: string;

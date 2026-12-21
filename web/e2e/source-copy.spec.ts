@@ -57,7 +57,6 @@ async function install(page: Page, options: { intervals?: boolean; page?: "guide
         method_label: "Karvonen",
         method_sentence: "Zones use the Karvonen (heart rate reserve) method.",
         safety: "This is not medical advice.",
-        strava_prefill: { resting_hr: 58, max_hr: 188, available: true, note: "" },
       });
     }
     if (path === "/home") {
@@ -105,8 +104,10 @@ test("a closed guard uses log and upload sentences on guide, heart rate, and hom
   await expect(page.getByText("Connect Strava")).toHaveCount(0);
 
   await page.goto("/heart-rate");
-  await expect(page.getByText("Filled from a stored run. Check it before you save.")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Heart rate" })).toBeVisible();
+  await expect(page.getByText("Filled from a stored run. Check it before you save.")).toHaveCount(0);
   await expect(page.getByText("Filled from Intervals.icu. Check it before you save.")).toHaveCount(0);
+  await expect(page.getByText("Strava")).toHaveCount(0);
 
   await page.goto("/home");
   await expect(page.getByText(THIN)).toBeVisible();
@@ -133,8 +134,10 @@ test("an open guard names Intervals and keeps a Strava line that is still about 
   await expect(page.getByText("Unconfirmed Strava laps do not.")).toHaveCount(0);
 
   await page.goto("/heart-rate");
-  await expect(page.getByText("Filled from Intervals.icu. Check it before you save.")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Heart rate" })).toBeVisible();
+  await expect(page.getByText("Filled from Intervals.icu. Check it before you save.")).toHaveCount(0);
   await expect(page.getByText("Filled from a stored run. Check it before you save.")).toHaveCount(0);
+  await expect(page.getByText("Strava")).toHaveCount(0);
 
   await page.goto("/home");
   await expect(page.getByText(THIN_OPEN)).toBeVisible();
