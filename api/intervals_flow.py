@@ -533,8 +533,23 @@ def _stamp(moment: datetime) -> str:
 def _expired(stamp: object, moment: datetime) -> bool:
     if not isinstance(stamp, str):
         return True
+    text = stamp.strip()
+    if not text:
+        return True
+    if text.endswith(("Z", "z")):
+        text = text[:-1] + "+00:00"
     try:
-        parsed = datetime.strptime(stamp, "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=timezone.utc)
-    except ValueError:
+        parsed = datetime.fromisoformat(text)
+    except (ValueError, TypeError):
+        return True
+    if parsed.tzinfo is None:
+        return True
+    try:
+        parsed = parsed.astimezone(timezone.utc)
+        if moment.tzinfo is None:
+            moment = moment.replace(tzinfo=timezone.utc)
+        else:
+            moment = moment.astimezone(timezone.utc)
+    except (ValueError, TypeError):
         return True
     return moment >= parsed
