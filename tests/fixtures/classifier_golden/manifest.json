@@ -1,0 +1,39 @@
+{
+  "synthetic": true,
+  "label": "synthetic",
+  "spec_id": "CLASS-00",
+  "files": [
+    "autolap_gaps.json",
+    "structured_keep.json"
+  ],
+  "required_case_fields": [
+    "id",
+    "spec",
+    "description",
+    "athlete",
+    "on",
+    "inputs",
+    "expected",
+    "synthetic",
+    "label"
+  ],
+  "case_ids": [
+    "G1",
+    "G2",
+    "G3",
+    "G4",
+    "G5",
+    "G6",
+    "G7",
+    "G8",
+    "G9",
+    "manual-5x1000-rest",
+    "km-reps-positive-rest-s",
+    "rest-lap-between-km",
+    "progression-4x1000",
+    "fartlek-km-6-00-4-50",
+    "tempo-2easy-4tempo-1cooldown",
+    "float-cruise-1000-200",
+    "easy-6km-strides-manual"
+  ]
+}

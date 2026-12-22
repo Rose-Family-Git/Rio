@@ -1,0 +1,748 @@
+{
+  "synthetic": true,
+  "label": "synthetic",
+  "spec_id": "CLASS-00",
+  "cases": [
+    {
+      "id": "G1",
+      "spec": "CLASS-00",
+      "description": "Nine even 1000 m laps plus a 300 m partial last lap, no trigger, easy 6:00/km. Today the partial lap blocks the unit-distance merge.",
+      "athlete": {
+        "profile_mark": "2:10.0",
+        "easy_pace": "6:00/km"
+      },
+      "on": "2026-06-03",
+      "inputs": {
+        "laps": [
+          {
+            "role": "work",
+            "distance_m": 1000,
+            "seconds": 360.0
+          },
+          {
+            "role": "work",
+            "distance_m": 1000,
+            "seconds": 360.0
+          },
+          {
+            "role": "work",
+            "distance_m": 1000,
+            "seconds": 360.0
+          },
+          {
+            "role": "work",
+            "distance_m": 1000,
+            "seconds": 360.0
+          },
+          {
+            "role": "work",
+            "distance_m": 1000,
+            "seconds": 360.0
+          },
+          {
+            "role": "work",
+            "distance_m": 1000,
+            "seconds": 360.0
+          },
+          {
+            "role": "work",
+            "distance_m": 1000,
+            "seconds": 360.0
+          },
+          {
+            "role": "work",
+            "distance_m": 1000,
+            "seconds": 360.0
+          },
+          {
+            "role": "work",
+            "distance_m": 1000,
+            "seconds": 360.0
+          },
+          {
+            "role": "work",
+            "distance_m": 300,
+            "seconds": 108
+          }
+        ],
+        "date": "2026-06-03"
+      },
+      "expected": {
+        "merged": true,
+        "family": "aerobic",
+        "auto_laps_merged": true,
+        "confidence": "medium"
+      },
+      "baseline_on_main": {
+        "merged": false,
+        "family": "unsure",
+        "auto_laps_merged": false,
+        "confidence": "unsure",
+        "reason_codes": [
+          "rest_missing"
+        ]
+      },
+      "synthetic": true,
+      "label": "synthetic"
+    },
+    {
+      "id": "G2",
+      "spec": "CLASS-00",
+      "description": "Six even 1609 m laps plus an 800 m partial last lap, no trigger, easy 6:00/km.",
+      "athlete": {
+        "profile_mark": "2:10.0",
+        "easy_pace": "6:00/km"
+      },
+      "on": "2026-06-03",
+      "inputs": {
+        "laps": [
+          {
+            "role": "work",
+            "distance_m": 1609,
+            "seconds": 579.24
+          },
+          {
+            "role": "work",
+            "distance_m": 1609,
+            "seconds": 579.24
+          },
+          {
+            "role": "work",
+            "distance_m": 1609,
+            "seconds": 579.24
+          },
+          {
+            "role": "work",
+            "distance_m": 1609,
+            "seconds": 579.24
+          },
+          {
+            "role": "work",
+            "distance_m": 1609,
+            "seconds": 579.24
+          },
+          {
+            "role": "work",
+            "distance_m": 1609,
+            "seconds": 579.24
+          },
+          {
+            "role": "work",
+            "distance_m": 800,
+            "seconds": 288
+          }
+        ],
+        "date": "2026-06-03"
+      },
+      "expected": {
+        "merged": true,
+        "family": "aerobic",
+        "auto_laps_merged": true,
+        "confidence": "medium"
+      },
+      "baseline_on_main": {
+        "merged": false,
+        "family": "unsure",
+        "auto_laps_merged": false,
+        "confidence": "unsure",
+        "reason_codes": [
+          "rest_missing"
+        ]
+      },
+      "synthetic": true,
+      "label": "synthetic"
+    },
+    {
+      "id": "G3",
+      "spec": "CLASS-00",
+      "description": "Fifteen even 400 m laps, no trigger, easy 6:00/km. 400 m is not a 1000 m or mile unit, so today they stay unmerged.",
+      "athlete": {
+        "profile_mark": "2:10.0",
+        "easy_pace": "6:00/km"
+      },
+      "on": "2026-06-03",
+      "inputs": {
+        "laps": [
+          {
+            "role": "work",
+            "distance_m": 400,
+            "seconds": 144
+          },
+          {
+            "role": "work",
+            "distance_m": 400,
+            "seconds": 144
+          },
+          {
+            "role": "work",
+            "distance_m": 400,
+            "seconds": 144
+          },
+          {
+            "role": "work",
+            "distance_m": 400,
+            "seconds": 144
+          },
+          {
+            "role": "work",
+            "distance_m": 400,
+            "seconds": 144
+          },
+          {
+            "role": "work",
+            "distance_m": 400,
+            "seconds": 144
+          },
+          {
+            "role": "work",
+            "distance_m": 400,
+            "seconds": 144
+          },
+          {
+            "role": "work",
+            "distance_m": 400,
+            "seconds": 144
+          },
+          {
+            "role": "work",
+            "distance_m": 400,
+            "seconds": 144
+          },
+          {
+            "role": "work",
+            "distance_m": 400,
+            "seconds": 144
+          },
+          {
+            "role": "work",
+            "distance_m": 400,
+            "seconds": 144
+          },
+          {
+            "role": "work",
+            "distance_m": 400,
+            "seconds": 144
+          },
+          {
+            "role": "work",
+            "distance_m": 400,
+            "seconds": 144
+          },
+          {
+            "role": "work",
+            "distance_m": 400,
+            "seconds": 144
+          },
+          {
+            "role": "work",
+            "distance_m": 400,
+            "seconds": 144
+          }
+        ],
+        "date": "2026-06-03"
+      },
+      "expected": {
+        "merged": true,
+        "family": "aerobic",
+        "auto_laps_merged": true,
+        "confidence": "medium"
+      },
+      "baseline_on_main": {
+        "merged": false,
+        "family": "unsure",
+        "auto_laps_merged": false,
+        "confidence": "unsure",
+        "reason_codes": [
+          "rest_missing"
+        ]
+      },
+      "synthetic": true,
+      "label": "synthetic"
+    },
+    {
+      "id": "G4",
+      "spec": "CLASS-00",
+      "description": "Warm-up without a trigger, eight 1000 m laps with trigger 2, cool-down without a trigger. Mixed triggers block the merge today.",
+      "athlete": {
+        "profile_mark": "2:10.0",
+        "easy_pace": "6:00/km"
+      },
+      "on": "2026-06-03",
+      "inputs": {
+        "laps": [
+          {
+            "role": "warmup",
+            "distance_m": 1600,
+            "seconds": 576
+          },
+          {
+            "role": "work",
+            "distance_m": 1000,
+            "seconds": 360.0,
+            "trigger": 2
+          },
+          {
+            "role": "work",
+            "distance_m": 1000,
+            "seconds": 360.0,
+            "trigger": 2
+          },
+          {
+            "role": "work",
+            "distance_m": 1000,
+            "seconds": 360.0,
+            "trigger": 2
+          },
+          {
+            "role": "work",
+            "distance_m": 1000,
+            "seconds": 360.0,
+            "trigger": 2
+          },
+          {
+            "role": "work",
+            "distance_m": 1000,
+            "seconds": 360.0,
+            "trigger": 2
+          },
+          {
+            "role": "work",
+            "distance_m": 1000,
+            "seconds": 360.0,
+            "trigger": 2
+          },
+          {
+            "role": "work",
+            "distance_m": 1000,
+            "seconds": 360.0,
+            "trigger": 2
+          },
+          {
+            "role": "work",
+            "distance_m": 1000,
+            "seconds": 360.0,
+            "trigger": 2
+          },
+          {
+            "role": "cooldown",
+            "distance_m": 1000,
+            "seconds": 360
+          }
+        ],
+        "date": "2026-06-03"
+      },
+      "expected": {
+        "merged": true,
+        "family": "aerobic",
+        "auto_laps_merged": true,
+        "confidence": "medium"
+      },
+      "baseline_on_main": {
+        "merged": false,
+        "family": "unsure",
+        "auto_laps_merged": false,
+        "confidence": "unsure",
+        "reason_codes": [
+          "rest_missing"
+        ]
+      },
+      "synthetic": true,
+      "label": "synthetic"
+    },
+    {
+      "id": "G5",
+      "spec": "CLASS-00",
+      "description": "Nine 1000 m laps with trigger 2 and a last 1000 m lap with trigger 7 (session_end). Trigger 7 is not an auto trigger today.",
+      "athlete": {
+        "profile_mark": "2:10.0",
+        "easy_pace": "6:00/km"
+      },
+      "on": "2026-06-03",
+      "inputs": {
+        "laps": [
+          {
+            "role": "work",
+            "distance_m": 1000,
+            "seconds": 360.0,
+            "trigger": 2
+          },
+          {
+            "role": "work",
+            "distance_m": 1000,
+            "seconds": 360.0,
+            "trigger": 2
+          },
+          {
+            "role": "work",
+            "distance_m": 1000,
+            "seconds": 360.0,
+            "trigger": 2
+          },
+          {
+            "role": "work",
+            "distance_m": 1000,
+            "seconds": 360.0,
+            "trigger": 2
+          },
+          {
+            "role": "work",
+            "distance_m": 1000,
+            "seconds": 360.0,
+            "trigger": 2
+          },
+          {
+            "role": "work",
+            "distance_m": 1000,
+            "seconds": 360.0,
+            "trigger": 2
+          },
+          {
+            "role": "work",
+            "distance_m": 1000,
+            "seconds": 360.0,
+            "trigger": 2
+          },
+          {
+            "role": "work",
+            "distance_m": 1000,
+            "seconds": 360.0,
+            "trigger": 2
+          },
+          {
+            "role": "work",
+            "distance_m": 1000,
+            "seconds": 360.0,
+            "trigger": 2
+          },
+          {
+            "role": "work",
+            "distance_m": 1000,
+            "seconds": 360,
+            "trigger": 7
+          }
+        ],
+        "date": "2026-06-03"
+      },
+      "expected": {
+        "merged": true,
+        "family": "aerobic",
+        "auto_laps_merged": true,
+        "confidence": "medium"
+      },
+      "baseline_on_main": {
+        "merged": false,
+        "family": "unsure",
+        "auto_laps_merged": false,
+        "confidence": "unsure",
+        "reason_codes": [
+          "rest_missing"
+        ]
+      },
+      "synthetic": true,
+      "label": "synthetic"
+    },
+    {
+      "id": "G6",
+      "spec": "CLASS-00",
+      "description": "Eight even 1000 m laps with trigger 4 (position lap). Trigger 4 is not an auto trigger today.",
+      "athlete": {
+        "profile_mark": "2:10.0",
+        "easy_pace": "6:00/km"
+      },
+      "on": "2026-06-03",
+      "inputs": {
+        "laps": [
+          {
+            "role": "work",
+            "distance_m": 1000,
+            "seconds": 360.0,
+            "trigger": 4
+          },
+          {
+            "role": "work",
+            "distance_m": 1000,
+            "seconds": 360.0,
+            "trigger": 4
+          },
+          {
+            "role": "work",
+            "distance_m": 1000,
+            "seconds": 360.0,
+            "trigger": 4
+          },
+          {
+            "role": "work",
+            "distance_m": 1000,
+            "seconds": 360.0,
+            "trigger": 4
+          },
+          {
+            "role": "work",
+            "distance_m": 1000,
+            "seconds": 360.0,
+            "trigger": 4
+          },
+          {
+            "role": "work",
+            "distance_m": 1000,
+            "seconds": 360.0,
+            "trigger": 4
+          },
+          {
+            "role": "work",
+            "distance_m": 1000,
+            "seconds": 360.0,
+            "trigger": 4
+          },
+          {
+            "role": "work",
+            "distance_m": 1000,
+            "seconds": 360.0,
+            "trigger": 4
+          }
+        ],
+        "date": "2026-06-03"
+      },
+      "expected": {
+        "merged": true,
+        "family": "aerobic",
+        "auto_laps_merged": true,
+        "confidence": "medium"
+      },
+      "baseline_on_main": {
+        "merged": false,
+        "family": "unsure",
+        "auto_laps_merged": false,
+        "confidence": "unsure",
+        "reason_codes": [
+          "rest_missing"
+        ]
+      },
+      "synthetic": true,
+      "label": "synthetic"
+    },
+    {
+      "id": "G7",
+      "spec": "CLASS-00",
+      "description": "Eight 1000 m laps with trigger 2; lap 4 is 19 percent slower after a traffic-light stop. The all-or-nothing \u00b13 percent pace band refuses the merge today.",
+      "athlete": {
+        "profile_mark": "2:10.0",
+        "easy_pace": "6:00/km"
+      },
+      "on": "2026-06-03",
+      "inputs": {
+        "laps": [
+          {
+            "role": "work",
+            "distance_m": 1000,
+            "seconds": 360.0,
+            "trigger": 2
+          },
+          {
+            "role": "work",
+            "distance_m": 1000,
+            "seconds": 360.0,
+            "trigger": 2
+          },
+          {
+            "role": "work",
+            "distance_m": 1000,
+            "seconds": 360.0,
+            "trigger": 2
+          },
+          {
+            "role": "work",
+            "distance_m": 1000,
+            "seconds": 428.4,
+            "trigger": 2
+          },
+          {
+            "role": "work",
+            "distance_m": 1000,
+            "seconds": 360.0,
+            "trigger": 2
+          },
+          {
+            "role": "work",
+            "distance_m": 1000,
+            "seconds": 360.0,
+            "trigger": 2
+          },
+          {
+            "role": "work",
+            "distance_m": 1000,
+            "seconds": 360.0,
+            "trigger": 2
+          },
+          {
+            "role": "work",
+            "distance_m": 1000,
+            "seconds": 360.0,
+            "trigger": 2
+          }
+        ],
+        "date": "2026-06-03"
+      },
+      "expected": {
+        "merged": true,
+        "family": "aerobic",
+        "auto_laps_merged": true,
+        "confidence": "medium"
+      },
+      "baseline_on_main": {
+        "merged": false,
+        "family": "unsure",
+        "auto_laps_merged": false,
+        "confidence": "unsure",
+        "reason_codes": [
+          "rest_missing"
+        ]
+      },
+      "synthetic": true,
+      "label": "synthetic"
+    },
+    {
+      "id": "G8",
+      "spec": "CLASS-00",
+      "description": "Warm-up, eight even 1000 m laps with no trigger, and cool-down. This already merges today and must keep merging.",
+      "athlete": {
+        "profile_mark": "2:10.0",
+        "easy_pace": "6:00/km"
+      },
+      "on": "2026-06-03",
+      "inputs": {
+        "laps": [
+          {
+            "role": "warmup",
+            "distance_m": 1600,
+            "seconds": 576
+          },
+          {
+            "role": "work",
+            "distance_m": 1000,
+            "seconds": 360.0
+          },
+          {
+            "role": "work",
+            "distance_m": 1000,
+            "seconds": 360.0
+          },
+          {
+            "role": "work",
+            "distance_m": 1000,
+            "seconds": 360.0
+          },
+          {
+            "role": "work",
+            "distance_m": 1000,
+            "seconds": 360.0
+          },
+          {
+            "role": "work",
+            "distance_m": 1000,
+            "seconds": 360.0
+          },
+          {
+            "role": "work",
+            "distance_m": 1000,
+            "seconds": 360.0
+          },
+          {
+            "role": "work",
+            "distance_m": 1000,
+            "seconds": 360.0
+          },
+          {
+            "role": "work",
+            "distance_m": 1000,
+            "seconds": 360.0
+          },
+          {
+            "role": "cooldown",
+            "distance_m": 1000,
+            "seconds": 360
+          }
+        ],
+        "date": "2026-06-03"
+      },
+      "expected": {
+        "merged": true,
+        "family": "aerobic",
+        "auto_laps_merged": true,
+        "confidence": "medium"
+      },
+      "baseline_on_main": {
+        "merged": true,
+        "family": "aerobic",
+        "auto_laps_merged": true,
+        "confidence": "medium",
+        "reason_codes": [
+          "continuous_easy",
+          "talkable",
+          "auto_laps_merged"
+        ]
+      },
+      "synthetic": true,
+      "label": "synthetic"
+    },
+    {
+      "id": "G9",
+      "spec": "CLASS-00",
+      "description": "Five even 1000 m laps at 3:35/km, no trigger, no rest recorded. Today they merge into one threshold run. CLASS-01 must leave them unmerged.",
+      "athlete": {
+        "profile_mark": "2:10.0",
+        "easy_pace": "6:00/km"
+      },
+      "on": "2026-06-03",
+      "inputs": {
+        "laps": [
+          {
+            "role": "work",
+            "distance_m": 1000,
+            "seconds": 215
+          },
+          {
+            "role": "work",
+            "distance_m": 1000,
+            "seconds": 215
+          },
+          {
+            "role": "work",
+            "distance_m": 1000,
+            "seconds": 215
+          },
+          {
+            "role": "work",
+            "distance_m": 1000,
+            "seconds": 215
+          },
+          {
+            "role": "work",
+            "distance_m": 1000,
+            "seconds": 215
+          }
+        ],
+        "date": "2026-06-03"
+      },
+      "expected": {
+        "merged": false,
+        "family": "unsure",
+        "auto_laps_merged": false,
+        "confidence": "unsure"
+      },
+      "baseline_on_main": {
+        "merged": true,
+        "family": "threshold",
+        "auto_laps_merged": true,
+        "confidence": "medium",
+        "reason_codes": [
+          "cruise_longer_than_800",
+          "pace_line_threshold",
+          "auto_laps_merged"
+        ]
+      },
+      "synthetic": true,
+      "label": "synthetic"
+    }
+  ]
+}

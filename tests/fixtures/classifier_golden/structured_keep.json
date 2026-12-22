@@ -1,0 +1,720 @@
+{
+  "synthetic": true,
+  "label": "synthetic",
+  "spec_id": "CLASS-00",
+  "cases": [
+    {
+      "id": "manual-5x1000-rest",
+      "spec": "CLASS-00",
+      "description": "Five manual 1000 m reps (trigger 0) with rest laps. Manual wins, so nothing merges.",
+      "athlete": {
+        "profile_mark": "2:10.0",
+        "easy_pace": "6:00/km"
+      },
+      "on": "2026-06-03",
+      "inputs": {
+        "laps": [
+          {
+            "role": "work",
+            "distance_m": 1000,
+            "seconds": 240,
+            "trigger": 0
+          },
+          {
+            "role": "rest",
+            "distance_m": 0,
+            "seconds": 90,
+            "trigger": 0
+          },
+          {
+            "role": "work",
+            "distance_m": 1000,
+            "seconds": 240,
+            "trigger": 0
+          },
+          {
+            "role": "rest",
+            "distance_m": 0,
+            "seconds": 90,
+            "trigger": 0
+          },
+          {
+            "role": "work",
+            "distance_m": 1000,
+            "seconds": 240,
+            "trigger": 0
+          },
+          {
+            "role": "rest",
+            "distance_m": 0,
+            "seconds": 90,
+            "trigger": 0
+          },
+          {
+            "role": "work",
+            "distance_m": 1000,
+            "seconds": 240,
+            "trigger": 0
+          },
+          {
+            "role": "rest",
+            "distance_m": 0,
+            "seconds": 90,
+            "trigger": 0
+          },
+          {
+            "role": "work",
+            "distance_m": 1000,
+            "seconds": 240,
+            "trigger": 0
+          },
+          {
+            "role": "rest",
+            "distance_m": 0,
+            "seconds": 90,
+            "trigger": 0
+          }
+        ],
+        "date": "2026-06-03"
+      },
+      "expected": {
+        "merged": false,
+        "family": "unsure",
+        "auto_laps_merged": false,
+        "confidence": "unsure"
+      },
+      "baseline_on_main": {
+        "merged": false,
+        "family": "unsure",
+        "auto_laps_merged": false,
+        "confidence": "unsure",
+        "reason_codes": [
+          "no_pattern"
+        ]
+      },
+      "synthetic": true,
+      "label": "synthetic"
+    },
+    {
+      "id": "km-reps-positive-rest-s",
+      "spec": "CLASS-00",
+      "description": "Kilometre reps with a positive rest_s between them. A real rest blocks the merge.",
+      "athlete": {
+        "profile_mark": "2:10.0",
+        "easy_pace": "6:00/km"
+      },
+      "on": "2026-06-03",
+      "inputs": {
+        "laps": [
+          {
+            "role": "work",
+            "distance_m": 1000,
+            "seconds": 240,
+            "rest_s": 90
+          },
+          {
+            "role": "work",
+            "distance_m": 1000,
+            "seconds": 240,
+            "rest_s": 90
+          },
+          {
+            "role": "work",
+            "distance_m": 1000,
+            "seconds": 240,
+            "rest_s": 90
+          },
+          {
+            "role": "work",
+            "distance_m": 1000,
+            "seconds": 240,
+            "rest_s": 90
+          },
+          {
+            "role": "work",
+            "distance_m": 1000,
+            "seconds": 240,
+            "rest_s": 0
+          }
+        ],
+        "date": "2026-06-03"
+      },
+      "expected": {
+        "merged": false,
+        "family": "unsure",
+        "auto_laps_merged": false,
+        "confidence": "unsure"
+      },
+      "baseline_on_main": {
+        "merged": false,
+        "family": "unsure",
+        "auto_laps_merged": false,
+        "confidence": "unsure",
+        "reason_codes": [
+          "no_pattern"
+        ]
+      },
+      "synthetic": true,
+      "label": "synthetic"
+    },
+    {
+      "id": "rest-lap-between-km",
+      "spec": "CLASS-00",
+      "description": "Kilometre laps with a rest lap between them. A rest lap ends the work group.",
+      "athlete": {
+        "profile_mark": "2:10.0",
+        "easy_pace": "6:00/km"
+      },
+      "on": "2026-06-03",
+      "inputs": {
+        "laps": [
+          {
+            "role": "work",
+            "distance_m": 1000,
+            "seconds": 240,
+            "trigger": 2
+          },
+          {
+            "role": "rest",
+            "distance_m": 200,
+            "seconds": 60,
+            "trigger": 2
+          },
+          {
+            "role": "work",
+            "distance_m": 1000,
+            "seconds": 240,
+            "trigger": 2
+          },
+          {
+            "role": "rest",
+            "distance_m": 200,
+            "seconds": 60,
+            "trigger": 2
+          },
+          {
+            "role": "work",
+            "distance_m": 1000,
+            "seconds": 240,
+            "trigger": 2
+          },
+          {
+            "role": "rest",
+            "distance_m": 200,
+            "seconds": 60,
+            "trigger": 2
+          },
+          {
+            "role": "work",
+            "distance_m": 1000,
+            "seconds": 240,
+            "trigger": 2
+          },
+          {
+            "role": "rest",
+            "distance_m": 200,
+            "seconds": 60,
+            "trigger": 2
+          },
+          {
+            "role": "work",
+            "distance_m": 1000,
+            "seconds": 240,
+            "trigger": 2
+          }
+        ],
+        "date": "2026-06-03"
+      },
+      "expected": {
+        "merged": false,
+        "family": "unsure",
+        "auto_laps_merged": false,
+        "confidence": "unsure"
+      },
+      "baseline_on_main": {
+        "merged": false,
+        "family": "unsure",
+        "auto_laps_merged": false,
+        "confidence": "unsure",
+        "reason_codes": [
+          "no_pattern"
+        ]
+      },
+      "synthetic": true,
+      "label": "synthetic"
+    },
+    {
+      "id": "progression-4x1000",
+      "spec": "CLASS-00",
+      "description": "Four 1000 m laps getting faster: 380, 360, 340, then 320 seconds. Uneven pace stays unmerged.",
+      "athlete": {
+        "profile_mark": "2:10.0",
+        "easy_pace": "6:00/km"
+      },
+      "on": "2026-06-03",
+      "inputs": {
+        "laps": [
+          {
+            "role": "work",
+            "distance_m": 1000,
+            "seconds": 380
+          },
+          {
+            "role": "work",
+            "distance_m": 1000,
+            "seconds": 360
+          },
+          {
+            "role": "work",
+            "distance_m": 1000,
+            "seconds": 340
+          },
+          {
+            "role": "work",
+            "distance_m": 1000,
+            "seconds": 320
+          }
+        ],
+        "date": "2026-06-03"
+      },
+      "expected": {
+        "merged": false,
+        "family": "unsure",
+        "auto_laps_merged": false,
+        "confidence": "unsure"
+      },
+      "baseline_on_main": {
+        "merged": false,
+        "family": "unsure",
+        "auto_laps_merged": false,
+        "confidence": "unsure",
+        "reason_codes": [
+          "rest_missing"
+        ]
+      },
+      "synthetic": true,
+      "label": "synthetic"
+    },
+    {
+      "id": "fartlek-km-6-00-4-50",
+      "spec": "CLASS-00",
+      "description": "Kilometre laps alternating 6:00 and 4:50. The faster laps are not an even auto-lap run.",
+      "athlete": {
+        "profile_mark": "2:10.0",
+        "easy_pace": "6:00/km"
+      },
+      "on": "2026-06-03",
+      "inputs": {
+        "laps": [
+          {
+            "role": "work",
+            "distance_m": 1000,
+            "seconds": 360
+          },
+          {
+            "role": "work",
+            "distance_m": 1000,
+            "seconds": 290
+          },
+          {
+            "role": "work",
+            "distance_m": 1000,
+            "seconds": 360
+          },
+          {
+            "role": "work",
+            "distance_m": 1000,
+            "seconds": 290
+          },
+          {
+            "role": "work",
+            "distance_m": 1000,
+            "seconds": 360
+          },
+          {
+            "role": "work",
+            "distance_m": 1000,
+            "seconds": 290
+          },
+          {
+            "role": "work",
+            "distance_m": 1000,
+            "seconds": 360
+          },
+          {
+            "role": "work",
+            "distance_m": 1000,
+            "seconds": 290
+          }
+        ],
+        "date": "2026-06-03"
+      },
+      "expected": {
+        "merged": false,
+        "family": "unsure",
+        "auto_laps_merged": false,
+        "confidence": "unsure"
+      },
+      "baseline_on_main": {
+        "merged": false,
+        "family": "unsure",
+        "auto_laps_merged": false,
+        "confidence": "unsure",
+        "reason_codes": [
+          "rest_missing"
+        ]
+      },
+      "synthetic": true,
+      "label": "synthetic"
+    },
+    {
+      "id": "tempo-2easy-4tempo-1cooldown",
+      "spec": "CLASS-00",
+      "description": "Two easy kilometres, four tempo kilometres, and a 1 km cool-down, split by pace. Pace changes stay unmerged.",
+      "athlete": {
+        "profile_mark": "2:10.0",
+        "easy_pace": "6:00/km"
+      },
+      "on": "2026-06-03",
+      "inputs": {
+        "laps": [
+          {
+            "role": "work",
+            "distance_m": 1000,
+            "seconds": 360
+          },
+          {
+            "role": "work",
+            "distance_m": 1000,
+            "seconds": 360
+          },
+          {
+            "role": "work",
+            "distance_m": 1000,
+            "seconds": 240
+          },
+          {
+            "role": "work",
+            "distance_m": 1000,
+            "seconds": 240
+          },
+          {
+            "role": "work",
+            "distance_m": 1000,
+            "seconds": 240
+          },
+          {
+            "role": "work",
+            "distance_m": 1000,
+            "seconds": 240
+          },
+          {
+            "role": "cooldown",
+            "distance_m": 1000,
+            "seconds": 360
+          }
+        ],
+        "date": "2026-06-03"
+      },
+      "expected": {
+        "merged": false,
+        "family": "unsure",
+        "auto_laps_merged": false,
+        "confidence": "unsure"
+      },
+      "baseline_on_main": {
+        "merged": false,
+        "family": "unsure",
+        "auto_laps_merged": false,
+        "confidence": "unsure",
+        "reason_codes": [
+          "rest_missing"
+        ]
+      },
+      "synthetic": true,
+      "label": "synthetic"
+    },
+    {
+      "id": "float-cruise-1000-200",
+      "spec": "CLASS-00",
+      "description": "Float cruise: 1000 m hard alternating with a 200 m jog. Mixed distances stay unmerged.",
+      "athlete": {
+        "profile_mark": "2:10.0",
+        "easy_pace": "6:00/km"
+      },
+      "on": "2026-06-03",
+      "inputs": {
+        "laps": [
+          {
+            "role": "work",
+            "distance_m": 1000,
+            "seconds": 215
+          },
+          {
+            "role": "work",
+            "distance_m": 200,
+            "seconds": 72
+          },
+          {
+            "role": "work",
+            "distance_m": 1000,
+            "seconds": 215
+          },
+          {
+            "role": "work",
+            "distance_m": 200,
+            "seconds": 72
+          },
+          {
+            "role": "work",
+            "distance_m": 1000,
+            "seconds": 215
+          },
+          {
+            "role": "work",
+            "distance_m": 200,
+            "seconds": 72
+          },
+          {
+            "role": "work",
+            "distance_m": 1000,
+            "seconds": 215
+          },
+          {
+            "role": "work",
+            "distance_m": 200,
+            "seconds": 72
+          },
+          {
+            "role": "work",
+            "distance_m": 1000,
+            "seconds": 215
+          },
+          {
+            "role": "work",
+            "distance_m": 200,
+            "seconds": 72
+          }
+        ],
+        "date": "2026-06-03"
+      },
+      "expected": {
+        "merged": false,
+        "family": "unsure",
+        "auto_laps_merged": false,
+        "confidence": "unsure"
+      },
+      "baseline_on_main": {
+        "merged": false,
+        "family": "unsure",
+        "auto_laps_merged": false,
+        "confidence": "unsure",
+        "reason_codes": [
+          "rest_missing"
+        ]
+      },
+      "synthetic": true,
+      "label": "synthetic"
+    },
+    {
+      "id": "easy-6km-strides-manual",
+      "spec": "CLASS-00",
+      "description": "Easy 6 km plus strides as separate fast laps, with manual triggers. Manual wins.",
+      "athlete": {
+        "profile_mark": "2:10.0",
+        "easy_pace": "6:00/km"
+      },
+      "on": "2026-06-03",
+      "inputs": {
+        "laps": [
+          {
+            "role": "work",
+            "distance_m": 1000,
+            "seconds": 360.0,
+            "trigger": 0
+          },
+          {
+            "role": "work",
+            "distance_m": 1000,
+            "seconds": 360.0,
+            "trigger": 0
+          },
+          {
+            "role": "work",
+            "distance_m": 1000,
+            "seconds": 360.0,
+            "trigger": 0
+          },
+          {
+            "role": "work",
+            "distance_m": 1000,
+            "seconds": 360.0,
+            "trigger": 0
+          },
+          {
+            "role": "work",
+            "distance_m": 1000,
+            "seconds": 360.0,
+            "trigger": 0
+          },
+          {
+            "role": "work",
+            "distance_m": 1000,
+            "seconds": 360.0,
+            "trigger": 0
+          },
+          {
+            "role": "work",
+            "distance_m": 100,
+            "seconds": 18,
+            "trigger": 0
+          },
+          {
+            "role": "rest",
+            "distance_m": 0,
+            "seconds": 40,
+            "trigger": 0
+          },
+          {
+            "role": "work",
+            "distance_m": 100,
+            "seconds": 18,
+            "trigger": 0
+          },
+          {
+            "role": "rest",
+            "distance_m": 0,
+            "seconds": 40,
+            "trigger": 0
+          },
+          {
+            "role": "work",
+            "distance_m": 100,
+            "seconds": 18,
+            "trigger": 0
+          },
+          {
+            "role": "rest",
+            "distance_m": 0,
+            "seconds": 40,
+            "trigger": 0
+          },
+          {
+            "role": "work",
+            "distance_m": 100,
+            "seconds": 18,
+            "trigger": 0
+          },
+          {
+            "role": "rest",
+            "distance_m": 0,
+            "seconds": 40,
+            "trigger": 0
+          }
+        ],
+        "date": "2026-06-03"
+      },
+      "expected": {
+        "merged": false,
+        "family": "unsure",
+        "auto_laps_merged": false,
+        "confidence": "unsure"
+      },
+      "baseline_on_main": {
+        "merged": false,
+        "family": "unsure",
+        "auto_laps_merged": false,
+        "confidence": "unsure",
+        "reason_codes": [
+          "rest_missing"
+        ]
+      },
+      "synthetic": true,
+      "label": "synthetic"
+    },
+    {
+      "id": "G8",
+      "spec": "CLASS-00",
+      "description": "Same synthetic run as the G8 gap: warm-up, eight even 1000 m laps with no trigger, and cool-down. Already merges and must stay merged.",
+      "athlete": {
+        "profile_mark": "2:10.0",
+        "easy_pace": "6:00/km"
+      },
+      "on": "2026-06-03",
+      "inputs": {
+        "laps": [
+          {
+            "role": "warmup",
+            "distance_m": 1600,
+            "seconds": 576
+          },
+          {
+            "role": "work",
+            "distance_m": 1000,
+            "seconds": 360.0
+          },
+          {
+            "role": "work",
+            "distance_m": 1000,
+            "seconds": 360.0
+          },
+          {
+            "role": "work",
+            "distance_m": 1000,
+            "seconds": 360.0
+          },
+          {
+            "role": "work",
+            "distance_m": 1000,
+            "seconds": 360.0
+          },
+          {
+            "role": "work",
+            "distance_m": 1000,
+            "seconds": 360.0
+          },
+          {
+            "role": "work",
+            "distance_m": 1000,
+            "seconds": 360.0
+          },
+          {
+            "role": "work",
+            "distance_m": 1000,
+            "seconds": 360.0
+          },
+          {
+            "role": "work",
+            "distance_m": 1000,
+            "seconds": 360.0
+          },
+          {
+            "role": "cooldown",
+            "distance_m": 1000,
+            "seconds": 360
+          }
+        ],
+        "date": "2026-06-03"
+      },
+      "expected": {
+        "merged": true,
+        "family": "aerobic",
+        "auto_laps_merged": true,
+        "confidence": "medium"
+      },
+      "baseline_on_main": {
+        "merged": true,
+        "family": "aerobic",
+        "auto_laps_merged": true,
+        "confidence": "medium",
+        "reason_codes": [
+          "continuous_easy",
+          "talkable",
+          "auto_laps_merged"
+        ]
+      },
+      "synthetic": true,
+      "label": "synthetic"
+    }
+  ]
+}
