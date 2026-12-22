@@ -1,6 +1,10 @@
-export const LEGAL_VERSION = "2026-12-v1";
+export { LEGAL_VERSION } from "./legal-copy";
 
 export const TERMS_ERROR = "Please agree to the Terms and Privacy Policy to continue.";
+
+export const AGE_ERROR = "Confirm you are 13 or older.";
+
+export const AGE_LABEL = "I confirm I am 13 or older";
 
 export const GATE_LINES = [
   "Rio gives training guidance. It is not medical advice.",

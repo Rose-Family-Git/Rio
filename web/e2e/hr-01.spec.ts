@@ -3,8 +3,12 @@ import { expect, test } from "@playwright/test";
 test("HR-A01 create account Terms checkbox starts unchecked and blocks submit", async ({ page }) => {
   await page.goto("/create-account");
   const box = page.getByRole("checkbox", { name: /I agree to the/ });
+  const age = page.getByRole("checkbox", { name: "I confirm I am 13 or older" });
   await expect(box).toBeVisible();
   await expect(box).not.toBeChecked();
+  await expect(age).toBeVisible();
+  await expect(age).not.toBeChecked();
+  await expect(page.getByLabel("I confirm I am 13 or older")).toBeVisible();
   await expect(page.getByRole("link", { name: "Terms" }).first()).toHaveAttribute("target", "_blank");
   await expect(page.getByRole("link", { name: "Privacy Policy" })).toHaveAttribute("target", "_blank");
   await page.getByLabel("Name", { exact: true }).fill("Ada");
@@ -15,6 +19,17 @@ test("HR-A01 create account Terms checkbox starts unchecked and blocks submit", 
   await expect(page.getByText("Please agree to the Terms and Privacy Policy to continue.")).toBeVisible();
   await box.focus();
   await expect(box).toBeFocused();
+  await box.check();
+  let sent = false;
+  await page.route("**/auth/sign-up", async (route) => {
+    sent = true;
+    await route.continue();
+  });
+  await page.getByRole("button", { name: "Create account" }).click();
+  await expect(page.getByText("Confirm you are 13 or older.")).toBeVisible();
+  expect(sent).toBe(false);
+  await age.focus();
+  await expect(age).toBeFocused();
 });
 
 test("HR-A03 gate is keyboard reachable after a local account without acceptance", async ({ page }) => {
@@ -49,8 +64,16 @@ test("HR-A03 gate is keyboard reachable after a local account without acceptance
   await expect(page.getByRole("button", { name: "Agree and continue" })).toBeDisabled();
   await expect(page.getByRole("button", { name: "Log out" })).toBeVisible();
   const box = page.getByRole("checkbox", { name: /I agree to the/ });
+  const age = page.getByRole("checkbox", { name: "I confirm I am 13 or older" });
+  await expect(box).not.toBeChecked();
+  await expect(age).toBeVisible();
+  await expect(age).not.toBeChecked();
   await box.focus();
   await expect(box).toBeFocused();
+  await page.keyboard.press("Space");
+  await expect(page.getByRole("button", { name: "Agree and continue" })).toBeDisabled();
+  await age.focus();
+  await expect(age).toBeFocused();
   await page.keyboard.press("Space");
   await expect(page.getByRole("button", { name: "Agree and continue" })).toBeEnabled();
 });
@@ -64,6 +87,7 @@ test("HR-A04 and HR-A06 heart-rate opt-in and no-monitor hide", async ({ page })
   await page.getByLabel("Password", { exact: true }).fill("correct-horse");
   await page.getByLabel("Username").fill(email.replace(/[^a-z0-9]/gi, "").slice(0, 20));
   await page.getByRole("checkbox", { name: /I agree to the/ }).check();
+  await page.getByRole("checkbox", { name: "I confirm I am 13 or older" }).check();
   await page.getByRole("button", { name: "Create account" }).click();
   await expect(page).toHaveURL(/\/easy-pace$/);
   await page.goto("/heart-rate");
@@ -95,6 +119,7 @@ test("HR-A05 settings privacy delete confirm", async ({ page }) => {
   await page.getByLabel("Password", { exact: true }).fill("correct-horse");
   await page.getByLabel("Username").fill(email.replace(/[^a-z0-9]/gi, "").slice(0, 20));
   await page.getByRole("checkbox", { name: /I agree to the/ }).check();
+  await page.getByRole("checkbox", { name: "I confirm I am 13 or older" }).check();
   await page.getByRole("button", { name: "Create account" }).click();
   await expect(page).toHaveURL(/\/easy-pace$/);
   await page.goto("/settings");

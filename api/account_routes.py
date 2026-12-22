@@ -48,6 +48,7 @@ class SignUpBody(BaseModel):
     username: str = ""
     legal_accepted: bool = False
     legal_version: str = ""
+    age_confirmed_13_plus: bool = False
 
 
 class UsernameBody(BaseModel):
@@ -129,11 +130,12 @@ def _checked_username(body: SignUpBody, request: Request) -> str:
 
 @router.post("/sign-up")
 def sign_up(body: SignUpBody, request: Request, response: Response) -> dict:
-    from api.legal import record_signup, require_signup_accepted, store_pending
+    from api.legal import LEGAL_VERSION, record_signup, require_age_confirmed, require_signup_accepted, store_pending
 
     directory = request.app.state.directory
     pending = _checked_username(body, request)
     require_signup_accepted(body.legal_accepted is True, body.legal_version, hosted=directory is not None)
+    require_age_confirmed(body.age_confirmed_13_plus is True, hosted=directory is not None)
     if directory is None:
         try:
             created_email, _seal = create_account(
@@ -191,7 +193,7 @@ def sign_up(body: SignUpBody, request: Request, response: Response) -> dict:
         body.name,
         request.app.state.settings.frontend_origin,
         pending,
-        legal_pending=body.legal_accepted is True and body.legal_version == "2026-12-v1",
+        legal_pending=body.legal_accepted is True and body.legal_version == LEGAL_VERSION,
     )
     if outcome.get("confirm") is True:
         user_id = str(outcome.get("user_id") or "")

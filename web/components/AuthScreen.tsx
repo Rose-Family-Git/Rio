@@ -34,8 +34,10 @@ import {
 } from "@/lib/sign-in-loading";
 import { useLoadDeadline } from "@/lib/skeleton";
 import { USERNAME_HINT, usernameProblem } from "@/lib/username";
-import { LEGAL_VERSION, TERMS_ERROR } from "@/lib/legal";
+import { AGE_ERROR, LEGAL_VERSION, TERMS_ERROR } from "@/lib/legal";
+import { AgeCheck } from "./AgeCheck";
 import { TermsCheck } from "./TermsCheck";
+import "./terms-gate.css";
 
 const SIGNUP_FAILED = "The account could not be created.";
 const RESET_INVALID = "That reset link is no longer valid.";
@@ -551,7 +553,9 @@ export function CreateAccountScreen({ teams = false }: { teams?: boolean }) {
   const [password, setPassword] = useState("");
   const [username, setUsername] = useState("");
   const [agreed, setAgreed] = useState(false);
+  const [ageOk, setAgeOk] = useState(false);
   const [termsError, setTermsError] = useState("");
+  const [ageError, setAgeError] = useState("");
   const [error, setError] = useState("");
   const [phase, setPhase] = useState<AuthPhase>("form");
   const [localFile, setLocalFile] = useState(false);
@@ -582,6 +586,13 @@ export function CreateAccountScreen({ teams = false }: { teams?: boolean }) {
     }
     if (!agreed) {
       setTermsError(TERMS_ERROR);
+      setAgeError("");
+      setError("");
+      return;
+    }
+    if (!ageOk) {
+      setAgeError(AGE_ERROR);
+      setTermsError("");
       setError("");
       return;
     }
@@ -589,8 +600,9 @@ export function CreateAccountScreen({ teams = false }: { teams?: boolean }) {
     setPhase("submitting");
     setError("");
     setTermsError("");
+    setAgeError("");
     try {
-      const created = await api.signUp(name, email, password, username, true, LEGAL_VERSION);
+      const created = await api.signUp(name, email, password, username, true, LEGAL_VERSION, true);
       if (epoch.current !== id) return;
       if (created.confirm) {
         window.sessionStorage.setItem(SIGNUP_THANKS_KEY, email.trim());
@@ -735,6 +747,15 @@ export function CreateAccountScreen({ teams = false }: { teams?: boolean }) {
               onChange={(next) => {
                 setAgreed(next);
                 if (next) setTermsError("");
+              }}
+            />
+            <AgeCheck
+              id="create-age"
+              checked={ageOk}
+              error={ageError}
+              onChange={(next) => {
+                setAgeOk(next);
+                if (next) setAgeError("");
               }}
             />
             <button className="rio-primary" type="submit" disabled={phase === "submitting"} aria-busy={phase === "submitting"}>

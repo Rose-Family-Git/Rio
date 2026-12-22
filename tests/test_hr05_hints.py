@@ -51,12 +51,13 @@ def _signup(client: TestClient) -> None:
             "password": "correct-horse",
             "name": "Ada",
             "legal_accepted": True,
-            "legal_version": "2026-12-v1",
+            "legal_version": "2026-12-v2",
+            "age_confirmed_13_plus": True,
         },
     )
     if created.status_code != 200:
         raise AssertionError(created.text)
-    accepted = client.post("/legal/accept", json={"legal_version": "2026-12-v1"})
+    accepted = client.post("/legal/accept", json={"legal_version": "2026-12-v2", "age_confirmed_13_plus": True})
     if accepted.status_code != 200:
         raise AssertionError(accepted.text)
 

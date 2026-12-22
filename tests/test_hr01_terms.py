@@ -14,6 +14,7 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 from api.hr_consent import seed_resting_for_tests, seed_stream_for_tests
+from api.legal import LEGAL_VERSION
 from api.main import create_app
 from ui.cloud_store import MemoryDirectory
 
@@ -27,10 +28,21 @@ def _client(directory=None, accounts: Path | None = None) -> TestClient:
 
 
 def _signup(client: TestClient, email: str = "ada@example.com", **extra) -> None:
-    body = {"email": email, "password": "correct-horse", "name": "Ada", **extra}
+    body = {
+        "email": email,
+        "password": "correct-horse",
+        "name": "Ada",
+        "age_confirmed_13_plus": True,
+        **extra,
+    }
     created = client.post("/auth/sign-up", json=body)
     if created.status_code != 200:
         raise AssertionError(created.text)
+
+
+def _accept(client: TestClient, **extra) -> object:
+    body = {"legal_version": LEGAL_VERSION, "age_confirmed_13_plus": True, **extra}
+    return client.post("/legal/accept", json=body)
 
 
 @pytest.mark.keep_terms_gate
@@ -49,7 +61,7 @@ def test_hosted_signup_without_terms_is_refused() -> None:
             "password": "correct-horse",
             "name": "Bea",
             "legal_accepted": False,
-            "legal_version": "2026-12-v1",
+            "legal_version": LEGAL_VERSION,
         },
     )
     if missing.status_code != 400:
@@ -60,13 +72,13 @@ def test_hosted_signup_without_terms_is_refused() -> None:
 def test_app_data_is_403_until_the_current_version_is_accepted() -> None:
     directory = MemoryDirectory()
     client = _client(directory)
-    _signup(client, legal_accepted=True, legal_version="2026-12-v1")
+    _signup(client, legal_accepted=True, legal_version=LEGAL_VERSION)
     # Signup records acceptance. Drop it to stand in for an existing account.
     user_id = next(iter(directory.users))
     directory.api_legal = {user_id: {"acceptances": [], "pending": None}}
     blocked = client.get("/heart-rate")
     if blocked.status_code != 403 or blocked.json() != {
-        "detail": {"code": "terms_required", "legal_version": "2026-12-v1"}
+        "detail": {"code": "terms_required", "legal_version": LEGAL_VERSION}
     }:
         raise AssertionError(blocked.text)
     me = client.get("/auth/me")
@@ -75,14 +87,14 @@ def test_app_data_is_403_until_the_current_version_is_accepted() -> None:
     username = client.get("/username")
     if username.status_code != 200:
         raise AssertionError(username.text)
-    accepted = client.post("/legal/accept", json={"legal_version": "2026-12-v1", "source": "existing_user"})
+    accepted = _accept(client, source="existing_user")
     if accepted.status_code != 200 or accepted.json().get("legal_accepted") is not True:
         raise AssertionError(accepted.text)
     opened = client.get("/heart-rate")
     if opened.status_code != 200:
         raise AssertionError(opened.text)
     row = directory.api_legal[user_id]["acceptances"][0]
-    if row["legal_version"] != "2026-12-v1" or "T" not in row["accepted_at"]:
+    if row["legal_version"] != LEGAL_VERSION or "T" not in row["accepted_at"]:
         raise AssertionError(row)
 
 
@@ -90,7 +102,7 @@ def test_app_data_is_403_until_the_current_version_is_accepted() -> None:
 def test_older_legal_version_reprompts_once() -> None:
     directory = MemoryDirectory()
     client = _client(directory)
-    _signup(client, legal_accepted=True, legal_version="2026-12-v1")
+    _signup(client, legal_accepted=True, legal_version=LEGAL_VERSION)
     user_id = next(iter(directory.users))
     directory.api_legal[user_id] = {
         "acceptances": [
@@ -109,10 +121,10 @@ def test_older_legal_version_reprompts_once() -> None:
     blocked = client.get("/seasons/current")
     if blocked.status_code != 403:
         raise AssertionError(blocked.text)
-    again = client.post("/legal/accept", json={"legal_version": "2026-12-v1"})
+    again = _accept(client)
     if again.json().get("source") != "reprompt":
         raise AssertionError(again.text)
-    twice = client.post("/legal/accept", json={"legal_version": "2026-12-v1"})
+    twice = _accept(client)
     if twice.status_code != 200:
         raise AssertionError(twice.text)
 
@@ -129,7 +141,7 @@ def test_confirm_signup_writes_source_on_first_sign_in() -> None:
         "role": "athlete",
         "created_at": datetime.now(timezone.utc).isoformat(),
         "email_confirmed_at": datetime.now(timezone.utc).isoformat(),
-        "legal_pending": {"legal_version": "2026-12-v1", "source": "signup_confirm"},
+        "legal_pending": {"legal_version": LEGAL_VERSION, "source": "signup_confirm"},
     }
     directory.by_email["confirm@example.com"] = "pending-user"
     directory.goals["pending-user"] = {
@@ -155,8 +167,8 @@ def test_confirm_signup_writes_source_on_first_sign_in() -> None:
 def test_hr_opt_in_starts_off_and_delete_keeps_zones() -> None:
     directory = MemoryDirectory()
     client = _client(directory)
-    _signup(client, legal_accepted=True, legal_version="2026-12-v1")
-    client.post("/legal/accept", json={"legal_version": "2026-12-v1"})
+    _signup(client, legal_accepted=True, legal_version=LEGAL_VERSION)
+    _accept(client)
     consent = client.get("/hr-consent")
     if consent.status_code != 200 or consent.json().get("streams_opt_in") is not False:
         raise AssertionError(consent.text)
@@ -214,11 +226,11 @@ def test_runner_b_cannot_read_runner_a_consent() -> None:
     directory = MemoryDirectory()
     ada = _client(directory)
     bea = _client(directory)
-    _signup(ada, "ada@example.com", legal_accepted=True, legal_version="2026-12-v1")
-    ada.post("/legal/accept", json={"legal_version": "2026-12-v1"})
+    _signup(ada, "ada@example.com", legal_accepted=True, legal_version=LEGAL_VERSION)
+    _accept(ada)
     ada.put("/hr-consent", json={"streams_opt_in": True})
-    _signup(bea, "bea@example.com", legal_accepted=True, legal_version="2026-12-v1")
-    bea.post("/legal/accept", json={"legal_version": "2026-12-v1"})
+    _signup(bea, "bea@example.com", legal_accepted=True, legal_version=LEGAL_VERSION)
+    _accept(bea)
     other = bea.get("/hr-consent")
     if other.json().get("streams_opt_in") is not False:
         raise AssertionError(other.text)
@@ -329,7 +341,7 @@ def test_hosted_acceptance_read_failure_does_not_open_app_data() -> None:
     if blocked.status_code not in (403, 503):
         raise AssertionError(blocked.text)
     if blocked.status_code == 403 and blocked.json() != {
-        "detail": {"code": "terms_required", "legal_version": "2026-12-v1"}
+        "detail": {"code": "terms_required", "legal_version": LEGAL_VERSION}
     }:
         raise AssertionError(blocked.text)
     if getattr(directory, "api_legal", None):
@@ -346,7 +358,7 @@ def test_hosted_hr_delete_failure_is_not_success() -> None:
     # Acceptance cannot be verified either, so seed the in-process path by
     # turning the hosted flag off for the accept call only.
     directory.rio_hosted_tables = False
-    accepted = client.post("/legal/accept", json={"legal_version": "2026-12-v1"})
+    accepted = _accept(client)
     if accepted.status_code != 200:
         raise AssertionError(accepted.text)
     directory.rio_hosted_tables = True
@@ -360,12 +372,137 @@ def test_hosted_hr_delete_failure_is_not_success() -> None:
     other = _client(missing)
     other.post("/auth/sign-in", json={"email": "ada@example.com", "password": "correct-horse"})
     missing.rio_hosted_tables = False
-    other.post("/legal/accept", json={"legal_version": "2026-12-v1"})
+    _accept(other)
     missing.rio_hosted_tables = True
     gone = other.post("/hr-consent/delete")
     # Missing 057/059 is skipped; missing 055 consent write still surfaces.
     if gone.status_code == 200:
         raise AssertionError("missing consent table must not report delete success")
+
+
+@pytest.mark.keep_terms_gate
+def test_hosted_signup_without_age_is_refused() -> None:
+    directory = MemoryDirectory()
+    client = _client(directory)
+    missing = client.post(
+        "/auth/sign-up",
+        json={
+            "email": "ada@example.com",
+            "password": "correct-horse",
+            "name": "Ada",
+            "legal_accepted": True,
+            "legal_version": LEGAL_VERSION,
+        },
+    )
+    if missing.status_code != 400 or "Confirm you are 13 or older." not in missing.text:
+        raise AssertionError(missing.text)
+    refused = client.post(
+        "/auth/sign-up",
+        json={
+            "email": "bea@example.com",
+            "password": "correct-horse",
+            "name": "Bea",
+            "legal_accepted": True,
+            "legal_version": LEGAL_VERSION,
+            "age_confirmed_13_plus": False,
+        },
+    )
+    if refused.status_code != 400 or "Confirm you are 13 or older." not in refused.text:
+        raise AssertionError(refused.text)
+    if directory.users:
+        raise AssertionError(directory.users)
+    created = client.post(
+        "/auth/sign-up",
+        json={
+            "email": "cam@example.com",
+            "password": "correct-horse",
+            "name": "Cam",
+            "legal_accepted": True,
+            "legal_version": LEGAL_VERSION,
+            "age_confirmed_13_plus": True,
+        },
+    )
+    if created.status_code != 200:
+        raise AssertionError(created.text)
+
+
+@pytest.mark.keep_terms_gate
+def test_accept_without_age_writes_no_row() -> None:
+    directory = MemoryDirectory()
+    client = _client(directory)
+    _signup(client, legal_accepted=True, legal_version=LEGAL_VERSION)
+    user_id = next(iter(directory.users))
+    directory.api_legal = {user_id: {"acceptances": [], "pending": None}}
+    refused = client.post("/legal/accept", json={"legal_version": LEGAL_VERSION})
+    if refused.status_code != 400 or "Confirm you are 13 or older." not in refused.text:
+        raise AssertionError(refused.text)
+    rows = directory.api_legal.get(user_id, {}).get("acceptances") or []
+    if rows:
+        raise AssertionError(rows)
+    accepted = _accept(client, source="existing_user")
+    if accepted.status_code != 200 or accepted.json().get("legal_accepted") is not True:
+        raise AssertionError(accepted.text)
+
+
+@pytest.mark.keep_terms_gate
+def test_confirm_signup_pending_uses_legal_version() -> None:
+    routes = (ROOT / "api" / "account_routes.py").read_text(encoding="utf-8")
+    if "2026-12-v1" in routes:
+        raise AssertionError("account_routes still hard-codes the old legal version")
+    if "LEGAL_VERSION" not in routes:
+        raise AssertionError("account_routes does not read LEGAL_VERSION")
+    directory = MemoryDirectory()
+    directory.sign_up("confirm@example.com", "correct-horse", "Confirm", legal_pending=True)
+    user_id = directory.by_email["confirm@example.com"]
+    pending = directory.users[user_id].get("legal_pending")
+    if not isinstance(pending, dict) or pending.get("legal_version") != LEGAL_VERSION:
+        raise AssertionError(pending)
+    client = _client(directory)
+    signed = client.post("/auth/sign-in", json={"email": "confirm@example.com", "password": "correct-horse"})
+    if signed.status_code != 200:
+        raise AssertionError(signed.text)
+    me = client.get("/auth/me")
+    if me.json().get("legal_accepted") is not True:
+        raise AssertionError(me.text)
+    rows = directory.api_legal[user_id]["acceptances"]
+    if not rows or rows[0]["source"] != "signup_confirm" or rows[0]["legal_version"] != LEGAL_VERSION:
+        raise AssertionError(rows)
+
+
+@pytest.mark.keep_terms_gate
+def test_v1_only_account_is_reprompted_after_the_bump() -> None:
+    directory = MemoryDirectory()
+    client = _client(directory)
+    _signup(client, legal_accepted=True, legal_version=LEGAL_VERSION)
+    user_id = next(iter(directory.users))
+    directory.api_legal[user_id] = {
+        "acceptances": [
+            {
+                "legal_version": "2026-12-v1",
+                "terms_updated": "December 19, 2026",
+                "accepted_at": "2026-12-19T00:00:00+00:00",
+                "source": "signup",
+            }
+        ],
+        "pending": None,
+    }
+    status = client.get("/legal/status")
+    if status.json().get("legal_accepted") is not False or status.json().get("reprompt") is not True:
+        raise AssertionError(status.text)
+    me = client.get("/auth/me")
+    if me.json().get("legal_accepted") is not False:
+        raise AssertionError(me.text)
+    accepted = _accept(client)
+    if accepted.status_code != 200 or accepted.json().get("legal_accepted") is not True:
+        raise AssertionError(accepted.text)
+    if accepted.json().get("source") != "reprompt":
+        raise AssertionError(accepted.text)
+    again = client.get("/legal/status")
+    if again.json().get("legal_accepted") is not True or again.json().get("reprompt") is not False:
+        raise AssertionError(again.text)
+    versions = [row["legal_version"] for row in directory.api_legal[user_id]["acceptances"]]
+    if "2026-12-v1" not in versions or LEGAL_VERSION not in versions:
+        raise AssertionError(versions)
 
 
 def test_migration_055_is_idempotent_and_own_row() -> None:

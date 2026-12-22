@@ -49,8 +49,8 @@ test("the privacy draft matches the account, cookie, and activity sources", () =
     "SameSite=Lax",
     "our account provider",
     "Delete my account",
-    "RIO no longer connects to Strava",
     "The stored Strava tables are removed",
+    "If a watch sends runs to Strava, and Strava sends them to Intervals.icu, Rio does not get those runs.",
     "file you upload",
     "does not send an email that the delete finished",
     "sessionStorage",
@@ -131,13 +131,22 @@ test("the privacy draft states the age line and drops the filled-in open items",
   assert.equal(/not decided/i.test(text), false);
 });
 
-test("the terms draft states the age minimum and leaves the open product terms", () => {
+test("the terms draft states the age minimum and the Using Rio rules", () => {
   const text = legalPlainText(TERMS);
   assert.match(text, /Users must be at least 13/);
-  assert.match(text, /does not ask for a birth date and does not block signup by age/);
-  assert.match(text, /No price, warranty, liability cap, or refund rule is decided here/);
-  assert.match(text, /No warranty, liability cap, or refund rule is stated, because none is decided/);
-  assert.match(text, /No age rule is enforced by the signup form/);
+  assert.match(text, /Rio is for people 13 and older/);
+  assert.match(text, /When you create an account, you confirm that you are at least 13/);
+  assert.match(text, /You must be at least 13 to use Rio/);
+  assert.match(text, /Rio is free while it is in beta/);
+  assert.match(text, /Rio is provided as it is/);
+  assert.equal(text.includes("Still open"), false);
+  assert.equal(text.includes("none is decided"), false);
+  assert.equal(text.includes("No age rule is enforced"), false);
+  assert.equal(text.includes("does not block signup by age"), false);
+  assert.equal(text.includes("No price, warranty, liability cap, or refund rule is decided here"), false);
+  assert.equal(TERMS.sections.some((section) => section.title === "Strava" || section.id === "strava"), false);
+  assert.equal(TERMS.sections.some((section) => section.id === "rules" && section.title === "Using Rio"), true);
+  assert.equal(TERMS.sections.some((section) => section.id === "age" && section.title === "Age"), true);
   assert.equal(text.includes("age minimum"), false);
   assert.equal(text.includes("street address"), false);
 });
@@ -165,12 +174,12 @@ test("teams paragraphs name the 18+ link, the coach role, and the read limit", (
     "A team link exists only when you and the coach both confirm that you are 18 or older",
     "The operator sets the coach role by hand",
     "You cannot set that role yourself",
-    "Strava data is not part of that view",
     "A coach exercise does not change a mark",
     "Using Teams does not make these terms a contract",
   ]) {
     assert.match(terms, new RegExp(phrase.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")));
   }
+  assert.equal(terms.includes("Strava"), false);
   const view = readFileSync(new URL("../components/AdminView.tsx", import.meta.url), "utf8");
   assert.match(view, /Membership cannot be edited here/);
   assert.equal(view.includes("Remove from team"), false);
@@ -191,4 +200,6 @@ test("the terms draft does not invent a contract", () => {
   assert.match(text, /read-only access to your completed activities/);
   assert.match(text, new RegExp(ONE_MESSAGE));
   assert.equal(/you agree to/i.test(text), false);
+  assert.equal(text.includes("reviewed by a lawyer"), false);
+  assert.equal(text.includes("Still open"), false);
 });

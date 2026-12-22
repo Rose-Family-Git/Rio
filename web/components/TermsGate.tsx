@@ -3,7 +3,8 @@
 import { useState, type FormEvent } from "react";
 import { ApiError, api } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
-import { GATE_LINES, LEGAL_VERSION, TERMS_ERROR } from "@/lib/legal";
+import { AGE_ERROR, GATE_LINES, LEGAL_VERSION, TERMS_ERROR } from "@/lib/legal";
+import { AgeCheck } from "./AgeCheck";
 import { TermsCheck } from "./TermsCheck";
 import "./terms-gate.css";
 
@@ -16,19 +17,30 @@ export function TermsGate({
 }) {
   const { refresh, signOut } = useAuth();
   const [agreed, setAgreed] = useState(false);
+  const [ageOk, setAgeOk] = useState(false);
+  const [termsError, setTermsError] = useState("");
+  const [ageError, setAgeError] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
 
   async function agree(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!agreed) {
-      setError(TERMS_ERROR);
+      setTermsError(TERMS_ERROR);
+      setAgeError("");
+      return;
+    }
+    if (!ageOk) {
+      setAgeError(AGE_ERROR);
+      setTermsError("");
       return;
     }
     setBusy(true);
+    setTermsError("");
+    setAgeError("");
     setError("");
     try {
-      await api.acceptLegal(LEGAL_VERSION);
+      await api.acceptLegal(LEGAL_VERSION, "", true);
       await refresh();
       onAccepted?.();
     } catch (caught) {
@@ -53,14 +65,28 @@ export function TermsGate({
           <TermsCheck
             id="terms-gate"
             checked={agreed}
-            error={error}
+            error={termsError}
             onChange={(next) => {
               setAgreed(next);
-              if (next) setError("");
+              if (next) setTermsError("");
             }}
           />
+          <AgeCheck
+            id="terms-gate-age"
+            checked={ageOk}
+            error={ageError}
+            onChange={(next) => {
+              setAgeOk(next);
+              if (next) setAgeError("");
+            }}
+          />
+          {error ? (
+            <p className="rio-field-error" role="alert">
+              {error}
+            </p>
+          ) : null}
           <div className="rio-terms-gate-actions">
-            <button className="rio-primary" type="submit" disabled={!agreed || busy}>
+            <button className="rio-primary" type="submit" disabled={!agreed || !ageOk || busy}>
               Agree and continue
             </button>
             <button className="rio-secondary" type="button" onClick={() => void signOut()}>

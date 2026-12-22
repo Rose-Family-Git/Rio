@@ -8,7 +8,13 @@ from __future__ import annotations
 import pytest
 from fastapi.testclient import TestClient
 
-LEGAL = {"legal_accepted": True, "legal_version": "2026-12-v1"}
+from api.legal import LEGAL_VERSION
+
+LEGAL = {
+    "legal_accepted": True,
+    "legal_version": LEGAL_VERSION,
+    "age_confirmed_13_plus": True,
+}
 
 
 def pytest_configure(config):
@@ -45,7 +51,11 @@ def _accept_terms_in_fixtures(request, monkeypatch):
                 payload = {}
             if not (isinstance(payload, dict) and payload.get("confirm") is True):
                 try:
-                    original_post(self, "/legal/accept", json={"legal_version": "2026-12-v1"})
+                    original_post(
+                        self,
+                        "/legal/accept",
+                        json={"legal_version": LEGAL_VERSION, "age_confirmed_13_plus": True},
+                    )
                 except Exception:
                     pass
         return response

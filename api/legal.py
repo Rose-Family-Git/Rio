@@ -14,9 +14,10 @@ from api.identity import Principal
 from ui.accounts import last_key, read_record, write_record
 from ui.cloud_store import CloudAuthError, MemoryDirectory, SupabaseDirectory
 
-LEGAL_VERSION = "2026-12-v1"
-LEGAL_UPDATED = "December 19, 2026"
+LEGAL_VERSION = "2026-12-v2"
+LEGAL_UPDATED = "December 22, 2026"
 TERMS_REQUIRED = "Please agree to the Terms and Privacy Policy to continue."
+AGE_REQUIRED = "Confirm you are 13 or older."
 LEGAL_RECORD = "rio.api.legal.v1"
 SOURCES = ("signup", "signup_confirm", "google", "existing_user", "reprompt")
 
@@ -329,6 +330,15 @@ def require_signup_accepted(legal_accepted: bool, legal_version: str, *, hosted:
     if legal_accepted is True and legal_version == LEGAL_VERSION:
         return
     raise ApiError(400, TERMS_REQUIRED)
+
+
+def require_age_confirmed(age_confirmed: bool, *, hosted: bool) -> None:
+    """Hosted email signup refuses a missing or false 13+ box. Local signup matches Terms."""
+    if not hosted:
+        return
+    if age_confirmed is True:
+        return
+    raise ApiError(400, AGE_REQUIRED)
 
 
 def attach_status(payload: dict, principal: Principal, directory) -> dict:

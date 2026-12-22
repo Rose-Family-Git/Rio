@@ -297,7 +297,15 @@ export const api = {
       body: JSON.stringify({ email, password }),
     }),
 
-  signUp: (name: string, email: string, password: string, username: string, legalAccepted = false, legalVersion = "") =>
+  signUp: (
+    name: string,
+    email: string,
+    password: string,
+    username: string,
+    legalAccepted = false,
+    legalVersion = "",
+    ageConfirmed = false,
+  ) =>
     request<AuthResult>("/auth/sign-up", {
       method: "POST",
       body: JSON.stringify({
@@ -307,13 +315,18 @@ export const api = {
         username,
         legal_accepted: legalAccepted,
         legal_version: legalVersion,
+        age_confirmed_13_plus: ageConfirmed,
       }),
     }),
 
-  acceptLegal: (legalVersion: string, source = "") =>
+  acceptLegal: (legalVersion: string, source = "", ageConfirmed = false) =>
     request<{ legal_accepted: boolean; legal_version: string }>("/legal/accept", {
       method: "POST",
-      body: JSON.stringify({ legal_version: legalVersion, source }),
+      body: JSON.stringify({
+        legal_version: legalVersion,
+        source,
+        age_confirmed_13_plus: ageConfirmed,
+      }),
     }),
 
   legalStatus: () => request<{ legal_accepted: boolean; legal_version: string; reprompt: boolean }>("/legal/status"),

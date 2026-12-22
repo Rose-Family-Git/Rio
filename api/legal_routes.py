@@ -6,7 +6,8 @@ from fastapi import APIRouter, Request
 from pydantic import BaseModel, ConfigDict
 
 from api.hr_consent import consent_payload, delete_hr_data, set_opt_in
-from api.legal import LEGAL_VERSION, accept, status_payload
+from api.errors import ApiError
+from api.legal import AGE_REQUIRED, LEGAL_VERSION, TERMS_REQUIRED, accept, status_payload
 from api.routes import _principal
 
 router = APIRouter(tags=["legal"])
@@ -16,6 +17,7 @@ class AcceptBody(BaseModel):
     model_config = ConfigDict(extra="ignore")
     legal_version: str = ""
     source: str = ""
+    age_confirmed_13_plus: bool = False
 
 
 class ConsentBody(BaseModel):
@@ -34,10 +36,9 @@ def legal_accept(body: AcceptBody, request: Request) -> dict:
     who = _principal(request)
     version = body.legal_version.strip() or LEGAL_VERSION
     if version != LEGAL_VERSION:
-        from api.errors import ApiError
-        from api.legal import TERMS_REQUIRED
-
         raise ApiError(400, TERMS_REQUIRED)
+    if body.age_confirmed_13_plus is not True:
+        raise ApiError(400, AGE_REQUIRED)
     return accept(who, request.app.state.directory, source=body.source)
 
 

@@ -123,8 +123,10 @@ class MemoryDirectory:
         if isinstance(username_pending, str) and username_pending.strip():
             self.users[user_id]["username_pending"] = username_pending.strip()
         if legal_pending:
+            from api.legal import LEGAL_VERSION
+
             self.users[user_id]["legal_pending"] = {
-                "legal_version": "2026-12-v1",
+                "legal_version": LEGAL_VERSION,
                 "source": "signup_confirm",
             }
         return self._open(user_id)
@@ -2843,7 +2845,9 @@ def _signup_metadata(name: str, username_pending: str, legal_pending: bool = Fal
     if isinstance(username_pending, str) and username_pending.strip():
         data["username_pending"] = username_pending.strip()
     if legal_pending:
-        data["legal_pending"] = "2026-12-v1"
+        from api.legal import LEGAL_VERSION
+
+        data["legal_pending"] = LEGAL_VERSION
         data["legal_pending_source"] = "signup_confirm"
     return data
 

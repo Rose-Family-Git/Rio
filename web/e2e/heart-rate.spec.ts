@@ -14,6 +14,7 @@ test("onboarding saves Karvonen zones and settings can edit them", async ({ page
   await page.getByLabel("Password", { exact: true }).fill("correct-horse");
   await page.getByLabel("Username").fill(email.replace(/[^a-z0-9]/gi, "").slice(0, 20));
   await page.getByRole("checkbox", { name: /I agree to the/ }).check();
+  await page.getByRole("checkbox", { name: "I confirm I am 13 or older" }).check();
   await page.getByRole("button", { name: "Create account" }).click();
   await expect(page).toHaveURL(/\/easy-pace$/);
   await page.goto("/heart-rate");
@@ -80,6 +81,7 @@ test("LTHR mode hides resting and max, then Karvonen shows them again", async ({
   await page.getByLabel("Password", { exact: true }).fill("correct-horse");
   await page.getByLabel("Username").fill(email.replace(/[^a-z0-9]/gi, "").slice(0, 20));
   await page.getByRole("checkbox", { name: /I agree to the/ }).check();
+  await page.getByRole("checkbox", { name: "I confirm I am 13 or older" }).check();
   await page.getByRole("button", { name: "Create account" }).click();
   await expect(page).toHaveURL(/\/easy-pace$/);
   await page.goto("/heart-rate");
@@ -112,6 +114,7 @@ test("the monitor toggle skips heart rate and keeps the easy pace question", asy
   await page.getByLabel("Password", { exact: true }).fill("correct-horse");
   await page.getByLabel("Username").fill(email.replace(/[^a-z0-9]/gi, "").slice(0, 20));
   await page.getByRole("checkbox", { name: /I agree to the/ }).check();
+  await page.getByRole("checkbox", { name: "I confirm I am 13 or older" }).check();
   await page.getByRole("button", { name: "Create account" }).click();
   await expect(page).toHaveURL(/\/easy-pace$/);
   await page.goto("/heart-rate");

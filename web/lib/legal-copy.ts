@@ -12,8 +12,8 @@ import { GOOGLE_PRIVACY_SENTENCE } from "./google-auth.ts";
 import { INTERVALS_DISCONNECT, INTERVALS_NOT_OFFERED, LEGAL_INTERVALS_PERMISSION } from "./intervals-permission.ts";
 import { KEEP_REVIEW_LABEL, KEEP_REVIEW_NOTE } from "./review-privacy.ts";
 
-export const LEGAL_UPDATED = "December 19, 2026";
-export const LEGAL_VERSION = "2026-12-v1";
+export const LEGAL_UPDATED = "December 22, 2026";
+export const LEGAL_VERSION = "2026-12-v2";
 
 export type LegalBlock =
   | { kind: "p"; text: string }
@@ -47,7 +47,7 @@ export const PRIVACY: LegalPage = {
           items: [
             `RIO is ${ONE_MESSAGE}.`,
             "RIO stores your account, your plan, the workouts you log, runs from a file you upload (.fit, .tcx, or .gpx), and Intervals.icu activities if you connect them.",
-            "RIO no longer connects to Strava. The stored Strava tables are removed. Runs come from a log you type, a file you upload, or Intervals.icu. Connecting Intervals.icu, when that connection is turned on, uses read-only access to your completed activities.",
+            "The stored Strava tables are removed. Runs come from a log you type, a file you upload, or Intervals.icu. Connecting Intervals.icu, when that connection is turned on, uses read-only access to your completed activities.",
             GOOGLE_PRIVACY_SENTENCE,
             "Vercel and Render keep hosting request logs, including IP addresses, for the public site and the API.",
           ],
@@ -149,24 +149,6 @@ export const PRIVACY: LegalPage = {
       ],
     },
     {
-      id: "strava",
-      title: "Strava",
-      blocks: [
-        {
-          kind: "p",
-          text: "RIO no longer connects to Strava. There is no Strava connect, sync, or disconnect in the app. Runs come from a log you type, a file you upload (.fit, .tcx, or .gpx), or Intervals.icu when that connection is on.",
-        },
-        {
-          kind: "p",
-          text: "The stored Strava tables are removed. A leftover plan or result row marked Strava still does not count toward a mark, a recap, a chart, or a total unless you confirmed it. A coach does not see a Strava-derived value.",
-        },
-        {
-          kind: "p",
-          text: "If a watch sends runs to Strava, and Strava sends them to Intervals.icu, Rio does not get those runs.",
-        },
-      ],
-    },
-    {
       id: "intervals",
       title: "Intervals.icu",
       blocks: [
@@ -174,6 +156,10 @@ export const PRIVACY: LegalPage = {
         {
           kind: "p",
           text: "RIO reads those activities so your runs can be shown with your plan. A run from this read is visible only to you. It counts only after you confirm it. The read does not by itself change a mark.",
+        },
+        {
+          kind: "p",
+          text: "If a watch sends runs to Strava, and Strava sends them to Intervals.icu, Rio does not get those runs.",
         },
         {
           kind: "p",
@@ -193,7 +179,7 @@ export const PRIVACY: LegalPage = {
       blocks: [
         {
           kind: "p",
-          text: "Teams is optional. A team link is stored only when you and the coach both confirm that you are 18 or older. The signup form still does not ask for a birth date. An account that is not on a team follows the age line above.",
+          text: "Teams is optional. A team link is stored only when you and the coach both confirm that you are 18 or older. Signup asks you to confirm that you are at least 13. It does not ask for a birth date. An account that is not on a team follows the age line above.",
         },
         {
           kind: "p",
@@ -316,7 +302,7 @@ export const TERMS: LegalPage = {
         },
         {
           kind: "p",
-          text: "The operator is Chase Rose, an individual. The legal and privacy contact is riorunning.app@gmail.com. Users must be at least 13. The governing law chosen here is the law of the State of California. No price, warranty, liability cap, or refund rule is decided here. The app does not ask for a birth date and does not block signup by age.",
+          text: "The operator is Chase Rose, an individual. The legal and privacy contact is riorunning.app@gmail.com. Users must be at least 13. The governing law chosen here is the law of the State of California. Rio is for people 13 and older. When you create an account, you confirm that you are at least 13.",
         },
       ],
     },
@@ -326,7 +312,7 @@ export const TERMS: LegalPage = {
       blocks: [
         {
           kind: "p",
-          text: "You create an account, enter an 800 meter time you can run now, a start date, a goal time, and a race date. The app builds a plan from rules. You log workouts. You can upload a run file or connect Intervals.icu when that connection is on. RIO no longer connects to Strava. The only scored event in this version is the 800 meters.",
+          text: "You create an account, enter an 800 meter time you can run now, a start date, a goal time, and a race date. The app builds a plan from rules. You log workouts. You can upload a run file or connect Intervals.icu when that connection is on. The only scored event in this version is the 800 meters.",
         },
         {
           kind: "p",
@@ -359,12 +345,22 @@ export const TERMS: LegalPage = {
       ],
     },
     {
+      id: "age",
+      title: "Age",
+      blocks: [
+        {
+          kind: "p",
+          text: "You must be at least 13 to use Rio. Rio does not ask for your birth date. If Rio learns that an account belongs to someone under 13, the account will be deleted. Contact riorunning.app@gmail.com if you think this has happened.",
+        },
+      ],
+    },
+    {
       id: "teams",
       title: "Teams",
       blocks: [
         {
           kind: "p",
-          text: "Teams is optional. A team link exists only when you and the coach both confirm that you are 18 or older. The signup form still does not ask for a birth date and does not block signup by age. An account that is not on a team follows the 13-and-up line on this page.",
+          text: "Teams is optional. A team link exists only when you and the coach both confirm that you are 18 or older. Creating an account asks you to confirm that you are at least 13. An account that is not on a team follows the 13-and-up line on this page.",
         },
         {
           kind: "p",
@@ -372,7 +368,7 @@ export const TERMS: LegalPage = {
         },
         {
           kind: "p",
-          text: "What a linked coach can see, and what stays off that view, is in the privacy policy. Strava data is not part of that view. Heart rate, injury areas, injury completions, and sore spots stay off unless you turn that share on. That share starts off. The plan and the results you typed start on.",
+          text: "What a linked coach can see, and what stays off that view, is in the privacy policy. Heart rate, injury areas, injury completions, and sore spots stay off unless you turn that share on. That share starts off. The plan and the results you typed start on.",
         },
         {
           kind: "p",
@@ -403,16 +399,6 @@ export const TERMS: LegalPage = {
       ],
     },
     {
-      id: "strava",
-      title: "Strava",
-      blocks: [
-        {
-          kind: "p",
-          text: "RIO no longer connects to Strava. The stored Strava tables are removed. Strava's terms and privacy policy still apply to a Strava account you hold. This page does not change them. A coach does not see a Strava-derived value.",
-        },
-      ],
-    },
-    {
       id: "intervals",
       title: "Intervals.icu",
       blocks: [
@@ -423,14 +409,17 @@ export const TERMS: LegalPage = {
       ],
     },
     {
-      id: "open",
-      title: "Still open",
+      id: "rules",
+      title: "Using Rio",
       blocks: [
         {
           kind: "ul",
           items: [
-            "No warranty, liability cap, or refund rule is stated, because none is decided.",
-            "No age rule is enforced by the signup form.",
+            "Rio is free while it is in beta. There are no paid plans and Rio does not take payment, so there is nothing to refund today. If paid plans are added later, this page will say what they cost and how refunds work before anyone is charged.",
+            "Rio is provided as it is. Rio tries to give sensible training guidance, but it can be wrong or unavailable, and it does not promise a particular result, race time, or that the site will always work.",
+            "Rio gives training guidance. It is not medical advice. Check with a doctor before starting or changing training, and stop if something hurts.",
+            "As far as the law allows, Rio's operator is not responsible for injuries, losses, or lost data that come from using Rio. Some laws do not allow certain limits, and those limits do not apply where the law does not allow them.",
+            "You can stop using Rio and delete your account at any time from Settings.",
           ],
         },
       ],
