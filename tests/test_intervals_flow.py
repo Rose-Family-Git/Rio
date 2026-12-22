@@ -35,6 +35,7 @@ from api.intervals_flow import (
     MSG_FAIL,
     MSG_NOT_CONNECTED,
     TOKEN_URL,
+    _expired,
     begin_connect,
     finish_callback,
     finish_disconnect,
@@ -327,6 +328,49 @@ def test_t11_expiry_stores_nothing(monkeypatch) -> None:
         raise AssertionError("expiry called the hub")
     if live:
         raise AssertionError("network")
+
+
+def test_callback_accepts_postgres_timestamptz_expiry(monkeypatch) -> None:
+    live = _offline(monkeypatch)
+    for stamp in (
+        "2026-06-01T12:05:00+00:00",
+        "2026-06-01T12:05:00.123456+00:00",
+    ):
+        client, stub, clock, _body = _start(monkeypatch)
+        client.tables[TABLE_OAUTH][0]["expires_at"] = stamp
+        prefs = _callback(client, stub, clock, client.tables[TABLE_OAUTH][0]["state"])
+        if prefs.get("connected") is not True:
+            raise AssertionError((stamp, prefs))
+        if not client.tables[TABLE_CONNECTIONS] or client.tables[TABLE_OAUTH]:
+            raise AssertionError("a live postgres expiry did not store the connection")
+        if len(stub.calls) != 1:
+            raise AssertionError("a live postgres expiry skipped the token exchange")
+        _hidden(prefs, TOKEN)
+    if live:
+        raise AssertionError("network")
+
+
+def test_expired_parses_iso8601_stamps() -> None:
+    now = FIXED
+    future = (
+        "2026-06-01T12:05:00Z",
+        "2026-06-01T12:05:00+00:00",
+        "2026-06-01T12:05:00.123456+00:00",
+        "2026-06-01T04:05:00-08:00",
+    )
+    for stamp in future:
+        if _expired(stamp, now):
+            raise AssertionError(stamp)
+    past = (
+        "2026-06-01T11:59:00+00:00",
+        "2026-06-01T11:59:00Z",
+    )
+    for stamp in past:
+        if not _expired(stamp, now):
+            raise AssertionError(stamp)
+    for stamp in ("", None, "not-a-stamp", "2026-06-01T12:05:00"):
+        if not _expired(stamp, now):
+            raise AssertionError(stamp)
 
 
 def test_integer_athlete_id_is_stored_as_text(monkeypatch) -> None:
