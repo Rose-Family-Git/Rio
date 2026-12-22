@@ -13,7 +13,10 @@ from __future__ import annotations
 
 from html import escape
 
-import streamlit as st
+try:
+    import streamlit as st
+except ModuleNotFoundError:  # legacy Streamlit UI; not installed for the live API
+    st = None  # type: ignore[assignment]
 
 from ui.theme import (
     ACCENT,

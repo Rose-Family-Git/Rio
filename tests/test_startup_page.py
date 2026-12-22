@@ -2,19 +2,16 @@
 
 from __future__ import annotations
 
+import hashlib
 import sys
-from html import unescape
 from pathlib import Path
-from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parent.parent
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from PIL import Image
-
+from tests.jpeg_size import jpeg_size
 from ui.startup import (
-    CONTINUE_LABEL,
     CREATOR_STATEMENT,
     HEADLINE,
     PHOTO_CREDIT,
@@ -26,59 +23,7 @@ from ui.startup import (
     startup_pending,
 )
 
-
-class _Token:
-    """The browser bridge, with no saved login."""
-
-    def __init__(self) -> None:
-        self.record = {"body": ""}
-
-
-class _Bridge:
-    def __call__(self, *args: object, **kwargs: object) -> _Token:
-        return _Token()
-
-
-def _bridge(*args: object, **kwargs: object) -> _Bridge:
-    return _Bridge()
-
-
-def _mean(image: Image.Image, y0: int, y1: int) -> tuple[int, int, int]:
-    pixel = image.load()
-    if pixel is None:
-        raise AssertionError("the track photo could not be read")
-    red = green = blue = count = 0
-    width, _height = image.size
-    for y in range(y0, y1, 2):
-        for x in range(0, width, 8):
-            r, g, b = pixel[x, y]
-            red += r
-            green += g
-            blue += b
-            count += 1
-    return red // count, green // count, blue // count
-
-
-def _page_text(at: object) -> str:
-    parts: list[str] = []
-    for block in getattr(at, "markdown"):
-        parts.append(block.value)
-    return "\n".join(parts)
-
-
-def _labels(items: object) -> list[str]:
-    return [item.label for item in items]
-
-
-def _failure(at: object) -> str:
-    found = getattr(at, "exception", None)
-    if not found:
-        return ""
-    item = found[0]
-    trace = getattr(item, "stack_trace", None) or []
-    if trace:
-        return "\n".join(trace[-12:])
-    return str(item)
+TRACK_SHA256 = "39c70865c53f556d63f3231dfdd8d6e3826e4c2f277d29ef24bce08b4f3a19f3"
 
 
 def test_the_photo_is_the_track_without_the_infield() -> None:
@@ -87,16 +32,12 @@ def test_the_photo_is_the_track_without_the_infield() -> None:
         raise AssertionError(PHOTO_PATH)
     if PHOTO_PATH.stat().st_size >= 1_000_000:
         raise AssertionError(PHOTO_PATH.stat().st_size)
-    image = Image.open(PHOTO_PATH)
-    width, height = image.size
+    digest = hashlib.sha256(PHOTO_PATH.read_bytes()).hexdigest()
+    if digest != TRACK_SHA256:
+        raise AssertionError(digest)
+    width, height = jpeg_size(PHOTO_PATH)
     if width < 1920 or width * 9 != height * 16:
         raise AssertionError((width, height))
-    top = _mean(image, 0, 24)
-    middle = _mean(image, height // 3, height // 3 + 40)
-    if top[0] <= top[1] or top[1] > top[0] - 15:
-        raise AssertionError(top)
-    if middle[0] < 140 or middle[0] <= middle[1] + 40:
-        raise AssertionError(middle)
 
 
 def test_startup_page_renders_and_leads_to_login() -> None:
@@ -170,43 +111,6 @@ def test_startup_page_renders_and_leads_to_login() -> None:
         raise AssertionError("Continue does not lead to login")
     if "localStorage" in (ROOT / "ui" / "startup.py").read_text(encoding="utf-8"):
         raise AssertionError("startup is stored in this browser")
-
-    from ui.moved import ACCOUNT, COPY, FASTER, NEW_HOME
-    from ui.moved import HEADLINE as MOVED_HEADLINE
-    from streamlit.testing.v1 import AppTest
-
-    script = ROOT / "ui" / "streamlit_app.py"
-    with patch("streamlit.components.v2.component", _bridge):
-        at = AppTest.from_file(str(script), default_timeout=60).run(timeout=60)
-        if _failure(at):
-            raise AssertionError(_failure(at))
-        for node in at.main:
-            if getattr(node, "type", "") == "iframe":
-                raise AssertionError("the moved screen is still an iframe")
-        shown = unescape(_page_text(at) + "\n" + "\n".join(block.value for block in at.html))
-        if MOVED_HEADLINE not in shown or FASTER not in shown or ACCOUNT not in shown:
-            raise AssertionError("the moved screen did not render")
-        if NEW_HOME not in shown or COPY not in shown:
-            raise AssertionError("the new-home link is missing")
-        if f'href="{NEW_HOME}"' not in shown or 'target="_blank"' not in shown:
-            raise AssertionError("the address is not a link")
-        for forbidden in (
-            'target="_top"',
-            'target="_self"',
-            "window.open",
-            "window.location",
-            "<iframe",
-            "<form",
-            "rio-one-mocha.vercel.app",
-        ):
-            if forbidden in shown:
-                raise AssertionError(forbidden)
-        if HEADLINE in shown or CREATOR_STATEMENT in shown or "rio-startup-shade" in shown:
-            raise AssertionError("the startup page rendered")
-        if CONTINUE_LABEL in _labels(at.button) or "Log in" in _labels(at.button):
-            raise AssertionError(_labels(at.button))
-        if at.text_input:
-            raise AssertionError("Log in showed on the moved screen")
 
 
 def main() -> None:

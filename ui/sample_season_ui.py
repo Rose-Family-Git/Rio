@@ -7,7 +7,10 @@ from __future__ import annotations
 import html
 from copy import deepcopy
 
-import streamlit as st
+try:
+    import streamlit as st
+except ModuleNotFoundError:  # legacy Streamlit UI; not installed for the live API
+    st = None  # type: ignore[assignment]
 
 from ui.cloud_config import cloud_settings
 from ui.cloud_store import current_directory

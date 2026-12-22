@@ -10,8 +10,7 @@ ROOT = Path(__file__).resolve().parent.parent
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from PIL import Image
-
+from tests.jpeg_size import jpeg_size
 from ui.access import ENV_NAME, configured_admin_email, viewer_is_admin
 from ui.accounts import account_rows, create_account
 from ui.creators import CREATORS
@@ -174,10 +173,9 @@ def test_startup_frames_and_creators_stay_in_place() -> None:
         if piece not in html and piece not in css:
             raise AssertionError(piece)
     for frame in frames:
-        image = Image.open(frame["file"])
-        width, _height = image.size
+        width, height = jpeg_size(frame["file"])
         if width < 2000 or width > 2600:
-            raise AssertionError((frame["file"], image.size))
+            raise AssertionError((frame["file"], (width, height)))
     names = [person["name"] for person in CREATORS]
     if names != ["Chase Rose", "Jay Rose"]:
         raise AssertionError(names)
