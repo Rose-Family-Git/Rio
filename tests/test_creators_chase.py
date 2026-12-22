@@ -5,12 +5,11 @@ from __future__ import annotations
 import sys
 from pathlib import Path
 
-from PIL import Image
-
 ROOT = Path(__file__).resolve().parent.parent
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
+from tests.jpeg_size import jpeg_size
 from ui.creators import CREATORS
 from ui.theme import CHASE_PHOTO
 
@@ -47,9 +46,9 @@ def test_creators_page_shows_chase_and_hides_the_old_lines() -> None:
     photo = ROOT / "ui" / "assets" / CHASE_PHOTO
     if not photo.is_file():
         raise AssertionError(photo)
-    image = Image.open(photo)
-    if image.size[0] > 1600 or image.size[1] < 1:
-        raise AssertionError(image.size)
+    width, height = jpeg_size(photo)
+    if width > 1600 or height < 1:
+        raise AssertionError((width, height))
     if photo.stat().st_size > 300 * 1024:
         raise AssertionError(photo.stat().st_size)
     if CHASE_PHOTO not in page and "theme.CHASE_PHOTO" not in page:

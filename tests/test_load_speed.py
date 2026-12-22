@@ -11,15 +11,19 @@ ROOT = Path(__file__).resolve().parent.parent
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-import streamlit as st
-
 from ui.cloud_session import HOSTED_PREFIX
 from ui.cloud_store import SupabaseDirectory, _http_pool
+import ui.cloud_ui as cloud_ui
 from ui.cloud_ui import restore_hosted_cookie
 from ui.load_gate import cached_paragraph, pull_again
+
+_SESSION: dict[str, object] = {}
+cloud_ui.st = SimpleNamespace(session_state=_SESSION)
+
+
 def _wipe() -> None:
-    for key in list(st.session_state.keys()):
-        del st.session_state[key]
+    for key in list(_SESSION.keys()):
+        del _SESSION[key]
 
 
 class _Table:
@@ -141,9 +145,9 @@ def test_cookie_restore_uses_at_most_five_requests() -> None:
     auth = [hit for hit in backend.hits if hit[0] == "auth"]
     if len(auth) != 1 or auth[0][3] != "get_user":
         raise AssertionError(auth)
-    if st.session_state.get("rio_account") != "ada@example.com":
-        raise AssertionError(st.session_state.get("rio_account"))
-    plans = st.session_state.get("rio_cloud_season_inputs")
+    if _SESSION.get("rio_account") != "ada@example.com":
+        raise AssertionError(_SESSION.get("rio_account"))
+    plans = _SESSION.get("rio_cloud_season_inputs")
     if not isinstance(plans, list) or len(plans) != 2:
         raise AssertionError(plans)
     _wipe()

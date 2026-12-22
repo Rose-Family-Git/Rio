@@ -8,7 +8,10 @@ read a plan, call a model, or open the network.
 
 from __future__ import annotations
 
-import streamlit as st
+try:
+    import streamlit as st
+except ModuleNotFoundError:  # legacy Streamlit UI; not installed for the live API
+    st = None  # type: ignore[assignment]
 
 from ui.theme import ACCENT, DISPLAY, FONT, HAIRLINE, MUTED, SURFACE, TEXT
 

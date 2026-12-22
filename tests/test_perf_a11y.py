@@ -83,7 +83,15 @@ def test_static_files_are_smaller_copies() -> None:
     if 'primaryColor = "#E25A32"' not in config:
         raise AssertionError("the brand color changed in config")
     pinned = (ROOT / "requirements.txt").read_text(encoding="utf-8")
-    if "streamlit==1.66.1" not in pinned:
+    listed = [
+        line.strip()
+        for line in pinned.splitlines()
+        if line.strip() and not line.strip().startswith("#")
+    ]
+    if any(
+        line.split("==", 1)[0].split("[", 1)[0].strip().lower() == "streamlit"
+        for line in listed
+    ):
         raise AssertionError(pinned)
 
 
