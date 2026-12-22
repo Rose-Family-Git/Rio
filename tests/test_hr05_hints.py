@@ -22,10 +22,13 @@ from engines.hr_hints import (
     FATIGUE_COPY,
     display_hint,
     evaluate_case,
+    evaluate_drift,
     evaluate_interval,
+    fatigue_from_runs,
     kind_from_template,
     summarize_stream,
 )
+from engines.hr_stream import pack_samples, unpack_samples, zone_payload
 from engines.hr_quality import HINT_SHARE, SPIKE_NEIGHBOUR_BPM, TIZ_SHARE
 from engines.hr_suggest import COOLDOWN_DAYS, FLOOR_BPM, LTHR_FACTOR
 from ui.cloud_store import MemoryDirectory
@@ -274,3 +277,81 @@ def test_migration_059_is_idempotent_and_own_row() -> None:
     readme = (MIGRATIONS / "README.md").read_text(encoding="utf-8")
     if "059_resting_hr_log.sql" not in readme or "safe to run again" not in readme.lower():
         raise AssertionError("readme")
+
+
+def _stored_payload(seconds: int, *, moving: float | None, stops: tuple[tuple[int, int], ...] = ()) -> dict:
+    """Packed native samples. A 0 m/s sample is what the store writes, and unpack decodes it as None."""
+    samples = []
+    for moment in range(seconds + 1):
+        speed = moving
+        for begin, end in stops:
+            if begin <= moment < end:
+                speed = 0.0
+                break
+        samples.append({"t_s": moment, "hr": 142, "cadence_spm": 168, "speed_mps": speed})
+    opened = unpack_samples(pack_samples({"samples": samples, "cadence_unit": "spm"}))
+    if opened is None:
+        raise AssertionError("unpack")
+    payload = zone_payload(opened)
+    if payload is None:
+        raise AssertionError("payload")
+    return payload
+
+
+def test_stored_zero_speed_stops_are_excluded_from_drift_and_fatigue() -> None:
+    """Two pauses after the opening 10 minutes, stored as 0 m/s and decoded as None."""
+    payload = _stored_payload(40 * 60, moving=3.0, stops=((700, 765), (1500, 1565)))
+    stopped_sample = unpack_samples(pack_samples({"samples": [{"t_s": 0, "hr": 142, "speed_mps": 0.0}, {"t_s": 1, "hr": 142, "speed_mps": 3.0}], "cadence_unit": "spm"}))
+    if stopped_sample is None or stopped_sample["samples"][0]["speed_mps"] is not None:
+        raise AssertionError(stopped_sample)
+    summary = summarize_stream(payload, kind="easy", zone_high=160, distance_m=9000, day="2026-12-01")
+    if summary is None:
+        raise AssertionError("summary")
+    if summary["longest_stop_s"] < 60 or summary["longest_stop_s"] > 80:
+        raise AssertionError(summary["longest_stop_s"])
+    if summary["stopped_share"] <= 0.02:
+        raise AssertionError(summary["stopped_share"])
+    if summary["drift_excluded"] != "stops":
+        raise AssertionError(summary["drift_excluded"])
+    decision = evaluate_drift(summary)
+    if decision.get("excluded_reason") != "stops" or decision.get("eligible") is not False:
+        raise AssertionError(decision)
+    if summary.get("hr_at_pace") is None or summary.get("mean_pace") in (None, 0):
+        raise AssertionError("stop was skipped for a missing pace, not for the pause")
+
+    today = date(2026, 12, 21)
+    plains = []
+    for back in (16, 24, 32):
+        plains.append(
+            {
+                "day": (today - timedelta(days=back)).isoformat(),
+                "kind": "easy",
+                "duration_min": 40,
+                "clean_share": 0.92,
+                "hr_at_pace": summary["hr_at_pace"],
+                "mean_pace": summary["mean_pace"],
+                "drift_excluded": None,
+            }
+        )
+    paused = dict(summary)
+    paused["day"] = (today - timedelta(days=20)).isoformat()
+    skipped = fatigue_from_runs(plains + [paused], today)
+    if skipped.get("reason") != "fewer_than_4_baseline_runs":
+        raise AssertionError(skipped)
+    counted = dict(paused)
+    counted["drift_excluded"] = None
+    kept = fatigue_from_runs(plains + [counted], today)
+    if kept.get("reason") == "fewer_than_4_baseline_runs":
+        raise AssertionError(kept)
+
+    quiet_payload = _stored_payload(40 * 60, moving=None)
+    quiet = summarize_stream(quiet_payload, kind="easy", zone_high=160, distance_m=9000, day="2026-12-02")
+    if quiet is None:
+        raise AssertionError("no-speed summary")
+    if quiet["drift_excluded"] is not None:
+        raise AssertionError(quiet["drift_excluded"])
+    if (quiet.get("longest_stop_s") or 0) > 0 or (quiet.get("stopped_share") or 0) > 0:
+        raise AssertionError((quiet.get("longest_stop_s"), quiet.get("stopped_share")))
+    quiet_decision = evaluate_drift(quiet)
+    if quiet_decision.get("excluded_reason") == "stops":
+        raise AssertionError(quiet_decision)

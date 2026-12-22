@@ -353,9 +353,9 @@ def summarize_stream(
         "above_z2_minutes_in_stretches_ge_3": above_s / 60.0,
         "mean_pace": pace,
         "hr_at_pace": hr_at_pace,
-        "drift_excluded": drift.get("excluded_reason"),
     }
     body.update(drift)
+    body["drift_excluded"] = _drift_exclusion(body)
     return body
 
 
@@ -589,21 +589,43 @@ def _drift_metrics(times, rates, speed, flags, elevation) -> dict:
     stopped = 0.0
     stop_stretch = 0.0
     longest = 0.0
+    # A stored 0 m/s sample is decoded as None. That is a stop only when the
+    # stream also has a real moving speed. A stream with no speed at all stays
+    # unexcluded. A timestamp gap beyond the counted span is paused time.
+    has_speed = any(item is not None and item > 0 for item in speed)
     halves = (
         {"hr": [], "speed": [], "pace": []},
         {"hr": [], "speed": [], "pace": []},
     )
     mid = start + analysed / 2
-    for index, span in _spans(times):
+    for index in range(len(times) - 1):
         moment = times[index]
-        if moment is None or moment < start:
+        nxt = times[index + 1]
+        if moment is None or nxt is None or nxt <= moment or moment < start:
             continue
+        raw = float(nxt - moment)
+        span = float(GAP_S) if raw > GAP_S else raw
+        excess = raw - span
         half = 0 if moment < mid else 1
         spd = speed[index] if index < len(speed) else None
         bpm = rates[index]
         if spd is not None and spd > 0:
             speeds.append(spd)
-        if spd is not None and spd < DRIFT_STOP_SPEED_MPS:
+        if has_speed:
+            sample_stopped = spd is None or spd < DRIFT_STOP_SPEED_MPS
+            if sample_stopped:
+                stopped += span
+                stop_stretch += span
+            else:
+                if stop_stretch > longest:
+                    longest = stop_stretch
+                stop_stretch = 0.0
+            if excess > 0:
+                stopped += excess
+                stop_stretch += excess
+            if stop_stretch > longest:
+                longest = stop_stretch
+        elif spd is not None and spd < DRIFT_STOP_SPEED_MPS:
             stopped += span
             stop_stretch += span
             if stop_stretch > longest:
