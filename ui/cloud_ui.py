@@ -9,7 +9,10 @@ from __future__ import annotations
 
 import time
 
-import streamlit as st
+try:
+    import streamlit as st
+except ModuleNotFoundError:  # legacy Streamlit UI; not installed for the live API
+    st = None  # type: ignore[assignment]
 
 from ui.cloud_config import app_url, cloud_configured, cloud_settings
 from ui.cloud_session import (
