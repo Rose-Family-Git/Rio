@@ -243,6 +243,8 @@ def cleanup_runner_streams(principal: Principal, directory) -> None:
             client.table("run_hr_samples").delete().eq("user_id", principal.user_id).lt(
                 "started_at", cutoff().isoformat()
             ).execute()
+        except CloudAuthError as exc:
+            raise ApiError(401, str(exc)) from exc
         except Exception as exc:
             if _missing_table(exc):
                 return
@@ -251,30 +253,35 @@ def cleanup_runner_streams(principal: Principal, directory) -> None:
 
 def read_streams(principal: Principal, directory) -> list:
     """Return this runner's streams from the last 90 days. Expired rows are unused."""
-    cleanup_runner_streams(principal, directory)
-    if not opted_in(principal, directory):
+    try:
+        cleanup_runner_streams(principal, directory)
+        if not opted_in(principal, directory):
+            return []
+        if principal.kind == "local":
+            rows = _local_json(principal, SAMPLES_RECORD, [])
+            return [row for row in rows if isinstance(row, dict) and _fresh(row)] if isinstance(rows, list) else []
+        if isinstance(directory, MemoryDirectory):
+            return [row for row in _memory_samples(directory, principal.user_id) if _fresh(row)]
+        if _hosted(directory) and isinstance(principal.token, str) and principal.token:
+            try:
+                client = directory._user_client(principal.token)
+                rows = _rows(
+                    client.table("run_hr_samples")
+                    .select("activity_id,source,started_at,sample_count,encoding,cadence_unit,samples,created_at")
+                    .eq("user_id", principal.user_id)
+                    .gte("started_at", cutoff().isoformat())
+                    .execute()
+                )
+                return rows
+            except CloudAuthError as exc:
+                raise ApiError(401, str(exc)) from exc
+            except Exception as exc:
+                if _missing_table(exc):
+                    return []
+                raise ApiError(503, "Heart-rate details could not be loaded.") from exc
         return []
-    if principal.kind == "local":
-        rows = _local_json(principal, SAMPLES_RECORD, [])
-        return [row for row in rows if isinstance(row, dict) and _fresh(row)] if isinstance(rows, list) else []
-    if isinstance(directory, MemoryDirectory):
-        return [row for row in _memory_samples(directory, principal.user_id) if _fresh(row)]
-    if _hosted(directory) and isinstance(principal.token, str) and principal.token:
-        try:
-            client = directory._user_client(principal.token)
-            rows = _rows(
-                client.table("run_hr_samples")
-                .select("activity_id,source,started_at,sample_count,encoding,cadence_unit,samples,created_at")
-                .eq("user_id", principal.user_id)
-                .gte("started_at", cutoff().isoformat())
-                .execute()
-            )
-            return rows
-        except Exception as exc:
-            if _missing_table(exc):
-                return []
-            raise ApiError(503, "Heart-rate details could not be loaded.") from exc
-    return []
+    except CloudAuthError as exc:
+        raise ApiError(401, str(exc)) from exc
 
 
 def write_stream(principal: Principal, directory, row: dict) -> None:
@@ -399,28 +406,33 @@ def consent_payload(principal: Principal, directory) -> dict:
 
 def read_resting(principal: Principal, directory) -> list:
     """This runner's resting history. Empty when the opt-in is off or the table is missing."""
-    if not opted_in(principal, directory):
+    try:
+        if not opted_in(principal, directory):
+            return []
+        if principal.kind == "local":
+            rows = _local_json(principal, RESTING_RECORD, [])
+            return [row for row in rows if isinstance(row, dict)] if isinstance(rows, list) else []
+        if isinstance(directory, MemoryDirectory):
+            return _memory_resting(directory, principal.user_id)
+        if _hosted(directory) and isinstance(principal.token, str) and principal.token:
+            try:
+                client = directory._user_client(principal.token)
+                return _rows(
+                    client.table("resting_hr_log")
+                    .select("day,resting_hr,source,created_at")
+                    .eq("user_id", principal.user_id)
+                    .order("day")
+                    .execute()
+                )
+            except CloudAuthError as exc:
+                raise ApiError(401, str(exc)) from exc
+            except Exception as exc:
+                if _missing_table(exc):
+                    return []
+                raise ApiError(503, "Heart-rate details could not be loaded.") from exc
         return []
-    if principal.kind == "local":
-        rows = _local_json(principal, RESTING_RECORD, [])
-        return [row for row in rows if isinstance(row, dict)] if isinstance(rows, list) else []
-    if isinstance(directory, MemoryDirectory):
-        return _memory_resting(directory, principal.user_id)
-    if _hosted(directory) and isinstance(principal.token, str) and principal.token:
-        try:
-            client = directory._user_client(principal.token)
-            return _rows(
-                client.table("resting_hr_log")
-                .select("day,resting_hr,source,created_at")
-                .eq("user_id", principal.user_id)
-                .order("day")
-                .execute()
-            )
-        except Exception as exc:
-            if _missing_table(exc):
-                return []
-            raise ApiError(503, "Heart-rate details could not be loaded.") from exc
-    return []
+    except CloudAuthError as exc:
+        raise ApiError(401, str(exc)) from exc
 
 
 def save_resting(principal: Principal, directory, *, day: str, resting_hr: object) -> dict:

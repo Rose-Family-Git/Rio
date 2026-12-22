@@ -31,6 +31,7 @@ from api.screens import (
 )
 from api.season_service import open_named, open_season, parse_inputs
 from api.activity_merge import attach_activities, streams_for
+from api.optional_reads import log_compute_failure, optional_read
 
 router = APIRouter(tags=["screens"])
 
@@ -212,10 +213,12 @@ def plan(
         )
     from api.bike_store import load_rows
 
-    bike_rows: list = []
-    try:
-        bike_rows = load_rows(who, request.app.state.directory)
-    except Exception:
+    bike_rows = optional_read(
+        "bike_rows",
+        lambda: load_rows(who, request.app.state.directory),
+        [],
+    )
+    if not isinstance(bike_rows, list):
         bike_rows = []
     body = plan_view(
         season,
@@ -246,13 +249,14 @@ def plan(
 
 
 def _resting_rows(request: Request, who) -> list:
-    try:
+    def _load() -> list:
         from api.hr_consent import read_resting
 
         rows = read_resting(who, request.app.state.directory)
         return rows if isinstance(rows, list) else []
-    except Exception:
-        return []
+
+    found = optional_read("resting_hr", _load, [])
+    return found if isinstance(found, list) else []
 
 
 def _attach_hr_hint(
@@ -335,6 +339,7 @@ def _attach_hr_hint(
         if hint:
             body["hr_hint"] = hint
     except Exception:
+        log_compute_failure("hr_hint")
         return
 
 
@@ -414,11 +419,10 @@ def _zone_weeks(season, streams: dict, heart: dict | None) -> dict:
 
 def _add_bike_zones(found: dict, who, directory, season) -> dict:
     """Bike time in each zone joins the week's run zones. Run distance is unchanged."""
-    try:
-        from api.bike_store import load_rows
+    from api.bike_store import load_rows
 
-        rows = load_rows(who, directory)
-    except Exception:
+    rows = optional_read("bike_zones", lambda: load_rows(who, directory), None)
+    if not isinstance(rows, list):
         return found
     plan = season.plan if isinstance(getattr(season, "plan", None), dict) else {}
     try:
@@ -657,12 +661,14 @@ def _quality_stream(sample: object, context: object = None) -> dict | None:
             return parse_hr_stream(sample)
         return sample if isinstance(sample, dict) else None
     except Exception:
+        log_compute_failure("quality_stream")
         try:
             from engines.zone_time import parse_hr_stream
 
             if isinstance(sample, dict) and "heartrate" in sample:
                 return parse_hr_stream(sample)
         except Exception:
+            log_compute_failure("quality_stream")
             return None
         return sample if isinstance(sample, dict) else None
 
@@ -823,9 +829,8 @@ def _attach_device_laps(request: Request, who, season, found: dict, *, undo: boo
     from api.intervals_flow import store_for
     from api.intervals_import import session_device_view, stored_read_for_day
     from api.intervals_season import season_pair
-    from ui.intervals_store import IntervalsStoreError
 
-    try:
+    def _load():
         store = store_for(request.app)
         _sessions, athlete = season_pair(
             request.app.state.directory,
@@ -836,10 +841,12 @@ def _attach_device_laps(request: Request, who, season, found: dict, *, undo: boo
         day = str(found.get("date") or "")
         stored = stored_read_for_day(store, who.user_id, day)
         view = session_device_view(store, who.user_id, day, athlete, undo=undo)
-    except (ApiError, IntervalsStoreError):
+        return stored, view
+
+    loaded = optional_read("device_laps", _load, None)
+    if not isinstance(loaded, tuple) or len(loaded) != 2:
         return
-    except Exception:
-        return
+    stored, view = loaded
     if isinstance(stored, dict):
         found["read_classification"] = stored.get("classification")
         found["device_activity_id"] = stored.get("activity_id") or found.get("device_activity_id") or ""
@@ -859,9 +866,8 @@ def _persist_device_read(request: Request, who, found: dict, *, undo: bool) -> N
     from api.intervals_flow import store_for
     from api.intervals_import import persist_day_classification
     from api.intervals_season import season_pair
-    from ui.intervals_store import IntervalsStoreError
 
-    try:
+    def _load():
         store = store_for(request.app)
         _sessions, athlete = season_pair(
             request.app.state.directory,
@@ -869,17 +875,15 @@ def _persist_device_read(request: Request, who, found: dict, *, undo: bool) -> N
             who.user_id,
             None,
         )
-        view = persist_day_classification(
+        return persist_day_classification(
             store,
             who.user_id,
             str(found.get("date") or ""),
             athlete,
             undo=undo,
         )
-    except (ApiError, IntervalsStoreError):
-        return
-    except Exception:
-        return
+
+    view = optional_read("device_read_persist", _load, None)
     if isinstance(view, dict) and isinstance(view.get("stored_classification"), dict):
         found["read_classification"] = view.get("stored_classification")
         found["classification"] = view.get("classification") or found.get("classification")
