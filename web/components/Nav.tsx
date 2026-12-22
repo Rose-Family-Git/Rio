@@ -13,6 +13,7 @@ import { useReviewsEnabled } from "@/lib/reviews-flag";
 import { forgetLanding, landingPath, rememberedLanding, rememberLanding } from "@/lib/landing";
 import { PHONE_HEADER_QUERY, stepHeaderScroll } from "@/lib/header-scroll";
 import { navShouldArm } from "@/lib/motion";
+import { navPath, parentTab, sameNavPath } from "@/lib/nav-tab";
 import { STANDING_REVIEW_HREF } from "@/lib/review-prompt";
 import { nextSessionDate, sessionHref } from "@/lib/session";
 
@@ -80,23 +81,21 @@ export function Nav({
   const [brand, setBrand] = useState("/");
   const [planned, setPlanned] = useState<string | null>(null);
   const showApp = status === "in" || (pending && status === "loading") || (signedIn && status !== "out");
+  const here = navPath(path);
+  const parent = parentTab(here);
   const trainingOpen =
-    path === "/library" ||
-    path === "/stretch" ||
-    path === "/recovery" ||
-    path === "/core" ||
-    path === "/foam" ||
-    path === "/training" ||
+    parent === "Library" ||
+    here === "/training" ||
     active === "Library" ||
     active === "Stretching" ||
     active === "Recovery" ||
     active === "Core" ||
     active === "Foam rolling";
-  const teamPath = path === "/team" || path.startsWith("/team/");
+  const teamPath = here === "/team" || here.startsWith("/team/");
   const moreOpen =
-    path === "/more" ||
-    MORE.some((item) => path === item.href) ||
-    path === "/coach-signup" ||
+    (parent === "More" && !teamPath) ||
+    MORE.some((item) => sameNavPath(here, item.href)) ||
+    here === "/coach-signup" ||
     active === "More" ||
     (phone && coach && (teamPath || active === "Team"));
   const admin = athlete?.role === "admin";
@@ -275,7 +274,7 @@ export function Nav({
     <nav className="rio-subnav" aria-label="Library">
       <span className="rio-nav-indicator" aria-hidden="true" />
       {TRAINING.map((item) => {
-        const on = path === item.href || active === item.label;
+        const on = sameNavPath(here, item.href) || active === item.label;
         return (
           <Link key={item.href} href={item.href} className={on ? "is-active" : undefined} aria-current={on ? "page" : undefined}>
             {item.label}
@@ -287,7 +286,7 @@ export function Nav({
     <nav className="rio-subnav" aria-label="More">
       <span className="rio-nav-indicator" aria-hidden="true" />
       {moreLinks.map((item) => {
-        const on = path === item.href;
+        const on = sameNavPath(here, item.href) || (item.href === "/team" && teamPath);
         return (
           <Link key={item.href} href={item.href} className={on ? "is-active" : undefined} aria-current={on ? "page" : undefined}>
             {item.label}
@@ -330,7 +329,9 @@ export function Nav({
                     ? false
                     : active
                       ? item.label === active
-                      : path === item.href;
+                      : parent
+                        ? item.label === parent
+                        : here === item.href;
             return (
               <Link key={item.href} href={item.href} className={on ? "is-active" : undefined} aria-current={on ? "page" : undefined}>
                 {item.label}
@@ -338,7 +339,7 @@ export function Nav({
             );
           })}
           {admin ? (
-            <Link href="/admin" className={path === "/admin" || path.startsWith("/admin/") ? "is-active" : undefined}>
+            <Link href="/admin" className={here === "/admin" || here.startsWith("/admin/") ? "is-active" : undefined}>
               Admin
             </Link>
           ) : null}
@@ -371,6 +372,14 @@ export function Nav({
               <Link className={path === "/guide" ? "rio-account-link is-active" : "rio-account-link"} href="/guide">
                 Guide
               </Link>
+              {admin && phone ? (
+                <Link
+                  className={here === "/admin" || here.startsWith("/admin/") ? "rio-account-link is-active" : "rio-account-link"}
+                  href="/admin"
+                >
+                  Admin
+                </Link>
+              ) : null}
               {coach ? (
                 <Link className={teamPath ? "rio-account-link is-active" : "rio-account-link"} href="/team">
                   Team

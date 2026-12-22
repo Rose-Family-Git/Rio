@@ -542,9 +542,8 @@ summary:focus-visible,
     right: 0;
     bottom: 0;
     top: auto;
-    display: flex;
-    flex-wrap: nowrap;
-    justify-content: space-between;
+    display: grid;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
     align-items: stretch;
     gap: 0;
     width: auto;
@@ -582,8 +581,10 @@ summary:focus-visible,
     position: relative;
     flex: 0 0 auto;
     align-items: stretch;
+    width: 100%;
+    min-width: 0;
   }
-  .rio-overflow-toggle { display: inline-flex; }
+  .rio-overflow-toggle { display: inline-flex; width: 100%; }
   .rio-overflow-panel {
     top: auto;
     right: 0;
@@ -657,6 +658,7 @@ summary:focus-visible,
     color: var(--ink);
   }
   .rio-links > a[href="/team"] { display: none; }
+  .rio-links > a[href="/admin"] { display: none; }
   .rio-nav + main,
   .rio-subnav + main { padding-bottom: calc(var(--rio-bottom-bar) + var(--space-3) + env(safe-area-inset-bottom)); }
   .rio-nav.rio-nav-signed-out + main { padding-bottom: 40px; }

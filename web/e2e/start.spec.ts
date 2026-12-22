@@ -255,7 +255,11 @@ test("a brand-new local account generates from Start and sees no Strava offer", 
   await page.getByRole("button", { name: "Create account" }).click();
   await saveMeasuredHeartRate(page);
   await expect(page.getByRole("heading", { name: "Your easy pace" })).toBeVisible();
-  await expect(page.getByRole("navigation", { name: "Pages" }).locator("[aria-current='page']")).toHaveCount(0);
+  await expect(page.getByRole("navigation", { name: "Pages" }).getByRole("link", { name: "Home" })).toHaveAttribute(
+    "aria-current",
+    "page",
+  );
+  await expect(page.getByRole("navigation", { name: "Pages" }).locator("[aria-current='page']")).toHaveCount(1);
 
   const patched = await page.evaluate(async () => {
     const response = await fetch("http://localhost:8000/settings", {
