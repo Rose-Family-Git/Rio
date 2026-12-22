@@ -61,8 +61,7 @@ const session = {
     ],
     above_seconds: 1140,
     target_zone: 2,
-    warning:
-      "You were above Zone 2 for much of this run. Next time, slow down or stop until your heart rate is back in the zone.",
+    warning: "You spent time above your Zone 2 on this run.",
   },
 };
 
@@ -114,7 +113,7 @@ test("a run shows time in zone and tells the runner to slow down", async ({ page
   await expect(page.getByText("Time in zone")).toBeVisible();
   await expect(page.getByText("Zone 4 · Threshold")).toBeVisible();
   await expect(page.getByText("15:00")).toBeVisible();
-  await expect(page.getByText(/slow down or stop/)).toBeVisible();
+  await expect(page.getByText("You spent time above your Zone 2 on this run.")).toBeVisible();
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.screenshot({ path: `${shots}/zone-time-desktop.png`, fullPage: true });
   await page.setViewportSize({ width: 390, height: 844 });

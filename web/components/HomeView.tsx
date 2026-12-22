@@ -435,6 +435,7 @@ function HomeMain({
           <Stat label="Progress" value={season.pace_status || "No runs yet"} />
         </div>
         <HomeZones weeks={home.zone_weeks} notes={home.zone_week_notes} week={season.view.mark?.week} />
+        {home.hr_hint?.copy ? <p className="rio-hr-hint">{home.hr_hint.copy}</p> : null}
         <HomeCredit />
       </header>
       <RaceWeekCard

@@ -460,7 +460,7 @@ def test_migration_058_is_idempotent_and_own_row() -> None:
     if "team_notices" in lowered and "does not update team_notices" not in lowered:
         raise AssertionError("team_notices")
     names = sorted(path.name for path in MIGRATIONS.glob("*.sql"))
-    if names[-1] != "058_lthr_and_hr_suggestions.sql":
+    if names[-1] != "059_resting_hr_log.sql":
         raise AssertionError(names[-1])
     readme = (MIGRATIONS / "README.md").read_text(encoding="utf-8")
     if "058_lthr_and_hr_suggestions.sql" not in readme or "safe to run again" not in readme.lower():

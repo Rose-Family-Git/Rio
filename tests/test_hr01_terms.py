@@ -391,7 +391,7 @@ def test_migration_055_is_idempotent_and_own_row() -> None:
     if "for all to authenticated" in lowered.split("legal_acceptances_insert", 1)[0]:
         raise AssertionError("acceptances must stay append-only")
     names = sorted(path.name for path in (ROOT / "supabase" / "migrations").glob("*.sql"))
-    if names[-1] != "058_lthr_and_hr_suggestions.sql":
+    if names[-1] != "059_resting_hr_log.sql":
         raise AssertionError(names[-1])
     readme = (ROOT / "supabase" / "migrations" / "README.md").read_text(encoding="utf-8")
     if "055_legal_hr_consent.sql" not in readme or "safe to run again" not in readme.lower():

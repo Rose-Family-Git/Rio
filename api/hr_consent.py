@@ -397,6 +397,85 @@ def consent_payload(principal: Principal, directory) -> dict:
     }
 
 
+def read_resting(principal: Principal, directory) -> list:
+    """This runner's resting history. Empty when the opt-in is off or the table is missing."""
+    if not opted_in(principal, directory):
+        return []
+    if principal.kind == "local":
+        rows = _local_json(principal, RESTING_RECORD, [])
+        return [row for row in rows if isinstance(row, dict)] if isinstance(rows, list) else []
+    if isinstance(directory, MemoryDirectory):
+        return _memory_resting(directory, principal.user_id)
+    if _hosted(directory) and isinstance(principal.token, str) and principal.token:
+        try:
+            client = directory._user_client(principal.token)
+            return _rows(
+                client.table("resting_hr_log")
+                .select("day,resting_hr,source,created_at")
+                .eq("user_id", principal.user_id)
+                .order("day")
+                .execute()
+            )
+        except Exception as exc:
+            if _missing_table(exc):
+                return []
+            raise ApiError(503, "Heart-rate details could not be loaded.") from exc
+    return []
+
+
+def save_resting(principal: Principal, directory, *, day: str, resting_hr: object) -> dict:
+    """One resting value per day, and only while detailed heart-rate data is on.
+
+    The Karvonen resting anchor is a different field and is left as stored.
+    """
+    from engines.hr_hints import resting_bpm
+
+    on = _resting_day(day)
+    if on is None:
+        raise ApiError(400, "Enter a day like 2026-12-21.")
+    if not opted_in(principal, directory):
+        return {"saved": False, "history_written": False, "day": on, "resting_hr": None}
+    bpm = resting_bpm(resting_hr)
+    if bpm is None:
+        raise ApiError(400, "Enter a resting heart rate between 30 and 100.")
+    row = {"user_id": principal.user_id, "day": on, "resting_hr": bpm, "source": "manual", "created_at": _iso()}
+    if principal.kind == "local":
+        rows = _local_json(principal, RESTING_RECORD, [])
+        kept = [item for item in rows if isinstance(item, dict) and str(item.get("day")) != on] if isinstance(rows, list) else []
+        kept.append(row)
+        _save_local_json(principal, RESTING_RECORD, kept)
+        return {"saved": True, "history_written": True, "day": on, "resting_hr": bpm}
+    if isinstance(directory, MemoryDirectory):
+        kept = [item for item in _memory_resting(directory, principal.user_id) if str(item.get("day")) != on]
+        kept.append(row)
+        _save_memory_resting(directory, principal.user_id, kept)
+        return {"saved": True, "history_written": True, "day": on, "resting_hr": bpm}
+    if _hosted(directory) and isinstance(principal.token, str) and principal.token:
+        try:
+            client = directory._user_client(principal.token)
+            stored = {"user_id": principal.user_id, "day": on, "resting_hr": bpm, "source": "manual"}
+            client.table("resting_hr_log").upsert(stored, on_conflict="user_id,day").execute()
+        except Exception as exc:
+            if _missing_table(exc):
+                return {"saved": False, "history_written": False, "day": on, "resting_hr": None}
+            raise ApiError(503, "Heart-rate details could not be saved.") from exc
+        return {"saved": True, "history_written": True, "day": on, "resting_hr": bpm}
+    return {"saved": False, "history_written": False, "day": on, "resting_hr": None}
+
+
+def _resting_day(value: object) -> str | None:
+    if not isinstance(value, str) or len(value.strip()) < 10:
+        return None
+    text = value.strip()[:10]
+    try:
+        datetime.fromisoformat(text)
+    except ValueError:
+        return None
+    if text[4] != "-" or text[7] != "-":
+        return None
+    return text
+
+
 def seed_stream_for_tests(directory, user_id: str, row: dict) -> None:
     """MemoryDirectory helper. Tests only. Fake rows."""
     if not isinstance(directory, MemoryDirectory):

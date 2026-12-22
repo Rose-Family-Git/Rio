@@ -14,6 +14,8 @@ import math
 import struct
 from datetime import datetime, timezone
 
+from engines.hr_config import HR_BOUND_HIGH, HR_BOUND_LOW
+
 ENCODING = "packed-v1-gzip"
 VERSION = 1
 FLAG_ALT = 1
@@ -22,8 +24,8 @@ SAMPLE = struct.Struct("<IBBH")  # t_s, hr, cadence, speed_cms
 SAMPLE_ALT = struct.Struct("<IBBHh")  # plus alt_m
 MAGIC = b"RHS1"
 MAX_SAMPLES = 20_000
-HR_MIN = 30
-HR_MAX = 230
+HR_MIN = HR_BOUND_LOW
+HR_MAX = HR_BOUND_HIGH
 CADENCE_KEEP_LOW = 120
 CADENCE_KEEP_HIGH = 230
 CADENCE_MIN = 60

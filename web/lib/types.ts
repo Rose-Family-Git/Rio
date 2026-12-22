@@ -247,6 +247,12 @@ export type RaceWeek = {
   items: RaceWeekItem[];
 };
 
+export type HrHint = {
+  kind?: string;
+  copy?: string;
+  alarm_colour?: boolean;
+};
+
 export type HomeResponse = {
   today: string;
   athlete: Athlete;
@@ -261,6 +267,7 @@ export type HomeResponse = {
   race_week?: RaceWeek | null;
   zone_weeks?: Record<string, { zone: number; name: string; seconds: number }[]>;
   zone_week_notes?: Record<string, string>;
+  hr_hint?: HrHint | null;
 };
 
 export type CoreState = {
@@ -409,6 +416,7 @@ export type PlanResponse = {
   /** Seconds in each heart-rate zone for a plan week. Absent when no stream was saved. */
   zone_weeks?: Record<string, { zone: number; name: string; seconds: number }[]>;
   zone_week_notes?: Record<string, string>;
+  hr_hint?: HrHint | null;
   preview?: TestPreview;
 };
 
@@ -678,6 +686,7 @@ export type SessionResponse = {
     warning: string;
   } | null;
   hr_fallback?: string;
+  hr_hint?: HrHint | null;
   average_hr?: number;
   max_hr?: number;
 };

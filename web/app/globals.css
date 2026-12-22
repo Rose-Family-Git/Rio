@@ -1512,15 +1512,12 @@ button.rio-text-link:disabled {
 }
 .rio-zone-breakdown { margin-top: 14.4px; }
 .rio-hr-fallback { margin: 11.2px 0 0; color: var(--muted, inherit); line-height: 1.4; }
-.rio-zone-warning {
+.rio-zone-warning,
+.rio-hr-hint {
   margin: 11.2px 0 0;
-  padding: var(--space-3) 13.6px;
-  border: 1px solid var(--danger);
-  border-radius: var(--radius);
-  background: color-mix(in srgb, var(--danger) 12%, var(--surface));
-  color: var(--danger);
-  font-weight: 600;
-  line-height: 1.4;
+  color: var(--ink);
+  font-weight: 400;
+  line-height: 1.45;
 }
 .rio-hr-target { margin-top: 5.6px; }
 .rio-hr-target .rio-pace-range { margin: 0; font-variant-numeric: tabular-nums; font-weight: 600; }

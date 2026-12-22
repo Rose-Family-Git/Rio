@@ -11,18 +11,24 @@ from datetime import datetime, timedelta, timezone
 from decimal import Decimal
 
 from engines.heart_rate import round_bpm
+from engines.hr_config import (
+    HR_BOUND_HIGH,
+    HR_BOUND_LOW,
+    LTHR_CLEAN_SHARE,
+    LTHR_FACTOR,
+    LTHR_STEADY_S,
+    LTHR_WINDOW_S,
+    MAX_LOOKBACK_DAYS,
+    MAX_SESSIONS,
+    MAX_WINDOW_S,
+    SUGGESTION_COOLDOWN_DAYS,
+    SUGGESTION_FLOOR_BPM,
+)
 from engines.hr_quality import clean_share, flag_samples
 from engines.hr_stream import unpack_samples
 
-FLOOR_BPM = 5
-COOLDOWN_DAYS = 42
-LTHR_CLEAN_SHARE = 90 / 100
-LTHR_STEADY_S = 20 * 60
-LTHR_WINDOW_S = 20 * 60
-LTHR_FACTOR = Decimal("0.98")
-MAX_WINDOW_S = 30
-MAX_LOOKBACK_DAYS = 60
-MAX_SESSIONS = 2
+FLOOR_BPM = SUGGESTION_FLOOR_BPM
+COOLDOWN_DAYS = SUGGESTION_COOLDOWN_DAYS
 
 LTHR_COPY = "Your recent runs suggest your threshold heart rate may be about {bpm} bpm."
 MAX_COPY = "Your recent runs suggest your max heart rate may be about {bpm} bpm."
@@ -161,7 +167,7 @@ def _clean_points(series: dict) -> list[tuple[int, int]]:
         if not isinstance(bpm, (int, float)) or isinstance(bpm, bool):
             continue
         value = int(bpm)
-        if value < 30 or value > 230:
+        if value < HR_BOUND_LOW or value > HR_BOUND_HIGH:
             continue
         points.append((int(moment), value))
     return points

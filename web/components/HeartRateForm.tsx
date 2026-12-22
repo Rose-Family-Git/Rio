@@ -102,12 +102,59 @@ export function HeartRateForm({ profile, mode }: { profile: HeartRateProfile; mo
   const [suggestions, setSuggestions] = useState<HeartSuggestion[]>(profile.suggestions || []);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const [optedIn, setOptedIn] = useState<boolean | null>(null);
+  const [restingToday, setRestingToday] = useState("");
+  const [restingNote, setRestingNote] = useState("");
   const [pace, setPace] = useState(String(athlete?.prefs.easy_pace || ""));
   const [unit, setUnit] = useState<"mi" | "km">(athlete?.prefs.easy_pace_unit === "km" ? "km" : "mi");
   const [paceError, setPaceError] = useState("");
   const savedAnchors = useRef({ resting: profile.resting_hr, max: profile.max_hr, lthr: profile.lthr ?? null });
   const saveGeneration = useRef(0);
   const zonesRef = useRef(zones);
+
+  useEffect(() => {
+    if (noMonitor) return;
+    let live = true;
+    api
+      .hrConsent()
+      .then((body) => {
+        if (live) setOptedIn(body.streams_opt_in === true);
+      })
+      .catch(() => {
+        if (live) setOptedIn(false);
+      });
+    const day = athlete?.today;
+    if (day) {
+      api
+        .restingHr(day)
+        .then((body) => {
+          if (live && body.resting_hr != null) setRestingToday(String(body.resting_hr));
+        })
+        .catch(() => undefined);
+    }
+    return () => {
+      live = false;
+    };
+  }, [athlete?.today, noMonitor]);
+
+  async function saveResting() {
+    const day = athlete?.today;
+    if (!optedIn || !day) return;
+    const text = restingToday.trim();
+    if (!text) return;
+    const bpm = Number(text);
+    if (!Number.isInteger(bpm) || bpm < 30 || bpm > 100) {
+      setRestingNote("Enter a resting heart rate between 30 and 100.");
+      return;
+    }
+    setRestingNote("");
+    try {
+      const saved = await api.saveRestingHr(bpm, day);
+      if (!saved.saved) setRestingNote("Saving history needs Save detailed heart-rate data.");
+    } catch (caught) {
+      setRestingNote(caught instanceof ApiError ? caught.message : "Heart-rate details could not be saved.");
+    }
+  }
 
   function applyProfile(saved: HeartRateProfile) {
     setNoMonitor(saved.no_monitor);
@@ -649,7 +696,26 @@ export function HeartRateForm({ profile, mode }: { profile: HeartRateProfile; mo
           </button>
         ) : null}
       </form>
-      {noMonitor ? null : <HrConsentPanel />}
+      {noMonitor ? null : <HrConsentPanel onConsent={setOptedIn} />}
+      {noMonitor || optedIn == null ? null : (
+        <section className="rio-hr-resting">
+          <label htmlFor="resting-hr-today">Resting heart rate today (optional)</label>
+          {optedIn ? (
+            <input
+              id="resting-hr-today"
+              inputMode="numeric"
+              value={restingToday}
+              onChange={(event) => setRestingToday(event.target.value)}
+              onBlur={() => void saveResting()}
+            />
+          ) : (
+            <p className="rio-hr-hint">
+              Saving history needs <a href="#save-detailed-heart-rate">Save detailed heart-rate data</a>.
+            </p>
+          )}
+          {restingNote ? <p className="rio-hr-hint">{restingNote}</p> : null}
+        </section>
+      )}
       {mode === "settings" && noMonitor ? (
         <form className="rio-easy-form" onSubmit={savePace} noValidate>
           <label htmlFor="settings-easy-pace">Easy pace</label>

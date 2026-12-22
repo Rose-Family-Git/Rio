@@ -320,6 +320,10 @@ function clock(seconds: number): string {
   return `${Math.floor(whole / 60)}:${String(whole % 60).padStart(2, "0")}`;
 }
 
+function intervalTemplate(templateId: string | undefined): boolean {
+  return /^(se|spd|an|rr|mv|ap)_/.test(templateId || "");
+}
+
 function ZoneTime({ zones }: { zones: SessionResponse["zones"] }) {
   if (!zones?.zones?.length) return null;
   return (
@@ -335,13 +339,14 @@ function ZoneTime({ zones }: { zones: SessionResponse["zones"] }) {
           </li>
         ))}
       </ul>
-      {zones.warning ? (
-        <p className="rio-zone-warning" role="alert">
-          {zones.warning}
-        </p>
-      ) : null}
+      {zones.warning ? <p className="rio-zone-warning">{zones.warning}</p> : null}
     </section>
   );
+}
+
+function HrHintLine({ copy }: { copy?: string | null }) {
+  if (!copy) return null;
+  return <p className="rio-hr-hint">{copy}</p>;
 }
 
 function Workout({
@@ -528,7 +533,14 @@ function Workout({
               {log}
               {adjust}
               {session.heart_rate ? <Field label="Avg HR" value={session.heart_rate} /> : null}
-              <ZoneTime zones={session.zones} />
+              {intervalTemplate(session.session?.template_id) ? null : <HrHintLine copy={session.hr_hint?.copy} />}
+              <ZoneTime
+                zones={
+                  intervalTemplate(session.session?.template_id) && session.zones
+                    ? { ...session.zones, warning: "" }
+                    : session.zones
+                }
+              />
               {session.hr_fallback ? (
                 <p className="rio-hr-fallback">{session.hr_fallback}</p>
               ) : null}
