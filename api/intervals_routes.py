@@ -13,6 +13,7 @@ The handler compares the webhook secret before it reads the body.
 from __future__ import annotations
 
 import json
+import logging
 
 from fastapi import APIRouter, Request
 from fastapi.responses import JSONResponse
@@ -23,6 +24,7 @@ from api.intervals_flow import attempt_sync, callback, connect, disconnect, reco
 from api.routes import _resolved
 
 router = APIRouter(prefix="/intervals", tags=["intervals"])
+_LOG = logging.getLogger("rio.intervals")
 
 _METHODS = ["GET", "POST", "PUT", "PATCH", "DELETE", "HEAD", "OPTIONS"]
 
@@ -60,7 +62,11 @@ def intervals_callback(
     error: str = "",
 ) -> dict:
     who = _open(request)
-    return callback(request.app, who.user_id, code, state, error, dict(request.query_params))
+    try:
+        return callback(request.app, who.user_id, code, state, error, dict(request.query_params))
+    except ApiError as exc:
+        _LOG.warning("intervals_callback_failed status=%s reason_code=%s", exc.status, exc.reason_code or "none")
+        raise exc
 
 
 @router.get("/status", include_in_schema=False)
