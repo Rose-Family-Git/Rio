@@ -12,6 +12,7 @@ from __future__ import annotations
 import base64
 import hashlib
 import json
+import logging
 import sys
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
@@ -720,7 +721,10 @@ def test_routes_hide_tokens_and_stay_missing_when_closed(tmp_path: Path, monkeyp
         raise AssertionError(started.headers.get("location"))
     clock.moment = FIXED + timedelta(minutes=5)
     expired = client.get("/intervals/callback", params={"code": CODE, "state": oauth["state"]})
-    if expired.status_code != 400 or expired.json() != {"detail": MSG_EXPIRED}:
+    if expired.status_code != 400 or expired.json() != {
+        "detail": MSG_EXPIRED,
+        "reason_code": "intervals_oauth_expired",
+    }:
         raise AssertionError(expired.text)
     if stub.calls or store.tables[TABLE_CONNECTIONS]:
         raise AssertionError("the route stored an expired callback")
@@ -731,7 +735,10 @@ def test_routes_hide_tokens_and_stay_missing_when_closed(tmp_path: Path, monkeyp
         "/intervals/callback",
         params={"error": "access_denied", "state": oauth["state"], "code": CODE},
     )
-    if cancelled.status_code != 400 or cancelled.json() != {"detail": MSG_CANCEL}:
+    if cancelled.status_code != 400 or cancelled.json() != {
+        "detail": MSG_CANCEL,
+        "reason_code": "intervals_oauth_cancelled",
+    }:
         raise AssertionError(cancelled.text)
     if TOKEN in cancelled.text or oauth["nonce"] in cancelled.text or stub.calls:
         raise AssertionError("cancel leaked or called the hub")
@@ -779,5 +786,111 @@ def test_routes_hide_tokens_and_stay_missing_when_closed(tmp_path: Path, monkeyp
     missing = client.get("/intervals/webhook")
     if missing.status_code != 404 or "interval" in missing.text.casefold():
         raise AssertionError(missing.text)
+    if live:
+        raise AssertionError("network")
+
+
+def _expect_fail(exc: ApiError, reason_code: str, *secrets: str) -> None:
+    if str(exc) != MSG_FAIL:
+        raise AssertionError(str(exc))
+    if exc.reason_code != reason_code:
+        raise AssertionError(exc.reason_code)
+    blob = str(exc) + " " + str(exc.reason_code)
+    for secret in secrets:
+        if secret and secret in blob:
+            raise AssertionError("a token left the server")
+
+
+def test_callback_failures_carry_fixed_reason_codes(monkeypatch) -> None:
+    live = _offline(monkeypatch)
+    client, stub, clock, _body = _start(monkeypatch)
+    nonce = client.tables[TABLE_OAUTH][0]["nonce"]
+    state = client.tables[TABLE_OAUTH][0]["state"]
+    try:
+        _callback(client, stub, clock, "not-the-state")
+    except ApiError as exc:
+        _expect_fail(exc, "intervals_state_mismatch", TOKEN, CODE, nonce, state)
+    else:
+        raise AssertionError("a wrong state was accepted")
+    client.tables[TABLE_OAUTH][0]["redirect_uri"] = "https://other.example/callback"
+    try:
+        _callback(client, stub, clock, state)
+    except ApiError as exc:
+        _expect_fail(exc, "intervals_redirect_mismatch", TOKEN, CODE, nonce, state)
+    else:
+        raise AssertionError("a redirect mismatch was accepted")
+    begin_connect(client, OWNER, now=clock, reconnect=False)
+    stub.token_status = 403
+    try:
+        _callback(client, stub, clock, client.tables[TABLE_OAUTH][0]["state"])
+    except ApiError as exc:
+        _expect_fail(exc, "intervals_token_http_403", TOKEN, CODE)
+    else:
+        raise AssertionError("a 403 token response was accepted")
+    stub.token_status = 200
+    begin_connect(client, OWNER, now=clock, reconnect=False)
+    stub.token_body = _token_body(TOKEN)
+    stub.token_body["scope"] = "ACTIVITY:READ,WELLNESS:READ"
+    try:
+        _callback(client, stub, clock, client.tables[TABLE_OAUTH][0]["state"])
+    except ApiError as exc:
+        _expect_fail(exc, "intervals_scope_mismatch", TOKEN, CODE)
+    else:
+        raise AssertionError("a scope mismatch was accepted")
+    stub.token_body = _token_body(TOKEN)
+    monkeypatch.delenv(ENV_TOKEN_KEY, raising=False)
+    begin_connect(client, OWNER, now=clock, reconnect=False)
+    try:
+        _callback(client, stub, clock, client.tables[TABLE_OAUTH][0]["state"])
+    except ApiError as exc:
+        _expect_fail(exc, "intervals_store_key", TOKEN, CODE)
+    else:
+        raise AssertionError("a missing key stored a connection")
+    if client.tables[TABLE_CONNECTIONS]:
+        raise AssertionError("a failed callback stored a connection")
+    if live:
+        raise AssertionError("network")
+
+
+def test_callback_route_logs_reason_code_without_secrets(tmp_path: Path, monkeypatch, caplog) -> None:
+    live = _offline(monkeypatch)
+    _env(monkeypatch)
+    path = tmp_path / "accounts.json"
+    create_account(path, "ada@example.com", "correct-horse", "Ada")
+    app = create_app(directory=None, accounts=path, frontend_origin="http://localhost:3000", load_env=False)
+    store = MemoryClient()
+    stub = StubHttp()
+    clock = Clock()
+    app.state.intervals_client = store
+    app.state.intervals_http = stub
+    app.state.intervals_clock = clock
+    client = TestClient(app, base_url="https://testserver")
+    signed = client.post("/auth/sign-in", json={"email": "ada@example.com", "password": "correct-horse"})
+    if signed.status_code != 200:
+        raise AssertionError(signed.text)
+    started = client.get("/intervals/connect")
+    if started.status_code != 200:
+        raise AssertionError(started.text)
+    oauth = store.tables[TABLE_OAUTH][0]
+    stub.token_status = 403
+    caplog.set_level(logging.WARNING, logger="rio.intervals")
+    failed = client.get("/intervals/callback", params={"code": CODE, "state": oauth["state"]})
+    body = failed.json()
+    if failed.status_code != 400 or body.get("detail") != MSG_FAIL:
+        raise AssertionError(failed.text)
+    if body.get("reason_code") != "intervals_token_http_403":
+        raise AssertionError(body)
+    logged = "\n".join(
+        record.getMessage() for record in caplog.records if record.name == "rio.intervals"
+    )
+    if "intervals_callback_failed" not in logged or "status=400" not in logged:
+        raise AssertionError(logged)
+    if "intervals_token_http_403" not in logged:
+        raise AssertionError(logged)
+    for banned in (TOKEN, CODE, oauth["state"], oauth["nonce"], "client_secret", "TOKEN", "CODE", "state", "nonce"):
+        if banned in logged:
+            raise AssertionError(logged)
+    if TOKEN in failed.text or CODE in failed.text or oauth["nonce"] in failed.text:
+        raise AssertionError("a token left the server")
     if live:
         raise AssertionError("network")

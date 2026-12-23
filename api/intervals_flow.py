@@ -179,38 +179,38 @@ def finish_callback(
     _require_configured()
     _refuse_query(query)
     if not isinstance(state, str) or not state or len(state) > 128:
-        raise ApiError(400, MSG_FAIL)
+        raise ApiError(400, MSG_FAIL, reason_code="intervals_state_invalid")
     try:
         saved = get_oauth(client, user_id)
     except IntervalsStoreError:
-        raise ApiError(503, MSG_SAVED) from None
+        raise ApiError(503, MSG_SAVED, reason_code="intervals_oauth_read_failed") from None
     if not isinstance(saved, dict) or saved.get("state") != state:
-        raise ApiError(400, MSG_FAIL)
+        raise ApiError(400, MSG_FAIL, reason_code="intervals_state_mismatch")
     if _expired(saved.get("expires_at"), _moment(now)):
         _drop(client, user_id)
-        raise ApiError(400, MSG_EXPIRED)
+        raise ApiError(400, MSG_EXPIRED, reason_code="intervals_oauth_expired")
     reason = error.strip() if isinstance(error, str) else ""
     if reason:
         _drop(client, user_id)
         if reason == "access_denied":
-            raise ApiError(400, MSG_CANCEL)
-        raise ApiError(400, MSG_FAIL)
+            raise ApiError(400, MSG_CANCEL, reason_code="intervals_oauth_cancelled")
+        raise ApiError(400, MSG_FAIL, reason_code="intervals_oauth_error")
     if not _code_ok(code):
         _drop(client, user_id)
-        raise ApiError(400, MSG_FAIL)
+        raise ApiError(400, MSG_FAIL, reason_code="intervals_code_invalid")
     verifier = saved.get("nonce")
     redirect = saved.get("redirect_uri")
     if not isinstance(verifier, str) or not verifier or redirect != credential(ENV_REDIRECT_URI):
         _drop(client, user_id)
-        raise ApiError(400, MSG_FAIL)
+        raise ApiError(400, MSG_FAIL, reason_code="intervals_redirect_mismatch")
     _drop(client, user_id)
     _exchange(client, user_id, code, verifier, str(redirect), http)
     try:
         prefs = connection_prefs(client, user_id)
     except IntervalsStoreError:
-        raise ApiError(503, MSG_SAVED) from None
+        raise ApiError(503, MSG_SAVED, reason_code="intervals_prefs_read_failed") from None
     if not prefs.get("connected"):
-        raise ApiError(400, MSG_FAIL)
+        raise ApiError(400, MSG_FAIL, reason_code="intervals_not_connected_after_save")
     return prefs
 
 
@@ -349,25 +349,31 @@ def _exchange(client, user_id: str, code: str, verifier: str, redirect: str, htt
     except Exception:
         failed = True
     if failed or not isinstance(result, tuple) or len(result) != 2:
-        raise ApiError(400, MSG_FAIL)
+        raise ApiError(400, MSG_FAIL, reason_code="intervals_token_transport")
     status, body = result
-    if status != 200 or not isinstance(body, dict):
-        raise ApiError(400, MSG_FAIL)
+    if status != 200:
+        if isinstance(status, int):
+            http_code = f"intervals_token_http_{int(status)}"
+        else:
+            http_code = "intervals_token_http_unknown"
+        raise ApiError(400, MSG_FAIL, reason_code=http_code)
+    if not isinstance(body, dict):
+        raise ApiError(400, MSG_FAIL, reason_code="intervals_token_bad_body")
     _refuse_banned(body)
     token = body.get("access_token")
     scope = body.get("scope")
     athlete = body.get("athlete")
     if not isinstance(scope, str) or scope.strip() != INTERVALS_SCOPE:
-        raise ApiError(400, MSG_FAIL)
+        raise ApiError(400, MSG_FAIL, reason_code="intervals_scope_mismatch")
     if not isinstance(athlete, dict):
-        raise ApiError(400, MSG_FAIL)
+        raise ApiError(400, MSG_FAIL, reason_code="intervals_athlete_missing")
     _refuse_banned(athlete)
     ident = _athlete_id(athlete.get("id"))
     if not _token_ok(token) or not ident:
-        raise ApiError(400, MSG_FAIL)
+        raise ApiError(400, MSG_FAIL, reason_code="intervals_token_or_athlete_invalid")
     secret = credential(ENV_CLIENT_SECRET)
     if token == secret or token == ident:
-        raise ApiError(400, MSG_FAIL)
+        raise ApiError(400, MSG_FAIL, reason_code="intervals_token_equals_secret")
     try:
         put_connection(
             client,
@@ -376,8 +382,11 @@ def _exchange(client, user_id: str, code: str, verifier: str, redirect: str, htt
             athlete_id=ident,
             scope=INTERVALS_SCOPE,
         )
-    except IntervalsStoreError:
-        raise ApiError(400, MSG_FAIL) from None
+    except IntervalsStoreError as exc:
+        store_code = getattr(exc, "code", None)
+        if not isinstance(store_code, str) or not store_code:
+            store_code = "unknown"
+        raise ApiError(400, MSG_FAIL, reason_code=f"intervals_store_{store_code}") from None
 
 
 def _revoke(http, token: str) -> None:
