@@ -16,6 +16,7 @@ from contextlib import redirect_stdout
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 from types import SimpleNamespace
+import urllib.request
 from urllib.parse import parse_qs, urlsplit
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -40,7 +41,7 @@ from api.intervals_backfill import (
     Backfill,
 )
 from api.intervals_client import DAILY_BUDGET, IntervalsClient, MemoryBudget
-from api.intervals_config import CREDENTIAL_NAMES, ENV_CLIENT_SECRET, ENV_FLAG
+from api.intervals_config import CREDENTIAL_NAMES, ENV_CLIENT_SECRET, ENV_FLAG, INTERVALS_USER_AGENT
 from api.main import create_app
 from api.sync_cooldown import RECENT_COOLDOWN_SECONDS, recent_sync_due
 from ui.intervals_permission import INTERVALS_SCOPE
@@ -644,3 +645,49 @@ def _within_five(hub: Hub) -> None:
             raise AssertionError(len(inside))
     if times[5] - times[0] < timedelta(seconds=1):
         raise AssertionError(times[5])
+
+
+class _HubReply:
+    status = 200
+    headers: dict = {}
+
+    def read(self, _limit: int) -> bytes:
+        return b"{}"
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *_args) -> bool:
+        return False
+
+
+def test_job_transport_sends_rio_user_agent(monkeypatch) -> None:
+    seen: list = []
+
+    def _open(request, timeout=None):
+        del timeout
+        seen.append(request)
+        return _HubReply()
+
+    monkeypatch.setattr(urllib.request, "urlopen", _open)
+    status, _headers, body = backfill_job._transport(
+        "GET",
+        "https://intervals.icu/api/v1/athlete/icu-1/activities",
+        {"Accept": "application/json", "Authorization": "Bearer x"},
+    )
+    if status != 200 or body != {}:
+        raise AssertionError((status, body))
+    if len(seen) != 1:
+        raise AssertionError(len(seen))
+    found = seen[0].get_header("User-agent")
+    if found != INTERVALS_USER_AGENT or INTERVALS_USER_AGENT != "RIO-Running/1.0":
+        raise AssertionError(found)
+    if str(found).startswith("Python-urllib"):
+        raise AssertionError(found)
+    backfill_job._transport(
+        "GET",
+        "https://intervals.icu/api/v1/athlete/icu-1/activities",
+        {"user-agent": "RIO-Override/1.0"},
+    )
+    if seen[-1].get_header("User-agent") != "RIO-Override/1.0":
+        raise AssertionError(seen[-1].get_header("User-agent"))

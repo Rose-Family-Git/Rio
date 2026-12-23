@@ -24,7 +24,8 @@ from fastapi.testclient import TestClient
 
 from api.errors import ApiError
 from api.intervals_client import MSG_BUSY, MSG_NOT, MSG_SPENT, IntervalsClient, MemoryBudget, daily_cap
-from api.intervals_config import CREDENTIAL_NAMES, ENV_FLAG
+from api.intervals_config import CREDENTIAL_NAMES, ENV_FLAG, INTERVALS_USER_AGENT
+from api.intervals_sync import _live_transport
 from api.intervals_flow import attempt_sync, status
 from api.main import create_app
 from ui.accounts import create_account
@@ -277,3 +278,49 @@ def test_t12_test_sync_respects_the_rate_gate(monkeypatch, tmp_path: Path) -> No
         raise AssertionError(synced)
     if "score" in str(synced) or "readiness" in str(synced) or TOKEN in str(synced):
         raise AssertionError(synced)
+
+
+class _HubReply:
+    status = 200
+    headers: dict = {}
+
+    def read(self, _limit: int) -> bytes:
+        return b"{}"
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *_args) -> bool:
+        return False
+
+
+def test_live_transport_sends_rio_user_agent(monkeypatch) -> None:
+    seen: list = []
+
+    def _open(request, timeout=None):
+        del timeout
+        seen.append(request)
+        return _HubReply()
+
+    monkeypatch.setattr(urllib.request, "urlopen", _open)
+    status, _headers, body = _live_transport(
+        "GET",
+        "https://intervals.icu/api/v1/athlete/icu-1",
+        {"Accept": "application/json", "Authorization": "Bearer x"},
+    )
+    if status != 200 or body != {}:
+        raise AssertionError((status, body))
+    if len(seen) != 1:
+        raise AssertionError(len(seen))
+    found = seen[0].get_header("User-agent")
+    if found != INTERVALS_USER_AGENT or INTERVALS_USER_AGENT != "RIO-Running/1.0":
+        raise AssertionError(found)
+    if str(found).startswith("Python-urllib"):
+        raise AssertionError(found)
+    _live_transport(
+        "GET",
+        "https://intervals.icu/api/v1/athlete/icu-1",
+        {"user-agent": "RIO-Override/1.0"},
+    )
+    if seen[-1].get_header("User-agent") != "RIO-Override/1.0":
+        raise AssertionError(seen[-1].get_header("User-agent"))

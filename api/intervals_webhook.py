@@ -31,7 +31,7 @@ from datetime import datetime, timezone
 from api.errors import ApiError
 from api.intervals_backfill import STEP_CAP, store_hub_activity
 from api.intervals_client import IntervalsClientError
-from api.intervals_config import ENV_WEBHOOK_SECRET, configured, credential
+from api.intervals_config import ENV_WEBHOOK_SECRET, INTERVALS_USER_AGENT, configured, credential
 from api.intervals_flow import clock_for, store_for
 from ui.intervals_store import (
     IntervalsStoreError,
@@ -421,6 +421,8 @@ def _live_transport(method, url, headers):
     for key, value in headers.items():
         if isinstance(key, str) and isinstance(value, str):
             safe[key] = value
+    if not any(key.casefold() == "user-agent" for key in safe):
+        safe["User-Agent"] = INTERVALS_USER_AGENT
     outgoing = urllib.request.Request(url, method=method, headers=safe)
     try:
         with urllib.request.urlopen(outgoing, timeout=20) as response:

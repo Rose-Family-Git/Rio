@@ -14,6 +14,7 @@ import asyncio
 import json
 import logging
 import sys
+import urllib.request
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from types import SimpleNamespace
@@ -26,7 +27,7 @@ from fastapi.testclient import TestClient
 
 from api.intervals_backfill import REASON_WAIT, REASON_WORK, Backfill
 from api.intervals_client import IntervalsClient
-from api.intervals_config import CREDENTIAL_NAMES, ENV_FLAG, ENV_WEBHOOK_SECRET
+from api.intervals_config import CREDENTIAL_NAMES, ENV_FLAG, ENV_WEBHOOK_SECRET, INTERVALS_USER_AGENT
 from api.intervals_webhook import (
     BODY_CAP,
     CSRF_EXEMPT,
@@ -36,6 +37,7 @@ from api.intervals_webhook import (
     SESSION_EXEMPT,
     WEBHOOK_PATH,
     _capped_body,
+    _live_transport,
 )
 from api.main import create_app
 from ui.intervals_permission import INTERVALS_SCOPE
@@ -655,3 +657,49 @@ def test_migration_048_is_service_role_only() -> None:
     numbers = [int(name.split("_", 1)[0]) for name in names]
     if numbers != sorted(numbers) or len(numbers) != len(set(numbers)) or 4 in numbers:
         raise AssertionError(names)
+
+
+class _HubReply:
+    status = 200
+    headers: dict = {}
+
+    def read(self, _limit: int) -> bytes:
+        return b"{}"
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *_args) -> bool:
+        return False
+
+
+def test_live_transport_sends_rio_user_agent(monkeypatch) -> None:
+    seen: list = []
+
+    def _open(request, timeout=None):
+        del timeout
+        seen.append(request)
+        return _HubReply()
+
+    monkeypatch.setattr(urllib.request, "urlopen", _open)
+    status, _headers, body = _live_transport(
+        "GET",
+        "https://intervals.icu/api/v1/activity/act-1",
+        {"Accept": "application/json", "Authorization": "Bearer x"},
+    )
+    if status != 200 or body != {}:
+        raise AssertionError((status, body))
+    if len(seen) != 1:
+        raise AssertionError(len(seen))
+    found = seen[0].get_header("User-agent")
+    if found != INTERVALS_USER_AGENT or INTERVALS_USER_AGENT != "RIO-Running/1.0":
+        raise AssertionError(found)
+    if str(found).startswith("Python-urllib"):
+        raise AssertionError(found)
+    _live_transport(
+        "GET",
+        "https://intervals.icu/api/v1/activity/act-1",
+        {"User-Agent": "RIO-Override/1.0"},
+    )
+    if seen[-1].get_header("User-agent") != "RIO-Override/1.0":
+        raise AssertionError(seen[-1].get_header("User-agent"))

@@ -43,9 +43,10 @@ from api.intervals_client import (
     IntervalsClient,
     IntervalsClientError,
     MemoryBudget,
+    _request_headers,
     daily_cap,
 )
-from api.intervals_config import CREDENTIAL_NAMES, ENV_CLIENT_SECRET, ENV_FLAG
+from api.intervals_config import CREDENTIAL_NAMES, ENV_CLIENT_SECRET, ENV_FLAG, INTERVALS_USER_AGENT
 from api.main import create_app
 from ui.intervals_permission import INTERVALS_SCOPE
 from ui.intervals_store import (
@@ -834,3 +835,29 @@ def test_client_is_not_a_route_and_writes_no_mark(monkeypatch) -> None:
             raise AssertionError(response.text)
         if "interval" in response.text.casefold():
             raise AssertionError(response.text)
+
+
+def test_request_headers_send_rio_user_agent(monkeypatch) -> None:
+    _guard(monkeypatch)
+    _env(monkeypatch)
+    headers = _request_headers(TOKEN)
+    if headers.get("Accept") != "application/json":
+        raise AssertionError(headers)
+    if headers.get("Authorization") != "Bearer " + TOKEN:
+        raise AssertionError("the sealed token was not the bearer token")
+    if headers.get("User-Agent") != INTERVALS_USER_AGENT or INTERVALS_USER_AGENT != "RIO-Running/1.0":
+        raise AssertionError(headers.get("User-Agent"))
+    if str(headers.get("User-Agent", "")).startswith("Python-urllib"):
+        raise AssertionError(headers.get("User-Agent"))
+    store = _store()
+    clock = Clock()
+    transport = Transport(clock, _ok)
+    result = _client(clock, transport).call(store, OWNER, "GET", PATH)
+    if result.get("ok") is not True or transport.n != 1:
+        raise AssertionError(result)
+    sent = transport.seen[0]["headers"]
+    if sent.get("User-Agent") != "RIO-Running/1.0":
+        raise AssertionError(sent.get("User-Agent"))
+    if sent.get("Accept") != "application/json" or sent.get("Authorization") != "Bearer " + TOKEN:
+        raise AssertionError("hub headers lost Accept or Authorization")
+    _hidden(result, TOKEN)
