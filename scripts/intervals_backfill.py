@@ -31,7 +31,7 @@ from api.intervals_backfill import (  # noqa: E402
     REASON_WORK,
     Backfill,
 )
-from api.intervals_config import configured  # noqa: E402
+from api.intervals_config import INTERVALS_USER_AGENT, configured  # noqa: E402
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -78,6 +78,8 @@ def _transport(method, url, headers):
     for key, value in headers.items():
         if isinstance(key, str) and isinstance(value, str):
             safe[key] = value
+    if not any(key.casefold() == "user-agent" for key in safe):
+        safe["User-Agent"] = INTERVALS_USER_AGENT
     request = urllib.request.Request(url, method=method, headers=safe)
     try:
         with urllib.request.urlopen(request, timeout=20) as response:

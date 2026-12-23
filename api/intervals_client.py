@@ -20,7 +20,7 @@ from email.utils import parsedate_to_datetime
 
 from api.errors import ApiError
 from api.insight_flow import reject_score
-from api.intervals_config import ENV_CLIENT_SECRET, configured, credential
+from api.intervals_config import ENV_CLIENT_SECRET, INTERVALS_USER_AGENT, configured, credential
 from ui.intervals_store import IntervalsStoreError, get_budget, put_budget, server_tokens
 
 PER_SECOND = 5
@@ -362,7 +362,11 @@ def _open_token(store, user_id: str) -> str:
 
 
 def _request_headers(token: str) -> dict:
-    return {"Accept": "application/json", "Authorization": "Bearer " + token}
+    return {
+        "Accept": "application/json",
+        "Authorization": "Bearer " + token,
+        "User-Agent": INTERVALS_USER_AGENT,
+    }
 
 
 def _method(method: object) -> str | None:

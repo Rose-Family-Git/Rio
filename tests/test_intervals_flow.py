@@ -26,7 +26,7 @@ if str(ROOT) not in sys.path:
 from fastapi.testclient import TestClient
 
 from api.errors import ApiError
-from api.intervals_config import CREDENTIAL_NAMES, ENV_FLAG, configured
+from api.intervals_config import CREDENTIAL_NAMES, ENV_FLAG, INTERVALS_USER_AGENT, configured
 from api.intervals_flow import (
     AUTHORIZE_URL,
     DISCONNECT_URL,
@@ -36,6 +36,7 @@ from api.intervals_flow import (
     MSG_FAIL,
     MSG_NOT_CONNECTED,
     TOKEN_URL,
+    _UrllibHttp,
     _expired,
     begin_connect,
     finish_callback,
@@ -894,3 +895,62 @@ def test_callback_route_logs_reason_code_without_secrets(tmp_path: Path, monkeyp
         raise AssertionError("a token left the server")
     if live:
         raise AssertionError("network")
+
+
+class _HubReply:
+    status = 200
+    headers: dict = {}
+
+    def read(self, _limit: int) -> bytes:
+        return b"{}"
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *_args) -> bool:
+        return False
+
+
+def _capture_urlopen(monkeypatch) -> list:
+    seen: list = []
+
+    def _open(request, timeout=None):
+        del timeout
+        seen.append(request)
+        return _HubReply()
+
+    monkeypatch.setattr("urllib.request.urlopen", _open)
+    return seen
+
+
+def _sent_user_agent(request) -> str:
+    found = request.get_header("User-agent")
+    if not isinstance(found, str) or not found:
+        raise AssertionError("User-Agent missing")
+    if found.startswith("Python-urllib"):
+        raise AssertionError(found)
+    return found
+
+
+def test_urllib_http_sends_rio_user_agent(monkeypatch) -> None:
+    seen = _capture_urlopen(monkeypatch)
+    http = _UrllibHttp()
+    status, body = http.send("POST", TOKEN_URL, {"code": "x"}, {"Accept": "application/json"})
+    if status != 200 or body != {}:
+        raise AssertionError((status, body))
+    status, body = http.send("DELETE", DISCONNECT_URL, None, {"Authorization": "Bearer x"})
+    if status != 200 or body != {}:
+        raise AssertionError((status, body))
+    if len(seen) != 2:
+        raise AssertionError(len(seen))
+    for request in seen:
+        if _sent_user_agent(request) != INTERVALS_USER_AGENT:
+            raise AssertionError(_sent_user_agent(request))
+        if INTERVALS_USER_AGENT != "RIO-Running/1.0":
+            raise AssertionError(INTERVALS_USER_AGENT)
+    http.send("POST", TOKEN_URL, {"code": "x"}, {"user-agent": "RIO-Override/1.0"})
+    if _sent_user_agent(seen[-1]) != "RIO-Override/1.0":
+        raise AssertionError(_sent_user_agent(seen[-1]))
+    http.send("DELETE", DISCONNECT_URL, None, {"User-Agent": "RIO-Override/1.0"})
+    if _sent_user_agent(seen[-1]) != "RIO-Override/1.0":
+        raise AssertionError(_sent_user_agent(seen[-1]))

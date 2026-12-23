@@ -23,6 +23,7 @@ from api.intervals_config import (
     ENV_CLIENT_ID,
     ENV_CLIENT_SECRET,
     ENV_REDIRECT_URI,
+    INTERVALS_USER_AGENT,
     configured,
     credential,
 )
@@ -304,6 +305,8 @@ class _UrllibHttp:
                 pairs.append((key, value))
             data = urllib.parse.urlencode(pairs).encode("ascii")
             hdrs["Content-Type"] = "application/x-www-form-urlencoded"
+        if not any(key.casefold() == "user-agent" for key in hdrs):
+            hdrs["User-Agent"] = INTERVALS_USER_AGENT
         request = urllib.request.Request(url, data=data, headers=hdrs, method=method)
         try:
             with urllib.request.urlopen(request, timeout=_HTTP_TIMEOUT) as response:
