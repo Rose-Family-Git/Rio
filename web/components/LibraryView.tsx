@@ -7,7 +7,8 @@ import { LibraryFocusCard } from "./LibraryFocusCard";
 import { Nav } from "./Nav";
 import { SkeletonBlocks } from "./PageSkeleton";
 import { RequireUser } from "./RequireUser";
-import { ApiError, api, isSignedOut } from "@/lib/api";
+import { ApiError, api, isSignedOut, termsRequired } from "@/lib/api";
+import { useLoadDeadline } from "@/lib/skeleton";
 import { useAuth } from "@/lib/auth";
 import { feedbackSurface } from "@/lib/feedback";
 import { LIBRARY_PAGE, capacityClass, countLabel, libraryGroups, libraryPage } from "@/lib/library";
@@ -100,6 +101,7 @@ function LibraryBody() {
       .catch((caught) => {
         if (!live) return;
         if (isSignedOut(caught) && statusRef.current !== "in") return;
+        if (termsRequired(caught)) return;
         setData(null);
         setProblem(caught instanceof ApiError ? caught.message : "The workout library could not be loaded. Try again.");
         setMode("error");
@@ -108,6 +110,12 @@ function LibraryBody() {
       live = false;
     };
   }, [debounced, family, phase, attempt]);
+
+  const expire = useCallback(() => {
+    setProblem("The workout library could not be loaded. Try again.");
+    setMode("error");
+  }, []);
+  useLoadDeadline(mode === "loading", expire);
 
   const filterKey = `${debounced}\0${family}\0${phase}`;
   if (shownKey !== filterKey) {

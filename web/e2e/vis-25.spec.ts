@@ -183,7 +183,7 @@ test("a plan day card enters within the 250ms ceiling", async ({ page }) => {
   await signIn(page);
   await page.goto("/plan");
   await expect(page.getByRole("heading", { name: "November 2026" })).toBeVisible();
-  await page.getByLabel("Month").selectOption("2026-12");
+  await page.locator("#plan-month").selectOption("2026-12");
   const section = page.locator(".rio-plan-view > section");
   await expect.poll(async () => section.evaluate((el) => el.classList.contains("is-next"))).toBe(true);
   const slide = await section.evaluate((el) => {

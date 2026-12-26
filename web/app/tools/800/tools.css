@@ -33,6 +33,7 @@
 .page-tool-800 main {
   padding: 32px var(--gutter) 48px;
   max-width: 72rem;
+  margin-inline: auto;
 }
 
 .page-tool-800 h1 {
@@ -91,6 +92,11 @@
   min-width: 52rem;
   border-collapse: collapse;
   font-variant-numeric: tabular-nums;
+}
+@media (min-width: 1024px) {
+  .rio-tool-table {
+    min-width: 0;
+  }
 }
 
 .rio-tool-table caption {

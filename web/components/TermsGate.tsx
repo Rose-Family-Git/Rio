@@ -4,6 +4,7 @@ import { useState, type FormEvent } from "react";
 import { ApiError, api } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { GATE_LINES, LEGAL_VERSION, TERMS_ERROR } from "@/lib/legal";
+import { clearTermsRequired } from "@/lib/terms-flag";
 import { TermsCheck } from "./TermsCheck";
 import "./terms-gate.css";
 
@@ -29,6 +30,7 @@ export function TermsGate({
     setError("");
     try {
       await api.acceptLegal(LEGAL_VERSION);
+      clearTermsRequired();
       await refresh();
       onAccepted?.();
     } catch (caught) {
@@ -49,6 +51,17 @@ export function TermsGate({
             <li key={line}>{line}</li>
           ))}
         </ul>
+        <p className="rio-terms-gate-links">
+          Read the{" "}
+          <a href="/terms" target="_blank" rel="noopener noreferrer">
+            Terms
+          </a>{" "}
+          and{" "}
+          <a href="/privacy" target="_blank" rel="noopener noreferrer">
+            Privacy Policy
+          </a>
+          .
+        </p>
         <form onSubmit={(event) => void agree(event)} noValidate>
           <TermsCheck
             id="terms-gate"

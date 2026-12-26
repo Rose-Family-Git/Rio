@@ -16,7 +16,6 @@ import { ApiError, api } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { useLoadDeadline } from "@/lib/skeleton";
 import {
-  STRAVA_NOTE,
   dateFormatOf,
   flagLabels,
   markText,
@@ -127,6 +126,12 @@ function TeamHome() {
     };
   }, [teamId, selected, detailTick]);
 
+  const expireLoad = useCallback(() => {
+    setProblem("The team could not be loaded.");
+    setMode("error");
+  }, []);
+  useLoadDeadline(mode === "loading", expireLoad);
+
   const expireDetail = useCallback(() => {
     setPendingDetail(false);
     setDetailFailed(true);
@@ -160,7 +165,7 @@ function TeamHome() {
         setTeamId(created.team_id);
         setRoster({
           team_id: created.team_id,
-          strava_note: STRAVA_NOTE,
+          strava_note: "",
           reason_code: created.reason_code,
           athletes: [],
         });
@@ -189,7 +194,6 @@ function TeamHome() {
     [selected, teamId],
   );
 
-  const stravaNote = roster?.strava_note || STRAVA_NOTE;
   const row = roster?.athletes.find((item) => item.athlete_id === selected) || null;
   const people = (roster?.athletes || []).map((item) => ({
     id: item.athlete_id,
@@ -225,9 +229,6 @@ function TeamHome() {
                   </button>
                 </div>
               </div>
-              <p className="rio-note" data-testid="team-strava-note">
-                {stravaNote}
-              </p>
               <h2>Notes</h2>
               {notes.length === 0 ? <p className="rio-empty">No notes yet.</p> : null}
               {notes.length > 0 ? (

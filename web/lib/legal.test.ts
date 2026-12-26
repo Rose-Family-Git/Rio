@@ -136,8 +136,14 @@ test("the terms draft states the age minimum and leaves the open product terms",
   assert.match(text, /Users must be at least 13/);
   assert.match(text, /does not ask for a birth date and does not block signup by age/);
   assert.match(text, /No price, warranty, liability cap, or refund rule is decided here/);
-  assert.match(text, /No warranty, liability cap, or refund rule is stated, because none is decided/);
-  assert.match(text, /No age rule is enforced by the signup form/);
+  assert.match(text, /Using Rio/);
+  assert.match(text, /Rio is free while it is in beta. There are no paid plans and Rio does not take payment./);
+  assert.match(text, /Rio gives training guidance. It is not medical advice./);
+  assert.match(text, /Rio is for people 13 and older./);
+  assert.match(text, /You can stop using Rio and delete your account at any time from Settings./);
+  assert.equal(text.includes("Still open"), false);
+  assert.equal(text.includes("none is decided"), false);
+  assert.equal(legalPlainText(PRIVACY).includes("does not claim that any privacy law"), false);
   assert.equal(text.includes("age minimum"), false);
   assert.equal(text.includes("street address"), false);
 });

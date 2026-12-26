@@ -1347,6 +1347,14 @@ button.rio-text-link:disabled {
 }
 .rio-contact.on-photo, .page-home .rio-contact { color: rgba(244, 241, 236, 0.82); }
 .page-home .rio-contact a, .rio-contact.on-photo a { color: var(--on-nav); }
+.auth-screen .rio-contact.on-photo {
+  color: #f4f1ec;
+  background: rgba(18, 17, 16, 0.78);
+  padding: 12px 16px;
+  border-radius: 12px;
+  max-width: 42rem;
+}
+.auth-screen .rio-contact.on-photo a { color: #f4f1ec; }
 
 @media (max-width: 1200px), (hover: none) and (pointer: coarse) {
   .page-home {
@@ -3133,6 +3141,20 @@ button.rio-text-link:disabled {
 }
 .page-about main, .page-creators main { padding: 0 var(--gutter) 56px; }
 .page-about .rio-contact, .page-creators .rio-contact { color: var(--ink-2); }
+.page-about .rio-contact {
+  margin-left: 0;
+  margin-right: 0;
+  max-width: none;
+}
+.page-about .rio-legal-links {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 4px;
+}
+.page-about .rio-support-line a {
+  white-space: nowrap;
+}
 .page-creators .rio-contact { margin-top: 25.6px; }
 .page-about [hidden] { display: none !important; }
 

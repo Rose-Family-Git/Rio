@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { AuthBackdrop } from "./AuthBackdrop";
 import { Footer, PhotoCredit } from "./Footer";
-import { ApiError, afterSignIn, api, confirmOnce } from "@/lib/api";
+import { ApiError, afterSignIn, api, confirmOnce, termsRequired } from "@/lib/api";
 import { signInNotice } from "@/lib/sign-in-notes";
 import { UNCONFIRMED } from "@/lib/auth-copy";
 import { authField } from "@/lib/auth-field";
@@ -36,6 +36,8 @@ import { useLoadDeadline } from "@/lib/skeleton";
 import { USERNAME_HINT, usernameProblem } from "@/lib/username";
 import { LEGAL_VERSION, TERMS_ERROR } from "@/lib/legal";
 import { TermsCheck } from "./TermsCheck";
+import { TermsGate } from "./TermsGate";
+import { needsTerms } from "@/lib/legal";
 
 const SIGNUP_FAILED = "The account could not be created.";
 const RESET_INVALID = "That reset link is no longer valid.";
@@ -326,6 +328,7 @@ export function SignInScreen() {
   const handoff = useRef(false);
   const epoch = useRef(0);
   const card = useRef<HTMLDivElement>(null);
+  const [gate, setGate] = useState(false);
   const pending = phase === "submitting" || phase === "opening";
   const giveUp = useCallback(() => {
     epoch.current += 1;
@@ -350,14 +353,20 @@ export function SignInScreen() {
 
   useEffect(() => {
     if (handoff.current || status !== "in" || !athlete || phase === "stuck") return;
+    if (needsTerms(athlete)) return;
     const id = epoch.current;
     let live = true;
     void destinationAfterSignIn(athlete)
       .then((path) => {
         if (live && epoch.current === id) router.replace(path);
       })
-      .catch(() => {
-        if (live && epoch.current === id) router.replace("/home");
+      .catch((caught) => {
+        if (!live || epoch.current !== id) return;
+        if (termsRequired(caught) || needsTerms(athlete)) {
+          setGate(true);
+          return;
+        }
+        router.replace("/home");
       });
     return () => {
       live = false;
@@ -388,13 +397,24 @@ export function SignInScreen() {
     setError("");
     setMismatch(false);
     if (status === "in" && athlete) {
+      if (needsTerms(athlete)) {
+        setGate(true);
+        setPhase("form");
+        return;
+      }
       setPhase("opening");
       void destinationAfterSignIn(athlete)
         .then((path) => {
           if (epoch.current === id) router.replace(path);
         })
-        .catch(() => {
-          if (epoch.current === id) router.replace("/home");
+        .catch((caught) => {
+          if (epoch.current !== id) return;
+          if (termsRequired(caught) || needsTerms(athlete)) {
+            setGate(true);
+            setPhase("form");
+            return;
+          }
+          router.replace("/home");
         });
       return;
     }
@@ -431,7 +451,6 @@ export function SignInScreen() {
     setMismatch(false);
     try {
       await api.signIn(email, password);
-      warmDestinationReads();
       handoff.current = true;
       const signedIn = await refresh();
       const stuck = afterSignIn(signedIn);
@@ -443,6 +462,12 @@ export function SignInScreen() {
         setMismatch(false);
         return;
       }
+      warmDestinationReads(signedIn);
+      if (needsTerms(signedIn)) {
+        setGate(true);
+        setPhase("form");
+        return;
+      }
       setPhase("opening");
       const path = await destinationAfterSignIn(signedIn!);
       if (epoch.current !== id) return;
@@ -450,8 +475,17 @@ export function SignInScreen() {
     } catch (caught) {
       handoff.current = false;
       if (epoch.current !== id) return;
+      if (termsRequired(caught)) {
+        setGate(true);
+        setPhase("form");
+        return;
+      }
       fail(caught instanceof ApiError ? caught.message : "Something went wrong. Try again.");
     }
+  }
+
+  if (gate || (status === "in" && needsTerms(athlete))) {
+    return <TermsGate />;
   }
 
   const opening = phase === "opening";
@@ -597,7 +631,6 @@ export function CreateAccountScreen({ teams = false }: { teams?: boolean }) {
         router.replace("/create-account/thanks");
         return;
       }
-      warmDestinationReads();
       const signedIn = await refresh();
       if (epoch.current !== id) return;
       if (!signedIn) {
@@ -605,6 +638,7 @@ export function CreateAccountScreen({ teams = false }: { teams?: boolean }) {
         setError(SIGNUP_FAILED);
         return;
       }
+      warmDestinationReads(signedIn);
       if (created.needs_username) {
         router.replace("/username");
         return;

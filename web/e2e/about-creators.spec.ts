@@ -194,6 +194,21 @@ test("a signed-in About paints the app nav and no sign-up prompt", async ({ page
   await context.close();
 });
 
+test("about footer lines up with the first section at 1280", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto("/about");
+  const section = page.getByText("What RIO is", { exact: true });
+  const footer = page.locator(".page-about .rio-contact");
+  await expect(section).toBeVisible();
+  await expect(footer).toBeVisible();
+  const sectionBox = await section.boundingBox();
+  const footerBox = await footer.boundingBox();
+  expect(sectionBox && footerBox).toBeTruthy();
+  if (sectionBox && footerBox) {
+    expect(Math.abs(sectionBox.x - footerBox.x)).toBeLessThanOrEqual(2);
+  }
+});
+
 test("about stays open when nobody is signed in", async ({ page }) => {
   await page.route("**/*", async (route) => {
     const url = new URL(route.request().url());

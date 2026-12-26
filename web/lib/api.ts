@@ -8,6 +8,7 @@ import type { LogRunBody, ManualList } from "./log-run";
 import type { SupportState, SupportWrite } from "./support-log";
 import { resetHeartRateSaved } from "./landing.ts";
 import { isPublicPath } from "./public-routes.ts";
+import { markTermsRequired } from "./terms-flag.ts";
 import type {
   ActivitiesResponse,
   Athlete,
@@ -169,6 +170,11 @@ export function isSignedOut(error: unknown): boolean {
   return error.status === 403;
 }
 
+/** True when a signed-in read was refused until the current Terms are accepted. */
+export function termsRequired(error: unknown): boolean {
+  return error instanceof ApiError && error.status === 403 && error.reason === "terms_required";
+}
+
 function isWakeStatus(status: number): boolean {
   return status === 502 || status === 503 || status === 504;
 }
@@ -215,7 +221,9 @@ async function requestOnce<T>(path: string, init?: RequestInit): Promise<T> {
         : data && typeof data === "object" && "reason_code" in data && typeof data.reason_code === "string"
           ? data.reason_code
           : "";
-    throw new ApiError(response.status, detail, reason);
+    const failed = new ApiError(response.status, detail, reason);
+    if (termsRequired(failed)) markTermsRequired();
+    throw failed;
   }
   return data as T;
 }

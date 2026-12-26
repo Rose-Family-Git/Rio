@@ -76,6 +76,9 @@ export function TeamAthlete({
             </p>
             <div className="rio-table-wrap">
               <table className="rio-laps">
+                <caption className="rio-sr">
+                  {table.when} · {table.title}
+                </caption>
                 <thead>
                   <tr>
                     <th>Rep</th>

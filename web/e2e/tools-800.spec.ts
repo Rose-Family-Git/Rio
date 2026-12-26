@@ -58,6 +58,33 @@ test("the sitemap lists the page and a visit sends nothing to the API", async ({
   await expect(page.locator("#t800-120")).toContainText("57.0 to 59.0");
 });
 
+test("desktop widths keep the Call column and center the table", async ({ page }) => {
+  for (const width of [1024, 1280, 1440]) {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto("/tools/800");
+    const callHead = page.getByRole("columnheader", { name: "Call" });
+    await expect(callHead).toBeVisible();
+    const wrap = page.locator(".rio-tool-scroll");
+    const headBox = await callHead.boundingBox();
+    const wrapBox = await wrap.boundingBox();
+    expect(headBox && wrapBox).toBeTruthy();
+    if (headBox && wrapBox && headBox.x + headBox.width > wrapBox.x + wrapBox.width + 1) {
+      await wrap.evaluate((node) => {
+        node.scrollLeft = node.scrollWidth;
+      });
+    }
+    await expect(callHead).toBeInViewport();
+    const main = page.locator(".page-tool-800 main");
+    const box = await main.boundingBox();
+    expect(box).toBeTruthy();
+    if (box) {
+      const left = box.x;
+      const right = width - (box.x + box.width);
+      expect(Math.abs(left - right)).toBeLessThanOrEqual(2);
+    }
+  }
+});
+
 test("a custom time with tenths shows splits and the plan link stays on the page", async ({ page }) => {
   await page.goto("/tools/800");
   await page.getByLabel("Your 800 time").fill("2:02.9");

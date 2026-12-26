@@ -14,7 +14,7 @@ import { RecapMore } from "./RecapMore";
 import { StretchLink } from "./StretchLink";
 import { SkeletonBlocks } from "./PageSkeleton";
 import { RequireUser } from "./RequireUser";
-import { ApiError, api, isSignedOut, previewing } from "@/lib/api";
+import { ApiError, api, isSignedOut, previewing, termsRequired } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import {
   canAddRace,
@@ -197,6 +197,7 @@ function PlanBody() {
       setMode("ready");
     } catch (caught) {
       if (isSignedOut(caught) && statusRef.current !== "in") return;
+      if (termsRequired(caught)) return;
       const message = caught instanceof ApiError ? caught.message : "Plan could not be loaded.";
       if (caught instanceof ApiError && caught.status === 404) {
         setProblem(link);
@@ -384,6 +385,7 @@ function PlanReady({
   const saturday = addDays(sunday, 6);
   const [bike, setBike] = useState<BikeWeek | null>(null);
   const [adding, setAdding] = useState<string | null>(null);
+  const [pickingRace, setPickingRace] = useState(false);
   const [movingId, setMovingId] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [raceProblem, setRaceProblem] = useState("");
@@ -655,15 +657,39 @@ function PlanReady({
           onKeep={() => void keepPlan()}
         />
       ) : null}
-      <fieldset className="rio-segments">
+      <fieldset className="rio-plan-view-switch">
         <legend className="rio-sr">Plan view</legend>
         {PLAN_VIEWS.map((name) => (
           <label key={name} className={view === name ? "is-selected" : undefined}>
             <input type="radio" name="plan-view" value={name} checked={view === name} onChange={() => onView(name)} />
-            {name}
+            {name === "Calendar" ? "Month" : name}
           </label>
         ))}
       </fieldset>
+      {writable && view === "Calendar" ? (
+        <div className="rio-plan-race-bar">
+          {pickingRace ? (
+            <>
+              <p className="rio-note">Pick a day for this race.</p>
+              <button type="button" className="rio-secondary" onClick={() => setPickingRace(false)}>
+                Cancel
+              </button>
+            </>
+          ) : (
+            <button
+              type="button"
+              className="rio-secondary"
+              onClick={() => {
+                setRaceProblem("");
+                setMovingId(null);
+                setPickingRace(true);
+              }}
+            >
+              Add race
+            </button>
+          )}
+        </div>
+      ) : null}
       <CoachNotice />
       <MainRaceProposal onReload={onIgnored} />
       <CoachFrom
@@ -684,10 +710,12 @@ function PlanReady({
             writable={writable}
             movingId={movingId}
             busy={busy}
+            picking={pickingRace}
             problem={adding ? "" : raceProblem}
             onAdd={(date) => {
               setRaceProblem("");
               setMovingId(null);
+              setPickingRace(false);
               setAdding(date);
             }}
             onMove={(id) => {
@@ -698,6 +726,7 @@ function PlanReady({
             onDelete={(id) => void removeRace(id)}
             onPlace={(date) => void placeRace(date)}
             onCancelMove={() => setMovingId(null)}
+            onCancelPick={() => setPickingRace(false)}
           />
         ) : null}
         {view === "This week" ? (
@@ -756,12 +785,14 @@ function Calendar({
   writable,
   movingId,
   busy,
+  picking,
   problem,
   onAdd,
   onMove,
   onDelete,
   onPlace,
   onCancelMove,
+  onCancelPick,
 }: {
   plan: PlanResponse;
   onMonth: (month: string) => void;
@@ -769,14 +800,24 @@ function Calendar({
   writable: boolean;
   movingId: string | null;
   busy: boolean;
+  picking: boolean;
   problem: string;
   onAdd: (date: string) => void;
   onMove: (id: string) => void;
   onDelete: (id: string) => void;
   onPlace: (date: string) => void;
   onCancelMove: () => void;
+  onCancelPick: () => void;
 }) {
   const sectionRef = useRef<HTMLElement>(null);
+  useEffect(() => {
+    if (!picking) return;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") onCancelPick();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [picking, onCancelPick]);
   return (
     <section ref={sectionRef}>
       <h2 className="rio-section">{plan.month_title}</h2>
@@ -826,6 +867,7 @@ function Calendar({
             writable={writable}
             movingId={movingId}
             busy={busy}
+            picking={picking}
             onAdd={onAdd}
             onMove={onMove}
             onDelete={onDelete}
@@ -844,6 +886,7 @@ function CalCell({
   writable,
   movingId,
   busy,
+  picking,
   onAdd,
   onMove,
   onDelete,
@@ -855,6 +898,7 @@ function CalCell({
   writable: boolean;
   movingId: string | null;
   busy: boolean;
+  picking: boolean;
   onAdd: (date: string) => void;
   onMove: (id: string) => void;
   onDelete: (id: string) => void;
@@ -885,7 +929,20 @@ function CalCell({
     );
   }
   const name = cell.template_id ? `${cell.day}${label ? ` ${label}` : ""}, ${cell.date}` : `${cell.day} Rest day, ${cell.date}`;
-  const link = (
+  const eligible = picking && canAddRace({ date: cell.date, inMonth: true, templateId: cell.template_id || "" }, races, goalDate);
+  const link = eligible ? (
+    <button
+      type="button"
+      className={classes.join(" ")}
+      aria-label={`Add race on ${cell.date}`}
+      data-date={cell.date}
+      data-today={cell.today ? "true" : "false"}
+      disabled={busy}
+      onClick={() => onAdd(cell.date)}
+    >
+      {body}
+    </button>
+  ) : (
     <Link
       className={classes.join(" ")}
       href={`/session?date=${cell.date}`}
@@ -904,7 +961,6 @@ function CalCell({
     writable,
     movingId,
     busy,
-    onAdd,
     onMove,
     onDelete,
     onPlace,
@@ -926,7 +982,6 @@ function cellActions({
   writable,
   movingId,
   busy,
-  onAdd,
   onMove,
   onDelete,
   onPlace,
@@ -938,7 +993,6 @@ function cellActions({
   writable: boolean;
   movingId: string | null;
   busy: boolean;
-  onAdd: (date: string) => void;
   onMove: (id: string) => void;
   onDelete: (id: string) => void;
   onPlace: (date: string) => void;
@@ -978,13 +1032,6 @@ function cellActions({
           Delete race
         </button>
       </>
-    );
-  }
-  if (!moving && canAddRace(day, races, goalDate)) {
-    return (
-      <button type="button" className="rio-cal-action" aria-label={`Add race on ${date}`} disabled={busy} onClick={() => onAdd(date)}>
-        Add race
-      </button>
     );
   }
   return null;

@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Expander } from "./Expander";
 import { Toast } from "./Toast";
 import { SecretField } from "./SecretField";
@@ -16,7 +16,8 @@ import { UploadRuns } from "./UploadRuns";
 import { INTERVALS_DISCONNECT, INTERVALS_PERMISSION } from "@/lib/intervals-permission";
 import type { IntervalsProbe } from "@/lib/activity-source";
 import { intervalsProbe } from "@/lib/intervals-client";
-import { ApiError, api, isSignedOut } from "@/lib/api";
+import { ApiError, api, isSignedOut, termsRequired } from "@/lib/api";
+import { useLoadDeadline } from "@/lib/skeleton";
 import { useAuth } from "@/lib/auth";
 import { STAGGER_HOLD_MS } from "@/lib/motion";
 import { VIS15, settingsSubmitClass } from "@/lib/vis-15";
@@ -41,7 +42,7 @@ import {
 import type { Athlete } from "@/lib/types";
 import { KEEP_REVIEW_LABEL, KEEP_REVIEW_NOTE } from "@/lib/review-privacy";
 import { USERNAME_HINT, usernameProblem } from "@/lib/username";
-import { ErrorText } from "./ErrorText";
+import { ErrorText, LoadError } from "./ErrorText";
 import "./vis-15.css";
 import { YourTeam } from "./YourTeam";
 
@@ -266,6 +267,7 @@ function SettingsBody({ teams }: { teams: boolean }) {
       .catch((caught) => {
         if (!live) return;
         if (isSignedOut(caught) && statusRef.current !== "in") return;
+        if (termsRequired(caught)) return;
         setHasSeason(false);
         setProblem(caught instanceof ApiError ? caught.message : "This account could not be opened.");
       });
@@ -273,6 +275,16 @@ function SettingsBody({ teams }: { teams: boolean }) {
       live = false;
     };
   }, []);
+
+  const expireAthlete = useCallback(() => {
+    setProblem("This account could not be opened.");
+  }, []);
+  useLoadDeadline(!athlete, expireAthlete);
+  const expireSeason = useCallback(() => {
+    setHasSeason(false);
+    setProblem("This account could not be opened.");
+  }, []);
+  useLoadDeadline(hasSeason === null, expireSeason);
 
   useEffect(() => {
     if (!athlete || seeded) return;
@@ -317,7 +329,11 @@ function SettingsBody({ teams }: { teams: boolean }) {
           <header className="rio-hero">
             <h1>Settings</h1>
           </header>
-          <p className="rio-wait">Loading</p>
+          {problem ? (
+            <LoadError message={problem} onRetry={() => window.location.reload()} />
+          ) : (
+            <p className="rio-wait">Loading</p>
+          )}
         </main>
       </div>
     );

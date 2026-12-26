@@ -119,6 +119,14 @@ test("signed-in text does not hard-code the light ink", () => {
   }
 });
 
+test("auth footer text on the photo scrim meets WCAG AA", () => {
+  const css = readFileSync(new URL("../app/globals.css", import.meta.url), "utf8");
+  assert.match(css, /\.auth-screen \.rio-contact\.on-photo \{[\s\S]*?color:\s*#f4f1ec/);
+  assert.match(css, /\.auth-screen \.rio-contact\.on-photo \{[\s\S]*?background:\s*rgba\(18, 17, 16, 0\.78\)/);
+  const found = ratio("#F4F1EC", "#121110");
+  assert.ok(found >= 4.5, `auth footer contrast ${found.toFixed(2)}`);
+});
+
 test("light and dark token pairs meet WCAG AA", () => {
   const misses: string[] = [];
   for (const theme of [light, dark] as const) {

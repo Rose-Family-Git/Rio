@@ -213,7 +213,7 @@ test("the calendar and this week stay visible when entrance motion is paused", a
   await signIn(page);
   await page.goto("/plan");
   await expect(page.getByRole("heading", { name: "November 2026" })).toBeVisible();
-  await expect(page.getByLabel("Month")).toBeVisible();
+  await expect(page.locator("#plan-month")).toBeVisible();
   await expect(page.locator(".rio-cal-today")).toBeVisible();
   const opacity = await page.locator(".rio-plan-view").evaluate((el) => getComputedStyle(el).opacity);
   expect(Number(opacity)).toBeGreaterThan(0.9);
@@ -300,7 +300,7 @@ test("a season shows the hero, phases, weeks, and all three views", async ({ pag
   await expect.poll(async () => page.evaluate(() => document.activeElement?.id || "")).toBe("rio-week-heading");
   await expect.poll(async () => page.locator("#rio-week-heading").evaluate((node) => getComputedStyle(node).outlineStyle)).toBe("solid");
   await page.getByRole("tab", { name: "Calendar" }).click();
-  await page.getByRole("radio", { name: "Calendar" }).click();
+  await page.getByRole("radio", { name: "Month" }).click();
   if (process.env.RIO_SHOTS) {
     await page.setViewportSize({ width: 1280, height: 900 });
     await page.screenshot({ path: `${process.env.RIO_ARTIFACTS || "test-results"}/plan-phases-desktop.png` });
@@ -318,7 +318,7 @@ test("a season shows the hero, phases, weeks, and all three views", async ({ pag
   await expect(page.getByText("2,400")).toHaveCount(0);
 
   await page.getByRole("tab", { name: "Calendar" }).click();
-  await expect(page.getByRole("radio", { name: "Calendar" })).toBeChecked();
+  await expect(page.getByRole("radio", { name: "Month" })).toBeChecked();
   await expect(page.getByRole("heading", { name: "November 2026" })).toBeVisible();
   for (const name of ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"]) {
     await expect(page.locator(".rio-cal-dow", { hasText: name })).toBeVisible();
@@ -327,10 +327,10 @@ test("a season shows the hero, phases, weeks, and all three views", async ({ pag
   await expect(todayCell).toHaveAttribute("data-date", today);
   await expect(todayCell).toHaveAttribute("data-today", "true");
   await expect(page.locator(".rio-cal-out a")).toHaveCount(0);
-  await page.getByLabel("Month").selectOption("2026-12");
+  await page.locator("#plan-month").selectOption("2026-12");
   await expect(page.getByRole("heading", { name: "December 2026" })).toBeVisible();
   await expect(page.locator(".rio-cal-out a")).toHaveCount(0);
-  await page.getByLabel("Month").selectOption("2026-11");
+  await page.locator("#plan-month").selectOption("2026-11");
   const caption = page.locator(".rio-cal-label", { hasText: "Speed" });
   const captionSize = await caption.evaluate((el) => parseFloat(getComputedStyle(el).fontSize));
   expect(captionSize).toBeGreaterThanOrEqual(13);

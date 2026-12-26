@@ -4,8 +4,6 @@ import { areaById, levelOn } from "./injury-content.ts";
 import { addDays, displayDistance, formatDate, markLabel } from "./plan.ts";
 import { REGIONS } from "./stretch-content.ts";
 
-export const STRAVA_NOTE = "Strava runs stay on the athlete's account.";
-
 export const HEALTH_OFF = [
   "Heart rate is off.",
   "Injuries are off.",
@@ -226,13 +224,36 @@ function plannedRest(templateId: string): string {
   if (!match) return "—";
   const rest = Number(match[2]);
   if (!Number.isFinite(rest) || rest <= 0) return "—";
-  return `${rest} s`;
+  return secondsLabel(rest);
 }
 
 function secondsLabel(value: number): string {
   if (!Number.isFinite(value) || value <= 0) return "—";
   const shown = Math.round(value * 10) / 10;
+  if (shown >= 60) {
+    const minutes = Math.floor(shown / 60);
+    const rest = Math.round((shown - minutes * 60) * 10) / 10;
+    const restText = Number.isInteger(rest) ? String(rest).padStart(2, "0") : rest.toFixed(1).padStart(4, "0");
+    return `${minutes}:${restText}`;
+  }
   return Number.isInteger(shown) ? `${shown.toFixed(0)} s` : `${shown.toFixed(1)} s`;
+}
+
+function implausibleRep(seconds: number, meters: number | null, target: number | null): boolean {
+  if (!Number.isFinite(seconds) || seconds <= 0) return false;
+  if (meters != null && meters > 0) {
+    const pace = seconds / meters;
+    if (pace > 2.0 || pace < 0.08) return true;
+  }
+  if (target != null && target > 0 && (seconds > target * 4 || seconds < target * 0.4)) return true;
+  return false;
+}
+
+function templateMeters(templateId: string): number | null {
+  const match = TEMPLATE.exec(templateId.trim());
+  if (!match) return null;
+  const meters = Number(match[1]);
+  return Number.isFinite(meters) && meters > 0 ? meters : null;
 }
 
 function repCount(templateId: string, numbers: number[]): number {
@@ -252,6 +273,9 @@ export function repTables(reps: readonly CoachRep[] | undefined, units: string, 
     const kind = rep.kind === "distance" || rep.kind === "pace" || rep.kind === "stored" || rep.kind === "check" ? rep.kind : "";
     const rest = plannedRest(template);
     const count = repCount(template, numbers);
+    const meters = templateMeters(template);
+    const targetSeconds = typeof rep.target === "number" ? rep.target : null;
+    const check = kind === "check";
     const rows: RepRow[] = [];
     if (kind === "distance") {
       const target = typeof rep.target === "number" ? distanceName(rep.target) : "—";
@@ -264,21 +288,23 @@ export function repTables(reps: readonly CoachRep[] | undefined, units: string, 
           : "—";
       const shown = numbers.slice(0, count);
       shown.forEach((value, index) => {
+        const bogus = check || implausibleRep(value, meters, targetSeconds);
         rows.push({
           rep: String(index + 1),
           target,
-          actual: secondsLabel(value),
+          actual: bogus ? "Check this time" : secondsLabel(value),
           rest,
         });
       });
     } else if (typeof rep.actual === "number") {
+      const bogus = check || implausibleRep(rep.actual, meters, targetSeconds);
       rows.push({
         rep: "1",
         target:
           (kind === "pace" || kind === "stored" || kind === "check") && typeof rep.target === "number"
             ? secondsLabel(rep.target)
             : "—",
-        actual: secondsLabel(rep.actual),
+        actual: bogus ? "Check this time" : secondsLabel(rep.actual),
         rest,
       });
     }
