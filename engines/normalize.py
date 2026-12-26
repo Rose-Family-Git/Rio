@@ -49,39 +49,32 @@ _PACE = re.compile(
 )
 
 
-# Auto-lap merge. Time and distance triggers are 1 and 2. Manual is 0.
-_AUTO_TRIGGERS = {1, 2}
-_MANUAL_TRIGGER = 0
-_PACE_BAND = 0.03
-_KM_M = 1000.0
-_MILE_M = 1609.344
-_MERGE_REASON = "auto_laps_merged"
-_ROLE_KEYS = ("type", "kind", "role", "step_type", "interval_type")
-_TRIGGER_KEYS = ("trigger", "lap_trigger")
-_MANUAL_WORDS = {"manual", "lap_button", "button"}
+# Auto-lap merge. Continuity decides the join; triggers no longer gate it.
+_REST_KEYS = ("rest_s", "rest", "rest_seconds", "recovery_s", "rest_duration")
+# Alternation: short-rest intervals swing at least 12% and reverse at least
+# three times. A hill of 5–8% or a one-way progression does not.
+_ALT_SWING = 0.12
+_ALT_REVERSALS = 3
+_ALT_MIN_LAPS = 4
 
 
 def merge_auto_laps(steps: list) -> tuple[list, bool]:
-    """Merge even auto-laps. Original steps stay unchanged.
+    """Merge continuous auto-laps. Original steps stay unchanged.
 
-    Consecutive work laps join only when no lap is manual, every lap is a
-    time or distance auto-lap (or, with no trigger, every work lap is about
-    1000 m or about 1609 m), and work-lap paces sit inside the ±3% band.
-    Rest, recovery, warm-up, and cool-down laps stay as written.
+    Consecutive work laps join unless a rest lap, a stored rest above zero,
+    or a repeated fast/slow alternation says the session is intervals.
+    A short final lap, 400 m laps, hills, a progression, and one manual lap
+    still merge. Rest, recovery, warm-up, and cool-down laps stay as written.
     """
     if not isinstance(steps, list) or len(steps) < 2:
         return list(steps) if isinstance(steps, list) else [], False
     rows = [step for step in steps if isinstance(step, dict)]
     if len(rows) != len(steps):
         return [dict(step) if isinstance(step, dict) else step for step in steps], False
-    if any(_manual_lap(step) for step in rows):
-        return [dict(step) for step in rows], False
     work = [step for step in rows if _work_role(step)]
     if len(work) < 2:
         return [dict(step) for step in rows], False
-    if not _auto_or_unit_laps(rows, work):
-        return [dict(step) for step in rows], False
-    if not _even_paces(work):
+    if _alternating_intervals(work):
         return [dict(step) for step in rows], False
     merged: list[dict] = []
     group: list[dict] = []
@@ -109,6 +102,7 @@ def merge_auto_laps(steps: list) -> tuple[list, bool]:
     flush()
     if not changed:
         return [dict(step) for step in rows], False
+    _close_continuous_rest(merged)
     return merged, True
 
 
@@ -150,57 +144,11 @@ def _payload_steps(payload: dict) -> list:
     return []
 
 
-def _manual_lap(step: dict) -> bool:
-    trigger = _trigger_of(step)
-    if trigger == _MANUAL_TRIGGER:
-        return True
-    if step.get("manual") is True:
-        return True
-    for key in ("lap", "lap_type", "marker"):
-        value = step.get(key)
-        if isinstance(value, str) and value.strip().lower().replace(" ", "_").replace("-", "_") in _MANUAL_WORDS:
-            return True
-    return False
-
-
-def _trigger_of(step: dict) -> int | None:
-    for key in _TRIGGER_KEYS:
-        if key not in step:
-            continue
-        value = step.get(key)
-        if isinstance(value, bool) or value is None:
-            continue
-        if isinstance(value, int):
-            return value
-        if isinstance(value, float) and value == int(value):
-            return int(value)
-        if isinstance(value, str):
-            text = value.strip().lower()
-            if text in _MANUAL_WORDS or text == "0":
-                return _MANUAL_TRIGGER
-            if text in {"time", "1"}:
-                return 1
-            if text in {"distance", "2"}:
-                return 2
-    return None
-
-
 def _work_role(step: dict) -> bool:
     role = _role(step)
     if role in SKIP_ROLES or role in REST_ROLES:
         return False
     return True
-
-
-def _auto_or_unit_laps(rows: list[dict], work: list[dict]) -> bool:
-    triggers = [_trigger_of(step) for step in rows]
-    if any(trigger == _MANUAL_TRIGGER for trigger in triggers):
-        return False
-    if all(trigger in _AUTO_TRIGGERS for trigger in triggers):
-        return True
-    if any(trigger is not None for trigger in triggers):
-        return False
-    return _unit_distances(work)
 
 
 def _safe_distance(step: dict) -> float | None:
@@ -215,40 +163,6 @@ def _safe_seconds(step: dict) -> float | None:
         return _first_seconds(step)
     except (TypeError, ValueError):
         return None
-
-
-def _unit_distances(work: list[dict]) -> bool:
-    meters = []
-    for step in work:
-        distance = _safe_distance(step)
-        if distance is None or distance <= 0:
-            return False
-        meters.append(distance)
-    return _all_near(meters, _KM_M) or _all_near(meters, _MILE_M)
-
-
-def _all_near(values: list[float], target: float) -> bool:
-    return all(abs(value - target) <= target * _PACE_BAND + 1e-9 for value in values)
-
-
-def _even_paces(work: list[dict]) -> bool:
-    paces: list[float] = []
-    total_m = 0.0
-    total_s = 0.0
-    for step in work:
-        distance = _safe_distance(step)
-        seconds = _safe_seconds(step)
-        if distance is None or seconds is None or distance <= 0 or seconds <= 0:
-            return False
-        paces.append(seconds / distance)
-        total_m += distance
-        total_s += seconds
-    if total_m <= 0 or not paces:
-        return False
-    mean = total_s / total_m
-    if mean <= 0:
-        return False
-    return all(abs(pace - mean) <= mean * _PACE_BAND + 1e-9 for pace in paces)
 
 
 def _open_rest(step: dict) -> bool:
@@ -286,8 +200,71 @@ def _join_work(group: list[dict]) -> dict:
     if seconds > 0:
         joined["seconds"] = seconds
         joined["elapsed_time"] = seconds
-    joined["rest_s"] = 0
+    rest = _stored_rest(group[-1])
+    if rest is None:
+        for step in reversed(group[:-1]):
+            rest = _stored_rest(step)
+            if rest is not None:
+                break
+    if rest is None:
+        joined.pop("rest_s", None)
+        joined.pop("rest", None)
+        joined.pop("rest_seconds", None)
+        joined.pop("recovery_s", None)
+    else:
+        joined["rest_s"] = rest
     return joined
+
+
+def _stored_rest(step: dict) -> float | None:
+    for key in _REST_KEYS:
+        if key not in step:
+            continue
+        value = step.get(key)
+        if value is None or value == "":
+            return None
+        try:
+            return float(value)
+        except (TypeError, ValueError):
+            return None
+    return None
+
+
+def _close_continuous_rest(merged: list[dict]) -> None:
+    """A single joined continuous run uses rest 0 when no recovery was stored."""
+    work = [step for step in merged if _work_role(step)]
+    if len(work) != 1:
+        return
+    if _stored_rest(work[0]) is None:
+        work[0]["rest_s"] = 0
+
+
+def _alternating_intervals(work: list[dict]) -> bool:
+    """True when lap paces swing between a fast group and a slow group."""
+    if len(work) < _ALT_MIN_LAPS:
+        return False
+    paces: list[float] = []
+    for step in work:
+        distance = _safe_distance(step)
+        seconds = _safe_seconds(step)
+        if distance is None or seconds is None or distance <= 0 or seconds <= 0:
+            return False
+        paces.append(seconds / distance)
+    directions: list[int] = []
+    swings = 0
+    for index in range(1, len(paces)):
+        slower = min(paces[index], paces[index - 1])
+        if slower <= 0:
+            return False
+        delta = (paces[index] - paces[index - 1]) / slower
+        if abs(delta) + 1e-12 < _ALT_SWING:
+            continue
+        swings += 1
+        directions.append(1 if delta > 0 else -1)
+    if swings < _ALT_REVERSALS + 1:
+        return False
+    reversals = sum(1 for index in range(1, len(directions)) if directions[index] != directions[index - 1])
+    return reversals >= _ALT_REVERSALS
 
 
 def normalize(payload: dict | list) -> dict[str, list]:
@@ -383,7 +360,8 @@ def _canonical_lap(raw: dict) -> dict:
 def _attach_rest(work: list[dict], raw: dict) -> None:
     if not work:
         return
-    if work[-1]["rest_s"] is not None:
+    rest_s = work[-1]["rest_s"]
+    if rest_s is not None:
         return
     seconds = _first_seconds(raw)
     if seconds is None:

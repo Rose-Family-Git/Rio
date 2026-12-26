@@ -30,7 +30,7 @@ ON = date(2026, 8, 1)
 ATHLETE = {"profile_mark": "2:02.90"}
 BANNED = ("score", "probability", "readiness", "readiness_score")
 MENU_COUNT = 92
-OWN_FAMILY_COUNT = 81
+OWN_FAMILY_COUNT = 88
 
 # Templates whose prescribed session does not come back as their own family.
 # Each line is the reason that rule leaves them out. CLS-03: 400+400 is a
@@ -40,13 +40,6 @@ EXCEPTIONS = {
     "an_dn_800to400_r180_x3": "the ladder is not a pair that sums to 800 m with short rest",
     "an_up_400to800_r180_x3": "the ladder is not a pair that sums to 800 m with short rest",
     "ap_py_400to800_r90_x5": "the pyramid is not all 600–1000 m",
-    "rr_150_r180_x4": "150 m near the reference with long rest is speed",
-    "rr_200_r180_x4": "200 m near the reference with long rest is speed",
-    "rr_300_r180_x2": "300 m near the reference with long rest is speed",
-    "rr_300_r180_x3": "300 m near the reference with long rest is speed",
-    "rr_400_r240_x2": "400 m at race pace matches no family rule",
-    "rr_up_150to300_r180_x3": "the ladder is speed when every step is 150–300 m",
-    "rr_up_150to400_r180_x4": "the ladder is not one distance band",
     "se_py_200to400_r90_x5": "the pyramid is not all 300–500 m",
 }
 

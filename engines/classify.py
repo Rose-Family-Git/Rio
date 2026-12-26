@@ -2,11 +2,14 @@
 
 """Plain if-thens. No language model. If a session matches none of the rules, say unsure.
 
-Pace is compared with the runner's reference 800, the number
-reference_800() returns. The bands in rio/v0.3/pace.yml cover every
-pace ratio. A continuous run takes the one band its pace falls in
-when no earlier rule matched, so the run is not unsure because of
-its pace. The goal file is not read.
+The stored reference is reference_800(). Speed and max velocity
+compare with the goal when the caller supplies one, matching the
+short-rep prescription. Other quality families compare with the pace
+in use when the caller supplies it. A matched planned template can
+confirm the family when the laps fit that session. The bands in
+rio/v0.3/pace.yml cover every pace ratio. A continuous run takes the
+one band its pace falls in when no earlier rule matched, so the run
+is not unsure because of its pace. The goal file is not read.
 """
 
 from __future__ import annotations
@@ -18,7 +21,7 @@ from decimal import Decimal, InvalidOperation
 from pathlib import Path
 
 from engines.normalize import prepare_classify_payload
-from engines.pace import family_fraction, reference_800
+from engines.pace import family_fraction, parse_mark, reference_800, rep_basis, workout_recipe, workout_times
 from engines.pace_config import get_pace_config
 from engines.pace_config import print_ontology_version as print_pace_ontology
 
@@ -83,6 +86,21 @@ _THRESHOLD_REASON = "pace_line_threshold"
 BROKEN_800_SHORT_M = 200
 EIGHT_HUNDRED_M = 800
 _ISO_DAY = re.compile(r"^\d{4}-\d{2}-\d{2}$")
+_PREFIX_FAMILY = {
+    "spd": "speed",
+    "mv": "max_velocity",
+    "rr": "race_readiness",
+    "se": "speed_endurance",
+    "an": "anaerobic_capacity",
+    "ap": "aerobic_power",
+    "thr": "threshold",
+    "aer": "aerobic",
+}
+_GOAL_KEYS = ("goal_mark", "goal_time", "goal_800", "goal")
+_PACE_IN_USE_KEYS = ("pace_in_use_seconds", "pace_in_use")
+_START_KEYS = ("start", "start_date")
+_GOAL_DATE_KEYS = ("goal_date",)
+_CURRENT_KEYS = ("current_mark", "profile_mark", "current_800")
 
 ROOT = Path(__file__).resolve().parent.parent
 PROFILE_MARK_PATH = ROOT / "rio" / "v0.1" / "goal.yml"
@@ -120,30 +138,40 @@ def classify(payload: dict | list, athlete: object = None, on: object = None) ->
         return _kept(_result("unsure", ["rest_missing"]), merged, original, laps, None, None)
 
     ratios, reference_s = _ratios_against_reference(laps, payload, athlete, on)
-    anaerobic = _anaerobic_codes(laps, ratios)
-    threshold = _threshold_codes(laps, ratios, reference_s)
+    bases = _classification_bases(payload, athlete, on, reference_s)
+    short_ratios = _ratios_against_seconds(laps, bases["short_s"])
+    quality_ratios = _ratios_against_seconds(laps, bases["quality_s"])
+    quality_s = bases["quality_s"]
+    planned = _planned_family(laps, payload, athlete, on, bases)
+    if planned is not None:
+        return _kept(planned, merged, original, laps, ratios, reference_s)
+    anaerobic = _anaerobic_codes(laps, quality_ratios)
+    threshold = _threshold_codes(laps, quality_ratios, quality_s)
     matched: list[dict] = []
     pace = get_pace_config()
     rest = pace.classification["rest"]
+    rr_codes = _race_readiness_rep_codes(laps, quality_ratios, bases)
 
     # Work steps are 30–150 m, rest is at least 90 s, pace is at or faster
-    # than the race-rep floor against the reference 800.
+    # than the race-rep floor against the short-rep basis.
     if (
         len(laps) >= 2
         and _share_in_range(laps, 30, 150)
         and _rest_at_least(_rep_rests(laps), rest["max_velocity_min_s"])
-        and ratios is not None
-        and _share_true(ratio <= float(pace.race_rep_floor) + 1e-9 for ratio in ratios)
+        and short_ratios is not None
+        and _share_true(ratio <= float(pace.race_rep_floor) + 1e-9 for ratio in short_ratios)
     ):
         matched.append(_result("max_velocity", ["work_30_150m", "rest_ge_90s", "pace_mv_ratio"]))
 
-    # Work steps are 150–300 m, rest is at least 2 minutes, pace is near the reference 800.
+    # Work steps are 150–300 m, rest is at least 2 minutes, pace is near the
+    # short-rep basis. Race-readiness reps with rest at least 150 s win.
     if (
         len(laps) >= 2
         and _share_in_range(laps, 150, 300)
         and _rest_at_least(_rep_rests(laps), rest["speed_min_s"])
-        and ratios is not None
-        and _share_near_reference(ratios)
+        and short_ratios is not None
+        and _share_near_reference(short_ratios)
+        and rr_codes is None
     ):
         matched.append(
             _result(
@@ -152,7 +180,7 @@ def classify(payload: dict | list, athlete: object = None, on: object = None) ->
             )
         )
 
-    # Work steps are 300–500 m, rest is 60–120 seconds, pace is near the reference 800.
+    # Work steps are 300–500 m, rest is 60–120 seconds, pace is near the pace in use.
     if (
         len(laps) >= 2
         and _share_in_range(laps, 300, 500)
@@ -161,8 +189,8 @@ def classify(payload: dict | list, athlete: object = None, on: object = None) ->
             rest["speed_endurance_min_s"],
             rest["speed_endurance_max_s"],
         )
-        and ratios is not None
-        and _share_near_reference(ratios)
+        and quality_ratios is not None
+        and _share_near_reference(quality_ratios)
     ):
         matched.append(
             _result(
@@ -181,8 +209,8 @@ def classify(payload: dict | list, athlete: object = None, on: object = None) ->
     if (
         len(laps) >= 2
         and _share_in_range(laps, 600, 1000)
-        and ratios is not None
-        and _share_aerobic_power(ratios, reference_s)
+        and quality_ratios is not None
+        and _share_aerobic_power(quality_ratios, quality_s)
         and anaerobic is None
         and threshold is None
     ):
@@ -191,6 +219,9 @@ def classify(payload: dict | list, athlete: object = None, on: object = None) ->
     # Cruise reps at the threshold line. Longer than a straight 800.
     if threshold is not None:
         matched.append(_result("threshold", threshold))
+
+    if rr_codes is not None:
+        matched.append(_result("race_readiness", rr_codes))
 
     # One continuous easy run. The easy cutoff is the shared band.
     easy_codes = _easy_reason_codes(laps, ratios)
@@ -251,6 +282,286 @@ def _ratios_against_reference(
         seconds = Decimal(str(seconds))
     pace = float(seconds) / 800.0
     return _pace_ratios(laps, pace), seconds
+
+
+def _ratios_against_seconds(laps: list[dict], seconds: Decimal | float) -> list[float] | None:
+    if seconds is None:
+        return None
+    pace = float(seconds) / 800.0
+    return _pace_ratios(laps, pace)
+
+
+def _classification_bases(
+    payload: object,
+    athlete: object,
+    on: object,
+    reference_s: Decimal,
+) -> dict:
+    """Goal for short reps, pace in use for the other quality families."""
+    goal_s = _mark_seconds(_first_field(payload, athlete, _GOAL_KEYS))
+    pace_in_use = _seconds_field(_first_field(payload, athlete, _PACE_IN_USE_KEYS))
+    quality_s = pace_in_use if pace_in_use is not None else reference_s
+    short_s = goal_s if goal_s is not None else reference_s
+    current = _first_field(payload, athlete, _CURRENT_KEYS)
+    start = _first_field(payload, athlete, _START_KEYS)
+    goal_date = _first_field(payload, athlete, _GOAL_DATE_KEYS)
+    day = on if on is not None else _payload_day(payload)
+    return {
+        "reference_s": reference_s,
+        "goal_s": goal_s,
+        "quality_s": quality_s,
+        "short_s": short_s,
+        "current_mark": current,
+        "start": start,
+        "goal_date": goal_date,
+        "day": day,
+        "pace_in_use": pace_in_use,
+    }
+
+
+def _first_field(payload: object, athlete: object, keys: tuple[str, ...]):
+    for source in (athlete, payload, _athlete_from_payload(payload) if isinstance(payload, dict) else None):
+        if not isinstance(source, dict):
+            continue
+        for key in keys:
+            if key in source and source.get(key) not in (None, ""):
+                return source.get(key)
+    return None
+
+
+def _mark_seconds(value: object) -> Decimal | None:
+    if value is None or value == "":
+        return None
+    try:
+        return parse_mark(value)
+    except (TypeError, ValueError):
+        try:
+            seconds = Decimal(str(value))
+        except Exception:
+            return None
+        if seconds <= 0:
+            return None
+        return seconds
+
+
+def _seconds_field(value: object) -> Decimal | None:
+    if value is None or value == "" or isinstance(value, bool):
+        return None
+    try:
+        seconds = value if isinstance(value, Decimal) else Decimal(str(value))
+    except Exception:
+        return None
+    if not seconds.is_finite() or seconds <= 0:
+        return None
+    return seconds
+
+
+def _planned_template_id(payload: object) -> str | None:
+    if not isinstance(payload, dict):
+        return None
+    raw = payload.get("planned_template_id")
+    if not isinstance(raw, str):
+        return None
+    text = raw.strip()
+    return text or None
+
+
+def _planned_family(
+    laps: list[dict],
+    payload: object,
+    athlete: object,
+    on: object,
+    bases: dict,
+) -> dict | None:
+    """Return the planned family when the recorded laps fit that session."""
+    template_id = _planned_template_id(payload)
+    if template_id is None:
+        return None
+    prefix = template_id.split("_", 1)[0]
+    family = _PREFIX_FAMILY.get(prefix)
+    if family is None:
+        return None
+    recipe = workout_recipe(template_id)
+    if recipe is None:
+        return None
+    if not _laps_fit_recipe(laps, recipe):
+        return None
+    if not _paces_fit_planned(laps, recipe, family, payload, athlete, on, bases):
+        return None
+    return _result(family, ["matches_planned_session"])
+
+
+def _laps_fit_recipe(laps: list[dict], recipe: dict) -> bool:
+    distances = recipe.get("distances")
+    if not isinstance(distances, list) or not distances or not laps:
+        return False
+    if abs(len(laps) - len(distances)) > 1:
+        return False
+    share = float(get_pace_config().classification_tolerance_share)
+    paired = min(len(laps), len(distances))
+    for index in range(paired):
+        got = laps[index].get("distance_m")
+        want = distances[index]
+        if got is None or want is None or float(want) <= 0:
+            return False
+        if abs(float(got) - float(want)) > float(want) * share + 1e-9:
+            return False
+    rest_want = recipe.get("rest_seconds")
+    if rest_want is None:
+        return False
+    if recipe.get("continuous") is True:
+        return True
+    rests = _rep_rests(laps)
+    if not rests:
+        return False
+    slack = max(float(rest_want) * share, 5.0)
+    return all(abs(float(value) - float(rest_want)) <= slack + 1e-9 for value in rests)
+
+
+def _paces_fit_planned(
+    laps: list[dict],
+    recipe: dict,
+    family: str,
+    payload: object,
+    athlete: object,
+    on: object,
+    bases: dict,
+) -> bool:
+    targets = _prescribed_targets(recipe, payload, athlete, on, bases)
+    share = float(get_pace_config().classification_tolerance_share)
+    if targets is not None and len(targets) == len(laps):
+        if all(
+            laps[index].get("seconds") is not None
+            and abs(float(laps[index]["seconds"]) - float(targets[index]))
+            <= float(targets[index]) * share + 1e-9
+            for index in range(len(laps))
+        ):
+            return True
+    return _paces_in_family_band(laps, recipe, family, bases)
+
+
+def _prescribed_targets(
+    recipe: dict,
+    payload: object,
+    athlete: object,
+    on: object,
+    bases: dict,
+) -> list[float] | None:
+    current = bases.get("current_mark")
+    goal = bases.get("goal_s")
+    start = bases.get("start")
+    goal_date = bases.get("goal_date")
+    day = on if on is not None else bases.get("day")
+    if current is None or goal is None or start is None or goal_date is None or day is None:
+        return None
+    try:
+        times = workout_times(
+            recipe.get("template_id"),
+            current_mark=current,
+            goal_mark=goal,
+            start=start,
+            goal_date=goal_date,
+            on=day,
+            pace_in_use_seconds=bases.get("pace_in_use") or bases.get("quality_s"),
+        )
+    except (TypeError, ValueError):
+        return None
+    if not isinstance(times, dict):
+        return None
+    rows = times.get("reps")
+    if not isinstance(rows, list) or not rows:
+        return None
+    found = []
+    for row in rows:
+        if not isinstance(row, dict) or row.get("seconds") is None:
+            return None
+        found.append(float(row["seconds"]))
+    return found
+
+
+def _paces_in_family_band(laps: list[dict], recipe: dict, family: str, bases: dict) -> bool:
+    prefix = str(recipe.get("family") or "")
+    basis = bases["short_s"] if prefix in ("spd", "mv") else bases["quality_s"]
+    ratios = _ratios_against_seconds(laps, basis)
+    if ratios is None:
+        return False
+    pace = get_pace_config()
+    share = float(pace.classification_tolerance_share)
+    if family == "max_velocity":
+        return _share_true(ratio <= float(pace.race_rep_floor) + 1e-9 for ratio in ratios)
+    if family in ("speed", "speed_endurance", "race_readiness"):
+        if family == "race_readiness":
+            return _share_true(_race_pace_ratio(ratio) for ratio in ratios)
+        return _share_near_reference(ratios)
+    if family == "anaerobic_capacity":
+        return _share_on_target(ratios, pace.bands["anaerobic"])
+    if family == "aerobic_power":
+        return _share_aerobic_power(ratios, basis)
+    if family == "threshold":
+        return _share_on_target(ratios, family_fraction("thr", basis))
+    if family == "aerobic":
+        cutoff = float(pace.easy_cutoff)
+        return all(ratio + 1e-9 >= cutoff for ratio in ratios)
+    target = family_fraction(prefix, basis) if prefix else None
+    if target is None:
+        return False
+    return _share_true(abs(ratio - float(target)) <= float(target) * share + 1e-9 for ratio in ratios)
+
+
+def _race_pace_ratio(ratio: float) -> bool:
+    """Race pace sits inside the 3% classification share of the race basis."""
+    share = float(get_pace_config().classification_tolerance_share)
+    center = _race_center()
+    return abs(ratio - center) <= center * share + 1e-9
+
+
+def _race_basis_seconds(laps: list[dict], bases: dict) -> Decimal:
+    quality_s = bases.get("quality_s") or bases.get("reference_s")
+    goal_s = bases.get("goal_s")
+    start = bases.get("current_mark")
+    start_s = _mark_seconds(start) if start is not None else None
+    if start_s is None:
+        start_s = bases.get("reference_s")
+    meters = None
+    if laps and laps[0].get("distance_m") is not None:
+        meters = int(round(float(laps[0]["distance_m"])))
+    if goal_s is None or start_s is None or meters is None or quality_s is None:
+        return quality_s
+    try:
+        return rep_basis(
+            "rr",
+            meters,
+            start_seconds=start_s,
+            goal_seconds=goal_s,
+            today_seconds=quality_s if isinstance(quality_s, Decimal) else Decimal(str(quality_s)),
+        )
+    except (TypeError, ValueError):
+        return quality_s
+
+
+def _race_readiness_rep_codes(
+    laps: list[dict],
+    ratios: list[float] | None,
+    bases: dict,
+) -> list[str] | None:
+    if len(laps) < 2:
+        return None
+    if not _rest_at_least(_rep_rests(laps), 150):
+        return None
+    in_200_500 = _share_in_range(laps, 200, 500)
+    in_150_500 = _share_in_range(laps, 150, 500)
+    if not in_200_500 and not in_150_500:
+        return None
+    basis = _race_basis_seconds(laps, bases)
+    pace_ratios = _ratios_against_seconds(laps, basis)
+    if pace_ratios is None:
+        pace_ratios = ratios
+    if pace_ratios is None or not _share_true(_race_pace_ratio(ratio) for ratio in pace_ratios):
+        return None
+    if in_200_500:
+        return ["work_200_500m", "rest_ge_150s", "pace_race"]
+    # 150 m race-readiness reps stay eligible only with long rest and race pace.
+    return ["work_150_500m", "rest_ge_150s", "pace_race"]
 
 
 def _athlete_from_payload(payload: object) -> dict | None:
@@ -415,23 +726,27 @@ def _all_aerobic_power(ratios: list[float], reference_s: Decimal | float) -> boo
     The line is family_fraction for aerobic power at the reference 800.
     A ratio inside the threshold band is not aerobic power.
     """
-    line = float(family_fraction("ap", reference_s))
-    threshold = float(family_fraction("thr", reference_s))
-    share = float(get_pace_config().classification_tolerance_share)
-    near = _race_center() + NEAR_REFERENCE_TOLERANCE
-    stop = threshold * (1.0 - share)
-    return all(ratio > near and ratio + 1e-9 >= line and ratio < stop for ratio in ratios)
+    return all(_ratio_is_aerobic_power(ratio, reference_s) for ratio in ratios)
 
 
 def _share_aerobic_power(ratios: list[float], reference_s: Decimal | float) -> bool:
+    return _share_true(_ratio_is_aerobic_power(ratio, reference_s) for ratio in ratios)
+
+
+def _ratio_is_aerobic_power(ratio: float, reference_s: Decimal | float) -> bool:
+    """Fast edge is 3% under the AP line, outside anaerobic and race pace."""
     line = float(family_fraction("ap", reference_s))
     threshold = float(family_fraction("thr", reference_s))
     share = float(get_pace_config().classification_tolerance_share)
     near = _race_center() + NEAR_REFERENCE_TOLERANCE
     stop = threshold * (1.0 - share)
-    return _share_true(
-        ratio > near and ratio + 1e-9 >= line and ratio < stop for ratio in ratios
-    )
+    fast = line * (1.0 - share)
+    anaerobic = float(get_pace_config().bands["anaerobic"])
+    if abs(ratio - anaerobic) <= anaerobic * share + 1e-9:
+        return False
+    if abs(ratio - _race_center()) <= NEAR_REFERENCE_TOLERANCE + 1e-9:
+        return False
+    return ratio > near and ratio + 1e-9 >= fast and ratio < stop
 
 
 def _aerobic_power_codes() -> list[str]:

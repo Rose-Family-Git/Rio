@@ -790,13 +790,13 @@ def session_laps(day: str, body: LapsBody, request: Request) -> dict:
 
     try:
         store = store_for(request.app)
-        _sessions, athlete = season_pair(
+        sessions, athlete = season_pair(
             request.app.state.directory,
             store,
             who.user_id,
             None,
         )
-        view = save_day_laps(store, who.user_id, day, body.splits, athlete)
+        view = save_day_laps(store, who.user_id, day, body.splits, athlete, sessions)
     except (ApiError, IntervalsStoreError):
         raise ApiError(503, "Those laps could not be saved.") from None
     if not isinstance(view, dict):
@@ -827,7 +827,7 @@ def _attach_device_laps(request: Request, who, season, found: dict, *, undo: boo
 
     try:
         store = store_for(request.app)
-        _sessions, athlete = season_pair(
+        sessions, athlete = season_pair(
             request.app.state.directory,
             store,
             who.user_id,
@@ -835,7 +835,7 @@ def _attach_device_laps(request: Request, who, season, found: dict, *, undo: boo
         )
         day = str(found.get("date") or "")
         stored = stored_read_for_day(store, who.user_id, day)
-        view = session_device_view(store, who.user_id, day, athlete, undo=undo)
+        view = session_device_view(store, who.user_id, day, athlete, undo=undo, sessions=sessions)
     except (ApiError, IntervalsStoreError):
         return
     except Exception:
@@ -863,7 +863,7 @@ def _persist_device_read(request: Request, who, found: dict, *, undo: bool) -> N
 
     try:
         store = store_for(request.app)
-        _sessions, athlete = season_pair(
+        sessions, athlete = season_pair(
             request.app.state.directory,
             store,
             who.user_id,
@@ -875,6 +875,7 @@ def _persist_device_read(request: Request, who, found: dict, *, undo: bool) -> N
             str(found.get("date") or ""),
             athlete,
             undo=undo,
+            sessions=sessions,
         )
     except (ApiError, IntervalsStoreError):
         return

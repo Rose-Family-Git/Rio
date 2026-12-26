@@ -215,8 +215,8 @@ def test_a_runner_five_percent_off_any_goal_keeps_race_pace_labels() -> None:
             found = reference_800(athlete, ON)
             if found["seconds"] != ref:
                 raise AssertionError((goal, factor, found))
-            if _family(_session(6, 250, _seconds(ref, 250), 180), athlete) != "speed":
-                raise AssertionError((goal, factor, "speed"))
+            if _family(_session(6, 250, _seconds(ref, 250), 180), athlete) != "race_readiness":
+                raise AssertionError((goal, factor, "race readiness"))
             if _family(_session(6, 400, _seconds(ref, 400), 90), athlete) != "speed_endurance":
                 raise AssertionError((goal, factor, "speed endurance"))
             if _family(_session(1, 800, _seconds(ref, 800), 0), athlete) != "race_readiness":

@@ -99,9 +99,11 @@ def test_synthetic_file_uses_the_same_fields() -> None:
         raise AssertionError(recovery["prose"])
     if autosplit["laps"] != [_work(None)] * 6:
         raise AssertionError(autosplit["laps"])
-    if autosplit["classification"] != REST_MISSING:
+    if autosplit["classification"]["family"] == "unsure" or "rest_missing" in autosplit["classification"]["reason_codes"]:
         raise AssertionError(autosplit["classification"])
-    if "unsure" not in autosplit["prose"].lower() or "rest" not in autosplit["prose"].lower():
+    if "auto_laps_merged" not in autosplit["classification"]["reason_codes"]:
+        raise AssertionError(autosplit["classification"])
+    if "unsure" in autosplit["prose"].lower():
         raise AssertionError(autosplit["prose"])
     for payload in (recovery_payload, autosplit_payload):
         if set(payload) - {"intervals", "date"}:

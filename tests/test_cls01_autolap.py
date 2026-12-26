@@ -64,10 +64,12 @@ def test_uneven_auto_laps_are_not_merged() -> None:
     laps = _km_laps()
     laps[4]["seconds"] = 300
     merged, changed = merge_auto_laps(laps)
-    if changed or len(merged) != 10:
+    if not changed or len(merged) != 1:
         raise AssertionError(merged)
     result = classify({"intervals": laps, "date": ON.isoformat()}, ATHLETE, ON)
-    if "auto_laps_merged" in (result.get("reason_codes") or []):
+    if "auto_laps_merged" not in (result.get("reason_codes") or []):
+        raise AssertionError(result)
+    if result["family"] not in ("aerobic", "steady", "tempo", "long_run", "threshold"):
         raise AssertionError(result)
 
 

@@ -324,6 +324,8 @@ def test_import_uses_the_open_season_and_a_synced_run_is_not_the_anchor(monkeypa
     sessions, athlete = season_pair(directory, store, OWNER, date(2026, 6, 2))
     if athlete is None or athlete.get("profile_mark") != "2:10.0" or "goal_time" in athlete:
         raise AssertionError(athlete)
+    if athlete.get("goal_mark") != "1:40.0" or athlete.get("goal_date") != "2026-12-01":
+        raise AssertionError(athlete)
     if not sessions or sessions[0]["template_id"] != "aer_8000_r0_x1":
         raise AssertionError(sessions)
     before = list(efforts)

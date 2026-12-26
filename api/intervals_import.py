@@ -16,6 +16,7 @@ from datetime import date
 
 from api.activity_dedupe import is_strava_stub
 from api.intervals_config import CREDENTIAL_NAMES, configured, credential
+from api.intervals_season import athlete_on
 from engines.classify import classify
 from engines.normalize import normalize
 from engines.pace import reference_800
@@ -53,7 +54,18 @@ _RUN = "Run"
 _ID = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_-]{0,79}$")
 _DATE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 _SCORE_KEYS = ("score", "probability", "readiness", "readiness_score")
-_ATHLETE_KEYS = ("profile_mark", "current_mark", "current_800", "efforts", "marks")
+_ATHLETE_KEYS = (
+    "profile_mark",
+    "current_mark",
+    "current_800",
+    "efforts",
+    "marks",
+    "goal_mark",
+    "goal_time",
+    "pace_in_use_seconds",
+    "start_date",
+    "goal_date",
+)
 _TEMPLATE_LIMIT = 80
 _SPLIT_LIMIT = 40
 REASON_REFERENCE = "reference_missing"
@@ -185,7 +197,7 @@ def import_activities(
         fresh.append(row)
     _assign(fresh, sessions, stored)
     who = _athlete(athlete)
-    results = [_finish(row, who) for row in fresh]
+    results = [_finish(row, who, sessions) for row in fresh]
     if results:
         put_activities(store, user_id, [_stored_row(row) for row in results])
         if getattr(store, "rio_hr_columns_missing", False) is True:
@@ -197,15 +209,16 @@ def import_activities(
     return [_public(row) for row in results]
 
 
-def _finish(row: dict, athlete: dict | None) -> dict:
+def _finish(row: dict, athlete: dict | None, sessions: list | None = None) -> dict:
     """Classify through the reference 800. A missing reference stores the row unlabeled."""
     done = dict(row)
     payload = _payload(done)
-    if athlete is None or payload is None:
-        done["classification"] = _unsure(REASON_REFERENCE if athlete is None else "no_pattern")
+    who = athlete_on(athlete, done.get("date")) if athlete is not None else None
+    if who is None or payload is None:
+        done["classification"] = _unsure(REASON_REFERENCE if who is None else "no_pattern")
         return done
     try:
-        found = reference_800(athlete, done["date"])
+        found = reference_800(who, done["date"])
     except (TypeError, ValueError):
         done["classification"] = _unsure(REASON_REFERENCE)
         return done
@@ -217,7 +230,8 @@ def _finish(row: dict, athlete: dict | None) -> dict:
     if done.get("auto_laps_undo") is True:
         payload = dict(payload)
         payload["auto_laps_undo"] = True
-    labeled = classify(payload, athlete, done["date"])
+    payload = _with_planned_template(payload, done, sessions)
+    labeled = classify(payload, who, done["date"])
     done["classification"] = {
         "family": labeled.get("family"),
         "reason_codes": list(labeled.get("reason_codes") or []),
@@ -253,6 +267,44 @@ def _payload(row: dict) -> dict | None:
         "rest_s": 0,
         "date": row["date"],
     }
+
+
+def _planned_template_id(row: dict, sessions: list | None, day: str) -> str | None:
+    """The stored match, else the planned session on this day."""
+    stored = row.get("template_id")
+    if isinstance(stored, str) and stored.strip() and (row.get("matched") is True or "matched" not in row):
+        text = stored.strip()
+        if text and len(text) <= _TEMPLATE_LIMIT:
+            return text
+    if not isinstance(day, str) or len(day) < 10:
+        return None
+    want = day[:10]
+    for session in sessions or []:
+        if not isinstance(session, dict):
+            continue
+        session_day = session.get("date")
+        template = session.get("template_id")
+        if not isinstance(session_day, str) or session_day[:10] != want:
+            continue
+        if not isinstance(template, str):
+            continue
+        text = template.strip()
+        if text and len(text) <= _TEMPLATE_LIMIT:
+            return text
+    return None
+
+
+def _with_planned_template(payload: dict | None, row: dict, sessions: list | None = None) -> dict | None:
+    """Pass the matched planned template into classification."""
+    if not isinstance(payload, dict):
+        return payload
+    if row.get("matched") is False:
+        return payload
+    template = _planned_template_id(row, sessions, str(row.get("date") or payload.get("date") or ""))
+    if template:
+        payload = dict(payload)
+        payload["planned_template_id"] = template
+    return payload
 
 
 def _assign(rows: list[dict], sessions: list | None, stored: dict) -> None:
@@ -482,9 +534,38 @@ def _splits(raw: object) -> list:
             step["wkt_step"] = wkt_step
         if item.get("manual") is True or trigger == 0:
             step["trigger"] = 0
+        rest = _split_rest(item)
+        if rest is not None:
+            step["rest_s"] = rest
         if step:
             steps.append(step)
     return steps
+
+
+def _split_rest(item: dict):
+    """Copy a stored rest, including zero. A missing rest stays off the split."""
+    for key in ("rest_s", "rest", "rest_seconds", "recovery_s"):
+        if key not in item:
+            continue
+        value = item.get(key)
+        if isinstance(value, bool) or value is None:
+            continue
+        if isinstance(value, str):
+            text = value.strip()
+            if not text:
+                continue
+            try:
+                value = float(text)
+            except ValueError:
+                continue
+        if not isinstance(value, (int, float)):
+            continue
+        if value != value or value < 0:
+            continue
+        if isinstance(value, int) or value == int(value):
+            return int(value)
+        return value
+    return None
 
 
 def _lap_index(value: object) -> int | None:
@@ -661,7 +742,15 @@ def _row_on_day(store, user_id: str, day: str) -> dict | None:
     return None
 
 
-def session_device_view(store, user_id: str, day: str, athlete: object, *, undo: bool = False) -> dict | None:
+def session_device_view(
+    store,
+    user_id: str,
+    day: str,
+    athlete: object,
+    *,
+    undo: bool = False,
+    sessions: list | None = None,
+) -> dict | None:
     """Lap roles and the classification for one day's hub or upload row."""
     if not isinstance(day, str) or len(day) < 10:
         return None
@@ -696,7 +785,8 @@ def session_device_view(store, user_id: str, day: str, athlete: object, *, undo:
     payload = {"intervals": chosen.get("splits"), "date": day[:10]}
     if undo:
         payload["auto_laps_undo"] = True
-    who = _athlete(athlete)
+    payload = _with_planned_template(payload, chosen, sessions) or payload
+    who = athlete_on(_athlete(athlete), day[:10])
     labeled = classify(payload, who, day[:10]) if who is not None else _unsure("no_pattern")
     codes = list(labeled.get("reason_codes") or [])
     stored = chosen.get("classification") if isinstance(chosen.get("classification"), dict) else None
@@ -732,9 +822,17 @@ def stored_read_for_day(store, user_id: str, day: str) -> dict | None:
     }
 
 
-def persist_day_classification(store, user_id: str, day: str, athlete: object, *, undo: bool = False) -> dict | None:
+def persist_day_classification(
+    store,
+    user_id: str,
+    day: str,
+    athlete: object,
+    *,
+    undo: bool = False,
+    sessions: list | None = None,
+) -> dict | None:
     """Recompute the stored classification for the hub row on this day."""
-    view = session_device_view(store, user_id, day, athlete, undo=undo)
+    view = session_device_view(store, user_id, day, athlete, undo=undo, sessions=sessions)
     if not isinstance(view, dict):
         return None
     ident = view.get("activity_id")
@@ -764,11 +862,18 @@ def confirm_read(store, user_id: str, activity_id: str) -> dict | None:
     return kept
 
 
-def save_day_laps(store, user_id: str, day: str, splits: object, athlete: object) -> dict | None:
+def save_day_laps(
+    store,
+    user_id: str,
+    day: str,
+    splits: object,
+    athlete: object,
+    sessions: list | None = None,
+) -> dict | None:
     """Store edited laps, then recompute and store the classification."""
     if not isinstance(splits, list) or not splits:
         return None
-    view = session_device_view(store, user_id, day, athlete, undo=True)
+    view = session_device_view(store, user_id, day, athlete, undo=True, sessions=sessions)
     if not isinstance(view, dict):
         return None
     ident = view.get("activity_id")
@@ -793,7 +898,7 @@ def save_day_laps(store, user_id: str, day: str, splits: object, athlete: object
     if not cleaned:
         return None
     _rewrite_activity(store, user_id, ident, {"splits": cleaned})
-    return persist_day_classification(store, user_id, day, athlete, undo=True)
+    return persist_day_classification(store, user_id, day, athlete, undo=True, sessions=sessions)
 
 
 def _rewrite_activity(store, user_id: str, activity_id: str, updates: dict) -> None:
