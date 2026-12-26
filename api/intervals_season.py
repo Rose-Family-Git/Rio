@@ -4,17 +4,21 @@
 
 This is the same pair the Strava recent sync already uses: planned
 sessions from the open plan, and the profile mark plus committed 800s
-that reference_800 reads. A goal time is not copied. A missing season
-returns no sessions and no athlete, and the hub row is still stored.
+that reference_800 reads. Classification also reads the season goal,
+start, goal date, and the pace in use. A missing season returns no
+sessions and no athlete, and the hub row is still stored.
 """
 
 from __future__ import annotations
 
 from datetime import date, datetime
+from decimal import Decimal
+
+from ui.season_efforts import pace_kwargs_for
 
 
 def season_pair(directory, store, user_id: str, today: object = None) -> tuple[list | None, dict | None]:
-    """Planned sessions, and the athlete fields reference_800 reads.
+    """Planned sessions, and the athlete fields classification reads.
 
     (None, None) means there is nothing to match or classify against.
     The plan is not written.
@@ -29,8 +33,19 @@ def season_pair(directory, store, user_id: str, today: object = None) -> tuple[l
     if chosen is None:
         return None, None
     sessions = _sessions(chosen.get("plan"))
-    athlete = _athlete(chosen)
+    athlete = _athlete(chosen, on)
     return (sessions or None), athlete
+
+
+def athlete_on(athlete: object, on: object) -> dict | None:
+    """Copy the season athlete and set the pace in use for this date."""
+    if not isinstance(athlete, dict):
+        return None
+    who = dict(athlete)
+    pace = _pace_in_use_seconds(who, on)
+    if pace is not None:
+        who["pace_in_use_seconds"] = pace
+    return who
 
 
 def _rows(directory, store, user_id: str) -> list:
@@ -100,8 +115,8 @@ def _sessions(plan: object) -> list:
     return found
 
 
-def _athlete(row: dict) -> dict | None:
-    """Profile mark and committed 800s. The goal time is not included."""
+def _athlete(row: dict, on: date) -> dict | None:
+    """Profile mark, committed 800s, and the season fields classification reads."""
     athlete: dict = {}
     mark = row.get("current_time")
     if isinstance(mark, str) and mark.strip():
@@ -109,9 +124,46 @@ def _athlete(row: dict) -> dict | None:
     efforts = _efforts(row.get("actuals"))
     if efforts:
         athlete["efforts"] = efforts
-    if not athlete:
+    goal = row.get("goal_time")
+    if isinstance(goal, str) and goal.strip():
+        athlete["goal_mark"] = goal.strip()
+    start = row.get("start_date")
+    if isinstance(start, str) and start.strip():
+        athlete["start_date"] = start.strip()[:10]
+    goal_date = row.get("goal_date")
+    if isinstance(goal_date, str) and goal_date.strip():
+        athlete["goal_date"] = goal_date.strip()[:10]
+    stored_pace = row.get("pace_in_use_seconds")
+    if stored_pace not in (None, ""):
+        athlete["pace_in_use_seconds"] = stored_pace
+    else:
+        pace = _pace_in_use_seconds(athlete, on)
+        if pace is not None:
+            athlete["pace_in_use_seconds"] = pace
+    if not athlete.get("profile_mark") and not athlete.get("efforts"):
         return None
     return athlete
+
+
+def _pace_in_use_seconds(athlete: dict, on: object) -> Decimal | None:
+    start_mark = athlete.get("profile_mark") or athlete.get("current_mark")
+    goal_mark = athlete.get("goal_mark") or athlete.get("goal_time")
+    start = athlete.get("start_date") or athlete.get("start")
+    goal_date = athlete.get("goal_date")
+    if not start_mark or not goal_mark or not start or not goal_date:
+        return None
+    found = pace_kwargs_for(
+        start_mark=start_mark,
+        goal_mark=goal_mark,
+        start=start,
+        goal_date=goal_date,
+        on=on,
+        efforts=athlete.get("efforts"),
+    )
+    pace = found.get("pace_in_use_seconds")
+    if isinstance(pace, Decimal):
+        return pace
+    return None
 
 
 def _efforts(actuals: object) -> list:

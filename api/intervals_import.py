@@ -16,6 +16,7 @@ from datetime import date
 
 from api.activity_dedupe import is_strava_stub
 from api.intervals_config import CREDENTIAL_NAMES, configured, credential
+from api.intervals_season import athlete_on
 from engines.classify import classify
 from engines.normalize import normalize
 from engines.pace import reference_800
@@ -196,7 +197,7 @@ def import_activities(
         fresh.append(row)
     _assign(fresh, sessions, stored)
     who = _athlete(athlete)
-    results = [_finish(row, who) for row in fresh]
+    results = [_finish(row, who, sessions) for row in fresh]
     if results:
         put_activities(store, user_id, [_stored_row(row) for row in results])
         if getattr(store, "rio_hr_columns_missing", False) is True:
@@ -208,15 +209,16 @@ def import_activities(
     return [_public(row) for row in results]
 
 
-def _finish(row: dict, athlete: dict | None) -> dict:
+def _finish(row: dict, athlete: dict | None, sessions: list | None = None) -> dict:
     """Classify through the reference 800. A missing reference stores the row unlabeled."""
     done = dict(row)
     payload = _payload(done)
-    if athlete is None or payload is None:
-        done["classification"] = _unsure(REASON_REFERENCE if athlete is None else "no_pattern")
+    who = athlete_on(athlete, done.get("date")) if athlete is not None else None
+    if who is None or payload is None:
+        done["classification"] = _unsure(REASON_REFERENCE if who is None else "no_pattern")
         return done
     try:
-        found = reference_800(athlete, done["date"])
+        found = reference_800(who, done["date"])
     except (TypeError, ValueError):
         done["classification"] = _unsure(REASON_REFERENCE)
         return done
@@ -228,8 +230,8 @@ def _finish(row: dict, athlete: dict | None) -> dict:
     if done.get("auto_laps_undo") is True:
         payload = dict(payload)
         payload["auto_laps_undo"] = True
-    payload = _with_planned_template(payload, done)
-    labeled = classify(payload, athlete, done["date"])
+    payload = _with_planned_template(payload, done, sessions)
+    labeled = classify(payload, who, done["date"])
     done["classification"] = {
         "family": labeled.get("family"),
         "reason_codes": list(labeled.get("reason_codes") or []),
@@ -254,29 +256,54 @@ def _payload(row: dict) -> dict | None:
         except (TypeError, ValueError):
             laps = []
         if any(isinstance(lap, dict) and lap.get("distance_m") for lap in laps):
-            return _with_planned_template(payload, row)
+            return payload
     distance = row.get("distance_m")
     seconds = row.get("moving_seconds")
     if distance is None or seconds is None:
         return None
-    return _with_planned_template(
-        {
-            "distance_m": distance,
-            "seconds": seconds,
-            "rest_s": 0,
-            "date": row["date"],
-        },
-        row,
-    )
+    return {
+        "distance_m": distance,
+        "seconds": seconds,
+        "rest_s": 0,
+        "date": row["date"],
+    }
 
 
-def _with_planned_template(payload: dict | None, row: dict) -> dict | None:
+def _planned_template_id(row: dict, sessions: list | None, day: str) -> str | None:
+    """The stored match, else the planned session on this day."""
+    stored = row.get("template_id")
+    if isinstance(stored, str) and stored.strip() and (row.get("matched") is True or "matched" not in row):
+        text = stored.strip()
+        if text and len(text) <= _TEMPLATE_LIMIT:
+            return text
+    if not isinstance(day, str) or len(day) < 10:
+        return None
+    want = day[:10]
+    for session in sessions or []:
+        if not isinstance(session, dict):
+            continue
+        session_day = session.get("date")
+        template = session.get("template_id")
+        if not isinstance(session_day, str) or session_day[:10] != want:
+            continue
+        if not isinstance(template, str):
+            continue
+        text = template.strip()
+        if text and len(text) <= _TEMPLATE_LIMIT:
+            return text
+    return None
+
+
+def _with_planned_template(payload: dict | None, row: dict, sessions: list | None = None) -> dict | None:
     """Pass the matched planned template into classification."""
     if not isinstance(payload, dict):
         return payload
-    if row.get("matched") is True and isinstance(row.get("template_id"), str) and row.get("template_id"):
+    if row.get("matched") is False:
+        return payload
+    template = _planned_template_id(row, sessions, str(row.get("date") or payload.get("date") or ""))
+    if template:
         payload = dict(payload)
-        payload["planned_template_id"] = row["template_id"]
+        payload["planned_template_id"] = template
     return payload
 
 
@@ -715,7 +742,15 @@ def _row_on_day(store, user_id: str, day: str) -> dict | None:
     return None
 
 
-def session_device_view(store, user_id: str, day: str, athlete: object, *, undo: bool = False) -> dict | None:
+def session_device_view(
+    store,
+    user_id: str,
+    day: str,
+    athlete: object,
+    *,
+    undo: bool = False,
+    sessions: list | None = None,
+) -> dict | None:
     """Lap roles and the classification for one day's hub or upload row."""
     if not isinstance(day, str) or len(day) < 10:
         return None
@@ -750,7 +785,8 @@ def session_device_view(store, user_id: str, day: str, athlete: object, *, undo:
     payload = {"intervals": chosen.get("splits"), "date": day[:10]}
     if undo:
         payload["auto_laps_undo"] = True
-    who = _athlete(athlete)
+    payload = _with_planned_template(payload, chosen, sessions) or payload
+    who = athlete_on(_athlete(athlete), day[:10])
     labeled = classify(payload, who, day[:10]) if who is not None else _unsure("no_pattern")
     codes = list(labeled.get("reason_codes") or [])
     stored = chosen.get("classification") if isinstance(chosen.get("classification"), dict) else None
@@ -786,9 +822,17 @@ def stored_read_for_day(store, user_id: str, day: str) -> dict | None:
     }
 
 
-def persist_day_classification(store, user_id: str, day: str, athlete: object, *, undo: bool = False) -> dict | None:
+def persist_day_classification(
+    store,
+    user_id: str,
+    day: str,
+    athlete: object,
+    *,
+    undo: bool = False,
+    sessions: list | None = None,
+) -> dict | None:
     """Recompute the stored classification for the hub row on this day."""
-    view = session_device_view(store, user_id, day, athlete, undo=undo)
+    view = session_device_view(store, user_id, day, athlete, undo=undo, sessions=sessions)
     if not isinstance(view, dict):
         return None
     ident = view.get("activity_id")
@@ -818,11 +862,18 @@ def confirm_read(store, user_id: str, activity_id: str) -> dict | None:
     return kept
 
 
-def save_day_laps(store, user_id: str, day: str, splits: object, athlete: object) -> dict | None:
+def save_day_laps(
+    store,
+    user_id: str,
+    day: str,
+    splits: object,
+    athlete: object,
+    sessions: list | None = None,
+) -> dict | None:
     """Store edited laps, then recompute and store the classification."""
     if not isinstance(splits, list) or not splits:
         return None
-    view = session_device_view(store, user_id, day, athlete, undo=True)
+    view = session_device_view(store, user_id, day, athlete, undo=True, sessions=sessions)
     if not isinstance(view, dict):
         return None
     ident = view.get("activity_id")
@@ -847,7 +898,7 @@ def save_day_laps(store, user_id: str, day: str, splits: object, athlete: object
     if not cleaned:
         return None
     _rewrite_activity(store, user_id, ident, {"splits": cleaned})
-    return persist_day_classification(store, user_id, day, athlete, undo=True)
+    return persist_day_classification(store, user_id, day, athlete, undo=True, sessions=sessions)
 
 
 def _rewrite_activity(store, user_id: str, activity_id: str, updates: dict) -> None:

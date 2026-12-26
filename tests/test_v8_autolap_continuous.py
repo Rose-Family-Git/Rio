@@ -113,6 +113,17 @@ def test_recovery_on_the_last_auto_lap_of_a_rep_is_kept() -> None:
         raise AssertionError(merged)
 
 
+def test_explicit_zero_rest_is_kept_when_a_recovery_follows() -> None:
+    laps = [
+        {"role": "work", "distance_m": 400, "seconds": 80, "rest_s": 0},
+        {"role": "rest", "distance_m": 0, "seconds": 90},
+        {"role": "work", "distance_m": 400, "seconds": 80, "rest_s": 75},
+    ]
+    found = normalize({"intervals": laps})["laps"]
+    if len(found) != 2 or found[0].get("rest_s") != 0 or found[1].get("rest_s") != 75:
+        raise AssertionError(found)
+
+
 def test_import_copies_a_stored_rest() -> None:
     row = to_row(
         {

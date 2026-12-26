@@ -360,7 +360,8 @@ def _canonical_lap(raw: dict) -> dict:
 def _attach_rest(work: list[dict], raw: dict) -> None:
     if not work:
         return
-    if work[-1]["rest_s"] is not None:
+    rest_s = work[-1]["rest_s"]
+    if rest_s is not None:
         return
     seconds = _first_seconds(raw)
     if seconds is None:
