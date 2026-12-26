@@ -53,7 +53,18 @@ _RUN = "Run"
 _ID = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_-]{0,79}$")
 _DATE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 _SCORE_KEYS = ("score", "probability", "readiness", "readiness_score")
-_ATHLETE_KEYS = ("profile_mark", "current_mark", "current_800", "efforts", "marks")
+_ATHLETE_KEYS = (
+    "profile_mark",
+    "current_mark",
+    "current_800",
+    "efforts",
+    "marks",
+    "goal_mark",
+    "goal_time",
+    "pace_in_use_seconds",
+    "start_date",
+    "goal_date",
+)
 _TEMPLATE_LIMIT = 80
 _SPLIT_LIMIT = 40
 REASON_REFERENCE = "reference_missing"
@@ -217,6 +228,7 @@ def _finish(row: dict, athlete: dict | None) -> dict:
     if done.get("auto_laps_undo") is True:
         payload = dict(payload)
         payload["auto_laps_undo"] = True
+    payload = _with_planned_template(payload, done)
     labeled = classify(payload, athlete, done["date"])
     done["classification"] = {
         "family": labeled.get("family"),
@@ -242,17 +254,30 @@ def _payload(row: dict) -> dict | None:
         except (TypeError, ValueError):
             laps = []
         if any(isinstance(lap, dict) and lap.get("distance_m") for lap in laps):
-            return payload
+            return _with_planned_template(payload, row)
     distance = row.get("distance_m")
     seconds = row.get("moving_seconds")
     if distance is None or seconds is None:
         return None
-    return {
-        "distance_m": distance,
-        "seconds": seconds,
-        "rest_s": 0,
-        "date": row["date"],
-    }
+    return _with_planned_template(
+        {
+            "distance_m": distance,
+            "seconds": seconds,
+            "rest_s": 0,
+            "date": row["date"],
+        },
+        row,
+    )
+
+
+def _with_planned_template(payload: dict | None, row: dict) -> dict | None:
+    """Pass the matched planned template into classification."""
+    if not isinstance(payload, dict):
+        return payload
+    if row.get("matched") is True and isinstance(row.get("template_id"), str) and row.get("template_id"):
+        payload = dict(payload)
+        payload["planned_template_id"] = row["template_id"]
+    return payload
 
 
 def _assign(rows: list[dict], sessions: list | None, stored: dict) -> None:
@@ -482,9 +507,38 @@ def _splits(raw: object) -> list:
             step["wkt_step"] = wkt_step
         if item.get("manual") is True or trigger == 0:
             step["trigger"] = 0
+        rest = _split_rest(item)
+        if rest is not None:
+            step["rest_s"] = rest
         if step:
             steps.append(step)
     return steps
+
+
+def _split_rest(item: dict):
+    """Copy a stored rest, including zero. A missing rest stays off the split."""
+    for key in ("rest_s", "rest", "rest_seconds", "recovery_s"):
+        if key not in item:
+            continue
+        value = item.get(key)
+        if isinstance(value, bool) or value is None:
+            continue
+        if isinstance(value, str):
+            text = value.strip()
+            if not text:
+                continue
+            try:
+                value = float(text)
+            except ValueError:
+                continue
+        if not isinstance(value, (int, float)):
+            continue
+        if value != value or value < 0:
+            continue
+        if isinstance(value, int) or value == int(value):
+            return int(value)
+        return value
+    return None
 
 
 def _lap_index(value: object) -> int | None:
