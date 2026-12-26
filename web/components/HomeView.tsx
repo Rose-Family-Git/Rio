@@ -15,7 +15,7 @@ import { ReviewPrompt } from "./ReviewPrompt";
 import { StretchLink } from "./StretchLink";
 import { TrackArt } from "./TrackArt";
 import { ResultNumber } from "./ResultNumber";
-import { ApiError, api, isSignedOut, peekHome, previewing, stopPreview } from "@/lib/api";
+import { ApiError, api, isSignedOut, peekHome, previewing, stopPreview, termsRequired } from "@/lib/api";
 import { createSaveQueue } from "@/lib/save-queue";
 import { useAuth } from "@/lib/auth";
 import { takeIntroMark } from "@/lib/enter";
@@ -252,6 +252,7 @@ function HomeBody({ reviewsOn }: { reviewsOn: boolean }) {
     }
     void load(generated).catch((caught) => {
       if (isSignedOut(caught) && statusRef.current !== "in") return;
+      if (termsRequired(caught)) return;
       if (caught instanceof ApiError && caught.status === 403 && previewing()) {
         stopPreview();
         router.replace("/home");

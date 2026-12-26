@@ -120,7 +120,8 @@ test("layout C shows the roster, rep table, this week's runs, and health off", a
   await page.goto("/team");
   await expect(page.getByRole("heading", { name: "Team", exact: true })).toBeVisible();
   await expect(page.getByRole("link", { name: "Team" })).toHaveAttribute("aria-current", "page");
-  await expect(page.getByTestId("team-strava-note")).toHaveText("Strava runs stay on the athlete's account.");
+  await expect(page.getByTestId("team-strava-note")).toHaveCount(0);
+  await expect(page.getByText("Strava")).toHaveCount(0);
   await expect(page.getByRole("button", { name: /Ada/ })).toBeVisible();
   await expect(page.getByRole("button", { name: /Bo/ })).toBeVisible();
   const roster = page.getByTestId("team-roster");
@@ -133,7 +134,13 @@ test("layout C shows the roster, rep table, this week's runs, and health off", a
   await expect(page.getByRole("columnheader", { name: "Target" })).toBeVisible();
   await expect(page.getByRole("columnheader", { name: "Actual" })).toBeVisible();
   await expect(page.getByRole("columnheader", { name: "Rest" })).toBeVisible();
-  await expect(page.getByRole("cell", { name: "65.1 s" })).toBeVisible();
+  await expect(page.getByRole("cell", { name: "1:05.1" })).toBeVisible();
+  const tables = page.locator('[data-testid="team-reps"] table');
+  await expect(tables.first()).toBeVisible();
+  const named = await tables.evaluateAll((nodes) =>
+    nodes.every((node) => Boolean(node.querySelector("caption") || node.getAttribute("aria-labelledby"))),
+  );
+  expect(named).toBeTruthy();
   await expect(page.getByRole("heading", { name: "Runs this week" })).toBeVisible();
   await expect(page.getByText("No runs this week.")).toHaveCount(0);
   await expect(page.getByRole("cell", { name: "2026-12-01" })).toBeVisible();

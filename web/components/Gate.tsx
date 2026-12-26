@@ -21,7 +21,7 @@ function splashSkipped(): boolean {
 }
 
 export function Gate({ children }: { children: ReactNode }) {
-  const { status, athlete, refresh } = useAuth();
+  const { status, athlete, refresh, termsRequired } = useAuth();
   const router = useRouter();
   const root = useRef<HTMLDivElement>(null);
   const [splash, setSplash] = useState(true);
@@ -66,7 +66,7 @@ export function Gate({ children }: { children: ReactNode }) {
       return;
     }
     if (!athlete) return;
-    if (needsTerms(athlete)) return;
+    if (needsTerms(athlete) || termsRequired) return;
     let live = true;
     void destinationAfterSignIn(athlete)
       .then((path) => {
@@ -78,7 +78,7 @@ export function Gate({ children }: { children: ReactNode }) {
     return () => {
       live = false;
     };
-  }, [status, athlete, router, attempt]);
+  }, [status, athlete, router, attempt, termsRequired]);
 
   useEffect(() => {
     if (held) return;
@@ -148,7 +148,7 @@ export function Gate({ children }: { children: ReactNode }) {
     );
   }
 
-  if (status === "in" && needsTerms(athlete)) {
+  if (status === "in" && (needsTerms(athlete) || termsRequired)) {
     return <TermsGate />;
   }
 

@@ -1,4 +1,4 @@
-import { api, prefetchHome } from "./api.ts";
+import { api, prefetchHome, termsRequired } from "./api.ts";
 import { needsEasyPace, pathAfterSeason, rememberLanding } from "./landing.ts";
 import type { Athlete } from "./types.ts";
 import { offerWatchStep } from "./watch-step.ts";
@@ -66,7 +66,8 @@ async function resolveDestination(athlete: Athlete): Promise<AppPath> {
     // Wait for the Home GET so `/` can open Home without a grey skeleton.
     if (path === "/home") await homeWarm;
     return path;
-  } catch {
+  } catch (caught) {
+    if (termsRequired(caught)) return "/home";
     // A failed season read must not leave a signed-in runner on Log in.
     rememberLanding("/home");
     await homeWarm;

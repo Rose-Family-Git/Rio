@@ -196,6 +196,7 @@ test("add, move, and delete a race from calendar cells", async ({ page }) => {
   }));
   expect(width.scroll).toBeLessThanOrEqual(width.client + 1);
 
+  await page.getByRole("button", { name: "Add race", exact: true }).click();
   await page.getByRole("button", { name: "Add race on 2026-11-10" }).click();
   const dialog = page.getByTestId("add-race");
   await expect(dialog.getByRole("heading", { name: "Add a race" })).toBeVisible();
@@ -210,10 +211,11 @@ test("add, move, and delete a race from calendar cells", async ({ page }) => {
   await expect(page.getByRole("button", { name: "Place race on 2026-11-21" })).toHaveCount(0);
   await page.getByRole("button", { name: "Place race on 2026-11-03" }).click();
   await expect(page.getByRole("button", { name: "Delete race on 2026-11-03" })).toBeVisible();
-  await expect(page.getByRole("button", { name: "Add race on 2026-11-10" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Add race", exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Add race on 2026-11-10" })).toHaveCount(0);
 
   await page.getByRole("button", { name: "Delete race on 2026-11-03" }).click();
-  await expect(page.getByRole("button", { name: "Add race on 2026-11-03" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Add race", exact: true })).toBeVisible();
   await expect(page.getByRole("button", { name: "Delete race on 2026-11-03" })).toHaveCount(0);
 });
 

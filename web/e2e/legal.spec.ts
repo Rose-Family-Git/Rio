@@ -26,6 +26,7 @@ test("privacy and terms are public pages with footer links", async ({ page }) =>
   ).toBeVisible();
   await expect(page.getByText("mailing address")).toHaveCount(0);
   await expect(page.getByText("RIO no longer connects to Strava").first()).toBeVisible();
+  await expect(page.getByText("It does not claim that any privacy law is already met.")).toHaveCount(0);
   await expect(page.getByRole("heading", { name: "Intervals.icu" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Teams" })).toBeVisible();
   await expect(page.getByText("both confirm that you are 18 or older")).toBeVisible();
@@ -52,7 +53,9 @@ test("privacy and terms are public pages with footer links", async ({ page }) =>
   await expect(page.getByText("Users must be at least 13.")).toBeVisible();
   await expect(page.getByText("Chase Rose, an individual")).toBeVisible();
   await expect(page.getByText("The governing law chosen here is the law of the State of California.")).toBeVisible();
-  await expect(page.getByText("No warranty, liability cap, or refund rule is stated, because none is decided.")).toBeVisible();
+  await expect(page.getByText("Still open")).toHaveCount(0);
+  await expect(page.getByRole("heading", { name: "Using Rio" })).toBeVisible();
+  await expect(page.getByText("Rio is free while it is in beta. There are no paid plans and Rio does not take payment.")).toBeVisible();
   await expect(page.getByRole("heading", { name: "Teams" })).toBeVisible();
   await expect(page.getByText("You cannot set that role yourself.")).toBeVisible();
   await expect(page.getByText("A coach exercise does not change a mark.")).toBeVisible();

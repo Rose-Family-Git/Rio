@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Expander } from "./Expander";
 import { Toast } from "./Toast";
 import { SecretField } from "./SecretField";
@@ -16,7 +16,8 @@ import { UploadRuns } from "./UploadRuns";
 import { INTERVALS_DISCONNECT, INTERVALS_PERMISSION } from "@/lib/intervals-permission";
 import type { IntervalsProbe } from "@/lib/activity-source";
 import { intervalsProbe } from "@/lib/intervals-client";
-import { ApiError, api, isSignedOut } from "@/lib/api";
+import { ApiError, api, isSignedOut, termsRequired } from "@/lib/api";
+import { useLoadDeadline } from "@/lib/skeleton";
 import { useAuth } from "@/lib/auth";
 import { STAGGER_HOLD_MS } from "@/lib/motion";
 import { VIS15, settingsSubmitClass } from "@/lib/vis-15";
@@ -41,7 +42,7 @@ import {
 import type { Athlete } from "@/lib/types";
 import { KEEP_REVIEW_LABEL, KEEP_REVIEW_NOTE } from "@/lib/review-privacy";
 import { USERNAME_HINT, usernameProblem } from "@/lib/username";
-import { ErrorText } from "./ErrorText";
+import { ErrorText, LoadError } from "./ErrorText";
 import "./vis-15.css";
 import { YourTeam } from "./YourTeam";
 
@@ -169,6 +170,8 @@ function SettingsBody({ teams }: { teams: boolean }) {
   const [deletePassword, setDeletePassword] = useState("");
   const [clearOk, setClearOk] = useState(false);
   const [hasSeason, setHasSeason] = useState<boolean | null>(null);
+  const [seasonTimedOut, setSeasonTimedOut] = useState(false);
+  const [seasonAttempt, setSeasonAttempt] = useState(0);
   const [busy, setBusy] = useState(false);
   const [choiceSaved, setChoiceSaved] = useState(false);
   const [hub, setHub] = useState<IntervalsProbe | null>(null);
@@ -261,17 +264,37 @@ function SettingsBody({ teams }: { teams: boolean }) {
     api
       .currentSeason()
       .then((season) => {
-        if (live) setHasSeason(season != null);
+        if (!live) return;
+        setSeasonTimedOut(false);
+        setHasSeason(season != null);
       })
       .catch((caught) => {
         if (!live) return;
         if (isSignedOut(caught) && statusRef.current !== "in") return;
+        if (termsRequired(caught)) return;
+        setSeasonTimedOut(false);
         setHasSeason(false);
         setProblem(caught instanceof ApiError ? caught.message : "This account could not be opened.");
       });
     return () => {
       live = false;
     };
+  }, [seasonAttempt]);
+
+  const expireAthlete = useCallback(() => {
+    setProblem("This account could not be opened.");
+  }, []);
+  useLoadDeadline(!athlete, expireAthlete);
+  const expireSeason = useCallback(() => {
+    setSeasonTimedOut(true);
+    setProblem("This account could not be opened.");
+  }, []);
+  useLoadDeadline(hasSeason === null && !seasonTimedOut, expireSeason);
+  const retrySeason = useCallback(() => {
+    setSeasonTimedOut(false);
+    setProblem("");
+    setHasSeason(null);
+    setSeasonAttempt((value) => value + 1);
   }, []);
 
   useEffect(() => {
@@ -317,7 +340,11 @@ function SettingsBody({ teams }: { teams: boolean }) {
           <header className="rio-hero">
             <h1>Settings</h1>
           </header>
-          <p className="rio-wait">Loading</p>
+          {problem ? (
+            <LoadError message={problem} onRetry={() => window.location.reload()} />
+          ) : (
+            <p className="rio-wait">Loading</p>
+          )}
         </main>
       </div>
     );
@@ -652,7 +679,11 @@ function SettingsBody({ teams }: { teams: boolean }) {
         <div className="rio-settings-layout">
         <SettingsTabs tabs={tabs} current={tab} onChange={chooseTab} />
         <div>
-        {problem ? <ErrorText>{problem}</ErrorText> : null}
+        {seasonTimedOut ? (
+          <LoadError message="This account could not be opened." onRetry={retrySeason} />
+        ) : problem ? (
+          <ErrorText>{problem}</ErrorText>
+        ) : null}
         {note ? <p className="rio-settings-note rio-settings-flash">{note}</p> : null}
 
         {tab === "account" ? (
@@ -843,7 +874,7 @@ function SettingsBody({ teams }: { teams: boolean }) {
             <button type="button" className="rio-settings-button" onClick={() => void exportSeason()}>
               Export season as JSON
             </button>
-          ) : hasSeason === false ? (
+          ) : seasonTimedOut ? null : hasSeason === false ? (
             <p className="rio-settings-note">Generate a season on Start.</p>
           ) : (
             <p className="rio-wait">Loading</p>

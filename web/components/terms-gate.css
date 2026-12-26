@@ -48,7 +48,20 @@
   flex: 0 0 auto;
 }
 
+.rio-legal-check a,
+.rio-terms-gate-links a {
+  color: var(--accent-text, #a63c1a);
+  text-decoration: underline;
+  text-underline-offset: 0.12em;
+  font-weight: 600;
+}
+
+.rio-terms-gate-links {
+  margin: 12px 0 0;
+}
+
 .rio-legal-check a:focus-visible,
+.rio-terms-gate-links a:focus-visible,
 .rio-legal-check input:focus-visible,
 .rio-terms-gate button:focus-visible,
 .rio-hr-consent input:focus-visible,

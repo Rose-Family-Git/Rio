@@ -6,7 +6,6 @@ import { fileURLToPath } from "node:url";
 import { isPublicPath, PRIVATE_PREFIXES, PUBLIC_PATHS } from "./public-routes.ts";
 import {
   HEALTH_OFF,
-  STRAVA_NOTE,
   flagLabels,
   inviteExpiry,
   markText,
@@ -85,7 +84,37 @@ test("stored reps and a checked time keep a Target", () => {
     "iso",
   );
   assert.equal(checked[0]?.mark, "Check this time");
-  assert.equal(checked[0]?.rows[0]?.actual, "1328 s");
+  assert.equal(checked[0]?.rows[0]?.actual, "Check this time");
+  assert.notEqual(checked[0]?.rows[0]?.actual, "1328 s");
+});
+
+test("rep times of 60 seconds or more use m:ss", () => {
+  const tables = repTables(
+    [
+      {
+        date: "2026-12-02",
+        template_id: "thr_1000_r60_x1",
+        numbers: [192.4],
+        kind: "pace",
+        mark: "on_track",
+        target: 192.4,
+      },
+      {
+        date: "2026-12-03",
+        template_id: "spd_150_r150_x1",
+        numbers: [20.7],
+        kind: "pace",
+        mark: "on_track",
+        target: 20.7,
+      },
+    ],
+    "miles",
+    "iso",
+  );
+  assert.equal(tables[0]?.rows[0]?.target, "3:12.4");
+  assert.equal(tables[0]?.rows[0]?.actual, "3:12.4");
+  assert.equal(tables[1]?.rows[0]?.actual, "20.7 s");
+  assert.equal(tables[0]?.rows[0]?.rest, "1:00");
 });
 
 test("a rep table keeps Rep, Target, Actual, and Rest", () => {
@@ -108,8 +137,8 @@ test("a rep table keeps Rep, Target, Actual, and Rest", () => {
   assert.equal(tables[0]?.title, "2 × 400 m");
   assert.equal(tables[0]?.mark, "On track");
   assert.deepEqual(tables[0]?.rows, [
-    { rep: "1", target: "64 s", actual: "65.1 s", rest: "90 s" },
-    { rep: "2", target: "64 s", actual: "66 s", rest: "90 s" },
+    { rep: "1", target: "1:04", actual: "1:05.1", rest: "1:30" },
+    { rep: "2", target: "1:04", actual: "1:06", rest: "1:30" },
   ]);
 });
 
@@ -138,7 +167,6 @@ test("the runs table is the Sunday week that contains today", () => {
 
 test("health starts off as three lines", () => {
   assert.deepEqual(HEALTH_OFF, ["Heart rate is off.", "Injuries are off.", "Recovery routines are off."]);
-  assert.equal(STRAVA_NOTE, "Strava runs stay on the athlete's account.");
 });
 
 test("an invite expiry is a date, not the code", () => {

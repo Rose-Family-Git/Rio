@@ -2835,3 +2835,45 @@ body,
   .rio-v3 .rio-refresh > .rio-strava-settings,
   .rio-v3 .rio-refresh > button { grid-area: auto; }
 }
+
+/* V8-BATCH-A. Plan view switch, race pick, and About footer alignment. */
+.rio-plan-view-switch {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin: 12px 0 8px;
+}
+.rio-plan-view-switch {
+  border: 0;
+  padding: 0;
+}
+.rio-plan-view-switch label {
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ink-2);
+  font: inherit;
+  text-decoration: underline;
+  text-underline-offset: 0.14em;
+  display: inline-flex;
+  align-items: center;
+}
+.rio-plan-view-switch input {
+  position: absolute;
+  opacity: 0;
+  width: 1px;
+  height: 1px;
+}
+.rio-plan-view-switch label.is-selected {
+  color: var(--ink);
+  font-weight: 700;
+  text-decoration: none;
+}
+.rio-plan-race-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  margin: 0 0 12px;
+}

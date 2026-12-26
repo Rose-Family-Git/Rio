@@ -54,7 +54,7 @@ export const PRIVACY: LegalPage = {
         },
         {
           kind: "p",
-          text: `RIO (Runner Intelligence Owned) is ${ONE_MESSAGE}. This page says what the public site at riorunning.com stores. It does not claim that any privacy law is already met.`,
+          text: `RIO (Runner Intelligence Owned) is ${ONE_MESSAGE}. This page says what the public site at riorunning.com stores.`,
         },
         {
           kind: "p",
@@ -423,14 +423,16 @@ export const TERMS: LegalPage = {
       ],
     },
     {
-      id: "open",
-      title: "Still open",
+      id: "rules",
+      title: "Using Rio",
       blocks: [
         {
           kind: "ul",
           items: [
-            "No warranty, liability cap, or refund rule is stated, because none is decided.",
-            "No age rule is enforced by the signup form.",
+            "Rio is free while it is in beta. There are no paid plans and Rio does not take payment.",
+            "Rio gives training guidance. It is not medical advice.",
+            "Rio is for people 13 and older.",
+            "You can stop using Rio and delete your account at any time from Settings.",
           ],
         },
       ],

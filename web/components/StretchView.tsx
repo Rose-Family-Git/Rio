@@ -1,12 +1,13 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { BodyMap } from "./BodyMap";
 import { Disclosure } from "./Disclosure";
 import { Footer } from "./Footer";
 import { Nav } from "./Nav";
 import { RequireUser } from "./RequireUser";
-import { ApiError, api, isSignedOut } from "@/lib/api";
+import { ApiError, api, isSignedOut, termsRequired } from "@/lib/api";
+import { useLoadDeadline } from "@/lib/skeleton";
 import { useAuth } from "@/lib/auth";
 import { EXERCISE_AREAS, SHARP_MESSAGE, regionById, stretchSupportExercises, type Exercise, type StretchType } from "@/lib/stretch-content";
 import {
@@ -143,6 +144,7 @@ function StretchBody() {
       .catch((caught) => {
         if (!live) return;
         if (isSignedOut(caught) && statusRef.current !== "in") return;
+        if (termsRequired(caught)) return;
         setProblem(caught instanceof ApiError ? caught.message : "Stretching could not be loaded.");
         setMode("error");
       });
@@ -150,6 +152,12 @@ function StretchBody() {
       live = false;
     };
   }, [attempt]);
+
+  const expire = useCallback(() => {
+    setProblem("Stretching could not be loaded.");
+    setMode("error");
+  }, []);
+  useLoadDeadline(mode === "loading", expire);
 
   async function run(key: string, work: () => Promise<StretchState>) {
     if (busyRef.current) return;

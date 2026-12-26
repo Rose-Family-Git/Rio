@@ -170,6 +170,7 @@ def _clock_context(source: dict | None) -> dict:
         "start": row.get("start_date"),
         "goal_date": row.get("goal_date"),
         "actuals": row.get("actuals") if isinstance(row.get("actuals"), dict) else None,
+        "activities": row.get("activities") if isinstance(row.get("activities"), list) else None,
     }
 
 
@@ -198,6 +199,7 @@ def _shown_targets(
         start=ctx.get("start"),
         goal_date=ctx.get("goal_date"),
         actuals=ctx.get("actuals"),
+        activities=ctx.get("activities"),
     )
     return shown or None
 
@@ -264,6 +266,8 @@ def project_athlete(source: dict, *, team_id: str, today: date) -> dict:
     clock = _clock_context(source) if share["plan"] else {}
     if clock:
         clock["actuals"] = actuals
+        if share["results"] and isinstance(source.get("activities"), list):
+            clock["activities"] = source.get("activities")
     window = _season_window(source, internals) if share["plan"] or share["results"] else None
     reps = _reps(actuals, internals, goal, clock=clock, window=window) if share["results"] else []
     raw_actuals = source.get("actuals") if share["results"] else {}
@@ -809,6 +813,8 @@ def _reps(
         if not isinstance(row, dict) or row.get("missed") is True:
             continue
         template = _short(row.get("template_id"), 80) or templates.get(day, "")
+        if template.startswith("aer_"):
+            continue
         text = _result_text(row)
         compared = _comparison(template, text, goal, day=day, clock=clock) if template and text else None
         if compared is None:
@@ -1219,6 +1225,7 @@ def _memory_source(directory, row: dict, strava) -> dict:
         source["actuals"] = _merge_results(directory, athlete_id, actuals)
         source["marks"] = plan_row.get("marks") if isinstance(plan_row.get("marks"), dict) else {}
         source["manual_activities"] = _memory_manual(directory, athlete_id)
+        source["activities"] = _memory_activities(directory, athlete_id)
     if share["health"]:
         source["health"] = _memory_health(directory, athlete_id)
     return source
@@ -1250,6 +1257,57 @@ def _merge_results(directory, athlete_id: str, actuals: dict) -> dict:
             continue
         merged[day] = payload
     return merged
+
+
+def _memory_activities(directory, athlete_id: str) -> list:
+    """Uploaded or synced runs stored with the local season. Missing rows stay empty."""
+    plan_row = _latest_plan(directory, athlete_id)
+    found = plan_row.get("activities")
+    if isinstance(found, list):
+        return [row for row in found if isinstance(row, dict)]
+    bag = getattr(directory, "api_activities", None)
+    if isinstance(bag, dict):
+        rows = bag.get(athlete_id)
+        if isinstance(rows, list):
+            return [row for row in rows if isinstance(row, dict)]
+        if isinstance(rows, dict) and isinstance(rows.get("activities"), list):
+            return [row for row in rows["activities"] if isinstance(row, dict)]
+    return []
+
+
+def _hosted_activities(directory, athlete_id: str) -> list:
+    """Service-role intervals rows. A store failure leaves targets as they are today.
+
+    Store rows carry `start_local` and no `date`. The coach clock reads
+    `date`, `distance_m`, and seconds the same way the athlete list does,
+    so each row is normalized through `_hub_row` first.
+    """
+    if directory is None:
+        return []
+    try:
+        from api.activity_dedupe import _hub_row
+        from api.intervals_flow import store_for
+        from ui.intervals_store import list_activities
+
+        class _Shim:
+            state = type(
+                "state",
+                (),
+                {
+                    "intervals_client": getattr(directory, "intervals_client", None),
+                    "directory": directory,
+                },
+            )()
+
+        rows = list_activities(store_for(_Shim()), athlete_id)
+    except Exception:
+        return []
+    found = []
+    for row in rows:
+        shown = _hub_row(row)
+        if shown is not None:
+            found.append(shown)
+    return found
 
 
 def _memory_manual(directory, athlete_id: str) -> list:
@@ -1306,11 +1364,11 @@ def _hosted_sources(directory, token: str, team_id: str, strava, *, athlete_id: 
         member = str(row.get("athlete_id") or "")
         if not member or (athlete_id is not None and member != athlete_id):
             continue
-        sources.append(_hosted_source(client, team_id, row, strava))
+        sources.append(_hosted_source(client, team_id, row, strava, directory))
     return sources
 
 
-def _hosted_source(client, team_id: str, row: dict, strava) -> dict:
+def _hosted_source(client, team_id: str, row: dict, strava, directory=None) -> dict:
     athlete_id = str(row.get("athlete_id") or "")
     share = _share(row.get("share"))
     member = _rpc_data(_rpc(client, "coach_read_member", {"p_athlete_id": athlete_id}))
@@ -1380,6 +1438,7 @@ def _hosted_source(client, team_id: str, row: dict, strava) -> dict:
         source["actuals"] = actuals
         source["marks"] = weeks if isinstance(weeks, list) else []
         source["manual_activities"] = _hosted_runs(client, athlete_id)
+        source["activities"] = _hosted_activities(directory, athlete_id)
     if share["health"]:
         health = _rpc_data(_rpc(client, "coach_read_health", {"p_athlete_id": athlete_id}))
         source["health"] = health if isinstance(health, dict) else {}

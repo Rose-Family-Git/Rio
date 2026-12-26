@@ -7,6 +7,12 @@ test("HR-A01 create account Terms checkbox starts unchecked and blocks submit", 
   await expect(box).not.toBeChecked();
   await expect(page.getByRole("link", { name: "Terms" }).first()).toHaveAttribute("target", "_blank");
   await expect(page.getByRole("link", { name: "Privacy Policy" })).toHaveAttribute("target", "_blank");
+  const termsLink = page.getByRole("link", { name: "Terms" }).first();
+  const privacyLink = page.getByRole("link", { name: "Privacy Policy" });
+  await expect(termsLink).toBeVisible();
+  await expect(privacyLink).toBeVisible();
+  expect(await termsLink.evaluate((node) => getComputedStyle(node).textDecorationLine)).toContain("underline");
+  expect(await privacyLink.evaluate((node) => getComputedStyle(node).textDecorationLine)).toContain("underline");
   await page.getByLabel("Name", { exact: true }).fill("Ada");
   await page.getByLabel("Email").fill("ada@example.com");
   await page.getByLabel("Password", { exact: true }).fill("correct-horse");
@@ -48,6 +54,12 @@ test("HR-A03 gate is keyboard reachable after a local account without acceptance
   await expect(page.getByText("Rio gives training guidance. It is not medical advice.")).toBeVisible();
   await expect(page.getByRole("button", { name: "Agree and continue" })).toBeDisabled();
   await expect(page.getByRole("button", { name: "Log out" })).toBeVisible();
+  const gateTerms = page.getByRole("link", { name: "Terms" });
+  const gatePrivacy = page.getByRole("link", { name: "Privacy Policy" });
+  await expect(gateTerms.first()).toBeVisible();
+  await expect(gatePrivacy.first()).toBeVisible();
+  expect(await gateTerms.first().evaluate((node) => getComputedStyle(node).textDecorationLine)).toContain("underline");
+  expect(await gatePrivacy.first().evaluate((node) => getComputedStyle(node).textDecorationLine)).toContain("underline");
   const box = page.getByRole("checkbox", { name: /I agree to the/ });
   await box.focus();
   await expect(box).toBeFocused();

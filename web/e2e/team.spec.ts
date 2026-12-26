@@ -253,7 +253,8 @@ test("a coach sees their athlete, places an exercise, and locks a menu workout",
   await install(page, posts, "coach");
   await page.goto("/team");
   await expect(page.getByRole("heading", { name: "Team", exact: true })).toBeVisible();
-  await expect(page.getByTestId("team-strava-note")).toHaveText("Strava runs stay on the athlete's account.");
+  await expect(page.getByTestId("team-strava-note")).toHaveCount(0);
+  await expect(page.getByText("Strava")).toHaveCount(0);
   await expect(page.getByRole("button", { name: /Ada/ })).toBeVisible();
   await expect(page.getByText("Missed a hard day").first()).toBeVisible();
   await expect(page.getByText("An athlete missed a hard day.")).toBeVisible();
