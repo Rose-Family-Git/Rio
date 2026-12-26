@@ -73,9 +73,9 @@ describe("where sign-in lands", () => {
     assert.ok(warmed !== -1 && refreshed !== -1 && refreshed < warmed);
     const callback = readFileSync(new URL("../components/GoogleCallback.tsx", import.meta.url), "utf8");
     const button = readFileSync(new URL("../components/GoogleIdentityButton.tsx", import.meta.url), "utf8");
-    assert.match(callback, /warmDestinationReads\(\)/);
+    assert.match(callback, /warmDestinationReads\(signedIn\)/);
     assert.match(button, /warmDestinationReads\(\)/);
-    assert.ok(callback.indexOf("warmDestinationReads()") < callback.indexOf("const signedIn = await refresh()"));
+    assert.ok(callback.indexOf("const signedIn = await refresh()") < callback.indexOf("warmDestinationReads(signedIn)"));
     assert.ok(button.indexOf("warmDestinationReads()") < button.indexOf("const signedIn = await refresh()"));
     const gate = readFileSync(new URL("../components/Gate.tsx", import.meta.url), "utf8");
     assert.match(enter, /prefetchHome\(\)/);

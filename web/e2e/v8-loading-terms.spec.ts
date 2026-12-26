@@ -55,7 +55,7 @@ async function json(route: Route, body: unknown, status = 200) {
   await route.fulfill({ status, contentType: "application/json", body: JSON.stringify(body) });
 }
 
-async function installSignedIn(page: Page, options: { legal?: boolean; hangAuth?: boolean } = {}) {
+async function installSignedIn(page: Page, options: { legal?: boolean; hangAuth?: boolean; hangSeason?: boolean } = {}) {
   const user = { ...athlete, legal_accepted: options.legal !== false };
   await page.route("**/*", async (route) => {
     const url = new URL(route.request().url());
@@ -67,7 +67,10 @@ async function installSignedIn(page: Page, options: { legal?: boolean; hangAuth?
     if (options.hangAuth && (path === "/auth/session" || path === "/auth/me")) return;
     if (path === "/auth/session" || path === "/auth/me") return json(route, { ...user, signed_in: true });
     if (path === "/auth/availability") return json(route, { mode: "local" });
-    if (path === "/seasons/current") return json(route, season);
+    if (path === "/seasons/current") {
+      if (options.hangSeason) return;
+      return json(route, season);
+    }
     if (path === "/home") return json(route, home);
     if (path === "/plan" || path.startsWith("/plan?")) {
       return json(route, {
@@ -125,8 +128,9 @@ test("a hung session ends with Try again", async ({ page }) => {
   test.setTimeout(20_000);
   await installSignedIn(page, { hangAuth: true });
   await page.goto("/home");
-  await expect(page.getByText("This page took too long to load.")).toBeVisible({ timeout: SKELETON_MAX_MS + 2_000 });
-  await expect(page.getByRole("button", { name: "Try again" })).toBeVisible();
+  await expect(page.getByText("Starting the server")).toBeVisible({ timeout: SKELETON_MAX_MS + 2_000 });
+  await expect(page.getByRole("button", { name: "Retry" })).toBeVisible();
+  await expect(page.getByText("This page took too long to load.")).toHaveCount(0);
   await expect(page.locator(".rio-skel")).toHaveCount(0);
 });
 
@@ -171,4 +175,15 @@ test("an account without Terms opening /plan sees Before you start", async ({ pa
   await installSignedIn(page, { legal: false });
   await page.goto("/plan");
   await expect(page.getByRole("heading", { name: "Before you start" })).toBeVisible({ timeout: 8_000 });
+});
+
+test("a hung Settings season read offers Try again instead of Start", async ({ page }) => {
+  test.setTimeout(20_000);
+  await installSignedIn(page, { hangSeason: true });
+  await page.goto("/settings");
+  await expect(page.getByRole("heading", { name: "Settings" })).toBeVisible({ timeout: 8_000 });
+  await expect(page.getByRole("button", { name: "Try again" })).toBeVisible({ timeout: SKELETON_MAX_MS + 2_000 });
+  await expect(page.getByText("Generate a season on Start.")).toHaveCount(0);
+  await page.getByRole("tab", { name: "Data & privacy" }).click();
+  await expect(page.getByText("Generate a season on Start.")).toHaveCount(0);
 });

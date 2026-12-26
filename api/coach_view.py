@@ -1276,10 +1276,16 @@ def _memory_activities(directory, athlete_id: str) -> list:
 
 
 def _hosted_activities(directory, athlete_id: str) -> list:
-    """Service-role intervals rows. A store failure leaves targets as they are today."""
+    """Service-role intervals rows. A store failure leaves targets as they are today.
+
+    Store rows carry `start_local` and no `date`. The coach clock reads
+    `date`, `distance_m`, and seconds the same way the athlete list does,
+    so each row is normalized through `_hub_row` first.
+    """
     if directory is None:
         return []
     try:
+        from api.activity_dedupe import _hub_row
         from api.intervals_flow import store_for
         from ui.intervals_store import list_activities
 
@@ -1296,7 +1302,12 @@ def _hosted_activities(directory, athlete_id: str) -> list:
         rows = list_activities(store_for(_Shim()), athlete_id)
     except Exception:
         return []
-    return [row for row in rows if isinstance(row, dict)]
+    found = []
+    for row in rows:
+        shown = _hub_row(row)
+        if shown is not None:
+            found.append(shown)
+    return found
 
 
 def _memory_manual(directory, athlete_id: str) -> list:

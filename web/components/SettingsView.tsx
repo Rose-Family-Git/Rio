@@ -170,6 +170,8 @@ function SettingsBody({ teams }: { teams: boolean }) {
   const [deletePassword, setDeletePassword] = useState("");
   const [clearOk, setClearOk] = useState(false);
   const [hasSeason, setHasSeason] = useState<boolean | null>(null);
+  const [seasonTimedOut, setSeasonTimedOut] = useState(false);
+  const [seasonAttempt, setSeasonAttempt] = useState(0);
   const [busy, setBusy] = useState(false);
   const [choiceSaved, setChoiceSaved] = useState(false);
   const [hub, setHub] = useState<IntervalsProbe | null>(null);
@@ -262,29 +264,38 @@ function SettingsBody({ teams }: { teams: boolean }) {
     api
       .currentSeason()
       .then((season) => {
-        if (live) setHasSeason(season != null);
+        if (!live) return;
+        setSeasonTimedOut(false);
+        setHasSeason(season != null);
       })
       .catch((caught) => {
         if (!live) return;
         if (isSignedOut(caught) && statusRef.current !== "in") return;
         if (termsRequired(caught)) return;
+        setSeasonTimedOut(false);
         setHasSeason(false);
         setProblem(caught instanceof ApiError ? caught.message : "This account could not be opened.");
       });
     return () => {
       live = false;
     };
-  }, []);
+  }, [seasonAttempt]);
 
   const expireAthlete = useCallback(() => {
     setProblem("This account could not be opened.");
   }, []);
   useLoadDeadline(!athlete, expireAthlete);
   const expireSeason = useCallback(() => {
-    setHasSeason(false);
+    setSeasonTimedOut(true);
     setProblem("This account could not be opened.");
   }, []);
-  useLoadDeadline(hasSeason === null, expireSeason);
+  useLoadDeadline(hasSeason === null && !seasonTimedOut, expireSeason);
+  const retrySeason = useCallback(() => {
+    setSeasonTimedOut(false);
+    setProblem("");
+    setHasSeason(null);
+    setSeasonAttempt((value) => value + 1);
+  }, []);
 
   useEffect(() => {
     if (!athlete || seeded) return;
@@ -668,7 +679,11 @@ function SettingsBody({ teams }: { teams: boolean }) {
         <div className="rio-settings-layout">
         <SettingsTabs tabs={tabs} current={tab} onChange={chooseTab} />
         <div>
-        {problem ? <ErrorText>{problem}</ErrorText> : null}
+        {seasonTimedOut ? (
+          <LoadError message="This account could not be opened." onRetry={retrySeason} />
+        ) : problem ? (
+          <ErrorText>{problem}</ErrorText>
+        ) : null}
         {note ? <p className="rio-settings-note rio-settings-flash">{note}</p> : null}
 
         {tab === "account" ? (
@@ -859,7 +874,7 @@ function SettingsBody({ teams }: { teams: boolean }) {
             <button type="button" className="rio-settings-button" onClick={() => void exportSeason()}>
               Export season as JSON
             </button>
-          ) : hasSeason === false ? (
+          ) : seasonTimedOut ? null : hasSeason === false ? (
             <p className="rio-settings-note">Generate a season on Start.</p>
           ) : (
             <p className="rio-wait">Loading</p>

@@ -48,6 +48,9 @@ export function RequireUser({
     return <TermsGate />;
   }
   if (status !== "in" && status !== "out") {
+    if (status === "unreachable") {
+      return <LoadingScreen label="Starting the server" onRetry={() => void refresh()} />;
+    }
     if (timedOut) {
       return (
         <LoadError
@@ -58,9 +61,6 @@ export function RequireUser({
           }}
         />
       );
-    }
-    if (status === "unreachable") {
-      return <LoadingScreen label="Starting the server" onRetry={() => void refresh()} />;
     }
     return <PageSkeleton title={title} range={range} variant={variant} pageClass={pageClass} pending={pendingNav} />;
   }

@@ -43,13 +43,11 @@ function probeWithCeiling(): Promise<SessionView> {
  */
 function SessionProbe({
   generationRef,
-  setAthlete,
-  setStatus,
+  applySession,
   refresh,
 }: {
   generationRef: { current: number };
-  setAthlete: (athlete: Athlete | null) => void;
-  setStatus: (status: Status) => void;
+  applySession: (athlete: Athlete | null, status: Status) => void;
   refresh: () => Promise<Athlete | null>;
 }) {
   const pathname = usePathname();
@@ -69,13 +67,11 @@ function SessionProbe({
         if (!live || id !== generationRef.current) return;
         if (next.status === "unreachable" && tries < 1) {
           tries += 1;
-          setAthlete(null);
-          setStatus("unreachable");
+          applySession(null, "unreachable");
           timer = window.setTimeout(run, 2000);
           return;
         }
-        setAthlete(next.athlete);
-        setStatus(next.status);
+        applySession(next.athlete, next.status);
       });
     };
     run();
@@ -84,8 +80,7 @@ function SessionProbe({
       if (isTool800Path(window.location.pathname)) return;
       // Back can restore the previous runner's screen from the page cache.
       forgetReads();
-      setAthlete(null);
-      setStatus("loading");
+      applySession(null, "loading");
       void refresh();
     };
     window.addEventListener("pageshow", onShow);
@@ -94,7 +89,7 @@ function SessionProbe({
       window.clearTimeout(timer);
       window.removeEventListener("pageshow", onShow);
     };
-  }, [pathname, generationRef, refresh, setAthlete, setStatus]);
+  }, [pathname, generationRef, refresh, applySession]);
 
   return null;
 }
@@ -150,7 +145,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   return (
     <AuthContext.Provider value={value}>
       <Suspense fallback={null}>
-        <SessionProbe generationRef={generation} setAthlete={setAthlete} setStatus={setStatus} refresh={refresh} />
+        <SessionProbe generationRef={generation} applySession={applySession} refresh={refresh} />
       </Suspense>
       {children}
     </AuthContext.Provider>
