@@ -82,6 +82,34 @@ const SESSION_TABS: { id: SessionTab; label: string }[] = [
   { id: "log", label: "Log a run" },
 ];
 
+function SessionPageLink({ href, pageName }: { href: string; pageName: string }) {
+  return (
+    <Link className="rio-session-page-link" href={href} aria-label={`Open ${pageName} page`}>
+      <span className="rio-session-page-link-label">Open page</span>
+      <span aria-hidden="true">→</span>
+    </Link>
+  );
+}
+
+function SessionRowActions({
+  href,
+  pageName,
+  date,
+  checkId,
+}: {
+  href: string;
+  pageName: string;
+  date: string;
+  checkId: string;
+}) {
+  return (
+    <span className="rio-session-row-actions">
+      <SessionPageLink href={href} pageName={pageName} />
+      <VisualCheck kind="session" date={date} id={checkId} label={`Check ${checkId}`} />
+    </span>
+  );
+}
+
 export function SessionView({ initialDate = "" }: { initialDate?: string }) {
   const heading = sessionDateHeading(initialDate);
   return (
@@ -590,7 +618,9 @@ function Workout({
                   className="rio-session-box"
                   title={block.title}
                   key={block.title}
-                  action={<VisualCheck kind="session" date={session.date} id={block.title} label={`Check ${block.title}`} />}
+                  action={
+                    <SessionRowActions href="/stretch" pageName="Stretching" date={session.date} checkId={block.title} />
+                  }
                 >
                   <PrepBody block={block} />
                 </Disclosure>
@@ -599,6 +629,7 @@ function Workout({
           ) : null}
           {!hideRun ? (
             <section className="rio-session-group" aria-label="Details">
+              <p className="rio-eyebrow">Details</p>
               <Disclosure
                 className="rio-session-box"
                 title="Details"
@@ -615,7 +646,9 @@ function Workout({
               <Disclosure
                 className="rio-session-box"
                 title={cooldown.title}
-                action={<VisualCheck kind="session" date={session.date} id={cooldown.title} label={`Check ${cooldown.title}`} />}
+                action={
+                  <SessionRowActions href="/stretch" pageName="Stretching" date={session.date} checkId={cooldown.title} />
+                }
               >
                 <PrepBody block={cooldown} />
               </Disclosure>
@@ -623,7 +656,7 @@ function Workout({
             <Disclosure
               className="rio-session-box"
               title="Core"
-              action={<VisualCheck kind="session" date={session.date} id="Core" label="Check Core" />}
+              action={<SessionRowActions href="/core" pageName="Core" date={session.date} checkId="Core" />}
             >
               {corePrep ? <PrepBody block={corePrep} /> : null}
               <CoreDay key={`${session.date}-core`} date={session.date} session={session.session} bare hideDisclaimer />
@@ -633,19 +666,21 @@ function Workout({
               date={session.date}
               session={session.session}
               hideDisclaimer
-              action={<VisualCheck kind="session" date={session.date} id="Foam rolling" label="Check Foam rolling" />}
+              action={<SessionRowActions href="/foam" pageName="Foam rolling" date={session.date} checkId="Foam rolling" />}
             />
             <Disclosure
               className="rio-session-box"
               title="Stretching"
-              action={<VisualCheck kind="session" date={session.date} id="Stretching" label="Check Stretching" />}
+              action={<SessionRowActions href="/stretch" pageName="Stretching" date={session.date} checkId="Stretching" />}
             >
-              <StretchLink today={session.date} />
+              <StretchLink today={session.date} pageLinks />
             </Disclosure>
             <Disclosure
               className="rio-session-box"
               title="Injury prevention"
-              action={<VisualCheck kind="session" date={session.date} id="Injury prevention" label="Check Injury prevention" />}
+              action={
+                <SessionRowActions href="/recovery" pageName="Recovery" date={session.date} checkId="Injury prevention" />
+              }
             >
               <InjuryDay key={session.date} date={session.date} bare />
             </Disclosure>

@@ -643,6 +643,8 @@ function PlanReady({
           {recapOn ? (
             <RecapLines
               part="season"
+              weeksLayout="compact"
+              weeks={plan.weeks}
               weekFallback={
                 <WeekProgressList plan={plan} units={units} emptyWeeks={emptyWeeks} />
               }
@@ -1449,22 +1451,51 @@ function WeekProgressList({
       {emptyWeeks ? (
         <p className="rio-note">No runs logged yet. A week shows distance after a workout is saved.</p>
       ) : null}
-      <div className="rio-progress-list">
+      <div className="rio-progress-list rio-week-compact-list">
         {plan.weeks.map((row) => (
-          <div key={row.week} className={`rio-progress rio-progress-${row.status || "open"}`}>
-            <span className="rio-progress-tick" />
-            <div className="rio-progress-week">{seasonWeekLabel(row.week)}</div>
-            <div className="rio-progress-phase">
-              {phaseLine(row.phase) || `Phase ${row.phase}`}
-              <div className="rio-progress-volume">{weekLogLabel(row.meters, row.volume, units, row.status)}</div>
-              <MovedWeek days={daysFor(plan, row.week)} />
-            </div>
-            <div className="rio-progress-status">{row.status || "—"}</div>
-            <div className="rio-progress-days">{daysLabel(row.days_remaining)}</div>
-          </div>
+          <WeekProgressRow key={row.week} plan={plan} row={row} units={units} />
         ))}
       </div>
     </>
+  );
+}
+
+function WeekProgressRow({
+  plan,
+  row,
+  units,
+}: {
+  plan: PlanResponse;
+  row: PlanResponse["weeks"][number];
+  units: string;
+}) {
+  const current = row.status === "current";
+  const [open, setOpen] = useState(current);
+  const panelId = `rio-progress-week-${row.week}`;
+  const phase = phaseLine(row.phase) || `Phase ${row.phase}`;
+  return (
+    <div key={row.week} className={`rio-progress rio-progress-${row.status || "open"} rio-week-compact`} data-week={row.week}>
+      <button
+        type="button"
+        className="rio-week-compact-toggle"
+        aria-expanded={open}
+        aria-controls={open ? panelId : undefined}
+        onClick={() => setOpen((value) => !value)}
+      >
+        <span className="rio-week-compact-name">{seasonWeekLabel(row.week)}</span>
+        <span className="rio-week-compact-phase">{phase}</span>
+        {current ? <span className="rio-phase-this">Now</span> : null}
+        <span className="rio-week-compact-status">{weekLogLabel(row.meters, row.volume, units, row.status)}</span>
+        <span className={open ? "rio-chevron is-open" : "rio-chevron"} aria-hidden="true" />
+      </button>
+      {open ? (
+        <div className="rio-week-compact-body" id={panelId}>
+          <div className="rio-progress-status">{row.status || "—"}</div>
+          <div className="rio-progress-days">{daysLabel(row.days_remaining)}</div>
+          <MovedWeek days={daysFor(plan, row.week)} />
+        </div>
+      ) : null}
+    </div>
   );
 }
 

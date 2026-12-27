@@ -11,10 +11,12 @@ export function StretchLink({
   today,
   session,
   sessions,
+  pageLinks = false,
 }: {
   today: string;
   session?: StretchSession | null;
   sessions?: StretchSession[];
+  pageLinks?: boolean;
 }) {
   const [fetched, setFetched] = useState<{ session: StretchSession | null; sessions: StretchSession[] } | undefined>(
     undefined,
@@ -53,8 +55,17 @@ export function StretchLink({
 
   return (
     <p className="rio-stretch-link">
-      <Link href="/stretch">Today&apos;s stretches</Link>
-      <Link href="/recovery">Today&apos;s recovery</Link>
+      {pageLinks ? (
+        <>
+          <Link href="/stretch">Open Stretching page</Link>
+          <Link href="/recovery">Open Recovery page</Link>
+        </>
+      ) : (
+        <>
+          <Link href="/stretch">Today&apos;s stretches</Link>
+          <Link href="/recovery">Today&apos;s recovery</Link>
+        </>
+      )}
       {names ? <span>{names}</span> : null}
     </p>
   );

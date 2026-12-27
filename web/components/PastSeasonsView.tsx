@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { Fragment, useEffect, useState, type CSSProperties } from "react";
 import { shareHero } from "./present/motion";
 import { Footer } from "./Footer";
+import { Disclosure } from "./Disclosure";
 import { RecapLines } from "./RecapLines";
 import { Nav } from "./Nav";
 import { SkeletonBlocks } from "./PageSkeleton";
@@ -143,7 +144,11 @@ function PastSeasonsBody() {
                       <span className="rio-past-v">{shown.time}</span>
                     </span>
                   </div>
-                  {row.current ? <RecapLines part="season" /> : null}
+                  {row.current ? (
+                    <Disclosure className="rio-past-recap" title="Season recap">
+                      <RecapLines part="season" />
+                    </Disclosure>
+                  ) : null}
                   <Link className="rio-past-open" href={planQuery(row.inputs)} aria-label={`Open plan, ${label}`} onPointerDown={shareHero}>
                     Open plan
                   </Link>

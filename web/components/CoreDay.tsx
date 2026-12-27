@@ -138,7 +138,7 @@ export function CoreDay({
       {problem ? <LoadError message={problem} onRetry={() => setAttempt((value) => value + 1)} /> : null}
       {hideLibraryLink ? null : (
       <p className="rio-stretch-link">
-        <Link href="/core">Browse the core library</Link>
+        <Link href="/core">Open Core page</Link>
       </p>
       )}
     </section>

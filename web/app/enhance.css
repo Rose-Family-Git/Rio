@@ -1664,8 +1664,8 @@ html[data-rio-visit="returning"] .rio-splash {
 }
 @media (max-width: 767px) { .rio-v3 .rio-more-row { min-height: 0; padding: var(--space-4); } }
 .rio-v3 .rio-session-log { background: var(--surface); border: var(--hairline); border-radius: var(--radius-card); box-shadow: none; padding: var(--space-5); }
-.page-session.rio-v3 .rio-card { padding: var(--space-2) var(--space-5) var(--space-5); box-shadow: none; }
-.page-session.rio-v3 .rio-card > :first-child .rio-mark-label { padding-top: var(--space-4); }
+.page-session.rio-v3 .rio-card { padding: var(--space-4); box-shadow: none; }
+.page-session.rio-v3 .rio-card > :first-child .rio-mark-label { padding-top: 0; }
 .rio-v3 :is(.rio-hero, .rio-plan-hero) > :is(.rio-hero-chip, .rio-hero-chips) { align-self: flex-start; justify-self: start; width: fit-content; max-width: 100%; }
 .rio-v3 .rio-hero-chips { align-items: center; }
 .rio-v3 .rio-hero-chips .rio-stretch-link { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin: 0; }
@@ -1864,8 +1864,10 @@ html[data-rio-visit="returning"] .rio-splash {
 .rio-v3 .rio-phase-week-list button > span:first-child { min-width: 0; overflow-wrap: anywhere; }
 
 /* Session is one column. Each block is its own card. */
-.rio-v3 .rio-session-stack { display: flex; flex-direction: column; gap: 28px; min-width: 0; }
-.rio-v3 .rio-session-group { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.rio-v3 .rio-session-stack { display: flex; flex-direction: column; gap: var(--space-5); min-width: 0; }
+.rio-v3 .rio-session-group { display: flex; flex-direction: column; gap: 0; min-width: 0; }
+.page-session .rio-session-group > .rio-eyebrow { margin: 0 0 var(--space-2); }
+.page-session .rio-session-group > :not(.rio-eyebrow) + :not(.rio-eyebrow) { margin-top: var(--space-3); }
 .rio-v3 .rio-session-group > .rio-session-box,
 .rio-v3 .rio-session-group > .rio-card,
 .rio-v3 .rio-session-group > .rio-foam-block {
@@ -1873,11 +1875,59 @@ html[data-rio-visit="returning"] .rio-splash {
   border: var(--hairline);
   border-radius: var(--radius-card);
   box-shadow: none;
-  padding: 8px 16px 16px;
+  padding: var(--space-4);
 }
 .rio-v3 .rio-session-stack .rio-disclosure > button { width: 100%; min-height: 44px; justify-content: flex-start; }
 .rio-v3 .rio-session-stack .rio-disclosure-head > button { width: auto; flex: 1 1 0; min-width: 0; max-width: 100%; min-height: 44px; justify-content: flex-start; }
 .rio-v3 .rio-session-stack .rio-disclosure-head { width: 100%; }
+.page-session .rio-session-row-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex: none;
+  margin-left: auto;
+}
+.rio-v3.page-session .rio-session-stack .rio-disclosure-head > .rio-visual-check,
+.rio-v3.page-session .rio-session-row-actions .rio-visual-check {
+  flex: none;
+  width: 28px;
+  min-width: 28px;
+  max-width: 28px;
+  height: 28px;
+  min-height: 28px;
+  padding: 0;
+}
+.page-session .rio-session-page-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 8px;
+  color: var(--ink);
+  font-size: var(--fs-16);
+  font-weight: 700;
+  text-decoration: none;
+  flex: none;
+}
+.page-session .rio-session-panel-workout .rio-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+.page-session .rio-session-panel-workout .rio-card > * { margin-top: 0; margin-bottom: 0; }
+.page-session .rio-stretch-link { margin: 0; }
+@media (max-width: 360px) {
+  .page-session .rio-session-page-link-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+  }
+  .page-session .rio-session-page-link { position: relative; }
+}
 
 /* F1: the footer page note is a link, not the old full-width card. */
 .rio-contact .rio-page-meaning.rio-meaning { display: inline-block; width: auto; max-width: none; margin: 0; padding: 0; background: none; border: 0; border-radius: 0; box-shadow: none; grid-template-columns: none; }
@@ -1893,7 +1943,7 @@ html[data-rio-visit="returning"] .rio-splash {
 /* F6: session toggles match the width of the workout card. */
 .rio-v3 .rio-session-group > .rio-disclosure { max-width: none; margin: 0; }
 /* F7: Foam rolling matches the other after-workout cards, including the gap above it. */
-.rio-v3 .rio-session-group > .rio-foam-block { margin-top: 0; border-top: 0; padding: 8px 16px 16px; }
+.rio-v3 .rio-session-group > .rio-foam-block { margin-top: 0; border-top: 0; padding: var(--space-4); }
 .rio-v3 .rio-session-group > .rio-foam-block > .rio-disclosure { max-width: none; margin: 0; border-bottom: 0; }
 /* P2: the week list uses the phase card. The name and description keep the 36rem measure. */
 .rio-v3 .rio-phase-detail { max-width: none; }
@@ -2244,6 +2294,8 @@ html[data-rio-visit="returning"] .rio-splash {
 }
 
 .rio-v3 .rio-past-item { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; }
+.rio-v3 .rio-past-recap { flex: 1 0 100%; max-width: none; margin: 0; }
+.rio-v3 .rio-past-recap > .rio-disclosure-head > button { width: 100%; min-height: 44px; }
 .rio-v3 .rio-past-row { flex: 1 1 16rem; }
 .rio-v3 .rio-past-open {
   width: auto;

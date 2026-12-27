@@ -48,7 +48,9 @@ function FoamBody() {
             </p>
           </section>
         </Disclosure>
-        <FoamLibrary />
+        <Disclosure title="Browse full foam rolling library">
+          <FoamLibrary />
+        </Disclosure>
         <Footer page="foam" />
       </main>
     </div>

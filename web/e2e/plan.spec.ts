@@ -539,8 +539,8 @@ test("a brand-new account reaches Plan from Start and the week mark is not a but
   await expect(page.locator(".rio-phase-now")).toBeVisible();
   const phases = await page.locator(".rio-phase").count();
   await page.getByRole("tab", { name: "Weeks" }).click();
-  await expect(page.locator(".rio-progress, .rio-recap-week").first()).toBeVisible();
-  const weeks = await page.locator(".rio-progress, .rio-recap-week").count();
+  await expect(page.locator(".rio-progress, .rio-recap-week, .rio-week-compact").first()).toBeVisible();
+  const weeks = await page.locator(".rio-progress, .rio-recap-week, .rio-week-compact").count();
   expect(phases).toBeGreaterThan(1);
   expect(weeks).toBeGreaterThan(phases);
   await page.getByRole("tab", { name: "Calendar" }).click();

@@ -121,7 +121,7 @@ export function FoamDay({
       {problem ? <LoadError message={problem} onRetry={() => setAttempt((value) => value + 1)} /> : null}
       {hideLibraryLink ? null : (
       <p className="rio-stretch-link">
-        <Link href="/foam">Browse foam rolling</Link>
+        <Link href="/foam">Open Foam rolling page</Link>
       </p>
       )}
     </>

@@ -128,6 +128,20 @@ function fillSeasonWeeks(rows: RecapWeekRow[]): RecapWeekRow[] {
   return filled;
 }
 
+/** Collapsed Weeks-tab status. Unknown weeks use the recap empty sentence. */
+export function recapWeekStatus(row: RecapWeekRow): string {
+  if (row.unknown) return "No results recorded yet";
+  const completed = (row.completed || "").trim();
+  return completed || "No results recorded yet";
+}
+
+/** The plan week marked current, or null when the season is finished or not started. */
+export function currentPlanWeek(weeks: { week: number; status?: string | null }[] | undefined): number | null {
+  if (!weeks) return null;
+  const current = weeks.find((row) => row.status === "current");
+  return current ? current.week : null;
+}
+
 export function recapWeekRows(part: RecapPart | undefined, fillGaps = false): RecapWeekRow[] {
   const lines = Array.isArray(part?.lines) ? part.lines : [];
   const entries = part?.entries;
