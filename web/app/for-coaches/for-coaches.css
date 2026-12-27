@@ -1,0 +1,64 @@
+.page-for-coaches {
+  min-height: 100dvh;
+  background-color: var(--paper);
+  background-image: var(--pattern);
+  background-size: var(--pattern-size);
+  background-position: 0 0, 3px 5px;
+  color: var(--ink);
+  font-family: var(--font);
+  text-align: left;
+}
+
+.page-for-coaches main {
+  padding: 32px var(--gutter) 48px;
+  max-width: 40rem;
+  margin-inline: auto;
+}
+
+.page-for-coaches h1 {
+  margin: 0;
+  font-family: var(--display);
+  font-weight: 800;
+  letter-spacing: -0.04em;
+  line-height: 32px;
+  font-size: var(--fs-32);
+}
+
+@media (min-width: 768px) {
+  .page-for-coaches h1 {
+    font-size: var(--fs-48);
+    line-height: 48px;
+  }
+}
+
+.page-for-coaches h2 {
+  margin: 32px 0 16px;
+  font-size: var(--fs-24);
+  font-weight: 700;
+  line-height: 32px;
+}
+
+.page-for-coaches p,
+.rio-coach-lede {
+  margin: 16px 0 0;
+  font-size: var(--fs-16);
+  line-height: 24px;
+}
+
+.rio-coach-cta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  align-items: center;
+}
+
+.rio-coach-primary,
+.rio-coach-secondary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: auto;
+  min-height: 44px;
+  margin: 0;
+  padding: 0 16px;
+}

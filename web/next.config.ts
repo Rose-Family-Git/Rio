@@ -21,6 +21,7 @@ const nextConfig: NextConfig = {
       { source: "/800", destination: "/tools/800", permanent: true },
       { source: "/how-it-works", destination: "/about", permanent: true },
       { source: "/pricing", destination: "/about", permanent: true },
+      { source: "/800m-splits", destination: "/tools/800", permanent: true },
     ];
   },
   async headers() {

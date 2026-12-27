@@ -10,6 +10,7 @@ import { RequireUser } from "./RequireUser";
 import { ApiError, api } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { rememberLanding } from "@/lib/landing";
+import { takePreviewCarry, type PreviewPayload } from "@/lib/preview-800";
 import {
   homeQuery,
   linkFromParams,
@@ -56,15 +57,19 @@ function StartBody() {
   const [link, setLink] = useState<SeasonInputs | null | undefined>(undefined);
   const [suggestion, setSuggestion] = useState<{ startDate: string; goalDate: string } | null>(null);
   const [fresh, setFresh] = useState(false);
+  const [preview, setPreview] = useState<PreviewPayload | null | undefined>(undefined);
 
   useEffect(() => {
     // The four inputs live in the URL. They are read once, the way a shared link arrives.
     const params = new URLSearchParams(window.location.search);
     const found = linkFromParams(params);
+    // Preview values stay in sessionStorage, never the URL. Always clear the key on /start.
+    const carried = takePreviewCarry(window.sessionStorage);
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setLink(found);
     setSuggestion(found ? null : suggestedSeasonDates(params));
     setFresh(params.get("new") === "1");
+    setPreview(found ? null : carried);
     void api.currentSeason().then(setSeason).catch(() => setSeason(null));
   }, []);
 
@@ -79,7 +84,7 @@ function StartBody() {
     if (goHome) router.replace("/home");
   }, [today, season, link, goHome, router]);
 
-  if (!athlete?.today || season === undefined || link === undefined || goHome) {
+  if (!athlete?.today || season === undefined || link === undefined || preview === undefined || goHome) {
     return <PageSkeleton title="Start" pageClass="page-start" />;
   }
 
@@ -98,6 +103,7 @@ function StartBody() {
           units={distanceUnits(athlete.prefs.units)}
           usualMeters={typeof athlete.prefs.usual_long_m === "number" ? athlete.prefs.usual_long_m : null}
           suggested={suggestion}
+          preview={preview}
         />
         <PhotoCredit onPhoto>Photo by Bohdan Hyrovych on Pexels</PhotoCredit>
         <Footer onPhoto page="start" />
@@ -162,20 +168,22 @@ function StartFields({
   units,
   usualMeters,
   suggested,
+  preview,
 }: {
   today: string;
   behavior: string;
   units: DistanceUnits;
   usualMeters: number | null;
   suggested: { startDate: string; goalDate: string } | null;
+  preview: PreviewPayload | null;
 }) {
   const router = useRouter();
   const { refresh } = useAuth();
   const defaults = startFormDefaults(today, behavior);
-  const [currentTime, setCurrentTime] = useState(defaults.currentTime);
+  const [currentTime, setCurrentTime] = useState(preview?.current ?? defaults.currentTime);
   const [startDate, setStartDate] = useState(suggested?.startDate ?? defaults.startDate);
-  const [goalTime, setGoalTime] = useState(defaults.goalTime);
-  const [goalDate, setGoalDate] = useState(suggested?.goalDate ?? defaults.goalDate);
+  const [goalTime, setGoalTime] = useState(preview?.goal ?? defaults.goalTime);
+  const [goalDate, setGoalDate] = useState(preview?.raceDate ?? suggested?.goalDate ?? defaults.goalDate);
   const [usual, setUsual] = useState(usualMeters == null ? "" : formatUsualLong(usualMeters, units));
   const [weekly, setWeekly] = useState("");
   const [error, setError] = useState("");

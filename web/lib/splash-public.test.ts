@@ -15,11 +15,12 @@ test("the splash keeps the photo and the eyebrow, drops the tagline, and uses th
   assert.match(splash, /<h1>/);
   assert.match(splash, /SPLASH_LINE/);
   assert.match(splash, /SplashContinue/);
-  assert.match(splash, /Rio is free/);
-  assert.match(splash, /\/tools\/800/);
+  assert.match(splash, /Free while in beta/);
+  assert.match(splash, /SignedOutNav/);
   assert.equal(splash.includes("<SupportLine />"), false);
   assert.match(splash, /className="rio-splash-photo"/);
-  assert.match(splash, /rio-splash-bar/);
+  const nav = readFileSync(new URL("../components/SignedOutNav.tsx", import.meta.url), "utf8");
+  assert.match(nav, /rio-splash-bar/);
   assert.equal(SPLASH_LINE, "An 800 app for everyone, built from your own times.");
   assert.equal(splash.includes("Every rep has a reason"), false);
   assert.equal(splash.includes("Understand the work behind your goal"), false);

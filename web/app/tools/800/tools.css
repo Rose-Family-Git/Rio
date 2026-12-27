@@ -127,3 +127,65 @@
   font-size: var(--fs-floor);
   font-weight: 700;
 }
+
+.rio-tool-cards,
+.rio-tool-custom-card {
+  display: none;
+}
+
+.rio-tool-card {
+  box-sizing: border-box;
+  padding: 16px;
+  border: var(--hairline);
+  border-radius: 16px;
+  background: var(--surface);
+}
+
+.rio-tool-card-title {
+  margin: 0 0 8px;
+  font-size: var(--fs-16);
+  font-weight: 700;
+  line-height: 24px;
+}
+
+.rio-tool-card dl {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+}
+
+.rio-tool-card dl div {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr);
+  gap: 8px;
+}
+
+.rio-tool-card dt,
+.rio-tool-card dd {
+  margin: 0;
+  font-size: var(--fs-16);
+  line-height: 24px;
+}
+
+.rio-tool-card dt {
+  color: var(--ink-2);
+}
+
+@media (max-width: 767px) {
+  .rio-tool-scroll,
+  .rio-tool-custom {
+    display: none;
+  }
+
+  .rio-tool-cards {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    margin-top: 16px;
+  }
+
+  .rio-tool-custom-card {
+    display: block;
+    width: 100%;
+  }
+}
