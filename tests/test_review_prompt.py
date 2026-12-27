@@ -296,11 +296,14 @@ def test_stars_do_not_change_the_code_and_skew_needs_thirty() -> None:
             low = client.post("/reviews", json={"body": BODY, "pr": "", "form_token": token, "stars": 1, "source": "block"})
         if low.status_code != 200 or low.json()["reason_code"] != "published":
             raise AssertionError(low.text)
-        if "stars" in low.json()["review"] or "source" in low.json()["review"]:
+        if low.json()["review"].get("stars") != 1 or "source" in low.json()["review"]:
             raise AssertionError(low.json()["review"])
         stored = directory.api_reviews[directory.by_email["ada@example.com"]]
         if stored.get("stars") != 1 or stored.get("prompt_source") != "block":
             raise AssertionError(stored)
+        mine = client.get("/reviews/me").json()["review"]
+        if not isinstance(mine, dict) or mine.get("stars") != 1:
+            raise AssertionError(mine)
         other = MemoryDirectory()
         other_client = _app(other)
         with _env(REVIEWS_FORM_SECRET=SECRET):
@@ -318,7 +321,7 @@ def test_stars_do_not_change_the_code_and_skew_needs_thirty() -> None:
         if listed.status_code != 200:
             raise AssertionError(listed.text)
         for item in listed.json()["reviews"]:
-            if "stars" in item or "prompt_source" in item or "body" not in item:
+            if item.get("stars") not in (1, 5) or "prompt_source" in item or "body" not in item:
                 raise AssertionError(item)
         rows = []
         for index in range(SKEW_MINIMUM - 1):

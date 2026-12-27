@@ -585,6 +585,13 @@ function PlanReady({
               <p className="rio-phase-heading">{phaseLine(openSpan.phase) || openSpan.name}</p>
               <p className="rio-phase-facts">
                 <span>{phaseLengthLabel(openSpan.weeks.length)}</span>
+                {openSpan.weeks.length ? (
+                  <span>
+                    {openSpan.weeks.length === 1
+                      ? `Weeks ${openSpan.weeks[0]}`
+                      : `Weeks ${openSpan.weeks[0]}-${openSpan.weeks[openSpan.weeks.length - 1]}`}
+                  </span>
+                ) : null}
                 {openSpan.currentWeek != null ? <span>{seasonWeekLabel(openSpan.currentWeek)}</span> : null}
               </p>
               {PHASE_PLAIN[Number(openSpan.phase)] ? (

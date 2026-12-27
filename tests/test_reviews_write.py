@@ -462,6 +462,8 @@ def test_a_bad_token_a_closed_flag_and_a_banned_key_store_nothing() -> None:
         refused = quiet.post("/reviews", json={"body": BODY, "pr": PR, "form_token": "anything"})
         if refused.status_code != 400 or refused.json().get("reason_code") != "form_refused":
             raise AssertionError(refused.text)
+        if refused.json().get("detail") != "Reviews can't be posted right now. Please try again later.":
+            raise AssertionError(refused.text)
         if _stored(fresh, user_id) is not None:
             raise AssertionError("an unset secret stored a review")
     stranger = _app(MemoryDirectory())

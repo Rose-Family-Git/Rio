@@ -27,6 +27,8 @@ import math
 from datetime import date, timedelta
 from html import escape
 
+from engines.progress import phase_for_week
+
 # The three marks adapt() already stores. Anything else is not a mark.
 MARKS = ("on_track", "not_hitting", "smashing")
 
@@ -151,6 +153,23 @@ def _meter_text(meters: int | float | None) -> str:
     return f"{meters:,} m"
 
 
+def week_phase(start: date, goal: date, week: int, sessions: list) -> str:
+    """The season's date-based phase, else the stored reason code, else an em dash.
+
+    Display only. Stored sessions and reason codes stay as written.
+    """
+    try:
+        number = phase_for_week(start, goal, week)
+    except (TypeError, ValueError):
+        number = None
+    if isinstance(number, int) and not isinstance(number, bool) and 1 <= number <= 8:
+        return str(number)
+    stored = phase_label(sessions)
+    if stored and stored != "—":
+        return stored
+    return "—"
+
+
 def phase_label(sessions: list) -> str:
     """The phase digits already stored on the week's sessions."""
     found: list[str] = []
@@ -194,6 +213,7 @@ def progress_weeks(
     Volume is loaded WORK distance. A day with no file contributes 0.
     A week with no file shows 0 m. meters is that same total as a number,
     0 when the week has no file. Template meters are not used.
+    Phase is the date-based season table, the same source the recap uses.
     """
     if isinstance(length, bool) or not isinstance(length, int) or length <= 0:
         return []
@@ -218,7 +238,7 @@ def progress_weeks(
         rows.append(
             {
                 "week": number,
-                "phase": phase_label(grouped.get(number, [])),
+                "phase": week_phase(start, goal, number, grouped.get(number, [])),
                 "status": status,
                 "days_remaining": _row_days(
                     status,

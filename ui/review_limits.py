@@ -2,7 +2,7 @@
 
 """Supabase holds the post count. A restart and a second instance read it.
 
-The hidden field is website. A filled value is refused. The form token is
+The hidden field is rio_hp_field. A filled value is refused. The form token is
 signed with REVIEWS_FORM_SECRET from the environment. A post that arrives
 less than 4 seconds after that signature is refused. The counter key is
 the account id. The client address is not read. No captcha script is loaded.
@@ -19,7 +19,8 @@ from ui.accounts import AccountError, last_key, read_record, write_record
 from ui.cloud_store import MemoryDirectory
 from ui.reviews import TOKEN_TTL
 
-HIDDEN_FIELD = "website"
+HIDDEN_FIELD = "rio_hp_field"
+HIDDEN_FIELD_LEGACY = "website"
 HIDDEN_REFUSED = "hidden_refused"
 FILL_REFUSED = "fill_refused"
 POSTS = "posts"

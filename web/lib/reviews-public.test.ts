@@ -58,6 +58,8 @@ test("the reviews page is server rendered and stays on the public list", () => {
   assert.match(copy, /self-reported 800 are removed/);
   assert.match(page, /instant = false/);
   assert.match(page, /EMPTY_REVIEWS/);
+  assert.match(page, /REVIEWS_UNAVAILABLE/);
+  assert.match(page, /loaded.unavailable \? null : loaded.total/);
   assert.equal(REVIEW_SORTS.length >= 2, true);
   for (const item of REVIEW_SORTS) {
     assert.equal(reviewHref(item.id).startsWith("/reviews"), true);
@@ -170,6 +172,7 @@ function published(count: number): PublicList {
       pr: "2:05",
       founder: false,
       reply: null,
+      stars: null,
     })),
     total: count,
     page: 1,

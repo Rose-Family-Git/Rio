@@ -789,6 +789,7 @@ export type ReviewRow = {
   created_at: string;
   reason_code: string;
   rule_version: number;
+  stars?: number | null;
 };
 
 export type ReviewMine = {

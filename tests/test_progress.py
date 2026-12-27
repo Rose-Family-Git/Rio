@@ -10,7 +10,8 @@ ROOT = Path(__file__).resolve().parent.parent
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from engines.season import sequence
+from engines.progress import phase_for_week
+from engines.season import phase_lengths, season_length_weeks, sequence
 from engines.explain import SPEND_CAP_MICRO_USD
 from ui.progress import (
     days_label,
@@ -20,6 +21,7 @@ from ui.progress import (
     phase_label,
     progress_weeks,
     volume_chart,
+    week_phase,
     week_status,
     week_sunday,
 )
@@ -71,7 +73,7 @@ def test_days_remaining_stop_at_the_goal() -> None:
 
 
 def test_rows_keep_season_order() -> None:
-    """Marks, today, and phase come from the stored plan. The count is shared."""
+    """Marks and today come from the stored plan. Phase comes from the season dates."""
     sessions = [
         {"week_number": 1, "reason_codes": ["phase_1", "phase_primary"]},
         {"week_number": 2, "reason_codes": ["phase_4", "phase_2"]},
@@ -89,7 +91,8 @@ def test_rows_keep_season_order() -> None:
         raise AssertionError("weeks were not 1..length in order")
     if [row["status"] for row in rows] != ["done", "current", "done"]:
         raise AssertionError(f"statuses were {[row['status'] for row in rows]}")
-    if [row["phase"] for row in rows] != ["1", "4, 2", "—"]:
+    expected = [str(phase_for_week(START, date(2026, 5, 17), week)) for week in (1, 2, 3)]
+    if [row["phase"] for row in rows] != expected:
         raise AssertionError(f"phases were {[row['phase'] for row in rows]}")
     if [row["days_remaining"] for row in rows] != [None, 21, None]:
         raise AssertionError(
@@ -239,7 +242,7 @@ def test_volume_uses_loaded_distance() -> None:
     if "urlopen" in page or "fetch_activity" in page or "explain(" in page:
         raise AssertionError("progress calls the network or the model")
     progress_source = (ROOT / "ui" / "progress.py").read_text(encoding="utf-8")
-    if "work_meters" in progress_source or "from engines" in progress_source:
+    if "work_meters" in progress_source or "from engines.explain" in progress_source:
         raise AssertionError("volume uses template meters")
 
 
@@ -328,7 +331,7 @@ def test_the_line_is_weekly_completed_distance() -> None:
     if "volume_chart(" not in body or 'row["meters"]' not in body:
         raise AssertionError("progress does not plot the weekly distance")
     progress_source = (ROOT / "ui" / "progress.py").read_text(encoding="utf-8")
-    if "from engines" in progress_source or "explain(" in progress_source:
+    if "from engines.explain" in progress_source or "explain(" in progress_source:
         raise AssertionError("the line started spending")
     for path in (ROOT / "engines").glob("*.py"):
         text = path.read_text(encoding="utf-8")
@@ -424,7 +427,7 @@ def test_heart_rate_dots_are_matched_activities() -> None:
     if "explain(" in body or "urlopen" in body or "fetch_activity" in body:
         raise AssertionError("the heart rate chart calls the network or the model")
     progress_source = (ROOT / "ui" / "progress.py").read_text(encoding="utf-8")
-    if "from engines" in progress_source or "explain(" in progress_source:
+    if "from engines.explain" in progress_source or "explain(" in progress_source:
         raise AssertionError("the heart rate chart started spending")
     for path in (ROOT / "engines").glob("*.py"):
         text = path.read_text(encoding="utf-8")
@@ -479,6 +482,64 @@ def test_a_stored_plan_has_one_current_week() -> None:
             raise AssertionError("a score was added to a week")
 
 
+def _dated_rows(start: date, goal: date, *, stored_phase: str | None = None) -> list[dict]:
+    length = season_length_weeks(start, goal)
+    sessions = []
+    if stored_phase:
+        sessions = [
+            {"week_number": week, "reason_codes": [f"phase_{stored_phase}"]}
+            for week in range(1, length + 1)
+        ]
+    return progress_weeks(
+        start=start,
+        goal=goal,
+        length=length,
+        sessions=sessions,
+        marks=None,
+        today=start,
+    )
+
+
+def test_progress_weeks_follow_phase_for_week() -> None:
+    """The Phases bar uses the date table, even when stored codes stay on phase 1."""
+    start = date(2026, 11, 8)
+    goal = date(2027, 10, 31)
+    rows = _dated_rows(start, goal, stored_phase="1")
+    expected = [str(phase_for_week(start, goal, row["week"])) for row in rows]
+    if [row["phase"] for row in rows] != expected:
+        raise AssertionError([row["phase"] for row in rows])
+    phases = []
+    for phase in expected:
+        if phase not in phases:
+            phases.append(phase)
+    if phases != [str(number) for number in range(1, 9)]:
+        raise AssertionError(phases)
+    first = [row["week"] for row in rows if row["phase"] == "1"]
+    if first[0] != 1 or first != list(range(1, first[-1] + 1)):
+        raise AssertionError(first)
+    lengths = phase_lengths(season_length_weeks(start, goal))
+    if len(first) != lengths[0]:
+        raise AssertionError((len(first), lengths[0]))
+    for weeks, start_day, goal_day in (
+        (8, date(2026, 11, 8), date(2026, 12, 27)),
+        (16, date(2026, 11, 8), date(2027, 2, 21)),
+    ):
+        if season_length_weeks(start_day, goal_day) != weeks:
+            raise AssertionError((weeks, season_length_weeks(start_day, goal_day)))
+        short = _dated_rows(start_day, goal_day, stored_phase="1")
+        short_phases = [row["phase"] for row in short]
+        if short_phases != [str(phase_for_week(start_day, goal_day, row["week"])) for row in short]:
+            raise AssertionError(short_phases)
+        if "1" not in short_phases or short_phases[-1] != "8":
+            raise AssertionError(short_phases)
+    if week_phase(start, goal, 1, [{"reason_codes": ["phase_8"]}]) != "1":
+        raise AssertionError("a stored code overrode the date table")
+    if week_phase(date(2026, 11, 8), date(2026, 11, 1), 1, [{"reason_codes": ["phase_4"]}]) != "4":
+        raise AssertionError("a bad date pair did not fall back to the stored code")
+    if week_phase(date(2026, 11, 8), date(2026, 11, 1), 1, []) != "—":
+        raise AssertionError("a missing phase was not an em dash")
+
+
 if __name__ == "__main__":
     test_current_wins_over_a_mark()
     test_a_midweek_start_uses_the_sunday()
@@ -488,4 +549,5 @@ if __name__ == "__main__":
     test_the_line_is_weekly_completed_distance()
     test_heart_rate_dots_are_matched_activities()
     test_a_stored_plan_has_one_current_week()
+    test_progress_weeks_follow_phase_for_week()
     print("progress ok")

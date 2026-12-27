@@ -5,11 +5,13 @@ import {
   HELD_DETAIL,
   HELD_HEADING,
   LIVE_HEADING,
+  HIDDEN_FIELD,
   hiddenFieldName,
   postingAs,
   prProblem,
   reviewPhase,
   reviewTextProblem,
+  savedStars,
   starLabel,
   starsProblem,
 } from "./review-form.ts";
@@ -28,9 +30,14 @@ test("the form posts as the username and starts with empty equal stars", () => {
   assert.equal(prProblem("2:05"), "");
   assert.equal(prProblem("1:75"), "That is not a time.");
   assert.match(prProblem("0:30"), /An 800 is between/);
+  assert.equal(HIDDEN_FIELD, "rio_hp_field");
+  assert.equal(hiddenFieldName("rio_hp_field"), "rio_hp_field");
   assert.equal(hiddenFieldName("website"), "website");
-  assert.equal(hiddenFieldName(""), "website");
-  assert.equal(hiddenFieldName("Website"), "website");
+  assert.equal(hiddenFieldName(""), "rio_hp_field");
+  assert.equal(hiddenFieldName("Website"), "rio_hp_field");
+  assert.equal(savedStars(4), 4);
+  assert.equal(savedStars(null), null);
+  assert.equal(savedStars(0), null);
 });
 
 test("published is live and every other stored code is held", () => {
@@ -56,6 +63,10 @@ test("the form has labels, a radiogroup, and reduced motion, and no captcha or s
   assert.match(joined, /Thanks, it's live/);
   assert.match(joined, /This review is held and is not on the public page/);
   assert.match(form, /800, optional/);
+  assert.match(form, /data-lpignore="true"/);
+  assert.match(form, /data-1p-ignore/);
+  assert.match(form, /savedStars\(mine\.review\.stars\)/);
+  assert.equal(form.includes("setStars(null)"), false);
   assert.equal(form.includes("captcha"), false);
   assert.equal(form.includes("score"), false);
   assert.equal(form.includes("probability"), false);

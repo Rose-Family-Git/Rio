@@ -64,7 +64,7 @@ async function install(
       return json(route, { username: "lane4", can_change: true, next_change_on: null, needs_username: false });
     }
     if (path === "/reviews/me") {
-      return json(route, { review: null, form_token: "100.token", hidden_field: "website" });
+      return json(route, { review: null, form_token: "100.token", hidden_field: "rio_hp_field" });
     }
     if (path === "/reviews/prompt" && method === "GET") {
       const standing = url.searchParams.get("standing") === "1";

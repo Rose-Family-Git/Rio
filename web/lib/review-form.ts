@@ -4,7 +4,8 @@ import { TimeParseError, require800 } from "./time-parse.ts";
 
 export const REVIEW_MAX = 500;
 export const STAR_COUNT = 5;
-export const HIDDEN_FIELD = "website";
+export const HIDDEN_FIELD = "rio_hp_field";
+export const REVIEWS_UNCONFIGURED = "Reviews can't be posted right now. Please try again later.";
 
 export const LIVE_HEADING = "Thanks, it's live";
 export const LIVE_DETAIL = "Your review is posted.";
@@ -29,9 +30,15 @@ export function starLabel(count: number): string {
   return `${count} stars`;
 }
 
-/** The server's hidden field name, or website when the reply is not a name. */
+/** The server's hidden field name, or rio_hp_field when the reply is not a name. */
 export function hiddenFieldName(value: string): string {
   return /^[a-z][a-z0-9_]{0,40}$/.test(value) ? value : HIDDEN_FIELD;
+}
+
+/** A stored 1–5 rating, or null when the review has none. */
+export function savedStars(value: unknown): number | null {
+  if (typeof value !== "number" || !Number.isInteger(value) || value < 1 || value > STAR_COUNT) return null;
+  return value;
 }
 
 /**

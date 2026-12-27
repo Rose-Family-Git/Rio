@@ -1,3 +1,4 @@
+import { starLabel } from "@/lib/review-form";
 import { FOUNDER_CHIP, REPLY_LABEL, reviewDate, type PublicReview } from "@/lib/reviews-public";
 
 /** One published review. The username is the public handle. The 800 is self-reported. */
@@ -12,6 +13,11 @@ export function ReviewCard({ review }: { review: PublicReview }) {
         </p>
         {when ? <time dateTime={review.createdAt}>{when}</time> : null}
       </header>
+      {review.stars ? (
+        <p className="rio-review-stars-shown" aria-label={starLabel(review.stars)}>
+          {starLabel(review.stars)}
+        </p>
+      ) : null}
       {review.pr ? (
         <p className="rio-review-pr">
           {review.pr} <span>self-reported</span>
