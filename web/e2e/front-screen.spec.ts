@@ -62,41 +62,22 @@ test("the landing fits a 1280x800 screen and links to About and Log in", async (
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto("/");
   await page.evaluate(() => document.fonts.ready);
-  await expect(page.getByRole("heading", { name: "Your Race, Your Plan, Your Result" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: /Your race/ })).toBeVisible();
   await expect(page.getByRole("link", { name: "Log in" })).toHaveAttribute("href", "/sign-in?skip=1");
-  await expect(page.getByRole("link", { name: "About" })).toHaveAttribute("href", "/about");
-  await expect(page.getByText("Photo by Giant Asparagus on Pexels")).toBeVisible();
+  await expect(page.locator("header.rio-public-top").getByRole("link", { name: "About" })).toHaveAttribute("href", "/about");
+  await expect(page.getByText("Photo by Giant Asparagus on Pexels")).toHaveCount(0);
   await expect(page.locator(".rio-splash").getByText(/Not medical advice/)).toHaveCount(0);
-  const strip = page.locator(".rio-splash-strip");
-  const wide = await strip.evaluate((node) => node.getBoundingClientRect().width / window.innerWidth);
-  expect(wide).toBeGreaterThanOrEqual(0.9);
-  const wraps = await strip.evaluate((node) => {
-    const tops = (selector: string) => {
-      const nodes = [...node.querySelectorAll(selector)];
-      return new Set(nodes.map((el) => Math.round(el.getBoundingClientRect().top))).size;
-    };
-    const credit = node.querySelector(".rio-photo-credit");
-    const creditLines = credit ? Math.round(credit.getBoundingClientRect().height / 18) : -1;
-    return { credit: creditLines, links: tops(".rio-legal-links a") };
-  });
-  expect(wraps.credit).toBe(1);
-  expect(wraps.links).toBe(0);
   await expect(page.getByRole("button", { name: "Get started" })).toBeVisible();
   await expect(page.getByText("Free while in beta.").first()).toBeVisible();
   await expect(page.getByRole("heading", { name: "Built for the 800" })).toBeAttached();
-  const lines = await page.locator(".rio-splash h1 br").count();
-  expect(lines).toBe(2);
+  await expect(page.getByText("Your race,")).toBeVisible();
+  await expect(page.getByText("your plan", { exact: true })).toBeVisible();
+  await expect(page.getByText("result", { exact: true })).toBeVisible();
 
   await page.setViewportSize({ width: 375, height: 812 });
-  const position = await page.locator(".rio-splash").evaluate((node) => getComputedStyle(node).backgroundPosition);
-  expect(position.startsWith("92%")).toBe(true);
-  const stacked = await page.locator(".rio-splash-strip").evaluate((node) => {
-    const style = getComputedStyle(node);
-    const credit = node.querySelector(".rio-photo-credit")?.getBoundingClientRect().top ?? 0;
-    return { flow: style.flexDirection, creditShown: credit > 0 };
-  });
-  expect(stacked.flow).toBe("column");
-  expect(stacked.creditShown).toBe(true);
+  const position = await page.locator(".rio-splash-photo").evaluate((node) => getComputedStyle(node).objectPosition);
+  expect(position.startsWith("62%")).toBe(true);
+  await expect(page.getByRole("button", { name: "Get started" })).toBeVisible();
 
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto("/sign-in?skip=1");
@@ -112,7 +93,7 @@ test("landing footer shots", async ({ browser }) => {
       const page = await browser.newPage({ viewport: { width, height: width === 375 ? 812 : 800 } });
       await page.addInitScript((value) => localStorage.setItem("rio-theme", value), theme);
       await page.goto("/");
-      await page.getByRole("heading", { name: "Your Race, Your Plan, Your Result" }).waitFor();
+      await page.getByRole("heading", { name: /Your race/ }).waitFor();
       await page.evaluate(() => document.fonts.ready);
       await page.screenshot({ path: `${dir}/landing-${width}-${theme}.png` });
       if (width === 1280 && theme === "light") {

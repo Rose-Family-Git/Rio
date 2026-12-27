@@ -74,6 +74,8 @@ test("the gate covers and the splash primary use the 16px type scale", () => {
   assert.match(gate, /LOAD_TOO_LONG/);
   assert.equal(LOAD_TOO_LONG, "This page took too long to load.");
   assert.match(css, /\.rio-splash-go\s*\{[^}]*min-height:\s*48px/);
+  const hero = readFileSync(new URL("../components/homepage-hero.css", import.meta.url), "utf8");
+  assert.match(hero, /\.rio-hero-go-pill\s*\{[^}]*height:\s*62px/);
   assert.match(css, /\.rio-opening-screen \.rio-wait\s*\{[^}]*font-size:\s*var\(--fs-24\)/);
   assert.match(css, /\.auth-screen \.rio-auth-card \.rio-auth-hero h1\s*\{[^}]*font-size:\s*var\(--fs-32\)/);
   assert.match(css, /\.auth-screen \.rio-auth-card \.rio-auth-hero h1\s*\{[^}]*font-size:\s*var\(--fs-48\)/);

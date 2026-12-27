@@ -7,9 +7,9 @@ test("the landing headline is in the server HTML", async ({ request }) => {
   expect(response.status()).toBe(200);
   const html = await response.text();
   expect(html).toContain("<h1");
-  expect(html).toContain("Your Race,");
-  expect(html).toContain("Your Plan,");
-  expect(html).toContain("Your Result");
+  expect(html).toContain("Your race,");
+  expect(html).toContain("your plan");
+  expect(html).toContain("result");
   expect(html).toContain(`"headline":"${LANDING_HEADLINE}"`);
   expect(html).toContain('name="twitter:card" content="summary_large_image"');
   expect(html).toContain('property="og:image"');

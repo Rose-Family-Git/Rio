@@ -1,13 +1,26 @@
-/* Free /tools/800. Paper and the grain, same as the other public pages. */
+/* Free /tools/800. Dark track and one glass card. */
+
 .page-tool-800 {
   min-height: 100dvh;
-  background-color: var(--paper);
-  background-image: var(--pattern);
-  background-size: var(--pattern-size);
-  background-position: 0 0, 3px 5px;
-  color: var(--ink);
+  color: #fff;
   font-family: var(--font);
   text-align: left;
+}
+
+.page-tool-800 main {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 48px 24px 72px;
+}
+
+.rio-tool-card-live {
+  box-sizing: border-box;
+  width: min(100%, 42rem);
+  padding: 40px 32px;
+  background: rgba(12, 6, 5, 0.46);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 24px;
 }
 
 .rio-tool-top {
@@ -15,34 +28,17 @@
   align-items: center;
   height: 48px;
   min-height: 48px;
-  padding: 0 var(--gutter);
-}
-
-.rio-tool-top a {
-  display: inline-flex;
-  align-items: center;
-  min-width: 44px;
-  min-height: 44px;
-  font-family: var(--display);
-  font-weight: 800;
-  letter-spacing: -0.04em;
-  font-size: var(--fs-16);
-  line-height: 24px;
-}
-
-.page-tool-800 main {
-  padding: 32px var(--gutter) 48px;
-  max-width: 72rem;
-  margin-inline: auto;
 }
 
 .page-tool-800 h1 {
-  margin: 0;
-  font-family: var(--display);
-  font-weight: 800;
+  margin: 0 0 24px;
+  font-family: var(--font);
+  font-weight: 650;
   letter-spacing: -0.04em;
   line-height: 32px;
   font-size: var(--fs-32);
+  color: #fff;
+  text-align: center;
 }
 @media (min-width: 768px) {
   .page-tool-800 h1 {
@@ -51,141 +47,112 @@
   }
 }
 
-.rio-tool-lede {
-  margin: 16px 0 0;
-  max-width: 40rem;
-  color: var(--ink-2);
+.rio-tool-card-live label {
+  display: block;
+  margin: 0 0 8px;
+  letter-spacing: 0.16em;
   font-size: var(--fs-16);
+  color: rgba(255, 255, 255, 0.78);
+}
+
+.rio-tool-card-live input {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 56px;
+  padding: 0 16px;
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  border-radius: 16px;
+  background: rgba(8, 7, 6, 0.35);
+  color: #fff;
+  font-size: 28px;
+}
+
+.rio-tool-lookup-error {
+  margin: 12px 0 0;
+  color: #ffd7c8;
+  font-size: 16px;
   line-height: 24px;
 }
 
-.rio-tool-index {
+.rio-tool-lap {
   display: flex;
-  flex-wrap: wrap;
-  gap: 16px;
-  margin: 16px 0 0;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 28px 0 0;
+  padding: 12px 0 0;
+  border-top: 1px solid rgba(255, 255, 255, 0.35);
+  color: rgba(255, 255, 255, 0.78);
+  font-size: 13px;
+  letter-spacing: 0.08em;
 }
 
-.rio-tool-index a {
+.rio-tool-lap.is-glow {
+  box-shadow: 0 -8px 24px rgba(255, 255, 255, 0.18);
+}
+
+.rio-tool-tiles {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+  margin: 24px 0 0;
+}
+
+.rio-tool-tile {
+  padding: 16px 12px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 16px;
+  background: rgba(8, 7, 6, 0.28);
+  text-align: center;
+}
+
+.rio-tool-tile-label {
+  margin: 0;
+  font-size: 13px;
+  letter-spacing: 0.12em;
+  color: rgba(255, 255, 255, 0.72);
+}
+
+.rio-tool-tile-value {
+  margin: 8px 0 0;
+  font-size: 28px;
+  font-weight: 600;
+  color: #fff;
+  transition: opacity 160ms ease;
+}
+
+.rio-tool-plan {
   display: inline-flex;
   align-items: center;
   min-height: 44px;
-  padding: 0 16px;
-  border: var(--hairline);
-  border-radius: var(--radius-pill);
-  background: var(--surface);
-  color: var(--ink);
-  font-variant-numeric: tabular-nums;
-  font-weight: 400;
   font-size: var(--fs-16);
-  line-height: 24px;
-  text-decoration: none;
+  margin-top: 24px;
+  color: #fff;
+  font-size: 18px;
 }
 
-.rio-tool-scroll {
-  overflow-x: auto;
-  margin-top: 16px;
+.page-tool-800 noscript p {
+  margin: 16px 0 0;
+  color: #fff;
 }
 
-.rio-tool-table {
-  width: 100%;
-  min-width: 52rem;
-  border-collapse: collapse;
-  font-variant-numeric: tabular-nums;
-}
-@media (min-width: 1024px) {
-  .rio-tool-table {
-    min-width: 0;
-  }
-}
-
-.rio-tool-table caption {
-  caption-side: top;
-  text-align: left;
-  margin: 0 0 8px;
-  color: var(--muted);
-  font-size: var(--fs-16);
-  line-height: 24px;
-}
-
-.rio-tool-table th,
-.rio-tool-table td {
-  text-align: left;
-  padding: 8px;
-  border-bottom: 1px solid var(--line);
-  color: var(--ink);
-  font-size: var(--fs-16);
-  line-height: 24px;
-  white-space: nowrap;
-}
-
-.rio-tool-table thead th {
-  position: sticky;
-  top: 0;
-  background: var(--paper);
-  color: var(--ink-2);
-  font-size: var(--fs-floor);
-  font-weight: 700;
-}
-
-.rio-tool-cards,
-.rio-tool-custom-card {
-  display: none;
-}
-
-.rio-tool-card {
-  box-sizing: border-box;
-  padding: 16px;
-  border: var(--hairline);
-  border-radius: 16px;
-  background: var(--surface);
-}
-
-.rio-tool-card-title {
-  margin: 0 0 8px;
-  font-size: var(--fs-16);
-  font-weight: 700;
-  line-height: 24px;
-}
-
-.rio-tool-card dl {
-  display: grid;
-  gap: 8px;
-  margin: 0;
-}
-
-.rio-tool-card dl div {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr);
-  gap: 8px;
-}
-
-.rio-tool-card dt,
-.rio-tool-card dd {
-  margin: 0;
-  font-size: var(--fs-16);
-  line-height: 24px;
-}
-
-.rio-tool-card dt {
-  color: var(--ink-2);
+.page-tool-800 .rio-contact {
+  width: min(100%, 42rem);
+  margin-top: 48px;
 }
 
 @media (max-width: 767px) {
-  .rio-tool-scroll,
-  .rio-tool-custom {
-    display: none;
+  .rio-tool-tiles {
+    grid-template-columns: 1fr 1fr;
   }
-
-  .rio-tool-cards {
-    display: flex;
-    flex-direction: column;
-    gap: 16px;
-    margin-top: 16px;
+  .rio-tool-card-live {
+    padding: 28px 20px;
   }
+}
 
-  .rio-tool-custom-card {
-    display: block;
-    width: 100%;
+@media (prefers-reduced-motion: reduce) {
+  .rio-tool-tile-value,
+  .rio-tool-lap {
+    transition: none;
+    box-shadow: none;
   }
 }

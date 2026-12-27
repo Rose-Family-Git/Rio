@@ -1,0 +1,117 @@
+/* Shared signed-out top bar for the public redesign. */
+
+.rio-public-top {
+  position: relative;
+  z-index: 5;
+  background: transparent;
+  min-height: 0;
+  height: auto;
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: 16px;
+  box-sizing: border-box;
+  width: 100%;
+  padding: 40px 120px 0;
+  color: rgba(255, 255, 255, 0.92);
+  view-transition-name: rio-public-bar;
+}
+
+.rio-public-top-hero {
+  grid-template-columns: 1fr auto;
+}
+
+.rio-public-top-links {
+  display: flex;
+  align-items: center;
+  gap: 46px;
+}
+
+.rio-public-top a,
+.rio-public-top-menu {
+  display: inline-flex;
+  align-items: center;
+  min-width: 44px;
+  min-height: 44px;
+  color: inherit;
+  font-family: var(--font);
+  font-size: 22px;
+  font-weight: 500;
+  line-height: 1.2;
+  text-decoration: none;
+  background: none;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+}
+
+.rio-public-top-brand {
+  justify-self: center;
+  font-size: 22px;
+  font-weight: 500;
+  letter-spacing: 0.28em;
+  padding-left: 0.28em;
+}
+
+.rio-public-top-end {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 16px;
+}
+
+.rio-public-top-menu {
+  display: none;
+}
+
+.rio-public-top-panel {
+  display: none;
+}
+
+.rio-public-top a:focus-visible,
+.rio-public-top-menu:focus-visible {
+  outline: 2px solid rgb(226, 90, 50);
+  outline-offset: 3px;
+}
+
+@media (max-width: 1279px) {
+  .rio-public-top {
+    padding: 24px 32px 0;
+  }
+  .rio-public-top-links {
+    gap: 24px;
+  }
+  .rio-public-top a,
+  .rio-public-top-menu {
+    font-size: 18px;
+  }
+}
+
+@media (max-width: 767px) {
+  .rio-public-top {
+    grid-template-columns: 1fr auto;
+    padding: 20px 20px 0;
+  }
+  .rio-public-top-links {
+    display: none;
+  }
+  .rio-public-top-hero {
+    grid-template-columns: 1fr auto;
+  }
+  .rio-public-top-hero .rio-public-top-brand-slot {
+    display: none;
+  }
+  .rio-public-top-menu {
+    display: inline-flex;
+  }
+  .rio-public-top-panel:not([hidden]) {
+    display: flex;
+    flex-direction: column;
+    grid-column: 1 / -1;
+    gap: 4px;
+    padding: 8px 0 0;
+  }
+  .rio-public-top-panel a {
+    font-size: 18px;
+  }
+}

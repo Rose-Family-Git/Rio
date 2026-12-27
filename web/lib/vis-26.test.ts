@@ -14,12 +14,15 @@ test("support copy names the public mailbox and does not promise a reply", () =>
 
 test("the splash hero is in the HTML before the headline, and the headline does not wait", () => {
   const splash = readFileSync(new URL("../components/Splash.tsx", import.meta.url), "utf8");
+  const track = readFileSync(new URL("../components/TrackPhoto.tsx", import.meta.url), "utf8");
   const enhance = readFileSync(new URL("../app/enhance.css", import.meta.url), "utf8");
-  const photo = splash.indexOf('className="rio-splash-photo"');
+  const photo = splash.indexOf("rio-splash-photo");
   const headline = splash.indexOf("<h1>");
   assert.ok(photo >= 0 && headline > photo);
-  assert.match(splash, /fetchPriority="high"/);
+  assert.match(track, /fetchPriority=\{priority \? "high" : "low"\}/);
+  assert.match(splash, /TrackPhoto priority/);
   assert.match(splash, /<Footer /);
+  assert.match(splash, /Your race,/);
   assert.equal(splash.includes("<SupportLine />"), false);
   assert.match(enhance, /\.rio-splash-copy \{[\s\S]*?animation:\s*none;/);
   assert.match(

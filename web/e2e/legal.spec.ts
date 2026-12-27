@@ -70,7 +70,7 @@ test("privacy and terms are public pages with footer links", async ({ page }) =>
   await page.goto("/");
   await expect(page.getByRole("link", { name: "Privacy" })).toBeVisible();
   await expect(page.getByRole("link", { name: "Terms" })).toBeVisible();
-  await expect(page.getByText("Photo by Giant Asparagus on Pexels")).toBeVisible();
+  await expect(page.getByText("Photo by Giant Asparagus on Pexels")).toHaveCount(0);
   await page.getByRole("button", { name: "Get started" }).click();
   await expect(page).toHaveURL(/\/sign-in/);
   await expect(page.getByRole("link", { name: "Privacy" })).toBeVisible();

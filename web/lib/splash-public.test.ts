@@ -1,27 +1,29 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
-import { SPLASH_LINE } from "./product-message.ts";
 
 const splash = readFileSync(new URL("../components/Splash.tsx", import.meta.url), "utf8");
+const photo = readFileSync(new URL("../components/TrackPhoto.tsx", import.meta.url), "utf8");
 const css = readFileSync(new URL("../app/enhance.css", import.meta.url), "utf8");
+const hero = readFileSync(new URL("../components/homepage-hero.css", import.meta.url), "utf8");
 const globals = readFileSync(new URL("../app/globals.css", import.meta.url), "utf8");
 const legal = readFileSync(new URL("../app/legal.css", import.meta.url), "utf8");
 
 const landing = css.slice(css.indexOf("/* Landing."), css.indexOf(".rio-old-home"));
 
-test("the splash keeps the photo and the eyebrow, drops the tagline, and uses the N49 line", () => {
-  assert.match(splash, /Runner Intelligence Owned/);
+test("the splash keeps the photo and the new hero copy, and drops the old eyebrow", () => {
+  assert.match(splash, /Your race,/);
+  assert.match(splash, /your plan/);
+  assert.match(splash, /Your/);
+  assert.match(splash, /result/);
   assert.match(splash, /<h1>/);
-  assert.match(splash, /SPLASH_LINE/);
   assert.match(splash, /SplashContinue/);
+  assert.match(splash, /PublicTopBar/);
   assert.match(splash, /Free while in beta/);
-  assert.match(splash, /SignedOutNav/);
+  assert.equal(splash.includes("Runner Intelligence Owned"), false);
   assert.equal(splash.includes("<SupportLine />"), false);
-  assert.match(splash, /className="rio-splash-photo"/);
-  const nav = readFileSync(new URL("../components/SignedOutNav.tsx", import.meta.url), "utf8");
-  assert.match(nav, /rio-splash-bar/);
-  assert.equal(SPLASH_LINE, "An 800 app for everyone, built from your own times.");
+  assert.match(photo, /className=\{className\}/);
+  assert.match(photo, /rio-splash-photo/);
   assert.equal(splash.includes("Every rep has a reason"), false);
   assert.equal(splash.includes("Understand the work behind your goal"), false);
   assert.equal(splash.includes("rio-brand-mark"), false);
@@ -40,17 +42,9 @@ test("the public bar is 48px and the splash uses four type sizes on a 16px rhyth
   assert.match(legal, /font-size:\s*var\(--fs-16\)/);
   assert.match(legal, /\.rio-legal-top a[\s\S]*?min-height:\s*44px/);
   assert.match(globals, /\.rio-signed-out-login\s*\{[^}]*min-height:\s*44px/);
-  assert.match(landing, /\.rio-splash-strip \.rio-legal-links a\s*\{[^}]*min-height:\s*44px/);
-
-  assert.match(landing, /\.rio-splash \.rio-brand-owned\s*\{[^}]*font-size:\s*16px/);
-  assert.match(landing, /\.rio-splash h1\s*\{[^}]*font-size:\s*var\(--fs-32\)/);
-  assert.match(landing, /\.rio-splash h1\s*\{[^}]*font-size:\s*var\(--fs-48\)/);
-  assert.match(landing, /\.rio-splash-copy \.rio-splash-support\s*\{[^}]*font-size:\s*var\(--fs-24\)/);
-  assert.match(landing, /\.rio-nav\.rio-nav-signed-out \.rio-brand[\s\S]*?font-size:\s*var\(--fs-16\)/);
-  assert.match(landing, /\.rio-splash-copy\s*\{[^}]*gap:\s*16px/);
-  assert.match(landing, /\.rio-splash-strip\s*\{[^}]*gap:\s*16px/);
-  assert.match(landing, /\.rio-splash-strip\s*\{[^}]*padding:\s*16px/);
-  assert.match(landing, /@media \(min-width: 1024px\)\s*\{[\s\S]*?\.rio-splash-actions\s*\{[\s\S]*?position:\s*absolute/);
+  assert.match(hero, /\.rio-hero-go-pill\s*\{[^}]*height:\s*62px/);
+  assert.match(hero, /\.rio-hero-body\s*\{[^}]*color:\s*rgba\(255,\s*255,\s*255,\s*0\.78\)/);
+  assert.match(hero, /\.rio-hero h1/);
 });
 
 test("the splash entrance fades opacity for 200ms and the headline does not wait", () => {

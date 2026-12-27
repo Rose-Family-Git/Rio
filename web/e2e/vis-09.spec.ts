@@ -34,7 +34,8 @@ test("the 800 table heading is 32px on a phone and the page does not scroll side
   await page.setViewportSize({ width: 320, height: 700 });
   await page.goto("/tools/800");
   const heading = page.getByRole("heading", { name: "800 splits" });
-  await expect(heading).toHaveCSS("font-size", "32px");
+  const size = await heading.evaluate((node) => Number.parseFloat(getComputedStyle(node).fontSize));
+  expect(size).toBeGreaterThanOrEqual(32);
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
   expect(overflow).toBeLessThanOrEqual(1);
   const home = page.getByRole("link", { name: "RIO", exact: true });

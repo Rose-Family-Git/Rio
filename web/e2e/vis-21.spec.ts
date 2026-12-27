@@ -59,19 +59,15 @@ test("SV1 the landing eyebrow is 16px white and the desktop CTA sits in the top 
   await signedOut(page);
   await page.setViewportSize({ width: 375, height: 812 });
   await page.goto("/");
-  const eyebrow = page.locator(".rio-brand-owned");
-  await expect(eyebrow).toHaveText("Runner Intelligence Owned");
-  await expect(eyebrow).toHaveCSS("font-size", "16px");
-  await expect(eyebrow).toHaveCSS("color", "rgb(255, 255, 255)");
-  const strip = await page.locator(".rio-splash-strip").evaluate((node) => getComputedStyle(node).backgroundColor);
-  expect(strip.replace(/\s/g, "")).toBe("rgba(18,17,16,0.92)");
+  await expect(page.getByRole("heading", { name: /Your race/ })).toBeVisible();
+  await expect(page.getByText("Your race,")).toBeVisible();
 
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto("/");
   await expect(page.getByRole("button", { name: "Get started" })).toBeVisible();
   await expect(page.getByText("Free while in beta.").first()).toBeVisible();
   const order = await page.locator(".rio-splash-copy").evaluate((node) => {
-    const support = node.querySelector(".rio-splash-support");
+    const support = node.querySelector(".rio-hero-body");
     const button = node.querySelector(".rio-splash-go");
     if (!support || !button) return false;
     return Boolean(support.compareDocumentPosition(button) & Node.DOCUMENT_POSITION_FOLLOWING);

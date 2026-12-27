@@ -71,15 +71,15 @@ test("splash S1-S5 enters once, a new tab enters again, and the photo stays put"
   await page.goto("/");
   const splash = page.locator(".rio-splash");
   await expect(splash).toHaveClass(/is-entering/);
-  await expect(page.getByRole("heading", { name: "Your Race, Your Plan, Your Result" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: /Your race/ })).toBeVisible();
   await page.mouse.move(20, 40);
   await page.mouse.move(300, 500);
-  const position = await splash.evaluate((node) => getComputedStyle(node).backgroundPosition);
-  expect(position.startsWith("92%")).toBe(true);
+  const position = await page.locator(".rio-splash-photo").evaluate((node) => getComputedStyle(node).objectPosition);
+  expect(position.startsWith("62%")).toBe(true);
 
   await page.reload();
   await expect(page.locator(".rio-splash")).not.toHaveClass(/is-entering/);
-  await expect(page.getByRole("heading", { name: "Your Race, Your Plan, Your Result" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: /Your race/ })).toBeVisible();
 
   const again = await page.context().newPage();
   await again.setViewportSize({ width: 375, height: 812 });
@@ -94,7 +94,7 @@ test("reduced motion keeps the splash still", async ({ page }) => {
   const splash = page.locator(".rio-splash");
   await expect(splash).toHaveClass(/is-quiet/);
   await expect(splash).not.toHaveClass(/is-entering/);
-  const heading = page.getByRole("heading", { name: "Your Race, Your Plan, Your Result" });
+  const heading = page.getByRole("heading", { name: /Your race/ });
   await expect(heading).toBeVisible();
   const motion = await heading.evaluate((el) => {
     const style = getComputedStyle(el);

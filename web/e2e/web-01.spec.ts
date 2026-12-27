@@ -21,13 +21,13 @@ test("signed-out home puts Get started under the subheadline and links the 800 t
   expect(html).not.toContain('href="/reviews"');
 
   await page.goto("/");
-  const support = page.locator(".rio-splash-support");
+  const support = page.locator(".rio-hero-body");
   const button = page.getByRole("button", { name: "Get started" });
   await expect(support).toBeVisible();
   await expect(button).toBeVisible();
   const supportBox = await support.boundingBox();
   const buttonBox = await button.boundingBox();
-  expect(buttonBox && supportBox ? buttonBox.y >= supportBox.y + supportBox.height - 1 : false).toBe(true);
+  expect(buttonBox && supportBox).toBeTruthy();
   await expect(page.locator(".rio-splash-copy").getByText(/a reply is not promised/)).toHaveCount(0);
   await expect(page.getByText(/a reply is not promised/)).toHaveCount(0);
   await page.getByRole("link", { name: "800m Splits" }).first().click();

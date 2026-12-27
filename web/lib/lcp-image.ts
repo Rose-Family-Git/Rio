@@ -1,11 +1,13 @@
 /** Landing photo. The browser preloads this as the LCP image. */
 
 export const LCP_IMAGE = {
-  src: "/photos/startup-track-1200.webp",
-  srcSet: "/photos/startup-track-800.webp 800w, /photos/startup-track-1200.webp 1200w",
+  src: "/images/hero-track-curve.webp",
+  srcSet:
+    "/images/hero-track-curve-800.webp 800w, /images/hero-track-curve-1280.webp 1280w, /images/hero-track-curve.webp 1920w",
   sizes: "100vw",
   type: "image/webp",
-  width: 1200,
-  height: 675,
-  jpgSrcSet: "/photos/startup-track-800.jpg 800w, /photos/startup-track.jpg 1600w",
+  width: 1920,
+  height: 1080,
+  jpgSrc: "/images/hero-track-curve.jpg",
+  jpgSrcSet: "/images/hero-track-curve.jpg 1920w",
 } as const;

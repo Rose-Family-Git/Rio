@@ -1,41 +1,63 @@
 "use client";
 
-import { useRef, useState } from "react";
-import { Tool800SplitCard } from "@/components/Tool800Cards";
+import Link from "next/link";
+import { useEffect, useRef, useState } from "react";
+import { Tool800Tiles } from "@/components/Tool800Cards";
 import { parseTool800Clock, tool800RowFromTenths, type Tool800Row } from "@/lib/tool-800";
 import { numericInputMode, sanitizeNumeric } from "@/lib/numeric-input";
 
 const BAD_TIME = "Enter an 800 time from 1:30.0 through 4:10.0, with tenths if you have them.";
 
-/** Custom 800 lookup. The static table stays on the page when this script does not run. */
+/** Live 800 lookup. Splits appear as soon as the typed clock is valid. */
 export function Tool800Lookup() {
   const inputRef = useRef<HTMLInputElement>(null);
   const [value, setValue] = useState("");
   const [row, setRow] = useState<Tool800Row | null>(null);
   const [error, setError] = useState("");
+  const [glow, setGlow] = useState(false);
 
-  function typedTime(): string {
-    return sanitizeNumeric(inputRef.current?.value ?? value, "clock");
+  function apply(typed: string) {
+    setValue(typed);
+    if (!typed.trim()) {
+      setRow(null);
+      setError("");
+      setGlow(false);
+      return;
+    }
+    const tenths = parseTool800Clock(typed);
+    if (tenths == null) {
+      setRow(null);
+      setError(BAD_TIME);
+      setGlow(false);
+      return;
+    }
+    setError("");
+    setRow(tool800RowFromTenths(tenths));
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    setGlow(!reduce);
   }
+
+  useEffect(() => {
+    const typed = sanitizeNumeric(inputRef.current?.value ?? "", "clock");
+    if (typed) apply(typed);
+  }, []);
+
+  useEffect(() => {
+    if (!glow) return;
+    const timer = window.setTimeout(() => setGlow(false), 160);
+    return () => window.clearTimeout(timer);
+  }, [glow]);
 
   return (
     <form
-      className="rio-tool-lookup"
+      className="rio-tool-card-live rio-glass"
       onSubmit={(event) => {
         event.preventDefault();
-        const typed = typedTime();
-        setValue(typed);
-        const tenths = parseTool800Clock(typed);
-        if (tenths == null) {
-          setRow(null);
-          setError(BAD_TIME);
-          return;
-        }
-        setError("");
-        setRow(tool800RowFromTenths(tenths));
+        apply(sanitizeNumeric(inputRef.current?.value ?? value, "clock"));
       }}
     >
-      <label htmlFor="tool-800-time">Your 800 time</label>
+      <h1>800 splits</h1>
+      <label htmlFor="tool-800-time">GOAL 800M</label>
       <input
         ref={inputRef}
         id="tool-800-time"
@@ -44,50 +66,27 @@ export function Tool800Lookup() {
         autoComplete="off"
         placeholder="2:02.9"
         defaultValue=""
+        aria-label="Goal 800m"
         onChange={(event) => {
           const next = sanitizeNumeric(event.target.value, "clock");
           if (event.target.value !== next) event.target.value = next;
-          setValue(next);
+          apply(next);
         }}
       />
-      <button type="submit" className="rio-secondary">
-        Show splits
-      </button>
       {error ? <p className="rio-tool-lookup-error">{error}</p> : null}
-      {row ? (
-        <>
-          <table className="rio-tool-table rio-tool-custom">
-            <caption>Race splits for {row.clock}.</caption>
-            <thead>
-              <tr>
-                <th scope="col">800</th>
-                <th scope="col">200</th>
-                <th scope="col">400</th>
-                <th scope="col">600</th>
-                <th scope="col">Finish</th>
-                <th scope="col">400 rough range</th>
-                <th scope="col">600 rough range</th>
-                <th scope="col">Call</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr>
-                <th scope="row">{row.clock}</th>
-                <td>{row.splits[0]}</td>
-                <td>{row.splits[1]}</td>
-                <td>{row.splits[2]}</td>
-                <td>{row.splits[3]}</td>
-                <td>{row.rough400}</td>
-                <td>{row.rough600}</td>
-                <td>{row.call}</td>
-              </tr>
-            </tbody>
-          </table>
-          <div className="rio-tool-custom-card">
-            <Tool800SplitCard row={row} />
-          </div>
-        </>
-      ) : null}
+      <div className={glow ? "rio-tool-lap is-glow" : "rio-tool-lap"} aria-hidden="true">
+        <span>0M</span>
+        <span>200M</span>
+        <span>400M</span>
+        <span>600M</span>
+        <span>800M</span>
+      </div>
+      <Tool800Tiles row={row} />
+      <p>
+        <Link className="rio-tool-plan" href="/create-account">
+          Build a full 800m plan →
+        </Link>
+      </p>
     </form>
   );
 }

@@ -1,0 +1,138 @@
+.page-about.rio-public-page {
+  min-height: 100dvh;
+  color: #fff;
+  background: #120c0b;
+}
+
+.page-about.rio-public-page main {
+  position: relative;
+  z-index: 1;
+  padding: 24px 0 72px;
+  max-width: none;
+}
+
+.page-about.rio-public-page .rio-about-banner {
+  width: 100%;
+  padding-left: max(24px, calc((100% - 880px) / 2));
+  padding-right: max(24px, calc((100% - 880px) / 2));
+}
+
+.page-about.rio-public-page .rio-card,
+.page-about.rio-public-page .rio-about-band,
+.page-about.rio-public-page .rio-contact {
+  box-sizing: border-box;
+  width: min(880px, calc(100% - 240px));
+  margin-left: auto;
+  margin-right: auto;
+}
+
+.page-about.rio-public-page .rio-about-banner,
+.rio-vis15.page-about .rio-about-banner {
+  height: auto;
+  min-height: 0;
+  width: 100%;
+  margin: 0;
+  background: none;
+  background-image: none;
+  padding: 24px 0 0;
+}
+
+.page-about .rio-index,
+.page-about .rio-about-title h1,
+.page-about .rio-photo-credit,
+.page-about .rio-mark-label,
+.page-about .rio-note,
+.page-about .rio-prose {
+  color: #fff;
+}
+
+.page-about .rio-index,
+.page-about .rio-index-light {
+  letter-spacing: 0.16em;
+  color: rgba(255, 255, 255, 0.72);
+}
+
+.page-about .rio-about-title {
+  padding: 0;
+}
+
+.page-about .rio-about-title h1 {
+  font-size: clamp(48px, 7vw, 80px);
+  font-weight: 650;
+}
+
+.page-about .rio-card {
+  margin-top: 24px;
+  padding: 28px;
+  background: rgba(12, 6, 5, 0.46);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 24px;
+}
+
+.rio-about-band {
+  margin-top: 32px;
+  padding: 28px;
+  border-radius: 28px;
+  background:
+    linear-gradient(90deg, rgba(90, 12, 10, 0.35), rgba(180, 32, 24, 0.2)),
+    url("/images/hero-track-curve.jpg") center / cover;
+}
+
+.page-about .rio-quick {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: center;
+}
+
+.page-about .rio-quick a,
+.page-about .rio-quick a.rio-primary,
+.page-about .rio-quick a.rio-secondary,
+.rio-about-band-links,
+.rio-about-band-links a,
+.page-about .rio-web01-about-tool a {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: auto;
+  min-height: 44px;
+  padding: 0 18px;
+  border-radius: 999px;
+  color: #fff;
+  text-decoration: none;
+}
+
+.page-about .rio-quick a.rio-primary {
+  background: #f4f1ee;
+  color: #1a1a1a;
+  border-color: #f4f1ee;
+}
+
+.page-about .rio-quick a.rio-secondary {
+  background: transparent;
+  border: 1px solid rgba(255, 255, 255, 0.72);
+  color: #fff;
+}
+
+.page-about .rio-contact {
+  margin-top: 24px;
+  max-width: none;
+  padding-left: 28px;
+  background: transparent;
+}
+
+@media (max-width: 767px) {
+  .page-about.rio-public-page main {
+    padding: 16px 0 48px;
+  }
+  .page-about.rio-public-page .rio-about-banner {
+    width: 100%;
+    padding-left: 20px;
+    padding-right: 20px;
+  }
+  .page-about.rio-public-page .rio-card,
+  .page-about.rio-public-page .rio-about-band,
+  .page-about.rio-public-page .rio-contact {
+    width: calc(100% - 40px);
+  }
+}

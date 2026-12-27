@@ -22,8 +22,8 @@ async function signIn(page: Page, email: string, name: string) {
 test("continue puts skip=1 on log in and a later visit skips the splash", async ({ page }) => {
   await page.goto("/");
   await expect(page).toHaveTitle("RIO · Runner Intelligence Owned");
-  await expect(page.getByRole("heading", { name: "Your Race, Your Plan, Your Result" })).toBeVisible();
-  await expect(page.getByText("Photo by Giant Asparagus on Pexels")).toBeVisible();
+  await expect(page.getByRole("heading", { name: /Your race/ })).toBeVisible();
+  await expect(page.getByText("Photo by Giant Asparagus on Pexels")).toHaveCount(0);
   await page.getByRole("button", { name: "Get started" }).click();
   await expect(page).toHaveURL(/\/sign-in\?skip=1$/);
   await expect(page.getByRole("heading", { name: "Log in" })).toBeVisible();
@@ -96,7 +96,7 @@ test("the admin page, fixture pages, and the track splash stay put", async ({ pa
   await expect(page.getByText("Photo by the admin check")).toBeVisible();
   await page.getByRole("button", { name: "Log out" }).click();
   await page.goto("/");
-  await expect(page.getByText("Photo by Giant Asparagus on Pexels")).toBeVisible();
+  await expect(page.getByText("Photo by Giant Asparagus on Pexels")).toHaveCount(0);
   await expect(page.getByText("Photo by the admin check")).toHaveCount(0);
   await signIn(page, "admin@example.com", "Ada Admin");
 

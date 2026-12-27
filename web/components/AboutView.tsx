@@ -2,15 +2,20 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { Footer } from "./Footer";
+import { Footer, PhotoCredit } from "./Footer";
 import { Nav } from "./Nav";
+import { PublicTopBar } from "./PublicTopBar";
+import { TrackPhoto } from "./TrackPhoto";
 import { ABOUT } from "@/lib/about";
-import { aboutSignupPrompts } from "@/lib/about-nav";
+import { aboutAppNav, aboutSignupPrompts } from "@/lib/about-nav";
 import { useAuth } from "@/lib/auth";
 import { STAGGER_HOLD_MS } from "@/lib/motion";
 import { VIS15, aboutAccountClass } from "@/lib/vis-15";
 import "./vis-15.css";
 import "./web-01.css";
+import "./public-track.css";
+import "./homepage-hero.css";
+import "./about-public.css";
 
 export function AboutView({ signedIn = false }: { signedIn?: boolean }) {
   return <AboutBody signedIn={signedIn} />;
@@ -22,6 +27,7 @@ function AboutBody({ signedIn }: { signedIn: boolean }) {
   const [rise, setRise] = useState(false);
   const compact = athlete?.prefs.compact === true;
   const prompts = aboutSignupPrompts(signedIn, status, athlete != null);
+  const appNav = aboutAppNav(signedIn, status);
 
   useEffect(() => {
     const key = "rio-motion-page";
@@ -42,19 +48,22 @@ function AboutBody({ signedIn }: { signedIn: boolean }) {
   }, [arm]);
 
   return (
-    <div className={compact ? `page-about ${VIS15} is-compact` : `page-about ${VIS15}`}>
-      <Nav signedIn={signedIn} />
+    <div className={compact ? `page-about rio-public-page ${VIS15} is-compact` : `page-about rio-public-page ${VIS15}`}>
+      <div className="rio-home-photo" aria-hidden="true">
+        <TrackPhoto />
+      </div>
+      <div className="rio-home-scrim" aria-hidden="true" />
+      {appNav ? <Nav signedIn={signedIn} /> : <PublicTopBar variant="public" loginHref="/sign-in" />}
       <main className={rise ? "rio-stagger" : undefined}>
         <header className="rio-about-banner">
           <div className="rio-about-shade" aria-hidden="true" />
           <div className="rio-about-title">
-            <p className="rio-index rio-index-light">About</p>
+            <p className="rio-index rio-index-light">ABOUT</p>
             <h1>{ABOUT.heading}</h1>
           </div>
-          <p className="rio-photo-credit">{ABOUT.credit}</p>
         </header>
         {ABOUT.sections.map((section) => (
-          <section key={section.title} className="rio-card">
+          <section key={section.title} className="rio-card rio-glass">
             <p className="rio-mark-label">{section.title}</p>
             {section.visible.map((paragraph, index) =>
               index === 0 ? (
@@ -93,19 +102,29 @@ function AboutBody({ signedIn }: { signedIn: boolean }) {
             ) : null}
           </section>
         ))}
-        <p className="rio-web01-about-tool">
-          <Link href="/tools/800">800m Splits</Link>
-        </p>
-        {prompts ? (
-          <div className="rio-quick">
-            <Link className={aboutAccountClass(prompts, "create")} href="/create-account">
-              Create account
-            </Link>
-            <Link className={aboutAccountClass(prompts, "sign-in")} href="/sign-in">
-              Sign in
-            </Link>
-          </div>
-        ) : null}
+        <div className="rio-about-band">
+          <p className="rio-web01-about-tool">
+            <Link href="/tools/800">800m Splits</Link>
+          </p>
+          {prompts ? (
+            <div className="rio-quick">
+              <Link className={aboutAccountClass(prompts, "create")} href="/create-account">
+                Create account
+              </Link>
+              <Link className={aboutAccountClass(prompts, "sign-in")} href="/sign-in">
+                Sign in
+              </Link>
+            </div>
+          ) : null}
+          <PhotoCredit>{ABOUT.credit}</PhotoCredit>
+          <p className="rio-about-band-links">
+            <Link href="/tools/800">800m Splits</Link>
+            {" · "}
+            <Link href="/privacy">Privacy</Link>
+            {" · "}
+            <Link href="/terms">Terms</Link>
+          </p>
+        </div>
         <Footer page="about" />
       </main>
     </div>

@@ -137,7 +137,7 @@ test("a hung sign-in ends on Try again", async ({ page }) => {
 
 test("the first load of / is the splash, with no preloader", async ({ page }) => {
   await page.goto("/");
-  await expect(page.getByRole("heading", { name: "Your Race, Your Plan, Your Result" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: /Your race/ })).toBeVisible();
   await expect(page.locator(".page-skeleton")).toHaveCount(0);
   await expect(page.locator(".rio-preloader")).toHaveCount(0);
   const display = await page.locator(".rio-opening-screen").evaluate((el) => getComputedStyle(el).display);

@@ -133,8 +133,7 @@ test("the splash and sign-in put their copy in a main landmark", async ({ page }
   await expect(splash).toBeVisible();
   await expect(splash.getByRole("main")).toBeVisible();
   await expect(splash.getByRole("button", { name: "Get started" })).toBeVisible();
-  await expect(splash.getByText("Photo by Giant Asparagus on Pexels")).toBeVisible();
-  await expect(splash.locator(".rio-splash-strip .rio-photo-credit")).toHaveCount(1);
+  await expect(splash.getByText("Photo by Giant Asparagus on Pexels")).toHaveCount(0);
   await expect(splash.getByText(/Not medical advice/)).toHaveCount(0);
 
   await page.goto("/sign-in");
@@ -168,6 +167,7 @@ test("the guide link is at least 24px and Menu fits at 320px", async ({ page }) 
   });
   await page.setViewportSize({ width: 320, height: 700 });
   await page.goto("/about");
+  await expect(page.getByRole("link", { name: "Home", exact: true })).toBeVisible();
   const menu = page.getByRole("button", { name: "Menu" });
   await expect(menu).toBeVisible();
   const box = await menu.boundingBox();
