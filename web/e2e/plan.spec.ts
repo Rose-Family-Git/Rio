@@ -229,7 +229,7 @@ test("no season offers Start and does not draw an empty calendar", async ({ page
   await page.goto("/plan");
   await expect(page.getByRole("heading", { name: "Plan" })).toBeVisible();
   await expect(page.getByRole("link", { name: "Generate season plan" })).toBeVisible();
-  await expect(page.getByText("Photo by Jan van der Wolf on Pexels")).toBeVisible();
+  await expect(page.getByText("Photo by Markus Spiske on Pexels")).toBeVisible();
   await expect(page.locator(".rio-cal")).toHaveCount(0);
   await expect(page.getByText("Coming in the next step.")).toHaveCount(0);
   const photo = await page.locator(".rio-plan-hero").evaluate((el) => getComputedStyle(el).backgroundImage);
@@ -265,7 +265,7 @@ test("a season shows the hero, phases, weeks, and all three views", async ({ pag
   await expect(page.getByRole("heading", { name: "2 weeks" })).toBeVisible();
   await expect(page.getByText("2026-11-08 — 2026-11-21")).toBeVisible();
   await expect(page.getByText("Progress: No runs yet")).toBeVisible();
-  await expect(page.getByText("Photo by Jan van der Wolf on Pexels")).toBeVisible();
+  await expect(page.getByText("Photo by Markus Spiske on Pexels")).toBeVisible();
   const stretches = await page.getByRole("link", { name: "Today's stretches" }).boundingBox();
   expect(Math.round(stretches?.height || 0)).toBe(32);
   const tap = await page.getByRole("link", { name: "Today's stretches" }).evaluate((node) => {

@@ -83,7 +83,7 @@ def test_home_and_plan_use_the_attached_photos_once_each() -> None:
         "home-aerial",
         "plan-curve",
         "Gaby Lopez",
-        "Jan van der Wolf",
+        "Markus Spiske",
         "fullscreen_css",
         "plan_hero_css",
         "home_on_photo_css",
@@ -101,7 +101,7 @@ def test_home_and_plan_use_the_attached_photos_once_each() -> None:
 def test_the_new_photos_keep_the_shade_and_name_their_photographers() -> None:
     if HOME_CREDIT != "Photo by Gaby Lopez on Pexels":
         raise AssertionError(HOME_CREDIT)
-    if PLAN_CREDIT != "Photo by Jan van der Wolf on Pexels":
+    if PLAN_CREDIT != "Photo by Markus Spiske on Pexels":
         raise AssertionError(PLAN_CREDIT)
     home_css = home_on_photo_css(static_url(HOME_PHOTO))
     plan_css = plan_hero_css(static_url(PLAN_PHOTO))
@@ -125,7 +125,7 @@ def test_the_new_photos_keep_the_shade_and_name_their_photographers() -> None:
     if plan.count("_with_plan_credit(") != 4:
         raise AssertionError("a Plan hero has no credit")
     if "theme.PLAN_CREDIT" not in _slice(app, "def _with_plan_credit(", "def page_plan("):
-        raise AssertionError("the Plan credit is not Jan van der Wolf")
+        raise AssertionError("the Plan credit is not Markus Spiske")
 
 
 def test_existing_photo_credits_stay_visible_and_creators_is_not_invented() -> None:

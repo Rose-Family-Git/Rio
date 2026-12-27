@@ -67,10 +67,10 @@ ABOUT_CREDIT = "Photo by Botond Dobozi on Pexels"
 # https://www.pexels.com/photo/birds-eye-view-of-athletics-stadium-18588227/
 HOME_PHOTO = "home_aerial.jpg"
 HOME_CREDIT = "Photo by Gaby Lopez on Pexels"
-# Photo by Jan van der Wolf on Pexels.
-# https://www.pexels.com/photo/bend-of-athletic-track-19190279/
+# Photo by Markus Spiske on Pexels.
+# https://www.pexels.com/photo/3905827/
 PLAN_PHOTO = "plan_curve.jpg"
-PLAN_CREDIT = "Photo by Jan van der Wolf on Pexels"
+PLAN_CREDIT = "Photo by Markus Spiske on Pexels"
 
 _CARD = (
     f"background: {CARD_FILL} !important;"
