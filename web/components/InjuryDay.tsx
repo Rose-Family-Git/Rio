@@ -115,7 +115,7 @@ export function InjuryDay({ date, bare = false }: { date: string; bare?: boolean
       {offline ? <p className="rio-note">Saving is unavailable until the injury-prevention tables are in place.</p> : null}
       {problem ? <LoadError message={problem} onRetry={() => setAttempt((value) => value + 1)} /> : null}
       <p className="rio-stretch-link">
-        <Link href="/recovery">Choose areas on Recovery</Link>
+        <Link href="/recovery">Open Recovery page</Link>
       </p>
     </section>
   );

@@ -225,6 +225,10 @@ test("Plan, Full season, and Past seasons show the recap read", async ({ page })
   await installPast(page);
   await page.goto("/past-seasons");
   const current = page.locator(".rio-past-feature");
+  await expect(current.getByTestId("season-recap")).toHaveCount(0);
+  await expect(current.getByText("Season.")).toHaveCount(0);
+  await expect(current.getByText("Volume 8,000 m.")).toHaveCount(0);
+  await current.getByRole("button", { name: "Season recap" }).click();
   await expect(current.getByTestId("season-recap").getByText("Season.")).toBeVisible();
   await expect(current.getByText("Volume 8,000 m.")).toBeVisible();
   await expect(current.getByText("Phase 4.")).toHaveCount(0);

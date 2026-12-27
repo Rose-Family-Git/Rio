@@ -177,7 +177,48 @@ test("the plan calendar fills the page, and a session log appears only inside a 
     expect(blocks.sameRow, `${width} page note`).toBe(true);
     expect(blocks.meaningWidth, `${width} page note width`).toBeLessThan(280);
     expect(blocks.note).toContain("Not medical advice");
+    if (width === 1280) {
+      const spacing = await page.evaluate(() => {
+        const groups = [...document.querySelectorAll(".rio-session-panel-details .rio-session-group")].map((node) => {
+          const box = node.getBoundingClientRect();
+          return { top: box.top, bottom: box.bottom };
+        });
+        const workout = document.querySelector(".rio-session-panel-workout .rio-card");
+        const details = document.querySelector(".rio-session-panel-details .rio-session-box");
+        const pad = (node: Element | null) => (node ? parseFloat(getComputedStyle(node).paddingTop) : -1);
+        return {
+          groupGaps: groups.slice(1).map((group, index) => Math.round(group.top - groups[index].bottom)),
+          workoutPad: pad(workout),
+          detailsPad: pad(details),
+        };
+      });
+      expect(Math.max(...spacing.groupGaps) - Math.min(...spacing.groupGaps), "1280 group gaps").toBeLessThanOrEqual(2);
+      expect(spacing.workoutPad, "1280 workout padding").toBe(spacing.detailsPad);
+    }
   }
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(`/session?date=${quality}`);
+  await page.getByRole("tab", { name: "Warm-up & details" }).click();
+  const phoneSpacing = await page.evaluate(() => {
+    const groups = [...document.querySelectorAll(".rio-session-panel-details .rio-session-group")].map((node) => {
+      const box = node.getBoundingClientRect();
+      return { top: box.top, bottom: box.bottom };
+    });
+    const workout = document.querySelector(".rio-session-panel-workout .rio-card");
+    const details = document.querySelector(".rio-session-panel-details .rio-session-box");
+    const pad = (node: Element | null) => (node ? parseFloat(getComputedStyle(node).paddingTop) : -1);
+    return {
+      groupGaps: groups.slice(1).map((group, index) => Math.round(group.top - groups[index].bottom)),
+      workoutPad: pad(workout),
+      detailsPad: pad(details),
+      scroll: document.documentElement.scrollWidth,
+      client: document.documentElement.clientWidth,
+    };
+  });
+  expect(Math.max(...phoneSpacing.groupGaps) - Math.min(...phoneSpacing.groupGaps), "390 group gaps").toBeLessThanOrEqual(2);
+  expect(phoneSpacing.workoutPad, "390 workout padding").toBe(phoneSpacing.detailsPad);
+  expect(phoneSpacing.scroll, "390 overflow").toBeLessThanOrEqual(phoneSpacing.client + 1);
 
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto("/more");

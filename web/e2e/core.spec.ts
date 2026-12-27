@@ -94,6 +94,13 @@ test("the core library and a hard-day circuit stay near eight minutes", async ({
     "aria-current",
     "page",
   );
+  await expect(page.getByRole("heading", { name: "Anti-extension" })).toHaveCount(0);
+  await expect(page.getByRole("heading", { name: "Plank", exact: true })).toHaveCount(0);
+  await expect(page.getByRole("heading", { name: "Anti-rotation" })).toHaveCount(0);
+  await expect(page.getByRole("heading", { name: "Pallof press" })).toHaveCount(0);
+  await expect(page.getByRole("heading", { name: "Lateral" })).toHaveCount(0);
+  await expect(page.getByRole("heading", { name: "Copenhagen plank" })).toHaveCount(0);
+  await page.getByRole("button", { name: "Browse full core library" }).click();
   await expect(page.getByRole("heading", { name: "Anti-extension" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Plank", exact: true })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Anti-rotation" })).toBeVisible();

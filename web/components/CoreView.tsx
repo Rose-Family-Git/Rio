@@ -36,7 +36,9 @@ function CoreBody() {
             </p>
           </section>
         </Disclosure>
-        <CoreLibrary />
+        <Disclosure title="Browse full core library">
+          <CoreLibrary />
+        </Disclosure>
         <Footer page="core" />
       </main>
     </div>

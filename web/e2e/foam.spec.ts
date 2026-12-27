@@ -105,8 +105,9 @@ test("foam rolling renders before the session is known", async ({ page }) => {
   await page.goto("/foam");
   await expect(page.getByRole("heading", { name: "Foam rolling", exact: true })).toBeVisible();
   await expect(page.getByText(FOAM_DISCLAIMER)).toHaveCount(0);
-  await expect(page.getByRole("heading", { name: "Calves", exact: true })).toBeVisible();
-  await expect(page.getByRole("heading", { name: "Feet", exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Browse full foam rolling library" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Calves", exact: true })).toHaveCount(0);
+  await expect(page.getByRole("heading", { name: "Feet", exact: true })).toHaveCount(0);
   await expect(page.locator(".page-skeleton")).toHaveCount(0);
   await expect(page.locator(".rio-skel")).toHaveCount(0);
   await expect(page.locator(".is-compact")).toHaveCount(0);
@@ -153,6 +154,10 @@ test("foam rolling follows a hard day and lists every area", async ({ page }) =>
     "aria-current",
     "page",
   );
+  await expect(page.getByRole("heading", { name: "Calves", exact: true })).toHaveCount(0);
+  await expect(page.getByRole("heading", { name: "IT band", exact: true })).toHaveCount(0);
+  await expect(page.getByRole("heading", { name: "Feet", exact: true })).toHaveCount(0);
+  await page.getByRole("button", { name: "Browse full foam rolling library" }).click();
   await expect(page.getByRole("heading", { name: "Calves", exact: true })).toBeVisible();
   await expect(page.getByRole("heading", { name: "IT band", exact: true })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Feet", exact: true })).toBeVisible();

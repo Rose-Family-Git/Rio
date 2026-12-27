@@ -24,7 +24,7 @@
 .rio-v3.rio-vis12 .rio-session-layout {
   display: flex;
   flex-direction: column;
-  gap: 28px;
+  gap: 24px;
   min-width: 0;
 }
 .rio-v3.rio-vis12 .rio-session-panel {
@@ -34,7 +34,9 @@
 .rio-v3.rio-vis12 .rio-session-layout[data-tab="workout"] .rio-session-panel-workout,
 .rio-v3.rio-vis12 .rio-session-layout[data-tab="details"] .rio-session-panel-details,
 .rio-v3.rio-vis12 .rio-session-layout[data-tab="log"] .rio-session-panel-log {
-  display: block;
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
 }
 .rio-log-run-toggle {
   display: flex;
@@ -63,6 +65,8 @@
   .rio-v3.rio-vis12 .rio-session-layout[data-tab="workout"] .rio-session-panel-log,
   .rio-v3.rio-vis12 .rio-session-layout[data-tab="log"] .rio-session-panel-workout,
   .rio-v3.rio-vis12 .rio-session-layout[data-tab="log"] .rio-session-panel-log {
-    display: block;
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
   }
 }

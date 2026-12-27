@@ -2,8 +2,15 @@
 
 import { useEffect, useState, type ReactNode } from "react";
 import { seasonRecap } from "@/lib/api";
-import { recapSummaryLines, recapWeekRows, type RecapWeekRow } from "@/lib/recap-lines";
-import type { RecapReport } from "@/lib/types";
+import { phaseLine, seasonWeekLabel } from "@/lib/plan";
+import {
+  currentPlanWeek,
+  recapSummaryLines,
+  recapWeekRows,
+  recapWeekStatus,
+  type RecapWeekRow,
+} from "@/lib/recap-lines";
+import type { PlanWeek, RecapReport } from "@/lib/types";
 
 /** A plan phase the recap route accepts. Anything else leaves the query off. */
 export function recapPhase(value: string | null | undefined): number | undefined {
@@ -15,10 +22,9 @@ function partOf(body: RecapReport, part: "block" | "season") {
   return part === "block" ? body.block : body.season;
 }
 
-function WeekRow({ row }: { row: RecapWeekRow }) {
+function WeekFields({ row }: { row: RecapWeekRow }) {
   return (
-    <article className="rio-recap-week" data-week={row.week}>
-      <p className="rio-recap-week-num">Week {row.week}</p>
+    <>
       {row.unknown ? <p className="rio-recap-week-unknown">Week {row.week}: no results recorded yet.</p> : null}
       {row.unknown ? null : row.completed ? (
         <p className="rio-recap-week-field">
@@ -50,6 +56,50 @@ function WeekRow({ row }: { row: RecapWeekRow }) {
           <span>To watch</span> {row.toWatch.join(" ")}
         </p>
       ) : null}
+    </>
+  );
+}
+
+function WeekRow({ row }: { row: RecapWeekRow }) {
+  return (
+    <article className="rio-recap-week" data-week={row.week}>
+      <p className="rio-recap-week-num">Week {row.week}</p>
+      <WeekFields row={row} />
+    </article>
+  );
+}
+
+function CompactWeekRow({
+  row,
+  phase,
+  current,
+}: {
+  row: RecapWeekRow;
+  phase: string;
+  current: boolean;
+}) {
+  const [open, setOpen] = useState(current);
+  const panelId = `rio-recap-week-${row.week}`;
+  return (
+    <article className="rio-recap-week rio-week-compact" data-week={row.week}>
+      <button
+        type="button"
+        className="rio-week-compact-toggle"
+        aria-expanded={open}
+        aria-controls={open ? panelId : undefined}
+        onClick={() => setOpen((value) => !value)}
+      >
+        <span className="rio-week-compact-name">{seasonWeekLabel(row.week)}</span>
+        {phase ? <span className="rio-week-compact-phase">{phase}</span> : null}
+        {current ? <span className="rio-phase-this">Now</span> : null}
+        <span className="rio-week-compact-status">{recapWeekStatus(row)}</span>
+        <span className={open ? "rio-chevron is-open" : "rio-chevron"} aria-hidden="true" />
+      </button>
+      {open ? (
+        <div className="rio-week-compact-body" id={panelId}>
+          <WeekFields row={row} />
+        </div>
+      ) : null}
     </article>
   );
 }
@@ -59,10 +109,14 @@ export function RecapLines({
   part,
   phase,
   weekFallback,
+  weeksLayout = "cards",
+  weeks,
 }: {
   part: "block" | "season";
   phase?: number;
   weekFallback?: ReactNode;
+  weeksLayout?: "cards" | "compact";
+  weeks?: PlanWeek[];
 }) {
   const [summary, setSummary] = useState<string[] | null>(null);
   const [rows, setRows] = useState<RecapWeekRow[] | null>(null);
@@ -88,6 +142,9 @@ export function RecapLines({
 
   if (!summary || !rows) return null;
   if (summary.length === 0 && rows.length === 0) return weekFallback ?? null;
+  const compact = weeksLayout === "compact";
+  const openWeek = currentPlanWeek(weeks);
+  const phaseByWeek = new Map((weeks || []).map((item) => [item.week, phaseLine(item.phase) || `Phase ${item.phase}`]));
   return (
     <>
       <section className={part === "block" ? "rio-block-recap" : "rio-season-recap"} data-testid={part === "block" ? "block-recap" : "season-recap"}>
@@ -99,10 +156,19 @@ export function RecapLines({
           </div>
         ) : null}
         {rows.length ? (
-          <div className="rio-recap-weeks">
-            {rows.map((row) => (
-              <WeekRow key={row.week} row={row} />
-            ))}
+          <div className={compact ? "rio-recap-weeks rio-week-compact-list" : "rio-recap-weeks"}>
+            {rows.map((row) =>
+              compact ? (
+                <CompactWeekRow
+                  key={row.week}
+                  row={row}
+                  phase={phaseByWeek.get(row.week) || ""}
+                  current={openWeek === row.week}
+                />
+              ) : (
+                <WeekRow key={row.week} row={row} />
+              ),
+            )}
           </div>
         ) : null}
       </section>
