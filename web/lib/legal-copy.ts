@@ -231,7 +231,7 @@ export const PRIVACY: LegalPage = {
         },
         {
           kind: "p",
-          text: "What is stored: the profile (email, display name, role, and when the account was created), the public username, one review (the text and an optional self-reported 800), the 800 meter goal, the plan and the logged days, season notes, stretch completions, sore spots, injury-prevention areas and the days those exercises were marked done, core done marks, foam-rolling done marks, uploaded activity files, and the session. When Intervals.icu is connected, that token and those activities are stored too, including a device name when one is sent.",
+          text: "What is stored: the profile (email, display name, role, and when the account was created), the public username, one review (the text and an optional self-reported 800), the 800 meter goal, the plan and the logged days, season notes, stretch completions, sore spots, injury-prevention areas and the days those exercises were marked done, core done marks, foam-rolling done marks, runs parsed from uploaded activity files, and the session. When Intervals.icu is connected, that token and those activities are stored too, including a device name when one is sent.",
         },
       ],
     },

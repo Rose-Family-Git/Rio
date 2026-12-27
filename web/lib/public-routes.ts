@@ -14,6 +14,7 @@ export const PUBLIC_PATHS = [
   "/privacy",
   "/terms",
   "/tools/800",
+  "/for-coaches",
   "/unsubscribe",
 ] as const;
 

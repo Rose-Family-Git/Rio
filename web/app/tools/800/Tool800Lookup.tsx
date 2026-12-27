@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { Tool800SplitCard } from "@/components/Tool800Cards";
 import { parseTool800Clock, tool800RowFromTenths, type Tool800Row } from "@/lib/tool-800";
 
 const BAD_TIME = "Enter an 800 time from 1:30.0 through 4:10.0, with tenths if you have them.";
@@ -41,33 +42,38 @@ export function Tool800Lookup() {
       </button>
       {error ? <p className="rio-tool-lookup-error">{error}</p> : null}
       {row ? (
-        <table className="rio-tool-table rio-tool-custom">
-          <caption>Race splits for {row.clock}.</caption>
-          <thead>
-            <tr>
-              <th scope="col">800</th>
-              <th scope="col">200</th>
-              <th scope="col">400</th>
-              <th scope="col">600</th>
-              <th scope="col">Finish</th>
-              <th scope="col">400 rough range</th>
-              <th scope="col">600 rough range</th>
-              <th scope="col">Call</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr>
-              <th scope="row">{row.clock}</th>
-              <td>{row.splits[0]}</td>
-              <td>{row.splits[1]}</td>
-              <td>{row.splits[2]}</td>
-              <td>{row.splits[3]}</td>
-              <td>{row.rough400}</td>
-              <td>{row.rough600}</td>
-              <td>{row.call}</td>
-            </tr>
-          </tbody>
-        </table>
+        <>
+          <table className="rio-tool-table rio-tool-custom">
+            <caption>Race splits for {row.clock}.</caption>
+            <thead>
+              <tr>
+                <th scope="col">800</th>
+                <th scope="col">200</th>
+                <th scope="col">400</th>
+                <th scope="col">600</th>
+                <th scope="col">Finish</th>
+                <th scope="col">400 rough range</th>
+                <th scope="col">600 rough range</th>
+                <th scope="col">Call</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <th scope="row">{row.clock}</th>
+                <td>{row.splits[0]}</td>
+                <td>{row.splits[1]}</td>
+                <td>{row.splits[2]}</td>
+                <td>{row.splits[3]}</td>
+                <td>{row.rough400}</td>
+                <td>{row.rough600}</td>
+                <td>{row.call}</td>
+              </tr>
+            </tbody>
+          </table>
+          <div className="rio-tool-custom-card">
+            <Tool800SplitCard row={row} />
+          </div>
+        </>
       ) : null}
     </form>
   );

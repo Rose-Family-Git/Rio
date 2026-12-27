@@ -69,7 +69,7 @@ test("SV1 the landing eyebrow is 16px white and the desktop CTA sits in the top 
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto("/");
   await expect(page.getByRole("button", { name: "Get started" })).toBeVisible();
-  await expect(page.getByText("Rio is free.")).toBeVisible();
+  await expect(page.getByText("Free while in beta.").first()).toBeVisible();
   const order = await page.locator(".rio-splash-copy").evaluate((node) => {
     const support = node.querySelector(".rio-splash-support");
     const button = node.querySelector(".rio-splash-go");

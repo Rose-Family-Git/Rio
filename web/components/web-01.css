@@ -36,6 +36,23 @@
   margin: 0;
 }
 
+.rio-web01-cta-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 16px;
+}
+
+.rio-web01-coach-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: #fff;
+  font-size: var(--fs-16);
+  line-height: 24px;
+  text-decoration: underline;
+}
+
 .rio-web01-free {
   margin: 0;
   color: #fff;
@@ -191,8 +208,207 @@
 }
 
 .page-tool-800 .rio-web01-plan {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: auto;
+  min-height: 44px;
   margin: 16px 0 0;
+  padding: 0 16px;
   font-weight: 700;
+}
+
+.rio-home-section {
+  box-sizing: border-box;
+  width: 100%;
+  padding: 48px var(--gutter, 16px);
+  background-color: var(--paper);
+  background-image: var(--pattern);
+  background-size: var(--pattern-size);
+  color: var(--ink);
+  text-align: left;
+}
+
+.rio-home-section h2 {
+  margin: 0 0 16px;
+  font-family: var(--display);
+  font-size: var(--fs-32);
+  font-weight: 800;
+  letter-spacing: -0.04em;
+  line-height: 32px;
+}
+
+.rio-home-section h3 {
+  margin: 24px 0 8px;
+  font-size: var(--fs-24);
+  font-weight: 700;
+  line-height: 32px;
+}
+
+.rio-home-section p,
+.rio-home-section li {
+  margin: 0;
+  max-width: 40rem;
+  font-size: var(--fs-16);
+  line-height: 24px;
+}
+
+.rio-home-section ul {
+  margin: 0;
+  padding: 0 0 0 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.rio-home-section a:not(.rio-primary) {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--ink);
+  font-size: var(--fs-16);
+  line-height: 24px;
+}
+
+.rio-home-cards {
+  display: grid;
+  gap: 16px;
+  margin: 24px 0 0;
+}
+
+.rio-home-card {
+  padding: 16px;
+  border: var(--hairline);
+  border-radius: 16px;
+  background: var(--surface);
+}
+
+.rio-home-card h3 {
+  margin: 0 0 8px;
+}
+
+.rio-home-faq {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.rio-home-faq details {
+  border-bottom: 1px solid var(--line);
+}
+
+.rio-home-faq summary {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  cursor: pointer;
+  font-size: var(--fs-16);
+  font-weight: 600;
+  line-height: 24px;
+}
+
+.rio-home-faq details p {
+  margin: 0 0 16px;
+}
+
+.rio-home-bottom-cta {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  margin: 32px 0 0;
+}
+
+.rio-home-get,
+.rio-preview-cta {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: auto;
+  min-height: 44px;
+  margin: 0;
+  padding: 0 16px;
+  color: #fff;
+}
+
+.rio-home-coach {
+  text-decoration: underline;
+}
+
+.rio-home-foot {
+  padding: 16px var(--gutter, 16px) 32px;
+  background-color: var(--paper);
+  color: var(--ink);
+}
+
+.rio-preview-form {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 16px;
+}
+
+.rio-preview-fields {
+  display: grid;
+  gap: 16px;
+  width: 100%;
+  max-width: 40rem;
+}
+
+.rio-preview-fields label {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  font-size: var(--fs-16);
+  line-height: 24px;
+}
+
+.rio-preview-fields input {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 16rem;
+  min-height: 44px;
+  padding: 0 16px;
+  border: 1px solid var(--line-input);
+  border-radius: var(--radius-pill);
+  background: var(--surface);
+  color: var(--ink);
+  font-size: var(--fs-16);
+  line-height: 24px;
+}
+
+.rio-preview-results {
+  min-height: 28rem;
+  margin: 16px 0 0;
+}
+
+.rio-preview-error {
+  color: var(--ink);
+}
+
+.rio-preview-splits {
+  list-style: none;
+  padding: 0;
+}
+
+@media (min-width: 768px) {
+  .rio-home-section {
+    padding-left: 24px;
+    padding-right: 24px;
+  }
+
+  .rio-home-section h2 {
+    font-size: var(--fs-48);
+    line-height: 48px;
+  }
+
+  .rio-home-cards {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .rio-preview-fields {
+    grid-template-columns: 1fr 1fr 1fr;
+  }
 }
 
 @media (min-width: 768px) {

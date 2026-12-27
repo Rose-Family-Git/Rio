@@ -26,6 +26,10 @@
       "performance": 100
     },
     {
+      "path": "/for-coaches",
+      "performance": 100
+    },
+    {
       "path": "/forgot-password",
       "performance": 100
     },

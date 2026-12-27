@@ -457,9 +457,9 @@ test("splash continue opens log in, and a new tab shows it again", async ({ page
   await expect(page.locator(".rio-splash h1")).toHaveCSS("font-size", "32px");
   await page.setViewportSize({ width: 1280, height: 720 });
   const credit = await page.locator(".rio-splash .rio-photo-credit").evaluate((el) => getComputedStyle(el).position);
-  const contact = await page.locator(".rio-splash .rio-contact").evaluate((el) => getComputedStyle(el).position);
+  const contact = await page.locator(".rio-home-foot .rio-contact").evaluate((el) => getComputedStyle(el).position);
   expect(credit).toBe("static");
-  expect(contact).toBe("static");
+  expect(contact).toBe("relative");
   await expect(page.getByText("chasejrose5@gmail.com")).toHaveCount(0);
   await expect(page.getByRole("link", { name: "Privacy" })).toBeVisible();
   await page.getByRole("button", { name: "Get started" }).click();

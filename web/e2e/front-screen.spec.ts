@@ -80,10 +80,10 @@ test("the landing fits a 1280x800 screen and links to About and Log in", async (
     return { credit: creditLines, links: tops(".rio-legal-links a") };
   });
   expect(wraps.credit).toBe(1);
-  expect(wraps.links).toBe(1);
+  expect(wraps.links).toBe(0);
   await expect(page.getByRole("button", { name: "Get started" })).toBeVisible();
-  await expect(page.getByText("Rio is free.")).toBeVisible();
-  await expect(page.getByRole("heading", { name: "How it works" })).toBeAttached();
+  await expect(page.getByText("Free while in beta.").first()).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Built for the 800" })).toBeAttached();
   const lines = await page.locator(".rio-splash h1 br").count();
   expect(lines).toBe(2);
 
@@ -92,12 +92,11 @@ test("the landing fits a 1280x800 screen and links to About and Log in", async (
   expect(position.startsWith("92%")).toBe(true);
   const stacked = await page.locator(".rio-splash-strip").evaluate((node) => {
     const style = getComputedStyle(node);
-    const links = node.querySelector(".rio-legal-links")?.getBoundingClientRect().top ?? 0;
     const credit = node.querySelector(".rio-photo-credit")?.getBoundingClientRect().top ?? 0;
-    return { flow: style.flexDirection, linksBeforeCredit: links < credit };
+    return { flow: style.flexDirection, creditShown: credit > 0 };
   });
   expect(stacked.flow).toBe("column");
-  expect(stacked.linksBeforeCredit).toBe(true);
+  expect(stacked.creditShown).toBe(true);
 
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto("/sign-in?skip=1");

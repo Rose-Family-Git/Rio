@@ -12,15 +12,17 @@ test("WEB-01 keeps the front door, splits tool, redirects, and empty reviews rul
   const config = readFileSync(new URL("../next.config.ts", import.meta.url), "utf8");
   const lookup = readFileSync(new URL("../app/tools/800/Tool800Lookup.tsx", import.meta.url), "utf8");
   const reviewsLink = readFileSync(new URL("../components/PublicReviewsLink.tsx", import.meta.url), "utf8");
+  const home = readFileSync(new URL("../components/HomeSections.tsx", import.meta.url), "utf8");
+  const preview = readFileSync(new URL("../components/Preview800.tsx", import.meta.url), "utf8");
 
   const support = splash.indexOf("rio-splash-support");
   const go = splash.indexOf("<SplashContinue");
   assert.ok(support >= 0 && go > support);
-  assert.match(splash, /Rio is free/);
-  assert.match(splash, /How it works/);
-  assert.match(splash, /A sample week/);
-  assert.match(splash, /Intervals\.icu/);
-  assert.match(splash, /href="\/tools\/800"/);
+  assert.match(splash, /Free while in beta/);
+  assert.match(home, /Built for the 800/);
+  assert.match(preview, /Sample week 1/);
+  assert.match(home, /Intervals\.icu/);
+  assert.match(home, /href="\/tools\/800"/);
   assert.equal(splash.includes("<SupportLine />"), false);
   assert.match(footer, /href="\/tools\/800"/);
   assert.match(footer, /800m Splits/);
@@ -41,6 +43,7 @@ test("WEB-01 keeps the front door, splits tool, redirects, and empty reviews rul
     'source: "/800", destination: "/tools/800", permanent: true',
     'source: "/how-it-works", destination: "/about", permanent: true',
     'source: "/pricing", destination: "/about", permanent: true',
+    'source: "/800m-splits", destination: "/tools/800", permanent: true',
   ]) {
     assert.equal(config.includes(line), true, line);
   }

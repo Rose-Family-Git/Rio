@@ -15,11 +15,14 @@ test("the splash hero is in the first HTML and the support line is honest", asyn
 
   await page.goto("/");
   await expect(page.getByRole("heading", { name: "Your Race, Your Plan, Your Result" })).toBeVisible();
+  await expect(page.getByText(SUPPORT_COPY)).toHaveCount(0);
+  await page.goto("/about");
   await expect(page.getByText(SUPPORT_COPY).first()).toBeVisible();
   await expect(page.getByRole("link", { name: "riorunning.app@gmail.com" }).first()).toHaveAttribute(
     "href",
     "mailto:riorunning.app@gmail.com",
   );
+  await page.goto("/");
   const hero = await page.locator(".rio-splash h1").evaluate((node) => getComputedStyle(node).animationName);
   expect(hero).toBe("none");
 });

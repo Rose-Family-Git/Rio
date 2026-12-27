@@ -50,7 +50,7 @@ test("the sitemap lists each indexable public canonical once", () => {
   const entries = sitemapEntries();
   assert.deepEqual(
     [...INDEXABLE_PATHS],
-    ["/", "/about", "/reviews", "/sign-in", "/create-account", "/privacy", "/terms", "/tools/800"],
+    ["/", "/about", "/reviews", "/sign-in", "/create-account", "/privacy", "/terms", "/tools/800", "/for-coaches"],
   );
   assert.deepEqual(
     entries.map((entry) => entry.url),

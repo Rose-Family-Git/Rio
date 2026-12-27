@@ -462,7 +462,7 @@ test("the landing first screen keeps the headline and Get started", async ({ pag
     await page.getByRole("heading", { name: /Your Race/ }).waitFor();
     await page.evaluate(() => document.fonts.ready);
     await expect(page.getByRole("button", { name: "Get started" })).toBeVisible();
-    await expect(page.getByText("Rio is free.")).toBeVisible();
+    await expect(page.getByText("Free while in beta.").first()).toBeVisible();
     const hero = await page.locator(".rio-web01-hero").evaluate((node) => Math.round(node.getBoundingClientRect().height));
     expect(hero).toBeGreaterThanOrEqual(height - 1);
   }

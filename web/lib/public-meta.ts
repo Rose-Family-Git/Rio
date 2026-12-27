@@ -85,6 +85,10 @@ export const PUBLIC_PAGE = {
     description:
       "Free 800 m split table for a goal time. The race model gives 200, 400, 600, and the finish. The 400 and 600 are a rough range.",
   },
+  "/for-coaches": {
+    title: "For coaches · RIO",
+    description: "Coach View in RIO: see athlete 800 m plans and typed results in one place. Coach access is by request.",
+  },
   "/unsubscribe": {
     title: "Unsubscribe · RIO",
     description: "Turn off the RIO weekly email with one click. You can opt in again later in Settings.",

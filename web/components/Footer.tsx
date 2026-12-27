@@ -10,16 +10,18 @@ export function Footer({
   page,
   showAbout = false,
   showMedical = true,
+  showSupport = true,
 }: {
   onPhoto?: boolean;
   page?: PageMeaningId;
   showAbout?: boolean;
   showMedical?: boolean;
+  showSupport?: boolean;
 }) {
   return (
     <footer className={onPhoto ? "rio-contact on-photo" : "rio-contact"}>
       {showMedical ? <p className="rio-medical-note">{MEDICAL_NOTE}</p> : null}
-      <SupportLine />
+      {showSupport ? <SupportLine /> : null}
       <div className="rio-legal-links">
         {page ? <PageMeaning page={page} /> : null}
         {page ? <span aria-hidden="true"> · </span> : null}
