@@ -163,7 +163,12 @@ def about_index_is_shown() -> bool:
 
 
 def next_shows_about_index(view: str) -> bool:
-    banner = view[view.index("rio-about-banner") : view.index("rio-photo-credit")]
+    start = view.index("rio-about-banner")
+    ends = [view.find(marker) for marker in ("rio-photo-credit", "<PhotoCredit")]
+    ends = [index for index in ends if index != -1]
+    if not ends:
+        raise AssertionError("the About credit marker is missing")
+    banner = view[start : min(ends)]
     return "rio-index" in banner
 
 

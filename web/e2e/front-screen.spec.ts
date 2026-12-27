@@ -58,6 +58,35 @@ test("the old-host banner keeps the space and stays off preview aliases", async 
   await expect(page.locator(".rio-old-home")).toHaveCount(0);
 });
 
+async function expectHeroCentered(page: Page) {
+  const hero = await page.locator(".rio-hero").boundingBox();
+  const mark = await page.locator(".rio-hero-mark").boundingBox();
+  const cta = await page.locator(".rio-hero-cta").boundingBox();
+  expect(hero && mark && cta).toBeTruthy();
+  const heroCenter = hero!.x + hero!.width / 2;
+  expect(Math.abs(mark!.x + mark!.width / 2 - heroCenter)).toBeLessThanOrEqual(4);
+  expect(Math.abs(cta!.x + cta!.width / 2 - heroCenter)).toBeLessThanOrEqual(4);
+}
+
+test("desktop and tablet hero keep RIO and Get started centered", async ({ page }) => {
+  for (const width of [1280, 1440, 1024, 768]) {
+    await page.setViewportSize({ width, height: 800 });
+    await page.goto("/");
+    await page.evaluate(() => document.fonts.ready);
+    await expectHeroCentered(page);
+    await page.evaluate(() => window.scrollTo(0, Math.round(window.innerHeight * 0.35)));
+    await expectHeroCentered(page);
+  }
+
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  for (const width of [1280, 768]) {
+    await page.setViewportSize({ width, height: 800 });
+    await page.goto("/");
+    await page.evaluate(() => document.fonts.ready);
+    await expectHeroCentered(page);
+  }
+});
+
 test("the landing fits a 1280x800 screen and links to About and Log in", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto("/");

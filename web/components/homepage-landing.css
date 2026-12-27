@@ -355,9 +355,27 @@
 .rio-hero-scroll {
   transition:
     opacity 220ms ease,
-    transform 220ms ease;
-  transform: translateY(calc(var(--rio-home-scroll) * -16px));
+    transform 220ms ease,
+    translate 220ms ease;
   opacity: calc(1 - (var(--rio-home-scroll) * 0.85));
+}
+
+.rio-hero .rio-splash-copy,
+.rio-hero h1,
+.rio-hero-built,
+.rio-hero-scroll {
+  transform: translateY(calc(var(--rio-home-scroll) * -16px));
+}
+
+.rio-hero-mark,
+.rio-hero-cta {
+  translate: 0 calc(var(--rio-home-scroll) * -16px);
+}
+
+@media (min-width: 768px) {
+  .rio-splash.is-quiet .rio-hero .rio-splash-copy > .rio-hero-mark {
+    transform: translate(-50%, -50%);
+  }
 }
 
 .rio-hero-go:hover .rio-hero-go-arrow {
@@ -450,9 +468,7 @@
   [data-reveal],
   .rio-hero .rio-splash-copy,
   .rio-hero h1,
-  .rio-hero-mark,
   .rio-hero-built,
-  .rio-hero-cta,
   .rio-hero-scroll,
   .rio-hero-go-pill,
   .rio-hero-go-arrow,
@@ -460,6 +476,14 @@
   .rio-home-faq summary::after {
     opacity: 1 !important;
     transform: none !important;
+    transition: none !important;
+    animation: none !important;
+  }
+
+  .rio-hero-mark,
+  .rio-hero-cta {
+    opacity: 1 !important;
+    translate: none !important;
     transition: none !important;
     animation: none !important;
   }
