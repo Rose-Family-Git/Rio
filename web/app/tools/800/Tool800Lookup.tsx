@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Tool800SplitCard } from "@/components/Tool800Cards";
 import { parseTool800Clock, tool800RowFromTenths, type Tool800Row } from "@/lib/tool-800";
 import { numericInputMode, sanitizeNumeric } from "@/lib/numeric-input";
@@ -9,16 +9,23 @@ const BAD_TIME = "Enter an 800 time from 1:30.0 through 4:10.0, with tenths if y
 
 /** Custom 800 lookup. The static table stays on the page when this script does not run. */
 export function Tool800Lookup() {
+  const inputRef = useRef<HTMLInputElement>(null);
   const [value, setValue] = useState("");
   const [row, setRow] = useState<Tool800Row | null>(null);
   const [error, setError] = useState("");
+
+  function typedTime(): string {
+    return sanitizeNumeric(inputRef.current?.value ?? value, "clock");
+  }
 
   return (
     <form
       className="rio-tool-lookup"
       onSubmit={(event) => {
         event.preventDefault();
-        const tenths = parseTool800Clock(value);
+        const typed = typedTime();
+        setValue(typed);
+        const tenths = parseTool800Clock(typed);
         if (tenths == null) {
           setRow(null);
           setError(BAD_TIME);
@@ -30,13 +37,18 @@ export function Tool800Lookup() {
     >
       <label htmlFor="tool-800-time">Your 800 time</label>
       <input
+        ref={inputRef}
         id="tool-800-time"
         name="time"
         inputMode={numericInputMode("clock")}
         autoComplete="off"
         placeholder="2:02.9"
-        value={value}
-        onChange={(event) => setValue(sanitizeNumeric(event.target.value, "clock"))}
+        defaultValue=""
+        onChange={(event) => {
+          const next = sanitizeNumeric(event.target.value, "clock");
+          if (event.target.value !== next) event.target.value = next;
+          setValue(next);
+        }}
       />
       <button type="submit" className="rio-secondary">
         Show splits
