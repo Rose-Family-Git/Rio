@@ -28,6 +28,7 @@ import {
 import type { StretchState } from "@/lib/types";
 import { LoadError } from "./ErrorText";
 import { SupportLog } from "./SupportLog";
+import { VisualCheck } from "./VisualCheck";
 
 type Mode = "loading" | "ready" | "error";
 
@@ -65,9 +66,22 @@ function typeLabel(type: StretchType): string {
   return type === "D" ? "Dynamic" : "Static";
 }
 
-function ExerciseBlock({ exercise, where, reason }: { exercise: Exercise; where?: string; reason?: string }) {
+function ExerciseBlock({
+  exercise,
+  where,
+  reason,
+  date,
+}: {
+  exercise: Exercise;
+  where?: string;
+  reason?: string;
+  date?: string;
+}) {
   return (
     <article className="rio-stretch-card" data-reason={reason}>
+      {date ? (
+        <VisualCheck kind="stretch" date={date} id={String(exercise.id)} label={`Check ${exercise.name}`} />
+      ) : null}
       <h3>{exercise.name}</h3>
       {where ? <p className="rio-stretch-where">{where}</p> : null}
       <p className="rio-stretch-meta">
@@ -86,10 +100,10 @@ function ExtraMoves({ extras, slot, day }: { extras: readonly PlacedExtra[]; slo
   const warmup = slot === "warm-up";
   const title = warmup ? DYNAMIC_WARMUP_TITLE : HOLD_AFTER_TITLE;
   return (
-    <div data-testid={warmup ? "stretch-extras-warmup" : "stretch-extras-after"}>
+    <div className="rio-stretch-extras" data-testid={warmup ? "stretch-extras-warmup" : "stretch-extras-after"}>
       <h3>{title}</h3>
       {rows.map((item) => (
-        <ExerciseBlock key={item.exercise.id} exercise={item.exercise} where={item.where} reason={item.reason} />
+        <ExerciseBlock key={item.exercise.id} exercise={item.exercise} where={item.where} reason={item.reason} date={day} />
       ))}
       <SupportLog
         part={warmup ? "stretch-extra-warmup" : "stretch-extra-after"}
@@ -275,7 +289,7 @@ function StretchBody() {
                     </button>
                   </div>
                   {item.exercises.map((exercise) => (
-                    <ExerciseBlock key={`${item.routine.id}-${exercise.id}`} exercise={exercise} />
+                    <ExerciseBlock key={`${item.routine.id}-${exercise.id}`} exercise={exercise} date={today} />
                   ))}
                   <SupportLog
                     part={item.routine.id}

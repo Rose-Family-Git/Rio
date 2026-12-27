@@ -6,6 +6,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { BikeCard } from "./BikeSwap";
 import { CoreDay } from "./CoreDay";
 import { Disclosure } from "./Disclosure";
+import { VisualCheck } from "./VisualCheck";
 import { Expander } from "./Expander";
 import { FoamDay } from "./FoamDay";
 import { InjuryDay } from "./InjuryDay";
@@ -20,9 +21,9 @@ import { chunkIndexed } from "@/lib/chunks";
 import { useActivitySource } from "@/lib/use-activity-source";
 import { createSaveQueue } from "@/lib/save-queue";
 import { useAuth } from "@/lib/auth";
-import { CORE_DISCLAIMER } from "@/lib/core-content";
 import { markOnResult } from "@/lib/motion";
-import { weekdayName } from "@/lib/plan";
+import { formatDate, weekdayName } from "@/lib/plan";
+import { numericInputMode, sanitizeNumeric } from "@/lib/numeric-input";
 import { postelOutbound } from "@/lib/postel-time";
 import {
   PASTE_CHIPS_LABEL,
@@ -181,22 +182,28 @@ function SessionBody({ initialDate }: { initialDate: string }) {
   }, [date, activity, attempt]);
 
   const urlHeading = sessionDateHeading(date);
+  const dateFormat = athlete?.prefs.date_format === "short" ? "short" : "iso";
+  const requestedDay = urlHeading.range;
   const heading =
-    mode === "activity" && extra
-      ? weekdayName(extra.date) || "Activity"
-      : mode === "ready" && session
-        ? session.session.day_of_week || urlHeading.title
-        : mode === "rest" && session
+    requestedDay
+      ? urlHeading.title
+      : mode === "activity" && extra
+        ? weekdayName(extra.date) || "Activity"
+        : mode === "ready" && session
           ? session.session.day_of_week || urlHeading.title
-          : urlHeading.title;
+          : mode === "rest" && session
+            ? session.session.day_of_week || urlHeading.title
+            : urlHeading.title;
   const range =
-    mode === "activity" && extra
-      ? extra.date
-      : mode === "ready" && session
-        ? session.shown_date || session.date
-        : mode === "rest" && session
+    requestedDay
+      ? formatDate(requestedDay, dateFormat)
+      : mode === "activity" && extra
+        ? extra.date
+        : mode === "ready" && session
           ? session.shown_date || session.date
-          : urlHeading.range;
+          : mode === "rest" && session
+            ? session.shown_date || session.date
+            : urlHeading.range;
 
   const compact = athlete?.prefs.compact === true;
   const coach = coachValue(
@@ -369,6 +376,15 @@ function Workout({
   const [fixingLaps, setFixingLaps] = useState(params.get("fix") === "laps");
   const [read, setRead] = useState(session.read_classification);
   const [tab, setTab] = useState<SessionTab>("workout");
+  useEffect(() => {
+    const media = window.matchMedia("(min-width: 960px)");
+    const sync = () => {
+      if (media.matches) setTab((current) => (current === "log" ? "workout" : current));
+    };
+    sync();
+    media.addEventListener("change", sync);
+    return () => media.removeEventListener("change", sync);
+  }, []);
   const prescription = session.prescription;
   const note = session.note && session.viewed !== true ? session.note : null;
   const active = offer != null && (offer.offer || offer.swapped);
@@ -570,7 +586,12 @@ function Workout({
             <section className="rio-session-group" aria-label="Before workout">
               <p className="rio-eyebrow">Before workout</p>
               {before.map((block) => (
-                <Disclosure className="rio-session-box" title={block.title} key={block.title}>
+                <Disclosure
+                  className="rio-session-box"
+                  title={block.title}
+                  key={block.title}
+                  action={<VisualCheck kind="session" date={session.date} id={block.title} label={`Check ${block.title}`} />}
+                >
                   <PrepBody block={block} />
                 </Disclosure>
               ))}
@@ -578,7 +599,11 @@ function Workout({
           ) : null}
           {!hideRun ? (
             <section className="rio-session-group" aria-label="Details">
-              <Disclosure className="rio-session-box" title="Details">
+              <Disclosure
+                className="rio-session-box"
+                title="Details"
+                action={<VisualCheck kind="session" date={session.date} id="Details" label="Check Details" />}
+              >
                 <Field label="Structure" value={session.structure || "—"} />
                 <Field label="Target outcome" value={session.target || "—"} />
               </Disclosure>
@@ -586,21 +611,42 @@ function Workout({
           ) : null}
           <section className="rio-session-group" aria-label="After workout">
             <p className="rio-eyebrow">After workout</p>
-            <p className="rio-medical">{CORE_DISCLAIMER}</p>
             {!hideRun && cooldown ? (
-              <Disclosure className="rio-session-box" title={cooldown.title}>
+              <Disclosure
+                className="rio-session-box"
+                title={cooldown.title}
+                action={<VisualCheck kind="session" date={session.date} id={cooldown.title} label={`Check ${cooldown.title}`} />}
+              >
                 <PrepBody block={cooldown} />
               </Disclosure>
             ) : null}
-            <Disclosure className="rio-session-box" title="Core">
+            <Disclosure
+              className="rio-session-box"
+              title="Core"
+              action={<VisualCheck kind="session" date={session.date} id="Core" label="Check Core" />}
+            >
               {corePrep ? <PrepBody block={corePrep} /> : null}
-              <CoreDay key={`${session.date}-core`} date={session.date} session={session.session} bare />
+              <CoreDay key={`${session.date}-core`} date={session.date} session={session.session} bare hideDisclaimer />
             </Disclosure>
-            <FoamDay key={`${session.date}-foam`} date={session.date} session={session.session} />
-            <Disclosure className="rio-session-box" title="Stretching">
+            <FoamDay
+              key={`${session.date}-foam`}
+              date={session.date}
+              session={session.session}
+              hideDisclaimer
+              action={<VisualCheck kind="session" date={session.date} id="Foam rolling" label="Check Foam rolling" />}
+            />
+            <Disclosure
+              className="rio-session-box"
+              title="Stretching"
+              action={<VisualCheck kind="session" date={session.date} id="Stretching" label="Check Stretching" />}
+            >
               <StretchLink today={session.date} />
             </Disclosure>
-            <Disclosure className="rio-session-box" title="Injury prevention">
+            <Disclosure
+              className="rio-session-box"
+              title="Injury prevention"
+              action={<VisualCheck kind="session" date={session.date} id="Injury prevention" label="Check Injury prevention" />}
+            >
               <InjuryDay key={session.date} date={session.date} bare />
             </Disclosure>
           </section>
@@ -1050,7 +1096,8 @@ function ResultForm({
                       takePaste(text);
                     }}
                     onChange={(event) => {
-                      const next = acceptTimeKey(value, event.target.value);
+                      const cleaned = sanitizeNumeric(event.target.value, "clock");
+                      const next = acceptTimeKey(value, cleaned);
                       const nextValues = values.map((item, itemIndex) => (itemIndex === index ? next : item));
                       setValues(nextValues);
                       schedule(nextValues);
@@ -1165,8 +1212,9 @@ function Watchless({
           <input
             id={`done-time-${session.date}`}
             placeholder="1:12.4"
+            inputMode={numericInputMode("clock")}
             value={time}
-            onChange={(event) => setTime(event.target.value)}
+            onChange={(event) => setTime(sanitizeNumeric(event.target.value, "clock"))}
           />
           <p className="rio-settings-note">Optional. One clock time, like 1:12.4. Leave it blank to finish without one.</p>
         </>

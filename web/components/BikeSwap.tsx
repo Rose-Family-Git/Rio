@@ -3,6 +3,7 @@
 import { useState, type FormEvent } from "react";
 import { ApiError, api, previewing } from "@/lib/api";
 import type { BikeOffer } from "@/lib/types";
+import { numericInputMode, sanitizeNumeric } from "@/lib/numeric-input";
 import { ErrorText } from "./ErrorText";
 
 const METERS = { miles: 1609.344, km: 1000 } as const;
@@ -100,23 +101,23 @@ export function BikeCard({
           <label htmlFor={`bike-minutes-${offer.date}`}>Minutes</label>
           <input
             id={`bike-minutes-${offer.date}`}
-            inputMode="numeric"
+            inputMode={numericInputMode("integer")}
             value={minutes}
-            onChange={(event) => setMinutes(event.target.value)}
+            onChange={(event) => setMinutes(sanitizeNumeric(event.target.value, "integer"))}
           />
           <label htmlFor={`bike-distance-${offer.date}`}>Distance ({unitLabel})</label>
           <input
             id={`bike-distance-${offer.date}`}
-            inputMode="decimal"
+            inputMode={numericInputMode("decimal")}
             value={distance}
-            onChange={(event) => setDistance(event.target.value)}
+            onChange={(event) => setDistance(sanitizeNumeric(event.target.value, "decimal"))}
           />
           <label htmlFor={`bike-hr-${offer.date}`}>Avg HR</label>
           <input
             id={`bike-hr-${offer.date}`}
-            inputMode="numeric"
+            inputMode={numericInputMode("integer")}
             value={heart}
-            onChange={(event) => setHeart(event.target.value)}
+            onChange={(event) => setHeart(sanitizeNumeric(event.target.value, "integer"))}
           />
           <button className="rio-primary" type="submit" disabled={busy || previewing()}>
             Save ride

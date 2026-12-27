@@ -422,6 +422,21 @@ export function volumeLabel(meters: number, volume: string, units: string): stri
   return displayDistance(volume || "—", units) || "—";
 }
 
+/** Fallback Weeks list. A done week, or a week with completed sessions, does not say no runs. */
+export function weekLogLabel(
+  meters: number,
+  volume: string,
+  units: string,
+  status?: string | null,
+  completed?: string,
+): string {
+  const done = (completed || "").trim();
+  if (done) return /^completed\b/i.test(done) ? done : `Completed ${done}`;
+  if (meters > 0) return volumeLabel(meters, volume, units);
+  if (status === "done") return displayDistance(volume || "—", units) || "Completed";
+  return "No runs logged";
+}
+
 function weekRows<T extends { week_number?: number; date?: string }>(sessions: T[], week: number): T[] {
   if (!Number.isInteger(week)) return [];
   return sessions

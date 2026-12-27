@@ -88,16 +88,17 @@ test("the core library and a hard-day circuit stay near eight minutes", async ({
   await page.goto("/core");
   await expect(page.getByRole("heading", { name: "Core", exact: true })).toBeVisible();
   await expect(page.getByText(MEDICAL_NOTE).first()).toBeVisible();
-  await expect(page.getByText(CORE_DISCLAIMER).first()).toBeVisible();
+  await expect(page.getByText(CORE_DISCLAIMER)).toHaveCount(0);
+  await expect(page.getByRole("heading", { name: "Today's circuit" })).toBeVisible();
   await expect(page.getByRole("navigation", { name: "Library" }).getByRole("link", { name: "Core" })).toHaveAttribute(
     "aria-current",
     "page",
   );
-  await page.getByRole("button", { name: "Anti-extension" }).click();
+  await expect(page.getByRole("heading", { name: "Anti-extension" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Plank", exact: true })).toBeVisible();
-  await page.getByRole("button", { name: "Anti-rotation" }).click();
+  await expect(page.getByRole("heading", { name: "Anti-rotation" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Pallof press" })).toBeVisible();
-  await page.getByRole("button", { name: "Lateral" }).click();
+  await expect(page.getByRole("heading", { name: "Lateral" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Copenhagen plank" })).toBeVisible();
 
   if (process.env.RIO_SHOTS) {
@@ -115,7 +116,7 @@ test("the core library and a hard-day circuit stay near eight minutes", async ({
   await expect(block).toBeVisible();
   await expect(block.getByText("About 8 min")).toBeVisible();
   await expect(page.getByText(MEDICAL_NOTE).first()).toBeVisible();
-  await expect(block.getByText(CORE_DISCLAIMER)).toBeVisible();
+  await expect(block.getByText(CORE_DISCLAIMER)).toHaveCount(0);
   await expect(block.getByText(MEDICAL_NOTE)).toHaveCount(0);
   await expect(block.getByText(circuit?.exercises[0]?.name || "", { exact: false }).first()).toBeVisible();
   await block.getByRole("button", { name: "Mark done" }).click();

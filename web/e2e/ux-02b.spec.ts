@@ -135,13 +135,15 @@ test("UX-02b /plan shows one section at a time and remembers the choice", async 
   await expect(page.getByText("0 m · 0 m the week before")).toHaveCount(0);
 
   await page.getByRole("tab", { name: "Weeks" }).click();
-  await expect(page.locator("details.rio-weeks")).toBeVisible();
+  await expect(page.locator("details.rio-weeks")).toHaveCount(0);
+  await expect(page.getByTestId("season-recap")).toBeVisible();
   await expect(page.locator(".rio-cal")).toHaveCount(0);
   await expect(page.getByRole("group", { name: "Season phases" })).toHaveCount(0);
 
   await page.reload();
   await expect(page.getByRole("tab", { name: "Weeks" })).toHaveAttribute("aria-selected", "true");
-  await expect(page.locator("details.rio-weeks")).toBeVisible();
+  await expect(page.locator("details.rio-weeks")).toHaveCount(0);
+  await expect(page.getByTestId("season-recap")).toBeVisible();
 });
 
 test("UX-02b desktop phase tiles sit in two rows of four with full titles", async ({ page }) => {

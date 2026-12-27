@@ -20,24 +20,41 @@ export function capacityClass(family: string): string {
 
 export type LibraryGroup<T> = { id: string; name: string; rows: T[] };
 
-/** Consecutive rows that share a capacity become one collapsible group. */
+const CAPACITY_ORDER = [
+  "Aerobic",
+  "Anaerobic",
+  "Aerobic power",
+  "Max velocity",
+  "Race readiness",
+  "Speed endurance",
+  "Speed",
+  "Threshold",
+];
+
+function groupId(name: string): string {
+  const slug = name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "group";
+  return `lib-${slug}`;
+}
+
+/** One group per capacity, across the whole filtered list. */
 export function libraryGroups<T>(rows: T[], nameOf: (row: T) => string): LibraryGroup<T>[] {
-  const groups: LibraryGroup<T>[] = [];
-  const used = new Map<string, number>();
+  const buckets = new Map<string, T[]>();
+  const seen: string[] = [];
   for (const row of rows) {
     const name = nameOf(row).trim() || "—";
-    const last = groups[groups.length - 1];
-    if (last && last.name === name) {
-      last.rows.push(row);
+    const list = buckets.get(name);
+    if (list) {
+      list.push(row);
       continue;
     }
-    const slug = name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "group";
-    const base = `lib-${slug}`;
-    const count = (used.get(base) ?? 0) + 1;
-    used.set(base, count);
-    groups.push({ id: count === 1 ? base : `${base}-${count}`, name, rows: [row] });
+    buckets.set(name, [row]);
+    seen.push(name);
   }
-  return groups;
+  const ordered = [
+    ...CAPACITY_ORDER.filter((name) => buckets.has(name)),
+    ...seen.filter((name) => !CAPACITY_ORDER.includes(name)),
+  ];
+  return ordered.map((name) => ({ id: groupId(name), name, rows: buckets.get(name) || [] }));
 }
 
 /** The purpose word the focus API already chose. */

@@ -14,6 +14,7 @@ const loading = readFileSync(new URL("../app/library/loading.tsx", import.meta.u
 test("UX-02a library paginates, keeps Mobility separate, and drops the placeholder clip", () => {
   assert.match(library, /LIBRARY_PAGE/);
   assert.match(library, /Show more/);
+  assert.match(library, /libraryGroups/);
   assert.match(library, /Mobility & recovery/);
   assert.match(library, /href: "\/stretch"/);
   assert.match(library, /href: "\/recovery"/);

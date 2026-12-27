@@ -24,6 +24,7 @@ import {
 } from "@/lib/review-form";
 import type { ReviewRow } from "@/lib/types";
 import { filedSource, isPromptSource, promptStanding, type PromptSource } from "@/lib/review-prompt";
+import { numericInputMode, sanitizeNumeric } from "@/lib/numeric-input";
 import { ErrorText, LoadError } from "./ErrorText";
 import { Footer } from "./Footer";
 import { Nav } from "./Nav";
@@ -258,11 +259,11 @@ function ReviewBody({ source }: { source: string }) {
               id="review-pr"
               className="rio-review-pr-input"
               name="pr"
-              inputMode="decimal"
+              inputMode={numericInputMode("clock")}
               autoComplete="off"
               aria-describedby="review-pr-hint"
               value={clock}
-              onChange={(event) => setClock(event.target.value)}
+              onChange={(event) => setClock(sanitizeNumeric(event.target.value, "clock"))}
             />
             <p id="review-pr-hint" className="rio-review-hint">
               {PR_HINT}

@@ -58,8 +58,8 @@ function LibraryBody() {
   const [focusIndex, setFocusIndex] = useState<number | null>(null);
   const [focusCard, setFocusCard] = useState<LibraryFocus | null>(null);
   const [focusProblem, setFocusProblem] = useState("");
-  const [shown, setShown] = useState(LIBRARY_PAGE);
   const [shownKey, setShownKey] = useState("");
+  const [groupShown, setGroupShown] = useState<Record<string, number>>({});
   const pushedRef = useRef(false);
 
   useEffect(() => {
@@ -120,11 +120,10 @@ function LibraryBody() {
   const filterKey = `${debounced}\0${family}\0${phase}`;
   if (shownKey !== filterKey) {
     setShownKey(filterKey);
-    setShown(LIBRARY_PAGE);
+    setGroupShown({});
   }
 
   const workouts = data?.workouts ?? [];
-  const visible = libraryPage(workouts, shown);
   const focusId = focusIndex === null ? null : workouts[focusIndex]?.id ?? null;
 
   const clearFocus = useCallback(() => {
@@ -279,19 +278,14 @@ function LibraryBody() {
             ) : (
               <>
                 <LibraryGroups
-                  workouts={visible}
+                  workouts={workouts}
                   showIds={showIds}
+                  groupShown={groupShown}
+                  onShowMore={(id) =>
+                    setGroupShown((current) => ({ ...current, [id]: (current[id] ?? LIBRARY_PAGE) + LIBRARY_PAGE }))
+                  }
                   onOpen={openFocus}
                 />
-                {shown < workouts.length ? (
-                  <button
-                    type="button"
-                    className="rio-secondary rio-lib-more"
-                    onClick={() => setShown((value) => value + LIBRARY_PAGE)}
-                  >
-                    Show more
-                  </button>
-                ) : null}
               </>
             )}
           </>
@@ -331,20 +325,31 @@ function LibraryBody() {
 function LibraryGroups({
   workouts,
   showIds,
+  groupShown,
+  onShowMore,
   onOpen,
 }: {
   workouts: LibraryResponse["workouts"];
   showIds: boolean;
+  groupShown: Record<string, number>;
+  onShowMore: (id: string) => void;
   onOpen: (index: number) => void;
 }) {
   const indexed = workouts.map((row, index) => ({ row, index }));
   const groups = libraryGroups(indexed, (item) => item.row.capacity || "");
-  const [closed, setClosed] = useState<Set<string>>(new Set());
+  const startOpen = groups.length === 1;
+  const [openIds, setOpenIds] = useState<Set<string>>(() => new Set(startOpen ? groups.map((group) => group.id) : []));
+  const groupKey = groups.map((group) => group.id).join("|");
+  const [seenKey, setSeenKey] = useState(groupKey);
+  if (seenKey !== groupKey) {
+    setSeenKey(groupKey);
+    setOpenIds(new Set(groups.length === 1 ? groups.map((group) => group.id) : []));
+  }
   function setGroup(id: string, isOpen: boolean) {
-    setClosed((current) => {
+    setOpenIds((current) => {
       const next = new Set(current);
-      if (isOpen) next.delete(id);
-      else next.add(id);
+      if (isOpen) next.add(id);
+      else next.delete(id);
       return next;
     });
   }
@@ -362,17 +367,20 @@ function LibraryGroups({
         ))}
       </nav>
       <div className="rio-lib">
-        {groups.map((group) => (
+        {groups.map((group) => {
+          const limit = groupShown[group.id] ?? LIBRARY_PAGE;
+          const visible = libraryPage(group.rows, limit);
+          return (
           <details
             key={group.id}
             id={group.id}
             className="rio-lib-fold"
-            open={!closed.has(group.id)}
+            open={openIds.has(group.id)}
             onToggle={(event) => setGroup(group.id, event.currentTarget.open)}
           >
             <summary className="rio-lib-group">{group.name}</summary>
             <div className="rio-lib-fold-rows">
-              {group.rows.map(({ row, index }) => (
+              {visible.map(({ row, index }) => (
                 <button
                   key={row.id}
                   type="button"
@@ -388,8 +396,14 @@ function LibraryGroups({
                 </button>
               ))}
             </div>
+            {limit < group.rows.length ? (
+              <button type="button" className="rio-secondary rio-lib-more" onClick={() => onShowMore(group.id)}>
+                Show more
+              </button>
+            ) : null}
           </details>
-        ))}
+          );
+        })}
       </div>
     </>
   );

@@ -2,11 +2,10 @@
 
 import { Disclosure } from "./Disclosure";
 import { Footer } from "./Footer";
-import { CoreLibrary } from "./CoreDay";
+import { CoreDay, CoreLibrary } from "./CoreDay";
 import { Nav } from "./Nav";
 import { RequireUser } from "./RequireUser";
 import { useAuth } from "@/lib/auth";
-import { CORE_DISCLAIMER } from "@/lib/core-content";
 
 export function CoreView() {
   return (
@@ -19,6 +18,7 @@ export function CoreView() {
 function CoreBody() {
   const { athlete } = useAuth();
   const compact = athlete?.prefs.compact === true;
+  const today = athlete?.today || "";
   return (
     <div className={compact ? "page-core rio-v3 is-compact" : "page-core rio-v3"}>
       <Nav active="Core" />
@@ -27,6 +27,7 @@ function CoreBody() {
           <h1>Core</h1>
           <p className="rio-range">Today’s circuit is on the workout. A hard day stays near 8 minutes.</p>
         </header>
+        {today ? <CoreDay date={today} hideDisclaimer hideLibraryLink checks heading="Today's circuit" /> : null}
         <Disclosure title="Details">
           <section className="rio-core-intro">
             <p>
@@ -36,7 +37,6 @@ function CoreBody() {
           </section>
         </Disclosure>
         <CoreLibrary />
-        <p className="rio-medical">{CORE_DISCLAIMER}</p>
         <Footer page="core" />
       </main>
     </div>
