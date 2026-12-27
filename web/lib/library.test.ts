@@ -35,6 +35,26 @@ test("workouts group by capacity for jump links", () => {
   );
 });
 
+test("a capacity that reappears later stays in the same group", () => {
+  const groups = libraryGroups(
+    [
+      { capacity: "Anaerobic" },
+      { capacity: "Aerobic" },
+      { capacity: "Anaerobic" },
+      { capacity: "Threshold" },
+    ],
+    (row) => row.capacity,
+  );
+  assert.deepEqual(
+    groups.map((group) => [group.id, group.name, group.rows.length]),
+    [
+      ["lib-aerobic", "Aerobic", 1],
+      ["lib-anaerobic", "Anaerobic", 2],
+      ["lib-threshold", "Threshold", 1],
+    ],
+  );
+});
+
 test("the library first page is twenty workouts", () => {
   const rows = Array.from({ length: 25 }, (_, index) => index);
   assert.equal(LIBRARY_PAGE, 20);

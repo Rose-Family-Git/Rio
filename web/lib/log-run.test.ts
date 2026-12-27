@@ -14,8 +14,10 @@ import {
   REPS_HINT,
   REPS_LIST_ERROR,
   distanceLabel,
+  joinRepRows,
   logRunBody,
   parseDistanceMeters,
+  splitRepPaste,
 } from "./log-run.ts";
 
 const day = {
@@ -105,4 +107,13 @@ test("date, distance, elapsed, and rep times use the route sentences", () => {
   if (reps.ok) assert.deepEqual(reps.body.rep_times, [90, 91]);
   assert.deepEqual(logRunBody({ ...day, reps: "fast" }), { ok: false, error: REP_ERROR });
   assert.deepEqual(logRunBody({ ...day, reps: Array(33).fill("90").join(" ") }), { ok: false, error: REPS_LIST_ERROR });
+});
+
+test("rep rows join in order and skip empty boxes", () => {
+  assert.equal(joinRepRows(["1:30", "", "91"]), "1:30 91");
+  assert.equal(joinRepRows(["", "  "]), "");
+  const parsed = logRunBody({ ...day, reps: joinRepRows(["90", "", "91"]) });
+  assert.equal(parsed.ok, true);
+  if (parsed.ok) assert.deepEqual(parsed.body.rep_times, [90, 91]);
+  assert.deepEqual(splitRepPaste("90, 91 92"), ["90", "91", "92"]);
 });

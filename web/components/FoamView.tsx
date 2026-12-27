@@ -3,12 +3,11 @@
 import { useRouter } from "next/navigation";
 import { useEffect } from "react";
 import { Disclosure } from "./Disclosure";
-import { FoamLibrary } from "./FoamDay";
+import { FoamLibrary, FoamToday } from "./FoamDay";
 import { Footer } from "./Footer";
 import { LoadingScreen } from "./LoadingScreen";
 import { Nav } from "./Nav";
 import { useAuth } from "@/lib/auth";
-import { FOAM_DISCLAIMER } from "@/lib/foam-content";
 
 export function FoamView() {
   const { status, refresh } = useAuth();
@@ -39,6 +38,7 @@ function FoamBody() {
           <h1>Foam rolling</h1>
           <p className="rio-range">A short roll after a hard day or a long run.</p>
         </header>
+        {status === "in" && athlete?.today ? <FoamToday date={athlete.today} /> : null}
         <Disclosure title="Details">
           <section className="rio-foam-intro">
             <p>
@@ -49,7 +49,6 @@ function FoamBody() {
           </section>
         </Disclosure>
         <FoamLibrary />
-        <p className="rio-medical">{FOAM_DISCLAIMER}</p>
         <Footer page="foam" />
       </main>
     </div>

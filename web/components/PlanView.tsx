@@ -63,7 +63,7 @@ import {
   recapView,
   reviewLine,
   statusLabel,
-  volumeLabel,
+  weekLogLabel,
   weekContaining,
   weekOption,
   weekSpan,
@@ -192,6 +192,13 @@ function PlanBody() {
       );
       setActivities(activityBody);
       setPace(planBody.pace_status || "No runs yet");
+      if (named && !sameSeason(named, planBody.inputs)) {
+        setPlan(null);
+        setSeason(null);
+        setProblem("That season could not be opened.");
+        setMode("error");
+        return;
+      }
       setRecapOn(sameSeason(seasonBody?.inputs, planBody.inputs));
       setProblem(link);
       setMode("ready");
@@ -303,7 +310,14 @@ function PlanBody() {
         </header>
         {mode === "loading" ? <SkeletonBlocks variant="calendar" /> : null}
         {mode === "error" ? (
-          <LoadError message={problem || "Plan could not be loaded."} onRetry={() => setAttempt((value) => value + 1)} />
+          problem === "That season could not be opened." ? (
+            <div className="rio-load-error">
+              <ErrorText>{problem}</ErrorText>
+              <Link href="/past-seasons">Past seasons</Link>
+            </div>
+          ) : (
+            <LoadError message={problem || "Plan could not be loaded."} onRetry={() => setAttempt((value) => value + 1)} />
+          )
         ) : null}
         {mode === "missing" && !problem ? (
           <p className="rio-season-prompt">
@@ -619,27 +633,16 @@ function PlanReady({
       ) : null}
       {section === "Weeks" ? (
         <div className="rio-plan-main" id="rio-plan-panel-weeks" role="tabpanel" aria-labelledby="rio-plan-section-weeks">
-          {recapOn ? <RecapLines part="season" /> : null}
-          <Expander className="rio-weeks rio-season" title={<span className="rio-weeks-label">Weeks</span>}>
-            {emptyWeeks ? (
-              <p className="rio-note">No runs logged yet. A week shows distance after a workout is saved.</p>
-            ) : null}
-            <div className="rio-progress-list">
-              {plan.weeks.map((row) => (
-                <div key={row.week} className={`rio-progress rio-progress-${row.status || "open"}`}>
-                  <span className="rio-progress-tick" />
-                  <div className="rio-progress-week">{seasonWeekLabel(row.week)}</div>
-                  <div className="rio-progress-phase">
-                    {phaseLine(row.phase) || `Phase ${row.phase}`}
-                    <div className="rio-progress-volume">{volumeLabel(row.meters, row.volume, units)}</div>
-                    <MovedWeek days={daysFor(plan, row.week)} />
-                  </div>
-                  <div className="rio-progress-status">{row.status || "—"}</div>
-                  <div className="rio-progress-days">{daysLabel(row.days_remaining)}</div>
-                </div>
-              ))}
-            </div>
-          </Expander>
+          {recapOn ? (
+            <RecapLines
+              part="season"
+              weekFallback={
+                <WeekProgressList plan={plan} units={units} emptyWeeks={emptyWeeks} />
+              }
+            />
+          ) : (
+            <WeekProgressList plan={plan} units={units} emptyWeeks={emptyWeeks} />
+          )}
         </div>
       ) : null}
       {section === "Calendar" ? (
@@ -1423,6 +1426,39 @@ function ActivityNotice({ notice, fallback }: { notice: string | null | undefine
     );
   }
   return null;
+}
+
+function WeekProgressList({
+  plan,
+  units,
+  emptyWeeks,
+}: {
+  plan: PlanResponse;
+  units: string;
+  emptyWeeks: boolean;
+}) {
+  return (
+    <>
+      {emptyWeeks ? (
+        <p className="rio-note">No runs logged yet. A week shows distance after a workout is saved.</p>
+      ) : null}
+      <div className="rio-progress-list">
+        {plan.weeks.map((row) => (
+          <div key={row.week} className={`rio-progress rio-progress-${row.status || "open"}`}>
+            <span className="rio-progress-tick" />
+            <div className="rio-progress-week">{seasonWeekLabel(row.week)}</div>
+            <div className="rio-progress-phase">
+              {phaseLine(row.phase) || `Phase ${row.phase}`}
+              <div className="rio-progress-volume">{weekLogLabel(row.meters, row.volume, units, row.status)}</div>
+              <MovedWeek days={daysFor(plan, row.week)} />
+            </div>
+            <div className="rio-progress-status">{row.status || "—"}</div>
+            <div className="rio-progress-days">{daysLabel(row.days_remaining)}</div>
+          </div>
+        ))}
+      </div>
+    </>
+  );
 }
 
 function MovedWeek({ days }: { days: PlanSession[] }) {

@@ -267,7 +267,12 @@ test("a season shows the hero, phases, weeks, and all three views", async ({ pag
   await expect(page.getByText("Progress: No runs yet")).toBeVisible();
   await expect(page.getByText("Photo by Jan van der Wolf on Pexels")).toBeVisible();
   const stretches = await page.getByRole("link", { name: "Today's stretches" }).boundingBox();
-  expect(Math.round(stretches?.height || 0)).toBeGreaterThanOrEqual(44);
+  expect(Math.round(stretches?.height || 0)).toBe(32);
+  const tap = await page.getByRole("link", { name: "Today's stretches" }).evaluate((node) => {
+    const before = getComputedStyle(node, "::before");
+    return Math.round(node.getBoundingClientRect().height + Math.abs(parseFloat(before.top) || 0) + Math.abs(parseFloat(before.bottom) || 0));
+  });
+  expect(tap).toBeGreaterThanOrEqual(44);
   await page.getByRole("tab", { name: "Phases" }).click();
   await expect(page.getByText("Phase 4 — Speed endurance arrives").first()).toBeVisible();
   await expect(page.getByText("Phase length 2 weeks").first()).toBeVisible();
@@ -309,9 +314,7 @@ test("a season shows the hero, phases, weeks, and all three views", async ({ pag
     await page.setViewportSize({ width: 1280, height: 720 });
   }
   await page.getByRole("tab", { name: "Weeks" }).click();
-  const weeks = page.locator("details.rio-weeks");
-  await expect(weeks).not.toHaveAttribute("open", "");
-  await weeks.locator("summary").click();
+  await expect(page.locator("details.rio-weeks")).toHaveCount(0);
   await expect(page.getByText("No runs logged yet. A week shows distance after a workout is saved.")).toBeVisible();
   await expect(page.getByText("No runs logged").first()).toBeVisible();
   await expect(page.getByText("11 days to goal")).toBeVisible();
@@ -536,8 +539,8 @@ test("a brand-new account reaches Plan from Start and the week mark is not a but
   await expect(page.locator(".rio-phase-now")).toBeVisible();
   const phases = await page.locator(".rio-phase").count();
   await page.getByRole("tab", { name: "Weeks" }).click();
-  await page.locator("details.rio-weeks summary").click();
-  const weeks = await page.locator(".rio-progress").count();
+  await expect(page.locator(".rio-progress, .rio-recap-week").first()).toBeVisible();
+  const weeks = await page.locator(".rio-progress, .rio-recap-week").count();
   expect(phases).toBeGreaterThan(1);
   expect(weeks).toBeGreaterThan(phases);
   await page.getByRole("tab", { name: "Calendar" }).click();

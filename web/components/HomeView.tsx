@@ -28,6 +28,7 @@ import { homeGreeting, homePlanTitle } from "@/lib/home-name";
 import { isPromptSource, type PromptSource } from "@/lib/review-prompt";
 import { useReviewsEnabled } from "@/lib/reviews-flag";
 import { postelOutbound } from "@/lib/postel-time";
+import { numericInputMode, sanitizeNumeric } from "@/lib/numeric-input";
 import { useLoadDeadline } from "@/lib/skeleton";
 import type { HomeResponse, WorkoutCard } from "@/lib/types";
 import { ErrorText } from "./ErrorText";
@@ -840,7 +841,7 @@ function Watchless({
       {open ? (
         <>
           <label htmlFor="done-time">Time</label>
-          <input id="done-time" placeholder="1:12.4" value={time} onChange={(event) => setTime(event.target.value)} />
+          <input id="done-time" placeholder="1:12.4" inputMode={numericInputMode("clock")} value={time} onChange={(event) => setTime(sanitizeNumeric(event.target.value, "clock"))} />
           <p className="rio-settings-note">Optional. One clock time, like 1:12.4. Leave it blank to finish without one.</p>
         </>
       ) : null}

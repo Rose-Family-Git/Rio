@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { parseTool800Clock, tool800RowFromTenths, type Tool800Row } from "@/lib/tool-800";
+import { numericInputMode, sanitizeNumeric } from "@/lib/numeric-input";
 
 const BAD_TIME = "Enter an 800 time from 1:30.0 through 4:10.0, with tenths if you have them.";
 
@@ -30,11 +31,11 @@ export function Tool800Lookup() {
       <input
         id="tool-800-time"
         name="time"
-        inputMode="decimal"
+        inputMode={numericInputMode("clock")}
         autoComplete="off"
         placeholder="2:02.9"
         value={value}
-        onChange={(event) => setValue(event.target.value)}
+        onChange={(event) => setValue(sanitizeNumeric(event.target.value, "clock"))}
       />
       <button type="submit" className="rio-secondary">
         Show splits

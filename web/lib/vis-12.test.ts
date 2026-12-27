@@ -18,8 +18,8 @@ test("rep boxes are groups of four and each rep input is 44 by 44", () => {
 });
 
 test("the season list starts closed, and only the current week starts open", () => {
-  assert.match(plan, /className="rio-weeks rio-season"/);
-  assert.equal(plan.includes('className="rio-weeks rio-season" defaultOpen'), false);
+  assert.equal(plan.includes('className="rio-weeks rio-season"'), false);
+  assert.match(plan, /WeekProgressList/);
   assert.match(plan, /const \[openPhase, setOpenPhase\] = useState\(""\)/);
   assert.match(plan, /useState<PlanViewName>\("Calendar"\)/);
   assert.match(plan, /className="rio-season-week"/);

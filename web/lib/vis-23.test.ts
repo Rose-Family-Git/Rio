@@ -13,9 +13,9 @@ test("SV11 headings keep a 16px gap", () => {
   assert.match(enhance, /\.page-about \.rio-index-light \{ margin-bottom: 16px; \}/);
 });
 
-test("SV12 the Plan label says Weeks and sits flush", () => {
-  assert.match(plan, /className="rio-weeks-label">Weeks</);
-  assert.match(enhance, /\.rio-v3\.page-plan \.rio-weeks > summary \{[\s\S]*?padding-left: 0;[\s\S]*?font-size: 16px;[\s\S]*?font-weight: 700;/);
+test("SV12 the Plan Weeks tab shows one week list", () => {
+  assert.match(plan, /id="rio-plan-panel-weeks"/);
+  assert.equal(plan.includes('className="rio-weeks rio-season"'), false);
 });
 
 test("SV13 About keeps 16px under the title and 24px before the first section", () => {

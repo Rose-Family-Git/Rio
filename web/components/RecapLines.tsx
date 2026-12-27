@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { seasonRecap } from "@/lib/api";
 import { recapSummaryLines, recapWeekRows, type RecapWeekRow } from "@/lib/recap-lines";
 import type { RecapReport } from "@/lib/types";
@@ -55,7 +55,15 @@ function WeekRow({ row }: { row: RecapWeekRow }) {
 }
 
 /** Block or season recap from GET /seasons/current/recap, as summary lines and week rows. */
-export function RecapLines({ part, phase }: { part: "block" | "season"; phase?: number }) {
+export function RecapLines({
+  part,
+  phase,
+  weekFallback,
+}: {
+  part: "block" | "season";
+  phase?: number;
+  weekFallback?: ReactNode;
+}) {
   const [summary, setSummary] = useState<string[] | null>(null);
   const [rows, setRows] = useState<RecapWeekRow[] | null>(null);
 
@@ -66,7 +74,7 @@ export function RecapLines({ part, phase }: { part: "block" | "season"; phase?: 
         if (!live) return;
         const piece = partOf(body, part);
         setSummary(recapSummaryLines(piece));
-        setRows(recapWeekRows(piece));
+        setRows(recapWeekRows(piece, part === "season"));
       })
       .catch(() => {
         if (!live) return;
@@ -78,23 +86,27 @@ export function RecapLines({ part, phase }: { part: "block" | "season"; phase?: 
     };
   }, [part, phase]);
 
-  if (!summary || !rows || (summary.length === 0 && rows.length === 0)) return null;
+  if (!summary || !rows) return null;
+  if (summary.length === 0 && rows.length === 0) return weekFallback ?? null;
   return (
-    <section className={part === "block" ? "rio-block-recap" : "rio-season-recap"} data-testid={part === "block" ? "block-recap" : "season-recap"}>
-      {summary.length ? (
-        <div className="rio-recap-summary">
-          {summary.map((line, index) => (
-            <p key={`${index}:${line}`}>{line}</p>
-          ))}
-        </div>
-      ) : null}
-      {rows.length ? (
-        <div className="rio-recap-weeks">
-          {rows.map((row) => (
-            <WeekRow key={row.week} row={row} />
-          ))}
-        </div>
-      ) : null}
-    </section>
+    <>
+      <section className={part === "block" ? "rio-block-recap" : "rio-season-recap"} data-testid={part === "block" ? "block-recap" : "season-recap"}>
+        {summary.length ? (
+          <div className="rio-recap-summary">
+            {summary.map((line, index) => (
+              <p key={`${index}:${line}`}>{line}</p>
+            ))}
+          </div>
+        ) : null}
+        {rows.length ? (
+          <div className="rio-recap-weeks">
+            {rows.map((row) => (
+              <WeekRow key={row.week} row={row} />
+            ))}
+          </div>
+        ) : null}
+      </section>
+      {rows.length === 0 ? weekFallback : null}
+    </>
   );
 }

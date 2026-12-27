@@ -124,6 +124,20 @@ function elapsedWhole(text: string): number | null {
   return postelWholeSeconds(text);
 }
 
+/** Join non-empty rep boxes in order. Empty rows are skipped. */
+export function joinRepRows(rows: readonly string[]): string {
+  return rows.map((row) => row.trim()).filter(Boolean).join(" ");
+}
+
+/** Split a pasted list of rep times into separate boxes. */
+export function splitRepPaste(text: string): string[] {
+  return text
+    .trim()
+    .split(/[\s,]+/)
+    .map((part) => part.trim())
+    .filter(Boolean);
+}
+
 /** A body the manual-run route accepts, or the same sentence the route returns. */
 export function logRunBody(fields: LogRunFields): { ok: true; body: LogRunBody } | { ok: false; error: string } {
   if (!realDay(fields.date)) return { ok: false, error: DATE_ERROR };

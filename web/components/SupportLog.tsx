@@ -19,6 +19,7 @@ import {
   type SupportExercise,
   type SupportSession,
 } from "@/lib/support-log";
+import { numericInputMode, sanitizeNumeric } from "@/lib/numeric-input";
 import { ErrorText } from "./ErrorText";
 
 /** Log one support session. Each exercise gets sets, reps or seconds, and load. */
@@ -146,6 +147,7 @@ export function SupportLog({
         </div>
       ) : null}
       <form onSubmit={(event) => void save(event)} noValidate>
+        <div className="rio-support-log-grid">
         {exercises.map((exercise) => {
           const field = fields[exercise.id];
           const measure = field?.measure ?? exercise.measure;
@@ -154,33 +156,39 @@ export function SupportLog({
             <fieldset key={exercise.id}>
               <legend>{exercise.name}</legend>
               <p className="rio-note rio-support-dose">{exercise.dose}</p>
-              <label htmlFor={`${base}-sets`}>{SETS_LABEL}</label>
+              <div className="rio-support-fields">
+              <label htmlFor={`${base}-sets`}>{SETS_LABEL}
               <input
                 id={`${base}-sets`}
-                inputMode="numeric"
+                inputMode={numericInputMode("integer")}
                 autoComplete="off"
                 value={field?.sets ?? ""}
-                onChange={(event) => update(exercise.id, { sets: event.target.value })}
+                onChange={(event) => update(exercise.id, { sets: sanitizeNumeric(event.target.value, "integer") })}
               />
-              <label htmlFor={`${base}-amount`}>{measure === "seconds" ? SECONDS_LABEL : REPS_LABEL}</label>
+              </label>
+              <label htmlFor={`${base}-amount`}>{measure === "seconds" ? SECONDS_LABEL : REPS_LABEL}
               <input
                 id={`${base}-amount`}
-                inputMode="numeric"
+                inputMode={numericInputMode("integer")}
                 autoComplete="off"
                 value={field?.amount ?? ""}
-                onChange={(event) => update(exercise.id, { amount: event.target.value })}
+                onChange={(event) => update(exercise.id, { amount: sanitizeNumeric(event.target.value, "integer") })}
               />
-              <label htmlFor={`${base}-load`}>{LOAD_LABEL}</label>
+              </label>
+              <label className="rio-support-load" htmlFor={`${base}-load`}>{LOAD_LABEL}
               <input
                 id={`${base}-load`}
-                inputMode="decimal"
+                inputMode={numericInputMode("decimal")}
                 autoComplete="off"
                 value={field?.load ?? ""}
-                onChange={(event) => update(exercise.id, { load: event.target.value })}
+                onChange={(event) => update(exercise.id, { load: sanitizeNumeric(event.target.value, "decimal") })}
               />
+              </label>
+              </div>
             </fieldset>
           );
         })}
+        </div>
         <button className="rio-primary" type="submit" disabled={busy || previewing()}>
           {SUPPORT_SAVE}
         </button>

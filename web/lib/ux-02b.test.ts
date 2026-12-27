@@ -56,3 +56,18 @@ test("UX-02b recap rows hide empty volume and never dump bullets", () => {
   assert.equal(rows[0]?.volume, "");
   assert.equal(rows[0]?.completed, "1 of 2");
 });
+
+test("recap week rows keep every season week in order", () => {
+  const rows = recapWeekRows({
+    lines: ["Week 1: 1 of 2.", "Week 3: 2 of 2."],
+    entries: [
+      { week: 1, recap: { completed: "1 of 2", marks: "", volume: "", next: "" }, review: { unknown: false } },
+      { week: 3, recap: { completed: "2 of 2", marks: "", volume: "", next: "" }, review: { unknown: false } },
+    ],
+  }, true);
+  assert.deepEqual(
+    rows.map((row) => row.week),
+    [1, 2, 3],
+  );
+  assert.equal(rows[1]?.unknown, true);
+});

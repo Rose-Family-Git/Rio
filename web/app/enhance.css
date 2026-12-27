@@ -1607,7 +1607,7 @@ html[data-rio-visit="returning"] .rio-splash {
 .rio-v3 main > .rio-meaning:not(.rio-hero) { margin-top: var(--space-5); }
 .rio-v3 main > .rio-contact:not(.rio-hero) { margin-top: var(--space-2); margin-bottom: var(--space-6); }
 .rio-v3 :is(.rio-more-list, .rio-past-list, .rio-recover-ask, .rio-lib, .rio-stretch-card, .rio-easy, .rio-profile-race, .rio-guide-contents) { max-width: none; }
-.rio-v3 :is(.rio-medical, .rio-profile-lead, .rio-note, .rio-disclosure > div) { max-width: 68ch; }
+.rio-v3 :is(.rio-medical, .rio-profile-lead, .rio-note, .rio-disclosure > div:not(.rio-disclosure-head)) { max-width: 68ch; }
 .rio-v3 .rio-past-feature { max-width: none; }
 .rio-v3 .rio-meaning { max-width: none; width: 100%; padding: var(--space-4) var(--space-5); }
 @media (min-width: 1024px) {
@@ -1630,6 +1630,8 @@ html[data-rio-visit="returning"] .rio-splash {
 .rio-v3 .rio-stretch-card { margin: 0; }
 .rio-v3 .rio-stretch-routine { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: var(--space-3); align-items: start; }
 .rio-v3 .rio-stretch-routine > .rio-stretch-routine-head { grid-column: 1 / -1; }
+.rio-v3 .rio-stretch-routine > .rio-support-log,
+.rio-v3 .rio-stretch-extras > .rio-support-log { grid-column: 1 / -1; }
 .rio-v3 .rio-stretch-library { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: var(--space-3); align-items: start; }
 .rio-v3 .rio-stretch-library > :not(.rio-stretch-card) { grid-column: 1 / -1; }
 .rio-v3 .rio-stretch-routine + .rio-stretch-routine { margin-top: var(--space-4); }
@@ -1643,6 +1645,7 @@ html[data-rio-visit="returning"] .rio-splash {
 .rio-v3.page-foam main > .rio-disclosure,
 .rio-v3.page-stretch main > .rio-disclosure { max-width: none; border-bottom: 1px solid var(--line); }
 .rio-v3 main > .rio-disclosure > button { width: 100%; min-height: 56px; padding: 0 4px; }
+.rio-v3 main > .rio-disclosure > .rio-disclosure-head > button { width: auto; flex: 1 1 0; min-width: 0; max-width: 100%; min-height: 56px; padding: 0 4px; }
 .rio-v3.page-heart .rio-hr { background: var(--surface); border: var(--hairline); border-radius: var(--radius-card); box-shadow: none; padding: var(--space-5); }
 @media (min-width: 1024px) {
   .rio-v3.page-heart main > .rio-hr { grid-column: 1 / span 7; grid-row: 2; }
@@ -1707,7 +1710,8 @@ html[data-rio-visit="returning"] .rio-splash {
 .rio-v3.page-home .rio-contact a { color: var(--ink); }
 .rio-v3 :is(.rio-phase-now, .rio-phase.is-now) :is(.rio-phase-label, .rio-phase-mark) { color: #fff; }
 .rio-v3 .rio-lib-row :is(h3, .rio-lib-name) { font-family: var(--font); font-size: 16px; line-height: 24px; font-weight: 600; letter-spacing: 0; }
-.rio-v3.page-home .rio-glossary .rio-disclosure > button { color: rgba(255, 255, 255, 0.86); }
+.rio-v3.page-home .rio-glossary .rio-disclosure > button,
+.rio-v3.page-home .rio-glossary .rio-disclosure-head > button { color: rgba(255, 255, 255, 0.86); }
 .rio-v3.page-home .rio-glossary .rio-chevron { border-color: rgba(255, 255, 255, 0.86); }
 .rio-v3 .rio-expander[open] > summary .rio-chevron { transform: rotate(45deg); }
 
@@ -1721,7 +1725,7 @@ html[data-rio-visit="returning"] .rio-splash {
 .rio-v3.page-settings :is(.rio-settings-button, .rio-danger-button) { min-height: 44px; }
 .page-session.rio-v3 .rio-card p > a:only-child { display: inline-flex; align-items: center; min-height: 44px; }
 .rio-v3 .rio-hero-chips a { position: relative; }
-.rio-v3 .rio-hero-chips a::before { content: ""; position: absolute; inset: -6px 0; }
+.rio-v3 .rio-hero-chips a::before { content: ""; position: absolute; inset: -6px -4px; }
 .rio-v3 .rio-help-btn {
   position: relative;
   box-sizing: border-box;
@@ -1824,13 +1828,16 @@ html[data-rio-visit="returning"] .rio-splash {
 .rio-v3 .rio-calm-row p { margin: 2px 0 0; color: var(--ink-2); font-size: 14px; line-height: 20px; }
 
 .rio-page-meaning { display: inline-block; position: relative; }
-.rio-page-meaning > button { min-height: 44px; padding: 0 4px; color: inherit; background: transparent; border: 0; text-decoration: underline; text-underline-offset: 3px; }
-.rio-page-meaning > div { position: absolute; z-index: 6; left: 0; bottom: 48px; width: min(420px, calc(100vw - 32px)); padding: 16px; background: var(--surface); border: var(--hairline); border-radius: var(--radius-card); box-shadow: none; text-align: left; }
+.rio-page-meaning > button,
+.rio-page-meaning .rio-disclosure-head > button { min-height: 44px; padding: 0 4px; color: inherit; background: transparent; border: 0; text-decoration: underline; text-underline-offset: 3px; }
+.rio-page-meaning .rio-disclosure-head { width: auto; }
+.rio-page-meaning > div:not(.rio-disclosure-head) { position: absolute; z-index: 6; left: 0; bottom: 48px; width: min(420px, calc(100vw - 32px)); padding: 16px; background: var(--surface); border: var(--hairline); border-radius: var(--radius-card); box-shadow: none; text-align: left; }
 .rio-contact { position: relative; }
 .rio-legal-links { display: flex; flex-wrap: wrap; gap: 4px 8px; align-items: center; justify-content: center; }
 
 .rio-v3 .rio-prep-block { border-bottom: 1px solid var(--line); }
-.rio-v3 .rio-prep-block > button { width: 100%; min-height: 44px; justify-content: flex-start; }
+.rio-v3 .rio-prep-block > button,
+.rio-v3 .rio-prep-block .rio-disclosure-head > button { width: auto; flex: 1 1 0; min-width: 0; min-height: 44px; justify-content: flex-start; }
 
 /* Plan: the calendar is the full content column. The phase weeks open under the strip. */
 .rio-v3 .rio-plan-main { min-width: 0; }
@@ -1869,11 +1876,14 @@ html[data-rio-visit="returning"] .rio-splash {
   padding: 8px 16px 16px;
 }
 .rio-v3 .rio-session-stack .rio-disclosure > button { width: 100%; min-height: 44px; justify-content: flex-start; }
+.rio-v3 .rio-session-stack .rio-disclosure-head > button { width: auto; flex: 1 1 0; min-width: 0; max-width: 100%; min-height: 44px; justify-content: flex-start; }
+.rio-v3 .rio-session-stack .rio-disclosure-head { width: 100%; }
 
 /* F1: the footer page note is a link, not the old full-width card. */
 .rio-contact .rio-page-meaning.rio-meaning { display: inline-block; width: auto; max-width: none; margin: 0; padding: 0; background: none; border: 0; border-radius: 0; box-shadow: none; grid-template-columns: none; }
-.rio-contact .rio-page-meaning.rio-meaning > button { grid-column: auto; margin: 0; text-transform: none; letter-spacing: 0; font: inherit; }
-.rio-contact .rio-page-meaning.rio-meaning > div { grid-column: auto; margin: 0; }
+.rio-contact .rio-page-meaning.rio-meaning > button,
+.rio-contact .rio-page-meaning.rio-meaning .rio-disclosure-head > button { grid-column: auto; margin: 0; text-transform: none; letter-spacing: 0; font: inherit; }
+.rio-contact .rio-page-meaning.rio-meaning > div:not(.rio-disclosure-head) { grid-column: auto; margin: 0; }
 /* F2: the About link on Log in and Create account is a 44px target. */
 .auth-screen .rio-auth-about a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 8px; text-decoration: underline; text-underline-offset: 3px; }
 /* F3: Recovery uses the full row once the page note lives in the footer. */
@@ -2079,7 +2089,14 @@ html[data-rio-visit="returning"] .rio-splash {
 .rio-v3 .rio-cal-day.rio-cal-today.is-long {
   box-shadow: inset 0 0 0 2px var(--accent);
 }
-.rio-v3 .rio-hero-chips .rio-stretch-link a { text-decoration: none; }
+.rio-v3 .rio-hero-chips .rio-stretch-link a {
+  text-decoration: none;
+  height: 32px;
+  min-height: 32px;
+  padding: 0 12px;
+}
+.rio-v3 .rio-hero-chips,
+.rio-v3 .rio-stretch-link { flex-wrap: wrap; }
 .rio-v3 .rio-hero-chips { gap: 8px; }
 .rio-v3 .rio-plan-hero .rio-hero-chips { margin-bottom: 8px; }
 
@@ -2113,6 +2130,7 @@ html[data-rio-visit="returning"] .rio-splash {
 .rio-v3 .rio-meaning-card a { color: var(--accent-text); text-decoration: underline; text-underline-offset: 3px; }
 
 .rio-v3 .rio-calm-group.rio-disclosure > button { width: 100%; min-height: 56px; justify-content: flex-start; }
+.rio-v3 .rio-calm-group.rio-disclosure .rio-disclosure-head > button { width: auto; flex: 1 1 0; min-width: 0; max-width: 100%; min-height: 56px; justify-content: flex-start; }
 
 .rio-v3 .rio-strava-settings a { text-decoration: none; }
 
@@ -2630,7 +2648,11 @@ body,
 .page-stretch.rio-v3 main .rio-disclosure > button,
 .page-recovery.rio-v3 main .rio-disclosure > button,
 .page-core.rio-v3 main .rio-disclosure > button,
-.page-foam.rio-v3 main .rio-disclosure > button {
+.page-foam.rio-v3 main .rio-disclosure > button,
+.page-stretch.rio-v3 main .rio-disclosure-head > button,
+.page-recovery.rio-v3 main .rio-disclosure-head > button,
+.page-core.rio-v3 main .rio-disclosure-head > button,
+.page-foam.rio-v3 main .rio-disclosure-head > button {
   min-height: 44px;
   font-size: var(--fs-16);
   line-height: 24px;

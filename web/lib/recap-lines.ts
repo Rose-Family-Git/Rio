@@ -113,19 +113,23 @@ function rowsFromLines(lines: string[]): RecapWeekRow[] {
   return order.map((week) => found.get(week)!);
 }
 
-function weeksNamed(lines: string[] | undefined): Set<number> {
-  const found = new Set<number>();
-  for (const line of lines || []) {
-    if (typeof line !== "string") continue;
-    const match = WEEK_LINE.exec(line);
-    if (match) found.add(Number(match[1]));
-  }
-  return found;
+function emptyWeek(week: number): RecapWeekRow {
+  return { week, completed: "", marks: "", volume: "", next: "", unknown: true, wentWell: [], toWatch: [] };
 }
 
-export function recapWeekRows(part: RecapPart | undefined): RecapWeekRow[] {
+function fillSeasonWeeks(rows: RecapWeekRow[]): RecapWeekRow[] {
+  if (!rows.length) return rows;
+  const byWeek = new Map(rows.map((row) => [row.week, row]));
+  const last = Math.max(...rows.map((row) => row.week));
+  const filled: RecapWeekRow[] = [];
+  for (let week = 1; week <= last; week += 1) {
+    filled.push(byWeek.get(week) ?? emptyWeek(week));
+  }
+  return filled;
+}
+
+export function recapWeekRows(part: RecapPart | undefined, fillGaps = false): RecapWeekRow[] {
   const lines = Array.isArray(part?.lines) ? part.lines : [];
-  const named = weeksNamed(lines);
   const entries = part?.entries;
   if (Array.isArray(entries) && entries.length) {
     const rows: RecapWeekRow[] = [];
@@ -133,11 +137,10 @@ export function recapWeekRows(part: RecapPart | undefined): RecapWeekRow[] {
       if (!entry || typeof entry !== "object") continue;
       const row = rowFromEntry(entry);
       if (!row) continue;
-      if (named.size && !named.has(row.week)) continue;
-      if (!named.size && !row.completed && !row.marks && !row.volume && !row.next && !row.unknown) continue;
       rows.push(row);
     }
-    if (rows.length) return rows;
+    if (rows.length) return fillGaps ? fillSeasonWeeks(rows) : rows;
   }
-  return rowsFromLines(lines);
+  const fromLines = rowsFromLines(lines);
+  return fillGaps ? fillSeasonWeeks(fromLines) : fromLines;
 }

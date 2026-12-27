@@ -168,7 +168,7 @@ test("the plan calendar fills the page, and a session log appears only inside a 
         gaps: boxes.slice(1).map((box, index) => Math.round(box.top - boxes[index].top - cards[index].getBoundingClientRect().height)),
         meaningWidth: meaningBox ? Math.round(meaningBox.width) : 0,
         sameRow: meaningBox && privacyBox ? Math.abs(meaningBox.top - privacyBox.top) < 8 : false,
-        note: document.querySelector('[aria-label="After workout"] .rio-medical')?.textContent || "",
+        note: document.querySelector(".rio-contact .rio-medical-note")?.textContent || "",
       };
     });
     const uniqueWidths = [...new Set(blocks.widths)];

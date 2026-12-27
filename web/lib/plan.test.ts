@@ -26,6 +26,7 @@ import {
   zoneRows,
   statusLabel,
   volumeLabel,
+  weekLogLabel,
   weekContaining,
   weekOption,
   weekSpan,
@@ -99,6 +100,9 @@ test("a plan week opens on Sunday and contains today", () => {
 
 test("zero meters say no runs logged, and a logged week does not use a template", () => {
   assert.equal(volumeLabel(0, "0 m", "miles"), "No runs logged");
+  assert.equal(weekLogLabel(0, "0 m", "miles", "done"), "0.00 mi");
+  assert.equal(weekLogLabel(0, "0 m", "miles", "open", "1 of 2"), "Completed 1 of 2");
+  assert.equal(weekLogLabel(0, "0 m", "miles", "open"), "No runs logged");
   assert.equal(volumeLabel(1200, "1,200 m", "km"), "1.2 km");
   assert.equal(daysLabel(1), "1 day to goal");
   assert.equal(daysLabel(12), "12 days to goal");

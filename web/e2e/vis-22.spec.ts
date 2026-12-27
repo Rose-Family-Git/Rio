@@ -168,6 +168,8 @@ test("SV10 library groups jump and collapse", async ({ page }) => {
   await expect(jumps.getByRole("link", { name: "Aerobic" })).toHaveAttribute("href", "#lib-aerobic");
   await expect(jumps.getByRole("link", { name: "Speed endurance" })).toHaveAttribute("href", "#lib-speed-endurance");
   const speed = page.locator("#lib-speed-endurance");
+  await expect(speed.getByText("6 × 400 m, 90 s rest")).toBeHidden();
+  await speed.locator("summary").click();
   await expect(speed.getByText("6 × 400 m, 90 s rest")).toBeVisible();
   await speed.locator("summary").click();
   await expect(speed.getByText("6 × 400 m, 90 s rest")).toBeHidden();

@@ -104,9 +104,9 @@ test("foam rolling renders before the session is known", async ({ page }) => {
   });
   await page.goto("/foam");
   await expect(page.getByRole("heading", { name: "Foam rolling", exact: true })).toBeVisible();
-  await expect(page.getByText(FOAM_DISCLAIMER).first()).toBeVisible();
-  await expect(page.getByRole("button", { name: "Calves", exact: true })).toBeVisible();
-  await expect(page.getByRole("button", { name: "Feet", exact: true })).toBeVisible();
+  await expect(page.getByText(FOAM_DISCLAIMER)).toHaveCount(0);
+  await expect(page.getByRole("heading", { name: "Calves", exact: true })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Feet", exact: true })).toBeVisible();
   await expect(page.locator(".page-skeleton")).toHaveCount(0);
   await expect(page.locator(".rio-skel")).toHaveCount(0);
   await expect(page.locator(".is-compact")).toHaveCount(0);
@@ -147,16 +147,14 @@ test("foam rolling follows a hard day and lists every area", async ({ page }) =>
   await page.goto("/foam");
   await expect(page.getByRole("heading", { name: "Foam rolling", exact: true })).toBeVisible();
   await expect(page.getByText(MEDICAL_NOTE).first()).toBeVisible();
-  await expect(page.getByText(FOAM_DISCLAIMER).first()).toBeVisible();
+  await expect(page.getByText(FOAM_DISCLAIMER)).toHaveCount(0);
+  await expect(page.getByRole("heading", { name: "Today's routine" })).toBeVisible();
   await expect(page.getByRole("navigation", { name: "Library" }).getByRole("link", { name: "Foam rolling" })).toHaveAttribute(
     "aria-current",
     "page",
   );
-  await page.getByRole("button", { name: "Calves", exact: true }).click();
   await expect(page.getByRole("heading", { name: "Calves", exact: true })).toBeVisible();
-  await page.getByRole("button", { name: "IT band", exact: true }).click();
   await expect(page.getByRole("heading", { name: "IT band", exact: true })).toBeVisible();
-  await page.getByRole("button", { name: "Feet", exact: true }).click();
   await expect(page.getByRole("heading", { name: "Feet", exact: true })).toBeVisible();
 
   if (process.env.RIO_SHOTS) {
@@ -171,7 +169,7 @@ test("foam rolling follows a hard day and lists every area", async ({ page }) =>
   await page.getByRole("tab", { name: "Warm-up & details" }).click();
   await page.getByRole("button", { name: "Foam rolling", exact: true }).click();
   const block = page.getByRole("region", { name: "Foam rolling" });
-  await expect(block.getByText(FOAM_DISCLAIMER)).toBeVisible();
+  await expect(block.getByText(FOAM_DISCLAIMER)).toHaveCount(0);
   await expect(block.getByText("After this workout · 7 min")).toBeVisible();
   await expect(block.getByText(`${routine.areas[0]?.name} · 1 min`)).toBeVisible();
   await block.getByRole("button", { name: "Mark done" }).click();

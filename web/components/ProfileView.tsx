@@ -19,6 +19,7 @@ import {
 } from "@/lib/profile";
 import { useLoadDeadline } from "@/lib/skeleton";
 import type { ProfileResponse } from "@/lib/types";
+import { numericInputMode, sanitizeNumeric } from "@/lib/numeric-input";
 import { ErrorText, LoadError } from "./ErrorText";
 import "./vis-15.css";
 import { SaveLabel } from "./present/SaveLabel";
@@ -247,7 +248,8 @@ function ProfileBody() {
                   id="profile-easy-pace"
                   value={pace}
                   placeholder="7:25"
-                  onChange={(event) => setPace(event.target.value)}
+                  inputMode={numericInputMode("clock")}
+                  onChange={(event) => setPace(sanitizeNumeric(event.target.value, "clock"))}
                 />
               </label>
               <p className="rio-easy-hint">Minutes and seconds, like 7:25.</p>
@@ -266,12 +268,12 @@ function ProfileBody() {
                 {USUAL_LONG_LABEL} ({usualLongUnitLabel(usualUnits)})
                 <input
                   id="profile-usual-long"
-                  inputMode="decimal"
+                  inputMode={numericInputMode("decimal")}
                   value={usual}
                   placeholder={usualLongPlaceholder(usualUnits)}
                   readOnly={usualLocked}
                   aria-readonly={usualLocked}
-                  onChange={(event) => setUsual(event.target.value)}
+                  onChange={(event) => setUsual(sanitizeNumeric(event.target.value, "decimal"))}
                 />
               </label>
               <p className="rio-easy-hint">{USUAL_LONG_HELP}</p>
@@ -310,7 +312,8 @@ function ProfileBody() {
                         type="text"
                         value={goal}
                         placeholder="1:58.0"
-                        onChange={(event) => setGoal(event.target.value)}
+                        inputMode={numericInputMode("clock")}
+                        onChange={(event) => setGoal(sanitizeNumeric(event.target.value, "clock"))}
                       />
                     </label>
                     <p className="rio-profile-hint">Minutes, seconds, and tenths, like 1:58.0.</p>

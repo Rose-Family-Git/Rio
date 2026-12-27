@@ -17,8 +17,25 @@ import type { CoreState } from "@/lib/types";
 import { LoadError } from "./ErrorText";
 import { ChunkList } from "./present/ChunkList";
 import { SupportLog } from "./SupportLog";
+import { VisualCheck } from "./VisualCheck";
 
-export function CoreDay({ date, session, bare = false }: { date: string; session?: StretchSession; bare?: boolean }) {
+export function CoreDay({
+  date,
+  session,
+  bare = false,
+  hideDisclaimer = false,
+  hideLibraryLink = false,
+  checks = false,
+  heading,
+}: {
+  date: string;
+  session?: StretchSession;
+  bare?: boolean;
+  hideDisclaimer?: boolean;
+  hideLibraryLink?: boolean;
+  checks?: boolean;
+  heading?: string;
+}) {
   const [state, setState] = useState<CoreState | null>(null);
   const [sessions, setSessions] = useState<StretchSession[]>([]);
   const [offline, setOffline] = useState(false);
@@ -58,8 +75,8 @@ export function CoreDay({ date, session, bare = false }: { date: string; session
 
   return (
     <section className="rio-core-block" aria-label="Core circuit">
-      {bare ? null : <p className="rio-mark-label">Core circuit</p>}
-      <p className="rio-medical">{CORE_DISCLAIMER}</p>
+      {heading ? <h2>{heading}</h2> : bare ? null : <p className="rio-mark-label">Core circuit</p>}
+      {hideDisclaimer ? null : <p className="rio-medical">{CORE_DISCLAIMER}</p>}
       {circuit == null ? (
         <p className="rio-note">None today. Race day and the day before stay clear.</p>
       ) : (
@@ -68,6 +85,16 @@ export function CoreDay({ date, session, bare = false }: { date: string; session
             {circuit.label}
             <span> · {circuit.kind === "quality" || circuit.kind === "long" ? "Hard day" : "Easy day"}</span>
           </h3>
+          {checks
+            ? circuit.exercises.map((exercise, index) => (
+                <div className="rio-support-today-row" key={`${exercise.id}-${index}`}>
+                  <strong>
+                    {exercise.name} · {exercise.dose}
+                  </strong>
+                  <VisualCheck kind="core" date={date} id={`${exercise.id}-${index}`} label={`Check ${exercise.name}`} />
+                </div>
+              ))
+            : (
           <ChunkList items={circuit.exercises} itemKey={(exercise, index) => `${exercise.id}-${index}`}>
             {(exercise) => (
               <strong>
@@ -75,6 +102,7 @@ export function CoreDay({ date, session, bare = false }: { date: string; session
               </strong>
             )}
           </ChunkList>
+            )}
           {circuit.exercises.map((exercise, index) => (
             <p key={`${exercise.id}-how-${index}`}>
               <strong>
@@ -108,9 +136,11 @@ export function CoreDay({ date, session, bare = false }: { date: string; session
       )}
       {offline ? <p className="rio-note">Saving is unavailable until the core table is in place.</p> : null}
       {problem ? <LoadError message={problem} onRetry={() => setAttempt((value) => value + 1)} /> : null}
+      {hideLibraryLink ? null : (
       <p className="rio-stretch-link">
         <Link href="/core">Browse the core library</Link>
       </p>
+      )}
     </section>
   );
 }
@@ -119,16 +149,18 @@ export function CoreLibrary() {
   return (
     <>
       {CATEGORIES.map((category) => (
-        <Disclosure key={category} className="rio-calm-group" title={CATEGORY_LABEL[category]}>
+        <section key={category} className="rio-calm-group" aria-labelledby={`core-${category}`}>
+          <h2 id={`core-${category}`}>{CATEGORY_LABEL[category]}</h2>
+          <div className="rio-lib-cards">
           {CORE_EXERCISES.filter((exercise) => exercise.category === category).map((exercise) => (
-            <div key={exercise.id} className="rio-calm-row">
+            <article key={exercise.id} className="rio-lib-card">
               <h3>{exercise.name}</h3>
-              <p>
-                {exercise.dose}. {exercise.howTo}
-              </p>
-            </div>
+              <p>{exercise.dose}</p>
+              <p>{exercise.howTo}</p>
+            </article>
           ))}
-        </Disclosure>
+          </div>
+        </section>
       ))}
       <Disclosure className="rio-calm-group" title="How the day is chosen">
         <p>

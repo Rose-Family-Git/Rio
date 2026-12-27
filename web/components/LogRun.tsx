@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type ClipboardEvent, type FormEvent } from "react";
 import { ApiError, api, previewing } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { SAFETY_NOTE } from "@/lib/heart-rate";
@@ -18,12 +18,22 @@ import {
   TRACK_REPS_LABEL,
   distanceLabel,
   distanceUnitsOf,
+  joinRepRows,
   logRunBody,
   shownDistance,
   shownElapsed,
+  splitRepPaste,
   type ManualRun,
 } from "@/lib/log-run";
+import { numericInputMode, sanitizeNumeric } from "@/lib/numeric-input";
 import { ErrorText } from "./ErrorText";
+
+const MAX_REPS = 32;
+const START_REPS = 2;
+
+function emptyReps(): string[] {
+  return Array.from({ length: START_REPS }, () => "");
+}
 
 /** Log a rio-owned run. Heart rate is optional and is sent only when typed. */
 export function LogRun({
@@ -42,7 +52,7 @@ export function LogRun({
   const [distance, setDistance] = useState("");
   const [elapsed, setElapsed] = useState("");
   const [heart, setHeart] = useState("");
-  const [reps, setReps] = useState("");
+  const [repRows, setRepRows] = useState<string[]>(emptyReps);
   const [trackReps, setTrackReps] = useState(showReps);
   const [rows, setRows] = useState<ManualRun[]>([]);
   const [problem, setProblem] = useState("");
@@ -76,37 +86,37 @@ export function LogRun({
     .slice()
     .sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : a.id < b.id ? 1 : -1));
 
+  function resetFields() {
+    setDistance("");
+    setElapsed("");
+    setHeart("");
+    setRepRows(emptyReps());
+  }
+
   async function save(event: FormEvent) {
     event.preventDefault();
     if (busy || previewing()) return;
-    const parsed = logRunBody({ date: stamp, distance, elapsed, heart, reps: trackReps ? reps : "" });
+    const reps = trackReps ? joinRepRows(repRows) : "";
+    const parsed = logRunBody({ date: stamp, distance, elapsed, heart, reps });
     if (!parsed.ok) {
       setProblem(parsed.error);
       return;
     }
-    const submitted = { distance, elapsed, heart, reps };
+    const submitted = { distance, elapsed, heart, repRows };
     const atSubmit = typed.current;
-    setDistance("");
-    setElapsed("");
-    setHeart("");
-    setReps("");
+    resetFields();
     setBusy(true);
     setProblem("");
     try {
       const saved = await api.logRun(parsed.body);
       revision.current += 1;
       setRows(saved.activities || []);
-      if (typed.current === atSubmit) {
-        setDistance("");
-        setElapsed("");
-        setHeart("");
-        setReps("");
-      }
+      if (typed.current === atSubmit) resetFields();
     } catch (caught) {
       setDistance((current) => (current === "" ? submitted.distance : current));
       setElapsed((current) => (current === "" ? submitted.elapsed : current));
       setHeart((current) => (current === "" ? submitted.heart : current));
-      setReps((current) => (current === "" ? submitted.reps : current));
+      setRepRows((current) => (current.every((row) => row === "") ? submitted.repRows : current));
       setProblem(caught instanceof ApiError ? caught.message : "That run could not be saved.");
     } finally {
       setBusy(false);
@@ -126,6 +136,25 @@ export function LogRun({
     } finally {
       setBusy(false);
     }
+  }
+
+  function pasteRep(index: number, event: ClipboardEvent<HTMLInputElement>) {
+    const text = event.clipboardData.getData("text");
+    const parts = splitRepPaste(text).map((part) => sanitizeNumeric(part, "clock"));
+    if (parts.length < 2) return;
+    event.preventDefault();
+    noteTyping();
+    setRepRows((current) => {
+      const next = current.slice();
+      let cursor = index;
+      for (const part of parts) {
+        if (cursor >= MAX_REPS) break;
+        if (cursor >= next.length) next.push(part);
+        else next[cursor] = part;
+        cursor += 1;
+      }
+      return next;
+    });
   }
 
   return (
@@ -176,14 +205,14 @@ export function LogRun({
         <label htmlFor={`log-run-distance-${date || "new"}`}>{distanceName}</label>
         <input
           id={`log-run-distance-${date || "new"}`}
-          inputMode="text"
+          inputMode={numericInputMode("distance")}
           autoComplete="off"
           value={distance}
           required
           aria-describedby={`log-run-distance-hint-${date || "new"}`}
           onChange={(event) => {
             noteTyping();
-            setDistance(event.target.value);
+            setDistance(sanitizeNumeric(event.target.value, "distance"));
           }}
         />
         <p className="rio-note" id={`log-run-distance-hint-${date || "new"}`}>
@@ -192,13 +221,13 @@ export function LogRun({
         <label htmlFor={`log-run-elapsed-${date || "new"}`}>{ELAPSED_LABEL}</label>
         <input
           id={`log-run-elapsed-${date || "new"}`}
-          inputMode="text"
+          inputMode={numericInputMode("clock")}
           autoComplete="off"
           value={elapsed}
           required
           onChange={(event) => {
             noteTyping();
-            setElapsed(event.target.value);
+            setElapsed(sanitizeNumeric(event.target.value, "clock"));
           }}
         />
         <label className="rio-log-run-toggle" htmlFor={`log-run-track-reps-${date || "new"}`}>
@@ -215,18 +244,53 @@ export function LogRun({
         </label>
         {trackReps ? (
           <>
-            <label htmlFor={`log-run-reps-${date || "new"}`}>{REPS_LABEL}</label>
-            <input
-              id={`log-run-reps-${date || "new"}`}
-              inputMode="text"
-              autoComplete="off"
-              value={reps}
-              aria-describedby={`log-run-reps-hint-${date || "new"}`}
-              onChange={(event) => {
-                noteTyping();
-                setReps(event.target.value);
-              }}
-            />
+            {repRows.map((value, index) => (
+              <div className="rio-log-run-rep" key={`rep-${index}`}>
+                <label htmlFor={`log-run-rep-${date || "new"}-${index}`}>
+                  Rep {index + 1}
+                  <input
+                    id={`log-run-rep-${date || "new"}-${index}`}
+                    inputMode={numericInputMode("clock")}
+                    autoComplete="off"
+                    placeholder="mm:ss"
+                    value={value}
+                    aria-label={`Manual time ${index + 1}`}
+                    aria-describedby={index === 0 ? `log-run-reps-hint-${date || "new"}` : undefined}
+                    onPaste={(event) => pasteRep(index, event)}
+                    onChange={(event) => {
+                      noteTyping();
+                      const next = sanitizeNumeric(event.target.value, "clock");
+                      setRepRows((current) => current.map((row, rowIndex) => (rowIndex === index ? next : row)));
+                    }}
+                  />
+                </label>
+                {index > 0 ? (
+                  <button
+                    type="button"
+                    className="rio-secondary rio-log-run-rep-remove"
+                    aria-label={`Clear lap ${index + 1}`}
+                    onClick={() => {
+                      noteTyping();
+                      setRepRows((current) => current.filter((_, rowIndex) => rowIndex !== index));
+                    }}
+                  >
+                    ×
+                  </button>
+                ) : null}
+              </div>
+            ))}
+            {repRows.length < MAX_REPS ? (
+              <button
+                type="button"
+                className="rio-secondary"
+                onClick={() => {
+                  noteTyping();
+                  setRepRows((current) => (current.length < MAX_REPS ? [...current, ""] : current));
+                }}
+              >
+                Add rep
+              </button>
+            ) : null}
             <p className="rio-note" id={`log-run-reps-hint-${date || "new"}`}>
               {REPS_HINT}
             </p>
@@ -235,13 +299,13 @@ export function LogRun({
         <label htmlFor={`log-run-hr-${date || "new"}`}>{HR_LABEL}</label>
         <input
           id={`log-run-hr-${date || "new"}`}
-          inputMode="numeric"
+          inputMode={numericInputMode("integer")}
           value={heart}
           aria-describedby={`log-run-hr-hint-${date || "new"}`}
           autoComplete="off"
           onChange={(event) => {
             noteTyping();
-            setHeart(event.target.value);
+            setHeart(sanitizeNumeric(event.target.value, "integer"));
           }}
         />
         <p className="rio-note" id={`log-run-hr-hint-${date || "new"}`}>

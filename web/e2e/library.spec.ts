@@ -161,7 +161,11 @@ test("the menu, a search, an empty result, and a load error", async ({ page }) =
   await expect(mobility.getByRole("link", { name: "Recovery" })).toHaveAttribute("href", "/recovery");
   await expect(mobility.getByRole("link", { name: "Core" })).toHaveAttribute("href", "/core");
   await expect(mobility.getByRole("link", { name: "Foam" })).toHaveAttribute("href", "/foam");
+  await expect(page.locator("#lib-aerobic")).toBeVisible();
+  await expect(page.getByText("Easy 50–60 min, about 6.2 mi")).toBeHidden();
+  await page.locator("#lib-aerobic summary").click();
   await expect(page.getByText("Easy 50–60 min, about 6.2 mi")).toBeVisible();
+  await page.locator("#lib-race-readiness summary").click();
   await expect(page.getByText("800 m race")).toBeVisible();
   await expect(page.getByText("aer_10000_r0_x1")).toHaveCount(0);
   await expect(page.locator(".rio-lib-row a")).toHaveCount(0);
@@ -183,6 +187,7 @@ test("the menu, a search, an empty result, and a load error", async ({ page }) =
   await expect(page.getByText("6 × 400 m, 90 s rest")).toBeVisible();
   await page.locator("#library-capacity").selectOption("All");
   await page.locator("#library-phase").selectOption("8");
+  await page.locator("#lib-race-readiness summary").click();
   await expect(page.getByText("800 m race")).toBeVisible();
   await expect(page.getByText("Long easy, about 7.5 mi")).toHaveCount(0);
 });
@@ -199,13 +204,16 @@ test("a failed menu is the exception sentence, not an empty list", async ({ page
 test("template ids show only when the setting is on", async ({ page }) => {
   await install(page, { showIds: true });
   await page.goto("/library");
+  await page.locator("#lib-aerobic summary").click();
   await expect(page.getByText("aer_10000_r0_x1")).toBeVisible();
+  await page.locator("#lib-race-readiness summary").click();
   await expect(page.getByText("rr_800_r0_x1")).toBeVisible();
 });
 
 test("a focus card opens over the library and closes every way", async ({ page }) => {
   await install(page);
   await page.goto("/library");
+  await page.locator("#lib-speed-endurance summary").click();
   await page.getByRole("button", { name: /6 × 400 m, 90 s rest/ }).click();
   const dialog = page.getByTestId("library-focus");
   await expect(dialog).toBeVisible();
@@ -218,13 +226,18 @@ test("a focus card opens over the library and closes every way", async ({ page }
   await expect(page.getByRole("button", { name: "Next workout" })).toHaveAttribute("aria-disabled", "true");
   await page.keyboard.press("Escape");
   await expect(dialog).toHaveCount(0);
+  await page.locator("#lib-aerobic summary").click();
   await page.getByRole("button", { name: /Easy 50–60 min/ }).click();
   await expect(page.getByRole("button", { name: "Previous workout" })).toHaveAttribute("aria-disabled", "true");
   await page.getByTestId("library-focus").getByRole("button", { name: "Close" }).click();
   await expect(page.getByTestId("library-focus")).toHaveCount(0);
+  await page.locator("#lib-race-readiness summary").click();
   await page.getByRole("button", { name: /800 m race/ }).click();
   await page.locator(".rio-lib-focus-backdrop").click({ position: { x: 8, y: 8 }, force: true });
   await expect(page.getByTestId("library-focus")).toHaveCount(0);
+  if (!(await page.getByRole("button", { name: /6 × 400 m, 90 s rest/ }).isVisible())) {
+    await page.locator("#lib-speed-endurance summary").click();
+  }
   await page.getByRole("button", { name: /6 × 400 m, 90 s rest/ }).click();
   await expect(page.getByTestId("library-focus")).toBeVisible();
   await page.goBack();
@@ -263,12 +276,14 @@ test("the first library paint shows one page and Show more reveals the rest", as
   });
   await page.goto("/library");
   await expect(page.getByText("21 workouts")).toBeVisible();
+  await expect(page.locator("#lib-aerobic")).toBeVisible();
   await expect(page.locator(".rio-lib-row")).toHaveCount(20);
   await expect(page.getByText("Easy page row 1", { exact: true })).toBeVisible();
   await expect(page.getByText("Easy page row 21", { exact: true })).toHaveCount(0);
   await page.getByRole("button", { name: "Show more" }).click();
   await expect(page.locator(".rio-lib-row")).toHaveCount(21);
   await expect(page.getByText("Easy page row 21", { exact: true })).toBeVisible();
+  await expect(page.locator("#lib-aerobic")).toHaveCount(1);
   await page.locator("#library-capacity").selectOption("aerobic");
   await expect(page.getByText("21 workouts")).toBeVisible();
   await expect(page.locator(".rio-lib-row")).toHaveCount(20);

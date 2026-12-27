@@ -21,6 +21,7 @@ import {
   type SeasonInputs,
 } from "@/lib/start-form";
 import { commitRaceTime, maskRaceTime } from "@/lib/time-mask";
+import { numericInputMode, sanitizeNumeric } from "@/lib/numeric-input";
 import { readStartTime } from "@/lib/time-parse";
 import type { CurrentSeason } from "@/lib/types";
 import {
@@ -252,11 +253,11 @@ function StartFields({
             <input
               id="current-time"
               placeholder="2:02.00"
-              inputMode="decimal"
+              inputMode={numericInputMode("clock")}
               value={currentTime}
               autoComplete="off"
               aria-describedby="current-time-help"
-              onChange={(event) => setCurrentTime(maskRaceTime(event.target.value))}
+              onChange={(event) => setCurrentTime(maskRaceTime(sanitizeNumeric(event.target.value, "clock")))}
               onBlur={() => setCurrentTime((value) => commitRaceTime(value))}
             />
           </Field>
@@ -290,11 +291,11 @@ function StartFields({
             <input
               id="goal-time"
               placeholder="1:58.00"
-              inputMode="decimal"
+              inputMode={numericInputMode("clock")}
               value={goalTime}
               autoComplete="off"
               aria-describedby="goal-time-help"
-              onChange={(event) => setGoalTime(maskRaceTime(event.target.value))}
+              onChange={(event) => setGoalTime(maskRaceTime(sanitizeNumeric(event.target.value, "clock")))}
               onBlur={() => setGoalTime((value) => commitRaceTime(value))}
             />
           </Field>
@@ -317,11 +318,11 @@ function StartFields({
             <input
               id="weekly-km"
               placeholder={weeklyKmPlaceholder(units)}
-              inputMode="decimal"
+              inputMode={numericInputMode("decimal")}
               value={weekly}
               autoComplete="off"
               aria-describedby="weekly-km-help"
-              onChange={(event) => setWeekly(event.target.value)}
+              onChange={(event) => setWeekly(sanitizeNumeric(event.target.value, "decimal"))}
             />
           </Field>
           <Field
@@ -332,11 +333,11 @@ function StartFields({
             <input
               id="usual-long"
               placeholder={usualLongPlaceholder(units)}
-              inputMode="decimal"
+              inputMode={numericInputMode("decimal")}
               value={usual}
               autoComplete="off"
               aria-describedby="usual-long-help"
-              onChange={(event) => setUsual(event.target.value)}
+              onChange={(event) => setUsual(sanitizeNumeric(event.target.value, "decimal"))}
             />
           </Field>
         </div>
