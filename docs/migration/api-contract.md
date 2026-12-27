@@ -185,7 +185,7 @@ Cookie. Body: `{"username": ""}`. `200` `{"username": "", "can_change": false, "
 
 `REVIEWS_ENABLED` defaults on. Unset means on. `0`, `false`, or `off` is a missing path (`404`, `reason_code` `reviews_disabled`) on these routes. Username routes stay open. `GET /reviews` is public and does not use the cookie.
 
-`REVIEWS_FORM_SECRET` signs `form_token`. The value is read from the server environment. `GET /reviews/me` returns the token. A write while the secret is unset stores nothing and returns `form_refused`. The token is bound to the signed-in account and expires. The signature covers the time it was issued. A write less than 4 seconds later is `fill_refused`. A write at 4 seconds is accepted. The hidden field is `website`. A filled value is `hidden_refused`. `REVIEWS_REVALIDATE_SECRET` authorizes a cache drop after a stored change. The API posts that secret in the `x-revalidate-secret` header to `{RIO_FRONTEND_ORIGIN}/revalidate-reviews` when the origin is set. The secret is not in the URL and is not logged. The browser does not receive either secret. The server does not read the client address. The form loads no captcha and no third-party script.
+`REVIEWS_FORM_SECRET` signs `form_token`. The value is read from the server environment. `GET /reviews/me` returns the token. A write while the secret is unset stores nothing and returns `form_refused`. The token is bound to the signed-in account and expires. The signature covers the time it was issued. A write less than 4 seconds later is `fill_refused`. A write at 4 seconds is accepted. The hidden field is `rio_hp_field`. The old `website` key is still accepted. A filled value is `hidden_refused`. A write while `REVIEWS_FORM_SECRET` is unset stores nothing and returns `Reviews can't be posted right now. Please try again later.` `REVIEWS_REVALIDATE_SECRET` authorizes a cache drop after a stored change. The API posts that secret in the `x-revalidate-secret` header to `{RIO_FRONTEND_ORIGIN}/revalidate-reviews` when the origin is set. The secret is not in the URL and is not logged. The browser does not receive either secret. The server does not read the client address. The form loads no captcha and no third-party script.
 
 One new review per account. The count is `review_counters.posts`, increased by `bump_counter`. A second new review is `limit_refused` and writes nothing. The count is in Supabase, so a restart and a second instance still refuse. Deleting the review clears that count.
 
@@ -207,11 +207,11 @@ Cookie. Body: `{"action": "shown"}` or `{"action": "opt_out"}`. `standing=1` mat
 
 ### `GET /reviews/me`
 
-Cookie. `200` `{"review": null, "form_token": "", "hidden_field": "website"}`. `review` is this account's row when one is stored: `id`, `body`, `pr`, `pr_label` (`self-reported`), `pr_seconds`, `created_at`, `reason_code`, `rule_version`. The account id and the email stay off it. `hidden_field` is the input the form leaves empty.
+Cookie. `200` `{"review": null, "form_token": "", "hidden_field": "rio_hp_field"}`. `review` is this account's row when one is stored: `id`, `body`, `pr`, `pr_label` (`self-reported`), `pr_seconds`, `created_at`, `reason_code`, `rule_version`, `stars`. The account id and the email stay off it. `hidden_field` is the input the form leaves empty.
 
 ### `POST /reviews`
 
-Cookie. Body: `{"body": "", "pr": "", "form_token": "", "website": "", "stars": 0, "source": ""}`. `website` stays empty. `200` `{"reason_code": "published", "detail": "", "review": {}, "form_token": "", "hidden_field": "website"}` when the row is stored. `held_medical` is the other code that stores a row, and that row is not public. One review per account. A second post is `limit_refused`. A filled `website` is `hidden_refused`. A post under 4 seconds is `fill_refused`. Both store nothing. `stars` from 1 to 5 is stored and is not on the public review. Any other star count is not stored. `source` is `block`, `season_end`, or `standing_link`. Any other source is not stored. An empty source on an edit leaves the stored source. Neither field changes the reason code. The same text at 1 star or 5 stars takes the same code. The response review does not include `stars` or `source`.
+Cookie. Body: `{"body": "", "pr": "", "form_token": "", "rio_hp_field": "", "stars": 0, "source": ""}`. `rio_hp_field` stays empty. The old `website` key is still accepted. `200` `{"reason_code": "published", "detail": "", "review": {}, "form_token": "", "hidden_field": "rio_hp_field"}` when the row is stored. `held_medical` is the other code that stores a row, and that row is not public. One review per account. A second post is `limit_refused`. A filled hidden field is `hidden_refused`. A post under 4 seconds is `fill_refused`. Both store nothing. `stars` from 1 to 5 is stored and is returned on the runner's own review and on the public review. Any other star count is not stored. `source` is `block`, `season_end`, or `standing_link`. Any other source is not stored. An empty source on an edit leaves the stored source. Neither field changes the reason code. The same text at 1 star or 5 stars takes the same code. The response review includes `stars` and does not include `source`.
 
 ### `PATCH /reviews`
 
@@ -219,7 +219,7 @@ Cookie. The same body as POST. Replaces this account's review. `200` is the same
 
 ### `DELETE /reviews`
 
-Cookie. Body: `{"confirm": true, "form_token": "", "website": ""}`. `confirm` must be true. `website` stays empty. The same hidden-field and 4 second checks apply. `200` `{"reason_code": "review_deleted", "detail": "", "review": null, "form_token": "", "hidden_field": "website"}`. The account stays. The post count for that account is cleared. The log stores `review_deleted` and no body.
+Cookie. Body: `{"confirm": true, "form_token": "", "rio_hp_field": ""}`. `confirm` must be true. `rio_hp_field` stays empty. The old `website` key is still accepted. The same hidden-field and 4 second checks apply. `200` `{"reason_code": "review_deleted", "detail": "", "review": null, "form_token": "", "hidden_field": "rio_hp_field"}`. The account stays. The post count for that account is cleared. The log stores `review_deleted` and no body.
 
 ### `POST /reviews/{id}/reply`
 

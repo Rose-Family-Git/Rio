@@ -126,6 +126,14 @@
   line-height: 24px;
 }
 
+.rio-review-stars-shown {
+  margin: 8px 0 0;
+  color: var(--ink);
+  font-size: var(--fs-16);
+  line-height: 24px;
+  font-weight: 700;
+}
+
 .rio-review-card time {
   color: var(--muted);
   font-size: var(--fs-16);

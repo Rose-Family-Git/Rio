@@ -197,7 +197,7 @@ def test_the_same_text_at_1_star_or_5_stars_is_stored_the_same() -> None:
             raise AssertionError("star count changed the stored review")
         if low_row.get("stars") != 1 or high_row.get("stars") != 5:
             raise AssertionError((low_row, high_row))
-        if "stars" in posted_low.json()["review"] or "hate" not in low_row["body"]:
+        if posted_low.json()["review"].get("stars") != 1 or "hate" not in low_row["body"]:
             raise AssertionError(posted_low.json()["review"])
     with _env(REVIEWS_FORM_SECRET=SECRET, REVIEWS_HOLD_MEDICAL="on"):
         directory = MemoryDirectory()
@@ -268,7 +268,7 @@ def test_reports_do_not_change_visibility_and_removal_logs_one_line() -> None:
         review_id = posted.json()["review"]["id"]
         if _stored(directory, author_id).get("stars") != 1:
             raise AssertionError(_stored(directory, author_id))
-        if "stars" in posted.json()["review"]:
+        if posted.json()["review"].get("stars") != 1:
             raise AssertionError(posted.json()["review"])
         bare = author.post("/reviews/" + review_id + "/report", json={"reason_code": FAKE, "stars": 1})
         if bare.status_code != 200 or bare.json().get("reason_code") != "report_noted":

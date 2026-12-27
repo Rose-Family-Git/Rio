@@ -10,12 +10,14 @@ import {
   LIVE_DETAIL,
   LIVE_HEADING,
   PR_HINT,
+  REVIEWS_UNCONFIGURED,
   STAR_COUNT,
   hiddenFieldName,
   postingAs,
   prProblem,
   reviewPhase,
   reviewTextProblem,
+  savedStars,
   starLabel,
   starsProblem,
   type ReviewPhase,
@@ -46,7 +48,7 @@ function ReviewBody({ source }: { source: string }) {
   const [announced, setAnnounced] = useState(false);
   const [username, setUsername] = useState("");
   const [token, setToken] = useState("");
-  const [hiddenName, setHiddenName] = useState("website");
+  const [hiddenName, setHiddenName] = useState("rio_hp_field");
   const [review, setReview] = useState<ReviewRow | null>(null);
   const [text, setText] = useState("");
   const [clock, setClock] = useState("");
@@ -74,8 +76,10 @@ function ReviewBody({ source }: { source: string }) {
         if (mine.review) {
           setText(mine.review.body || "");
           setClock(mine.review.pr || "");
+          setStars(savedStars(mine.review.stars));
           setPhase(reviewPhase(mine.review.reason_code, true));
         }
+        if (!(mine.form_token || "").trim()) setFieldError(REVIEWS_UNCONFIGURED);
         setMode("ready");
       })
       .catch((caught) => {
@@ -148,10 +152,10 @@ function ReviewBody({ source }: { source: string }) {
       if (next) {
         setText(next.body || "");
         setClock(next.pr || "");
+        setStars(savedStars(next.stars) ?? stars);
       }
       setPhase(reviewPhase(saved.reason_code || next?.reason_code, true));
       setAnnounced(true);
-      setStars(null);
     } catch (caught) {
       setFieldError(caught instanceof ApiError ? caught.message : "That review could not be saved.");
       setBusy(false);
@@ -270,6 +274,8 @@ function ReviewBody({ source }: { source: string }) {
               defaultValue=""
               tabIndex={-1}
               autoComplete="off"
+              data-lpignore="true"
+              data-1p-ignore=""
               aria-hidden="true"
             />
             <button className="rio-primary" type="submit" disabled={busy}>
@@ -290,7 +296,7 @@ function ReviewBody({ source }: { source: string }) {
             onEdit={() => {
               setAnnounced(false);
               setPhase("form");
-              setStars(null);
+              setStars(savedStars(review?.stars) ?? stars);
               setFieldError("");
             }}
           />
@@ -308,7 +314,7 @@ function ReviewBody({ source }: { source: string }) {
             onEdit={() => {
               setAnnounced(false);
               setPhase("form");
-              setStars(null);
+              setStars(savedStars(review?.stars) ?? stars);
               setFieldError("");
             }}
           />

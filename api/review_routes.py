@@ -13,6 +13,7 @@ The founder posts one reply under a published review. A link stores nothing.
 
 from __future__ import annotations
 
+import logging
 import time
 
 from fastapi import APIRouter, Request
@@ -25,6 +26,7 @@ from ui.access import viewer_is_admin
 from ui.review_limits import (
     FILL_REFUSED,
     HIDDEN_FIELD,
+    HIDDEN_FIELD_LEGACY,
     HIDDEN_REFUSED,
     fill_too_fast,
     hidden_filled,
@@ -32,9 +34,11 @@ from ui.review_limits import (
 from ui.reviews import (
     CONFIRM_REQUIRED,
     FORM_REFUSED,
+    FORM_UNCONFIGURED,
     REVIEW_DELETED,
     REVIEWS_DISABLED,
     STORE_CODES,
+    form_secret,
     form_token_ok,
     hold_medical,
     issue_form_token,
@@ -57,6 +61,7 @@ from ui.reviews_store import (
 )
 
 router = APIRouter(tags=["reviews"])
+_LOG = logging.getLogger("rio.reviews")
 
 
 class ReviewBody(BaseModel):
@@ -65,6 +70,7 @@ class ReviewBody(BaseModel):
     pr: str = ""
     form_token: str = ""
     website: str = ""
+    rio_hp_field: str = ""
     stars: int | None = None
     source: str = ""
 
@@ -79,6 +85,7 @@ class DeleteBody(BaseModel):
     confirm: bool = False
     form_token: str = ""
     website: str = ""
+    rio_hp_field: str = ""
 
 
 class ReportBody(BaseModel):
@@ -110,6 +117,8 @@ def _open(request: Request):
 
 def _payload(who, **fields) -> dict:
     body = dict(fields)
+    if not form_secret():
+        _LOG.warning("REVIEWS_FORM_SECRET is unset")
     body["form_token"] = issue_form_token(who.user_id)
     body["hidden_field"] = HIDDEN_FIELD
     return body
@@ -169,7 +178,7 @@ def patch_review(body: ReviewBody, request: Request) -> dict:
 def remove_review(body: DeleteBody, request: Request) -> dict:
     """Delete this account's review when confirm is true."""
     who = _open(request)
-    _form(who.user_id, body.form_token, body.website)
+    _form(who.user_id, body.form_token, _honeypot(body))
     reject_banned(_sent(body))
     if body.confirm is not True:
         _refused(CONFIRM_REQUIRED)
@@ -184,7 +193,7 @@ def remove_review(body: DeleteBody, request: Request) -> dict:
 
 def _write(body: ReviewBody, request: Request, *, editing: bool) -> dict:
     who = _open(request)
-    _form(who.user_id, body.form_token, body.website)
+    _form(who.user_id, body.form_token, _honeypot(body))
     reject_banned(_sent(body))
     facts = account_facts(who, request.app.state.directory)
     decision = evaluate(
@@ -270,12 +279,33 @@ def _staff(who) -> None:
         raise ApiError(403, "That page is for the admin account.")
 
 
-def _form(user_id: str, token: str, website: str) -> None:
+def _honeypot(body: ReviewBody | DeleteBody) -> str:
+    """The new hidden field, or the old website key for one release."""
+    current = body.rio_hp_field if isinstance(body.rio_hp_field, str) else ""
+    legacy = body.website if isinstance(body.website, str) else ""
+    extra = body.model_extra or {}
+    extra_current = extra.get(HIDDEN_FIELD)
+    extra_legacy = extra.get(HIDDEN_FIELD_LEGACY)
+    if hidden_filled(current):
+        return current
+    if hidden_filled(legacy):
+        return legacy
+    if hidden_filled(extra_current):
+        return extra_current if isinstance(extra_current, str) else "x"
+    if hidden_filled(extra_legacy):
+        return extra_legacy if isinstance(extra_legacy, str) else "x"
+    return ""
+
+
+def _form(user_id: str, token: str, hidden: str) -> None:
     """The token, then the hidden field, then the 4 second fill."""
     moment = int(time.time())
+    if not form_secret():
+        _LOG.warning("REVIEWS_FORM_SECRET is unset")
+        raise ApiError(400, FORM_UNCONFIGURED, reason_code=FORM_REFUSED)
     if not form_token_ok(user_id, token, now=moment):
         _refused(FORM_REFUSED)
-    if hidden_filled(website):
+    if hidden_filled(hidden):
         _refused(HIDDEN_REFUSED)
     if fill_too_fast(token, now=moment):
         _refused(FILL_REFUSED)

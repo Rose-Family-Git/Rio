@@ -61,9 +61,11 @@ from ui.reviews import (
 
 REVIEW_RECORD = "rio.api.reviews.v1"
 _SELECT = "id,user_id,body,reason_code,kept,created_at,pr_text,pr_label,stars,prompt_source"
-_PUBLIC_SELECT = "id,user_id,body,created_at,pr_text,pr_label,reason_code"
+_PUBLIC_SELECT = "id,user_id,body,created_at,pr_text,pr_label,reason_code,stars"
 _UNAVAILABLE = "Reviews could not be saved. Run migration 030."
 _PUBLIC_UNAVAILABLE = "Reviews could not be loaded. Run migration 030."
+_STARS_UNAVAILABLE = "Reviews could not be loaded. Run migration 038."
+_STARS_SAVE_UNAVAILABLE = "Reviews could not be saved. Run migration 038."
 PUBLIC_PAGE_SIZE = 20
 PUBLIC_SORTS = ("newest", "oldest", "fastest", "slowest")
 _REVIEW_ID = re.compile(
@@ -507,6 +509,7 @@ def _view(row: dict | None) -> dict | None:
         "created_at": _stamp(row.get("created_at")),
         "reason_code": str(row.get("reason_code") or ""),
         "rule_version": RULE_VERSION,
+        "stars": clean_stars(row.get("stars")),
     }
 
 
@@ -543,7 +546,7 @@ def _hosted_public(directory) -> list[dict]:
     try:
         found = client.table("reviews").select(_PUBLIC_SELECT).eq("reason_code", PUBLISHED).execute()
     except Exception as exc:
-        raise ApiError(503, _PUBLIC_UNAVAILABLE) from exc
+        raise ApiError(503, _load_unavailable(exc, public=True)) from exc
     stored = []
     ids: list[str] = []
     for row in _rows(found):
@@ -600,6 +603,7 @@ def _from_stored(row: dict, username: str) -> dict | None:
         "created_at": _stamp(row.get("created_at")),
         "pr": pr.strip(),
         "pr_seconds_n": _pace(row),
+        "stars": clean_stars(row.get("stars")),
     }
 
 
@@ -613,6 +617,7 @@ def _public_view(row: dict, *, founder: bool, reply: str | None) -> dict:
         "pr_label": PR_LABEL if row.get("pr") else "",
         "founder": founder,
         "reply": None,
+        "stars": clean_stars(row.get("stars")),
     }
     if reply:
         shown["reply"] = {"body": reply, "label": REPLY_LABEL}
@@ -776,7 +781,7 @@ def _insert(principal: Principal, directory, row: dict) -> None:
     except Exception as exc:
         if _unique(exc):
             raise ApiError(400, message_for(LIMIT_REFUSED), reason_code=LIMIT_REFUSED) from exc
-        raise ApiError(503, _UNAVAILABLE) from exc
+        raise ApiError(503, _save_unavailable(exc)) from exc
     stored = _rows(result)
     if stored:
         row["id"] = str(stored[0].get("id") or row["id"])
@@ -801,7 +806,7 @@ def _replace(principal: Principal, directory, row: dict) -> None:
     try:
         _service(directory).table("reviews").update(payload).eq("user_id", principal.user_id).execute()
     except Exception as exc:
-        raise ApiError(503, _UNAVAILABLE) from exc
+        raise ApiError(503, _save_unavailable(exc)) from exc
 
 
 def _remove(principal: Principal, directory) -> None:
@@ -828,7 +833,7 @@ def _hosted_row(directory, user_id: str) -> dict | None:
             .execute()
         )
     except Exception as exc:
-        raise ApiError(503, "Reviews could not be loaded. Run migration 030.") from exc
+        raise ApiError(503, _load_unavailable(exc, public=True)) from exc
     rows = _rows(found)
     if not rows:
         return None
@@ -1331,7 +1336,7 @@ def _stamp_prompt(row: dict, stars: object, prompt_source: object, *, keep: bool
 
 
 def _prompt_columns(row: dict) -> dict:
-    """SQL stores a star count and a source, or null. The public read leaves both off."""
+    """SQL stores a star count and a source, or null. The public read keeps stars."""
     stars = clean_stars(row.get("stars"))
     source = row.get("prompt_source") if isinstance(row.get("prompt_source"), str) else ""
     if source not in PROMPT_SOURCES:
@@ -1376,6 +1381,25 @@ def _stamp(value: object) -> str:
     if value is None:
         return ""
     return str(value)
+
+
+def _missing_stars(exc: BaseException) -> bool:
+    text = str(exc).lower()
+    return "stars" in text and (
+        "column" in text or "does not exist" in text or "could not find" in text or "schema cache" in text
+    )
+
+
+def _load_unavailable(exc: BaseException, *, public: bool) -> str:
+    if _missing_stars(exc):
+        return _STARS_UNAVAILABLE
+    return _PUBLIC_UNAVAILABLE if public else "Reviews could not be loaded. Run migration 030."
+
+
+def _save_unavailable(exc: BaseException) -> str:
+    if _missing_stars(exc):
+        return _STARS_SAVE_UNAVAILABLE
+    return _UNAVAILABLE
 
 
 def _unique(exc: BaseException) -> bool:

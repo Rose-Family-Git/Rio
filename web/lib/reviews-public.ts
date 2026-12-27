@@ -42,6 +42,7 @@ export type PublicReview = {
   pr: string;
   founder: boolean;
   reply: PublicReply | null;
+  stars: number | null;
 };
 
 export type PublicList = {
@@ -144,7 +145,11 @@ export function visibleReview(row: unknown): PublicReview | null {
   if (!username || !body || username.includes("@")) return null;
   const createdAt = typeof record.created_at === "string" ? record.created_at : "";
   const pr = typeof record.pr === "string" ? record.pr.trim() : "";
-  return { username, body, createdAt, pr, founder: record.founder === true, reply: visibleReply(record.reply) };
+  const stars =
+    typeof record.stars === "number" && Number.isInteger(record.stars) && record.stars >= 1 && record.stars <= 5
+      ? record.stars
+      : null;
+  return { username, body, createdAt, pr, founder: record.founder === true, reply: visibleReply(record.reply), stars };
 }
 
 /** A reply under its review. The label has to be exact, and the text cannot be a link. */

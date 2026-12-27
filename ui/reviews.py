@@ -39,6 +39,7 @@ ENV_REVALIDATE_SECRET = "REVIEWS_REVALIDATE_SECRET"
 
 REVIEWS_DISABLED = "reviews_disabled"
 FORM_REFUSED = "form_refused"
+FORM_UNCONFIGURED = "Reviews can't be posted right now. Please try again later."
 EMAIL_UNCONFIRMED = "email_unconfirmed"
 NOT_USED_RIO = "not_used_rio"
 USERNAME_REQUIRED = "username_required"

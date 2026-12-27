@@ -30,6 +30,7 @@ from ui.cloud_store import MemoryDirectory, SupabaseDirectory
 from ui.review_limits import (
     FILL_REFUSED,
     HIDDEN_FIELD,
+    HIDDEN_FIELD_LEGACY,
     HIDDEN_REFUSED,
     MIN_FILL_SECONDS,
     POSTS,
@@ -353,8 +354,8 @@ def test_hosted_and_file_counts_survive_a_restart() -> None:
 
 def test_a_filled_hidden_field_or_a_fast_post_is_refused() -> None:
     """Empty is allowed. A value, or a post under 4 seconds, stores nothing."""
-    if HIDDEN_FIELD != "website" or MIN_FILL_SECONDS != 4:
-        raise AssertionError((HIDDEN_FIELD, MIN_FILL_SECONDS))
+    if HIDDEN_FIELD != "rio_hp_field" or HIDDEN_FIELD_LEGACY != "website" or MIN_FILL_SECONDS != 4:
+        raise AssertionError((HIDDEN_FIELD, HIDDEN_FIELD_LEGACY, MIN_FILL_SECONDS))
     if hidden_filled("") or hidden_filled(None) or hidden_filled("   ".strip()):
         raise AssertionError("a blank field was treated as filled")
     if not hidden_filled("  ") or not hidden_filled("https://spam.example") or not hidden_filled(1):
@@ -400,7 +401,7 @@ def test_the_form_refuses_a_hidden_value_and_a_fast_post() -> None:
         user_id = _sign(directory, first, "ada@example.com", "lane4")
         _use(directory, user_id)
         opened = first.get("/reviews/me")
-        if opened.json().get("hidden_field") != "website" or "<script" in opened.text:
+        if opened.json().get("hidden_field") != "rio_hp_field" or "<script" in opened.text:
             raise AssertionError(opened.text)
         token = opened.json()["form_token"]
         fast = _post(first, token, fresh=True)
@@ -408,12 +409,15 @@ def test_the_form_refuses_a_hidden_value_and_a_fast_post() -> None:
             raise AssertionError(fast.text)
         if _stored(directory, user_id) is not None or _count(directory, user_id) != 0:
             raise AssertionError("a fast post stored a review")
-        hidden = _post(first, token, website="https://spam.example")
+        hidden = _post(first, token, rio_hp_field="https://spam.example")
         if hidden.status_code != 400 or hidden.json().get("reason_code") != HIDDEN_REFUSED:
             raise AssertionError(hidden.text)
         if _stored(directory, user_id) is not None or "spam.example" in repr(directory.__dict__):
             raise AssertionError("a filled hidden field stored a review")
-        both = _post(first, token, fresh=True, website="https://spam.example")
+        legacy = _post(first, token, website="https://spam.example")
+        if legacy.status_code != 400 or legacy.json().get("reason_code") != HIDDEN_REFUSED:
+            raise AssertionError(legacy.text)
+        both = _post(first, token, fresh=True, rio_hp_field="https://spam.example")
         if both.status_code != 400 or both.json().get("reason_code") != HIDDEN_REFUSED:
             raise AssertionError(both.text)
         posted = _post(first, token, seconds=4)
