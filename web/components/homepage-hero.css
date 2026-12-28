@@ -234,6 +234,11 @@
   top: auto;
   bottom: 56px;
   width: auto;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  min-height: 44px;
+  box-sizing: border-box;
   color: rgba(255, 255, 255, 0.86);
   text-decoration: none;
 }
@@ -300,6 +305,104 @@
   }
 }
 
+@media (min-width: 768px) {
+  .rio-hero .rio-splash-copy {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    height: calc(100svh - 84px);
+    /* top inset | left headline | gap | built block | bottom inset */
+    grid-template-rows:
+      minmax(40px, 18%)
+      auto
+      minmax(48px, 1fr)
+      auto
+      minmax(128px, 18%);
+    align-content: stretch;
+  }
+  .rio-hero .rio-splash-copy > .rio-hero-leftcol {
+    display: contents;
+  }
+  .rio-hero .rio-splash-copy .rio-hero-leftcol > h1,
+  .rio-hero .rio-hero-leftcol > h1 {
+    position: static;
+    inset: auto;
+    grid-column: 1;
+    grid-row: 2;
+    justify-self: start;
+    width: auto;
+    height: auto;
+    margin: 0 0 0 118px;
+  }
+  .rio-hero .rio-splash-copy .rio-hero-left {
+    position: relative;
+    top: auto;
+    left: auto;
+  }
+  .rio-hero .rio-splash-copy .rio-hero-leftcol > .rio-hero-built,
+  .rio-hero .rio-splash-copy > .rio-hero-built {
+    position: relative;
+    top: auto;
+    left: auto;
+    bottom: auto;
+    grid-column: 1;
+    grid-row: 4;
+    justify-self: start;
+    margin-left: 120px;
+  }
+  .rio-hero-right {
+    position: absolute;
+  }
+}
+
+@media (min-width: 1440px) and (max-height: 760px) {
+  .rio-hero .rio-splash-copy {
+    grid-template-rows:
+      minmax(36px, 18%)
+      auto
+      minmax(50px, 1fr)
+      auto
+      minmax(48px, 18%);
+  }
+}
+
+@media (min-width: 1280px) and (max-width: 1439px) and (max-height: 760px) {
+  .rio-hero .rio-splash-copy {
+    grid-template-rows:
+      minmax(32px, 18%)
+      auto
+      minmax(46px, 1fr)
+      auto
+      minmax(134px, 18%);
+  }
+  .rio-hero-rule {
+    margin-top: 6px;
+  }
+  .rio-splash .rio-hero-body,
+  .rio-hero-body {
+    margin-top: 10px;
+  }
+}
+
+@media (min-width: 768px) and (max-width: 1279px) {
+  .rio-hero .rio-splash-copy {
+    height: calc(100svh - 68px);
+    grid-template-rows:
+      minmax(32px, 140px)
+      auto
+      minmax(44px, 1fr)
+      auto
+      minmax(114px, 160px);
+  }
+  .rio-hero .rio-splash-copy .rio-hero-leftcol > h1,
+  .rio-hero .rio-hero-leftcol > h1 {
+    margin-left: 48px;
+  }
+  .rio-hero .rio-splash-copy .rio-hero-leftcol > .rio-hero-built,
+  .rio-hero .rio-splash-copy > .rio-hero-built {
+    margin-left: 48px;
+  }
+}
+
 @media (max-width: 767px) {
   .rio-home-photo .rio-splash-photo {
     object-position: 62% 45%;
@@ -333,11 +436,17 @@
   .rio-hero .rio-hero-mark a {
     line-height: 1.1;
   }
+  .rio-hero .rio-splash-copy > .rio-hero-leftcol {
+    display: contents;
+  }
   .rio-splash .rio-hero .rio-splash-copy > *,
+  .rio-splash .rio-hero h1,
+  .rio-hero .rio-splash-copy h1,
   .rio-hero h1,
   .rio-hero-left,
   .rio-hero-right,
   .rio-hero-mark,
+  .rio-splash .rio-hero-built,
   .rio-hero-built,
   .rio-hero-cta,
   .rio-hero-scroll {
@@ -348,6 +457,21 @@
     left: auto;
     top: auto;
     bottom: auto;
+  }
+  .rio-hero h1 {
+    order: 1;
+  }
+  .rio-hero-mark {
+    order: 2;
+  }
+  .rio-hero-built {
+    order: 3;
+  }
+  .rio-hero-cta {
+    order: 4;
+  }
+  .rio-hero-scroll {
+    order: 5;
   }
   .rio-splash .rio-hero-built,
   .rio-hero-built {
@@ -384,6 +508,7 @@
   }
   .rio-hero-scroll {
     width: 100%;
+    margin-top: -10px;
     margin-bottom: 8px;
     padding-left: 0;
     overflow: visible;
@@ -397,7 +522,9 @@
   .rio-hero-go-pill,
   .rio-hero-go-arrow,
   .rio-hero .rio-splash-copy,
-  .rio-hero h1 {
+  .rio-hero h1,
+  .rio-hero-left,
+  .rio-hero-right {
     transition: none;
     animation: none;
     transform: none;

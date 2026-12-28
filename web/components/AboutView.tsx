@@ -103,9 +103,6 @@ function AboutBody({ signedIn }: { signedIn: boolean }) {
           </section>
         ))}
         <div className="rio-about-band">
-          <p className="rio-web01-about-tool">
-            <Link href="/tools/800">800m Splits</Link>
-          </p>
           {prompts ? (
             <div className="rio-quick">
               <Link className={aboutAccountClass(prompts, "create")} href="/create-account">
@@ -116,13 +113,6 @@ function AboutBody({ signedIn }: { signedIn: boolean }) {
               </Link>
             </div>
           ) : null}
-          <p className="rio-about-band-links">
-            <Link href="/tools/800">800m Splits</Link>
-            {" · "}
-            <Link href="/privacy">Privacy</Link>
-            {" · "}
-            <Link href="/terms">Terms</Link>
-          </p>
         </div>
         <PhotoCredit>{ABOUT.credit}</PhotoCredit>
         <Footer page="about" />

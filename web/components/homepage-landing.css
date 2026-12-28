@@ -86,7 +86,7 @@
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   gap: 48px;
   margin-top: 48px;
-  align-items: start;
+  align-items: stretch;
 }
 
 .rio-idea2-kicker {
@@ -187,6 +187,10 @@
   gap: 16px;
   max-width: none;
   color: #fff;
+}
+
+.rio-home-track .rio-home-section .rio-sample-week > ul {
+  margin-bottom: 32px;
 }
 
 .rio-idea2-props {
@@ -367,6 +371,12 @@
   font-size: 16px;
 }
 
+.rio-home-band .rio-home-coach {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}
+
 .rio-home-band .rio-contact {
   background: transparent;
   color: #fff;
@@ -431,6 +441,8 @@
 
 .rio-hero .rio-splash-copy,
 .rio-hero h1,
+.rio-hero-left,
+.rio-hero-right,
 .rio-hero-mark,
 .rio-hero-built,
 .rio-hero-cta,
@@ -457,6 +469,13 @@
 @media (min-width: 768px) {
   .rio-splash.is-quiet .rio-hero .rio-splash-copy > .rio-hero-mark {
     transform: translate(-50%, -50%);
+  }
+  .rio-hero h1 {
+    transform: none;
+  }
+  .rio-hero-left,
+  .rio-hero-right {
+    transform: translateY(calc(var(--rio-home-scroll) * -16px));
   }
 }
 
@@ -591,6 +610,8 @@
   [data-reveal],
   .rio-hero .rio-splash-copy,
   .rio-hero h1,
+  .rio-hero-left,
+  .rio-hero-right,
   .rio-hero-built,
   .rio-hero-scroll,
   .rio-hero-go-pill,

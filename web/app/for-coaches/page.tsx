@@ -29,7 +29,7 @@ export default function Page() {
             <p className="rio-coach-num">01</p>
             <h2>What a coach can see</h2>
             <p>
-              Each linked athlete&apos;s plan sessions, the results they typed and the rules mark on that day, and the
+              Each linked athlete&apos;s plan sessions, the results they typed and whether that day was on track, not hitting, or smashing, and the
               exercises, races, events, and workouts the coach placed.
             </p>
           </section>
@@ -62,7 +62,7 @@ export default function Page() {
         <div className="rio-coach-band">
           <p className="rio-coach-cta">
             <Link className="rio-coach-primary" href="/create-account">
-              Create an account
+              Create account
             </Link>
             <Link className="rio-coach-secondary" href="/sign-in">
               Log in
