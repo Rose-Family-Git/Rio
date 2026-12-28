@@ -162,6 +162,12 @@
   font-variant-numeric: tabular-nums;
 }
 
+@media (max-width: 1439px) {
+  .rio-idea2-marks {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
 .rio-sample-week {
   padding: 28px;
 }
