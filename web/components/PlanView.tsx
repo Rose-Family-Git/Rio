@@ -304,8 +304,8 @@ function PlanBody() {
               />
             </div>
           ) : null}
-          <PhotoCredit onPhoto href="https://www.pexels.com/@jan-van-der-wolf-11680885/">
-            Photo by Jan van der Wolf on Pexels
+          <PhotoCredit onPhoto href="https://www.pexels.com/photo/3905827/">
+            Photo by Markus Spiske on Pexels
           </PhotoCredit>
         </header>
         {mode === "loading" ? <SkeletonBlocks variant="calendar" /> : null}
