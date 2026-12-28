@@ -120,14 +120,32 @@
   transition: opacity 160ms ease;
 }
 
+.rio-tool-card-live input::placeholder {
+  color: rgba(255, 255, 255, 0.6);
+  opacity: 1;
+}
+
 .rio-tool-plan {
   display: inline-flex;
   align-items: center;
-  min-height: 44px;
-  font-size: var(--fs-16);
-  margin-top: 24px;
+  justify-content: center;
+  min-height: 48px;
+  padding: 0 22px;
+  border: 1px solid rgba(255, 255, 255, 0.72);
+  border-radius: 999px;
   color: #fff;
+  text-decoration: none;
   font-size: 18px;
+  margin-top: 24px;
+}
+
+.page-tool-800 .rio-legal-links a,
+.page-tool-800 .rio-contact a {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  min-width: 44px;
 }
 
 .page-tool-800 noscript p {

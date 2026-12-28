@@ -74,6 +74,7 @@
   padding: 28px;
   border-radius: 28px;
   background:
+    linear-gradient(rgba(8, 7, 6, 0.62), rgba(8, 7, 6, 0.62)),
     linear-gradient(90deg, rgba(90, 12, 10, 0.35), rgba(180, 32, 24, 0.2)),
     url("/images/hero-track-curve.jpg") center / cover;
 }
@@ -81,7 +82,7 @@
 .page-about .rio-quick {
   display: flex;
   flex-wrap: wrap;
-  gap: 12px;
+  gap: 16px;
   align-items: center;
 }
 
@@ -95,17 +96,22 @@
   align-items: center;
   justify-content: center;
   width: auto;
-  min-height: 44px;
+  min-height: 48px;
   padding: 0 18px;
   border-radius: 999px;
   color: #fff;
   text-decoration: none;
 }
 
-.page-about .rio-quick a.rio-primary {
+.page-about .rio-quick a.rio-primary,
+.page-about.rio-public-page.rio-vis15 .rio-quick a.rio-primary {
   background: #f4f1ee;
   color: #1a1a1a;
   border-color: #f4f1ee;
+}
+
+.page-about .rio-quick a.rio-primary {
+  margin-top: 0;
 }
 
 .page-about .rio-quick a.rio-secondary {
@@ -121,6 +127,50 @@
   background: transparent;
 }
 
+.page-about.rio-public-page.rio-vis15 .rio-photo-credit,
+.page-about.rio-public-page .rio-photo-credit,
+.page-about .rio-photo-credit {
+  position: static;
+  left: auto;
+  right: auto;
+  bottom: auto;
+  transform: none;
+  width: auto;
+  max-width: none;
+  margin: 16px auto 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: #fff;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 20px;
+  text-align: left;
+  box-sizing: border-box;
+}
+
+.page-about.rio-public-page .rio-photo-credit {
+  width: min(880px, calc(100% - 240px));
+}
+
+.page-about .rio-legal-links a,
+.page-about .rio-contact a,
+.rio-about-band-links a {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  min-width: 44px;
+}
+
+@media (min-width: 768px) {
+  .page-about.rio-public-page .rio-about-banner {
+    padding-left: max(120px, calc((100% - 880px) / 2));
+    padding-right: max(120px, calc((100% - 880px) / 2));
+  }
+}
+
 @media (max-width: 767px) {
   .page-about.rio-public-page main {
     padding: 16px 0 48px;
@@ -132,7 +182,8 @@
   }
   .page-about.rio-public-page .rio-card,
   .page-about.rio-public-page .rio-about-band,
-  .page-about.rio-public-page .rio-contact {
+  .page-about.rio-public-page .rio-contact,
+  .page-about.rio-public-page .rio-photo-credit {
     width: calc(100% - 40px);
   }
 }

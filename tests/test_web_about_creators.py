@@ -257,9 +257,13 @@ def test_rendered_about_and_creators_text_matches_streamlit() -> None:
         raise AssertionError("About no longer renders its sections")
     if "rule_sections(" in page:
         raise AssertionError("About still draws the long sections")
-    for token in ('href="/create-account"', 'href="/sign-in"', "Create account", "Sign in"):
+    for token in ('href="/create-account"', 'href="/sign-in"', "Create account"):
         if token not in page or token not in about_view:
             raise AssertionError(token)
+    if "Sign in" not in page:
+        raise AssertionError("Sign in")
+    if "Log in" not in about_view:
+        raise AssertionError("Log in")
     for token in (
         "section.title",
         "section.visible",

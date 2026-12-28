@@ -90,7 +90,7 @@ export function Preview800() {
               id="preview-goal"
               inputMode="decimal"
               autoComplete="off"
-              placeholder="2:02.9"
+              placeholder="1:55.0"
               value={goal}
               aria-invalid={goalError ? true : undefined}
               aria-describedby={goalError ? "preview-goal-error" : undefined}
@@ -109,9 +109,6 @@ export function Preview800() {
             />
           </label>
         </div>
-        <button type="submit" className="rio-secondary">
-          Show my preview
-        </button>
       </form>
       <div className="rio-preview-results" aria-live="polite">
         {currentError ? (

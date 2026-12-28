@@ -112,11 +112,10 @@ function AboutBody({ signedIn }: { signedIn: boolean }) {
                 Create account
               </Link>
               <Link className={aboutAccountClass(prompts, "sign-in")} href="/sign-in">
-                Sign in
+                Log in
               </Link>
             </div>
           ) : null}
-          <PhotoCredit>{ABOUT.credit}</PhotoCredit>
           <p className="rio-about-band-links">
             <Link href="/tools/800">800m Splits</Link>
             {" · "}
@@ -125,6 +124,7 @@ function AboutBody({ signedIn }: { signedIn: boolean }) {
             <Link href="/terms">Terms</Link>
           </p>
         </div>
+        <PhotoCredit>{ABOUT.credit}</PhotoCredit>
         <Footer page="about" />
       </main>
     </div>

@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { SAMPLE_WEEK } from "@/lib/sample-week";
+import { HomeSplitsCard } from "./HomeSplitsCard";
 import { Preview800 } from "./Preview800";
 
 const PROPS = [
@@ -77,20 +78,13 @@ export function HomeSections() {
         <div className="rio-idea2-intro" data-reveal="idea">
           <h2 id="built-heading">Built for the 800</h2>
           <p>
-            The 800 is its own race. Rio plans it in phases, with track sessions and race splits built from your own
-            times, not a stretched distance plan.
+            The 800 is its own race. Rio plans it with track sessions in phases, with paces and race splits built from
+            your own times, not a stretched distance plan.
           </p>
         </div>
         <div className="rio-idea2-split">
-          <div className="rio-idea2-splits" data-reveal="splits">
-            <p className="rio-idea2-kicker">RACE-DAY SPLITS</p>
-            <p>200m, 400m, and 600m splits for your goal 800.</p>
-            <ol className="rio-idea2-marks">
-              <li data-reveal="mark">200M</li>
-              <li data-reveal="mark">400M</li>
-              <li data-reveal="mark">600M</li>
-              <li data-reveal="mark">FINISH</li>
-            </ol>
+          <div className="rio-glass rio-idea2-splits" data-reveal="splits">
+            <HomeSplitsCard />
             <p>
               <Link href="/tools/800">800m Splits</Link>
             </p>

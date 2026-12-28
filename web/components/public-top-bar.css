@@ -21,6 +21,10 @@
   grid-template-columns: 1fr auto;
 }
 
+.rio-public-top-hero .rio-public-top-brand-slot {
+  display: none;
+}
+
 .rio-public-top-links {
   display: flex;
   align-items: center;
