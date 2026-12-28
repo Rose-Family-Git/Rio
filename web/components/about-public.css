@@ -151,7 +151,11 @@
 }
 
 .page-about.rio-public-page .rio-photo-credit {
-  width: min(880px, calc(100% - 240px));
+  width: 880px !important;
+  max-width: calc(100% - 240px) !important;
+  margin-left: auto !important;
+  margin-right: auto !important;
+  padding-left: 28px !important;
 }
 
 .page-about .rio-legal-links a,
@@ -184,6 +188,8 @@
   .page-about.rio-public-page .rio-about-band,
   .page-about.rio-public-page .rio-contact,
   .page-about.rio-public-page .rio-photo-credit {
-    width: calc(100% - 40px);
+    width: calc(100% - 40px) !important;
+    max-width: none !important;
+    padding-left: 0 !important;
   }
 }
