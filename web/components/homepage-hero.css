@@ -306,7 +306,7 @@
   }
   .rio-hero {
     min-height: 100svh;
-    padding: 0 20px 32px;
+    padding: 0 20px 16px;
   }
   .rio-hero .rio-splash-copy {
     display: flex;
@@ -314,7 +314,7 @@
     align-items: flex-start;
     gap: 16px;
     min-height: 0;
-    padding: 24px 0 0;
+    padding: 12px 0 0;
   }
   .rio-home-track .rio-hero-photo-scrim {
     background: radial-gradient(ellipse 56% 42% at 30% 62%, rgba(8, 7, 6, 0.62), rgba(8, 7, 6, 0) 74%);
@@ -357,7 +357,7 @@
   .rio-hero h1 {
     display: flex;
     flex-direction: column;
-    gap: 20px;
+    gap: 16px;
     font-size: clamp(40px, 12vw, 56px);
   }
   .rio-hero-right {

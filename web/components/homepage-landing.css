@@ -500,7 +500,15 @@
     order: 3;
     display: flex;
     flex-direction: column;
+    align-items: stretch;
     padding: 0 20px;
+  }
+  .rio-idea2-splits,
+  .rio-sample-week {
+    box-sizing: border-box;
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
   }
   .rio-idea2-props {
     order: 4;
@@ -548,13 +556,13 @@
   }
   .rio-hero .rio-hero-mark {
     translate: none;
+    font-size: 36px;
+    line-height: 1.1;
+    margin-top: 20px;
   }
   .rio-hero .rio-hero-mark,
   .rio-hero .rio-hero-mark a {
     line-height: 1.1;
-  }
-  .rio-hero .rio-hero-mark {
-    margin-top: 8px;
   }
   .rio-home-band {
     margin: 24px 20px 48px;
