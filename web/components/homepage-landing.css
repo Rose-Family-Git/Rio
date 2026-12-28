@@ -69,6 +69,13 @@
   font-size: 16px;
 }
 
+.rio-idea2-intro,
+.rio-idea2-props {
+  background: rgba(8, 7, 6, 0.58);
+  border-radius: 24px;
+  padding: 24px;
+}
+
 .rio-idea2-intro p {
   margin-top: 16px;
   max-width: 40rem;
@@ -85,23 +92,80 @@
 .rio-idea2-kicker {
   letter-spacing: 0.16em;
   font-size: 14px !important;
-  color: rgba(255, 255, 255, 0.72) !important;
+  color: rgba(255, 255, 255, 0.86) !important;
+}
+
+.rio-idea2-splits {
+  padding: 28px;
+}
+
+.rio-idea2-goal {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 16px;
+  color: #fff;
+  font-size: 16px;
+}
+
+.rio-idea2-goal input {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 44px;
+  padding: 0 16px;
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  border-radius: 12px;
+  background: rgba(8, 7, 6, 0.35);
+  color: #fff;
+  font-size: 16px;
+}
+
+.rio-idea2-splits-error {
+  margin-top: 8px !important;
+  color: #ffd7c8 !important;
+  font-size: 16px !important;
 }
 
 .rio-idea2-marks {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 16px;
-  margin: 32px 0 0;
+  gap: 12px;
+  margin: 24px 0 0;
   padding: 0;
   list-style: none;
 }
 
 .rio-idea2-marks li {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 16px 12px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 16px;
+  background: rgba(8, 7, 6, 0.28);
+  text-align: center;
+  max-width: none;
+  color: #fff;
+}
+
+.rio-idea2-mark-label {
+  font-size: 13px;
+  letter-spacing: 0.12em;
+  color: rgba(255, 255, 255, 0.86);
+}
+
+.rio-idea2-mark-value {
   font-size: 28px;
   font-weight: 600;
   letter-spacing: 0.04em;
   color: #fff;
+  font-variant-numeric: tabular-nums;
+}
+
+@media (max-width: 1439px) {
+  .rio-idea2-marks {
+    grid-template-columns: 1fr 1fr;
+  }
 }
 
 .rio-sample-week {
@@ -176,6 +240,14 @@
   background: rgba(8, 7, 6, 0.35);
   color: #fff;
   font-size: 16px;
+}
+
+.rio-preview .rio-preview-results {
+  min-height: 0;
+}
+
+.rio-preview .rio-preview-results:empty {
+  margin: 0;
 }
 
 .rio-preview .rio-secondary,
@@ -257,9 +329,19 @@
   position: absolute;
   inset: 0;
   background:
+    linear-gradient(rgba(8, 7, 6, 0.62), rgba(8, 7, 6, 0.62)),
     linear-gradient(90deg, rgba(90, 12, 10, 0.28), rgba(180, 32, 24, 0.18)),
     url("/images/hero-track-curve.jpg") center / cover;
   opacity: 1;
+}
+
+.rio-home-band .rio-legal-links a,
+.rio-home-band .rio-contact a {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  min-width: 44px;
 }
 
 .rio-home-band-inner {
@@ -392,6 +474,7 @@
 }
 
 @media (max-width: 1279px) {
+  .rio-home-track .rio-home-section,
   .rio-home-section,
   .rio-reviews-landing {
     padding-left: 32px;
@@ -413,7 +496,8 @@
   }
   .rio-idea2-intro {
     order: 1;
-    padding: 48px 20px 0;
+    margin: 48px 20px 0;
+    padding: 24px;
   }
   .rio-preview {
     order: 2;
@@ -422,12 +506,21 @@
     order: 3;
     display: flex;
     flex-direction: column;
+    align-items: stretch;
     padding: 0 20px;
+  }
+  .rio-idea2-splits,
+  .rio-sample-week {
+    box-sizing: border-box;
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
   }
   .rio-idea2-props {
     order: 4;
     grid-template-columns: 1fr;
     margin: 32px 20px 0;
+    padding: 24px;
   }
   .rio-idea2-props article + article {
     padding-left: 0;
@@ -441,11 +534,41 @@
   .rio-home-section[data-home-section="faq"] {
     order: 6;
   }
+  .rio-home-track .rio-home-section,
   .rio-home-section,
   .rio-reviews-landing,
   .rio-home-band {
     padding-left: 20px;
     padding-right: 20px;
+  }
+  .rio-preview,
+  .rio-home-trust,
+  [data-home-section="faq"] {
+    width: 100%;
+  }
+  .rio-preview-card,
+  .rio-lower-card {
+    width: 100%;
+    box-sizing: border-box;
+    padding: 24px;
+  }
+  .rio-preview input {
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+  }
+  .rio-preview-cta {
+    max-width: 100%;
+  }
+  .rio-hero .rio-hero-mark {
+    translate: none;
+    font-size: 36px;
+    line-height: 1.1;
+    margin-top: 20px;
+  }
+  .rio-hero .rio-hero-mark,
+  .rio-hero .rio-hero-mark a {
+    line-height: 1.1;
   }
   .rio-home-band {
     margin: 24px 20px 48px;

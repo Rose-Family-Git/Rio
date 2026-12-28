@@ -57,7 +57,7 @@ test("About reads the session cookie on the server and the nav can hold the app 
   assert.match(view, /href="\/create-account"/);
   assert.match(view, /Create account/);
   assert.match(view, /href="\/sign-in"/);
-  assert.match(view, />\s*Sign in\s*</);
+  assert.match(view, />\s*Log in\s*</);
   assert.match(nav, /signedIn = false/);
   assert.match(nav, /signedIn && status !== "out"/);
   assert.equal(/\bscore\b|\bprobability\b|\breadiness\b/.test(page + view + nav), false);

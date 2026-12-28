@@ -223,7 +223,7 @@ test("about stays open when nobody is signed in", async ({ page }) => {
   await page.goto("/about");
   await expect(page).toHaveURL(/\/about$/);
   await expect(page.getByRole("heading", { name: "About", exact: true })).toBeVisible();
-  await expect(page.getByRole("link", { name: "Log in" })).toBeVisible();
+  await expect(page.getByRole("banner").getByRole("link", { name: "Log in" })).toBeVisible();
   await expect(page.getByRole("link", { name: "Home" })).toHaveCount(0);
   await expect(page.getByRole("link", { name: "Log out" })).toHaveCount(0);
   await expect(page.getByRole("navigation", { name: "Pages" })).toHaveCount(0);
@@ -231,7 +231,7 @@ test("about stays open when nobody is signed in", async ({ page }) => {
   await expect(page.getByText("What RIO is", { exact: true })).toBeVisible();
   await expect(page.getByText("The full details are in the Guide after you sign in.")).toBeVisible();
   await expect(page.locator(".rio-quick").getByRole("link", { name: "Create account" })).toBeVisible();
-  await expect(page.locator(".rio-quick").getByRole("link", { name: "Sign in" })).toBeVisible();
+  await expect(page.locator(".rio-quick").getByRole("link", { name: "Log in" })).toBeVisible();
 });
 
 test("compact mode keeps the creators hero smaller", async ({ page }) => {

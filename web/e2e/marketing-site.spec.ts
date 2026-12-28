@@ -87,9 +87,8 @@ test("the homepage preview is a teaser and carries inputs in sessionStorage", as
   const raceDate = `${race.getFullYear()}-${String(race.getMonth() + 1).padStart(2, "0")}-${String(race.getDate()).padStart(2, "0")}`;
 
   await page.getByLabel("Current 800m").fill("2:02.9");
-  await page.getByLabel("Goal 800m").fill("1:55.0");
+  await page.locator("#preview-goal").fill("1:55.0");
   await page.getByLabel("Race date").fill(raceDate);
-  await page.getByRole("button", { name: "Show my preview" }).click();
   await expect(page.getByRole("heading", { name: "Your goal splits" })).toBeVisible();
   await expect(page.getByText("You are aiming to drop 7.9 s.")).toBeVisible();
   await expect(page.getByRole("heading", { name: "Sample week 1" })).toBeVisible();
@@ -100,9 +99,9 @@ test("the homepage preview is a teaser and carries inputs in sessionStorage", as
   expect(requests).toEqual([]);
 
   await page.getByLabel("Current 800m").fill("1:55.0");
-  await page.getByLabel("Goal 800m").fill("1:58.0");
+  await page.locator("#preview-goal").fill("1:58.0");
   await expect(page.getByText("Your goal is slower than your current time.")).toBeVisible();
-  await page.getByLabel("Goal 800m").fill("1:55.0");
+  await page.locator("#preview-goal").fill("1:55.0");
   await expect(page.getByText("Your goal matches your current time.")).toBeVisible();
 
   const today = `${new Date().getFullYear()}-${String(new Date().getMonth() + 1).padStart(2, "0")}-${String(new Date().getDate()).padStart(2, "0")}`;
@@ -110,9 +109,8 @@ test("the homepage preview is a teaser and carries inputs in sessionStorage", as
   await expect(page.getByText("Pick a race date after today.")).toBeVisible();
 
   await page.getByLabel("Current 800m").fill("2:02.9");
-  await page.getByLabel("Goal 800m").fill("1:55.0");
+  await page.locator("#preview-goal").fill("1:55.0");
   await page.getByLabel("Race date").fill(raceDate);
-  await page.getByRole("button", { name: "Show my preview" }).click();
   await page.getByRole("button", { name: "Sign up to build your full season" }).click();
   await expect(page).toHaveURL(/\/create-account$/);
   expect(page.url()).not.toContain("?");
@@ -184,9 +182,8 @@ test("preview signup prefills Start in the same tab", async ({ page }) => {
   );
   await page.goto("/");
   await page.getByLabel("Current 800m").fill("2:02.9");
-  await page.getByLabel("Goal 800m").fill("1:58.0");
+  await page.locator("#preview-goal").fill("1:58.0");
   await page.getByLabel("Race date").fill(race);
-  await page.getByRole("button", { name: "Show my preview" }).click();
   await page.getByRole("button", { name: "Sign up to build your full season" }).click();
   await expect(page).toHaveURL(/\/create-account$/);
   await expect(page.getByText("Saved on this machine.")).toBeVisible();

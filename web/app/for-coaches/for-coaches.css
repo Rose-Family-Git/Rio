@@ -69,6 +69,7 @@
   padding: 32px;
   border-radius: 28px;
   background:
+    linear-gradient(rgba(8, 7, 6, 0.62), rgba(8, 7, 6, 0.62)),
     linear-gradient(90deg, rgba(90, 12, 10, 0.35), rgba(180, 32, 24, 0.2)),
     url("/images/hero-track-curve.jpg") center / cover;
 }
@@ -107,6 +108,15 @@
 .rio-public-support,
 .rio-public-support a {
   color: #fff;
+}
+
+.rio-coach-band-links a,
+.rio-public-support a {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  min-width: 44px;
 }
 
 .rio-public-support {
