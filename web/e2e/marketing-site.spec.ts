@@ -95,7 +95,7 @@ test("the homepage preview is a teaser and carries inputs in sessionStorage", as
   await expect(page.getByText("Monday:")).toBeVisible();
   await expect(page.getByText("easy run").first()).toBeVisible();
   await expect(page.getByText("Sunday:")).toBeVisible();
-  await expect(page.getByRole("button", { name: "Sign up to build your full season" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Build your full season" })).toBeVisible();
   expect(requests).toEqual([]);
 
   await page.getByLabel("Current 800m").fill("1:55.0");
@@ -111,7 +111,7 @@ test("the homepage preview is a teaser and carries inputs in sessionStorage", as
   await page.getByLabel("Current 800m").fill("2:02.9");
   await page.locator("#preview-goal").fill("1:55.0");
   await page.getByLabel("Race date").fill(raceDate);
-  await page.getByRole("button", { name: "Sign up to build your full season" }).click();
+  await page.getByRole("button", { name: "Build your full season" }).click();
   await expect(page).toHaveURL(/\/create-account$/);
   expect(page.url()).not.toContain("?");
   const stored = await page.evaluate(() => sessionStorage.getItem("rio-preview"));
@@ -148,7 +148,7 @@ test("/for-coaches is public, honest, and in the sitemap", async ({ page, reques
   await expect(page.locator("header.rio-public-top")).toBeVisible();
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto("/for-coaches");
-  await expect(page.getByRole("link", { name: "Create an account" })).toHaveAttribute("href", "/create-account");
+  await expect(page.getByRole("link", { name: "Create account" })).toHaveAttribute("href", "/create-account");
 
   const map = await request.get("/sitemap.xml");
   expect(await map.text()).toContain("https://www.riorunning.com/for-coaches");
@@ -184,7 +184,7 @@ test("preview signup prefills Start in the same tab", async ({ page }) => {
   await page.getByLabel("Current 800m").fill("2:02.9");
   await page.locator("#preview-goal").fill("1:58.0");
   await page.getByLabel("Race date").fill(race);
-  await page.getByRole("button", { name: "Sign up to build your full season" }).click();
+  await page.getByRole("button", { name: "Build your full season" }).click();
   await expect(page).toHaveURL(/\/create-account$/);
   await expect(page.getByText("Saved on this machine.")).toBeVisible();
   await page.getByLabel("Name", { exact: true }).fill("Preview Runner");

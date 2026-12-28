@@ -37,6 +37,11 @@
   padding: 24px 0 0;
 }
 
+.page-about.rio-public-page .rio-about-banner,
+.rio-vis15.page-about .rio-about-banner {
+  padding-bottom: 24px;
+}
+
 .page-about .rio-index,
 .page-about .rio-about-title h1,
 .page-about .rio-photo-credit,
@@ -172,6 +177,16 @@
   .page-about.rio-public-page .rio-about-banner {
     padding-left: max(120px, calc((100% - 880px) / 2));
     padding-right: max(120px, calc((100% - 880px) / 2));
+  }
+}
+
+.page-about .rio-legal-links {
+  column-gap: 4px;
+}
+
+@media (max-width: 480px) {
+  .page-about .rio-legal-links > .rio-page-meaning {
+    flex-basis: 100%;
   }
 }
 

@@ -109,7 +109,7 @@ describe("google auth flag", () => {
     assert.match(screen, /if \(!enabled\) return null/);
     assert.match(screen, /googleAuthEnabled\(\)/);
     assert.match(screen, /Continue with Google/);
-    assert.match(screen, /GOOGLE_PRIVACY_SENTENCE/);
+    assert.match(screen, /GOOGLE_BUTTON_NOTE/);
     assert.match(screen, /setGis\(true\)/);
     assert.equal(screen.includes('setMode(gis ? "gis"'), false);
     assert.equal(screen.includes("GOOGLE_CLIENT_SECRET"), false);

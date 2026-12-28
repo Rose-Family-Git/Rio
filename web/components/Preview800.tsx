@@ -142,7 +142,7 @@ export function Preview800() {
         {showResult && splits && currentTenths != null && goalTenths != null && weeks != null ? (
           <p>
             <button type="button" className="rio-primary rio-preview-cta" onClick={() => carryAndGo()}>
-              Sign up to build your full season
+              Build your full season
             </button>
           </p>
         ) : null}

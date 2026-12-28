@@ -22,32 +22,34 @@ export function Splash() {
           <div className="rio-hero-photo-scrim" aria-hidden="true" />
           <PublicTopBar variant="hero" loginHref="/sign-in?skip=1" />
           <main className="rio-splash-copy">
-            <h1>
-              <span className="rio-hero-left">
-                <span>Your race,</span>
-                <span>your plan</span>
-              </span>
-              <span className="rio-hero-right">
-                <span>Your</span>
-                <span>result</span>
-              </span>
-            </h1>
+            <div className="rio-hero-leftcol">
+              <h1>
+                <span className="rio-hero-left">
+                  <span>Your race,</span>
+                  <span>your plan</span>
+                </span>
+                <span className="rio-hero-right">
+                  <span>Your</span>
+                  <span>result</span>
+                </span>
+              </h1>
+              <div className="rio-hero-built">
+                <p className="rio-hero-built-kicker">
+                  Built for
+                  <br />
+                  the 800m
+                </p>
+                <span className="rio-hero-rule" aria-hidden="true" />
+                <p className="rio-hero-body rio-splash-support">
+                  Every rep, phase, and recovery day dialed to your own times—so you focus on running fast.
+                </p>
+              </div>
+            </div>
             <p className="rio-hero-mark">
               <Link href="/" aria-label="RIO">
                 RIO
               </Link>
             </p>
-            <div className="rio-hero-built">
-              <p className="rio-hero-built-kicker">
-                Built for
-                <br />
-                the 800m
-              </p>
-              <span className="rio-hero-rule" aria-hidden="true" />
-              <p className="rio-hero-body rio-splash-support">
-                Every rep, phase, and recovery day dialed to your own times—so you focus on running fast.
-              </p>
-            </div>
             <div className="rio-hero-cta">
               <SplashContinue />
             </div>

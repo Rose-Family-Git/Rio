@@ -15,7 +15,7 @@ import type { Athlete } from "@/lib/types";
 import { JoinTeam } from "./JoinTeam";
 import { GoogleIdentityButton } from "./GoogleIdentityButton";
 import {
-  GOOGLE_PRIVACY_SENTENCE,
+  GOOGLE_BUTTON_NOTE,
   GOOGLE_START_FAILED,
   googleAuthEnabled,
   googleAuthorizeUrl,
@@ -257,7 +257,11 @@ function GoogleContinue({
           Continue with Google
         </button>
       )}
-      <p className="rio-settings-note rio-google-privacy">{GOOGLE_PRIVACY_SENTENCE}</p>
+      <p className="rio-settings-note rio-google-privacy">
+        {GOOGLE_BUTTON_NOTE.split("Privacy Policy")[0]}
+        <Link href="/privacy">Privacy Policy</Link>
+        {GOOGLE_BUTTON_NOTE.split("Privacy Policy")[1]}
+      </p>
       <p className="rio-auth-or">or</p>
     </>
   );

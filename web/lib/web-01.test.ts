@@ -28,7 +28,8 @@ test("WEB-01 keeps the front door, splits tool, redirects, and empty reviews rul
   assert.match(footer, /href="\/tools\/800"/);
   assert.match(footer, /800m Splits/);
   assert.match(footer, /<SupportLine \/>/);
-  assert.match(about, /href="\/tools\/800"/);
+  assert.equal(about.includes("rio-about-band-links"), false);
+  assert.equal(about.includes("rio-web01-about-tool"), false);
   assert.match(more, /href="\/tools\/800"/);
   assert.match(nav, /PublicReviewsLink/);
   assert.match(nav, /Review Rio/);
