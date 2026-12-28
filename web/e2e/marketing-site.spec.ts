@@ -13,25 +13,28 @@ test("signed-out nav is complete at 1280px and compact at 375px", async ({ page 
   for (const path of PAGES) {
     await page.setViewportSize({ width: 1280, height: 800 });
     await page.goto(path);
-    const header = page.locator("header.rio-signed-out-nav");
-    await expect(header.getByRole("link", { name: "RIO", exact: true })).toBeVisible();
+    const header = page.locator("header.rio-public-top");
     await expect(header.getByRole("link", { name: "800m Splits" })).toBeVisible();
     await expect(header.getByRole("link", { name: "For Coaches" })).toBeVisible();
+    await expect(header.getByRole("link", { name: "About" })).toBeVisible();
     await expect(header.getByRole("link", { name: "Log in" })).toBeVisible();
-    await expect(header.getByRole("link", { name: "Get started" })).toBeVisible();
+    await expect(header.getByRole("link", { name: "Get started" })).toHaveCount(0);
     await expect(header.getByRole("link", { name: "Reviews" })).toHaveCount(0);
-    const brand = await header.getByRole("link", { name: "RIO", exact: true }).boundingBox();
-    const start = await header.getByRole("link", { name: "Get started" }).boundingBox();
-    expect(brand && start ? start.x >= brand.x + brand.width : false).toBe(true);
+    if (path === "/") {
+      await expect(header.getByRole("link", { name: "RIO", exact: true })).toHaveCount(0);
+      await expect(page.getByRole("link", { name: "RIO", exact: true })).toBeVisible();
+    } else {
+      await expect(header.getByRole("link", { name: "RIO", exact: true })).toBeVisible();
+    }
 
     await page.setViewportSize({ width: 375, height: 812 });
     await page.goto(path);
-    await expect(page.locator("header.rio-signed-out-nav").getByRole("link", { name: "Get started" })).toBeVisible();
     const menu = page.getByRole("button", { name: "Menu" });
     await expect(menu).toBeVisible();
     await menu.click();
     await expect(page.getByRole("link", { name: "800m Splits" }).first()).toBeVisible();
     await expect(page.getByRole("link", { name: "For Coaches" }).first()).toBeVisible();
+    await expect(page.getByRole("link", { name: "About" }).first()).toBeVisible();
     await expect(page.getByRole("link", { name: "Log in" }).first()).toBeVisible();
     await page.keyboard.press("Escape");
     await expect(menu).toHaveAttribute("aria-expanded", "false");
@@ -42,15 +45,18 @@ test("signed-out nav is complete at 1280px and compact at 375px", async ({ page 
 test("nav links land on the named pages", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto("/");
-  await page.locator("header.rio-signed-out-nav").getByRole("link", { name: "800m Splits" }).click();
+  await page.locator("header.rio-public-top").getByRole("link", { name: "800m Splits" }).click();
   await expect(page).toHaveURL(/\/tools\/800$/);
-  await page.locator("header.rio-signed-out-nav").getByRole("link", { name: "For Coaches" }).click();
+  await page.locator("header.rio-public-top").getByRole("link", { name: "For Coaches" }).click();
   await expect(page).toHaveURL(/\/for-coaches$/);
-  await page.locator("header.rio-signed-out-nav").getByRole("link", { name: "Log in" }).click();
+  await page.locator("header.rio-public-top").getByRole("link", { name: "About" }).click();
+  await expect(page).toHaveURL(/\/about$/);
+  await page.goto("/tools/800");
+  await page.locator("header.rio-public-top").getByRole("link", { name: "Log in" }).click();
   await expect(page).toHaveURL(/\/sign-in$/);
   await page.goto("/");
-  await page.locator("header.rio-signed-out-nav").getByRole("link", { name: "Get started" }).click();
-  await expect(page).toHaveURL(/\/create-account$/);
+  await page.getByRole("button", { name: "Get started" }).click();
+  await expect(page).toHaveURL(/\/sign-in\?skip=1$/);
 });
 
 test("/800m-splits is a permanent redirect to the splits table", async ({ request }) => {
@@ -87,8 +93,9 @@ test("the homepage preview is a teaser and carries inputs in sessionStorage", as
   await expect(page.getByRole("heading", { name: "Your goal splits" })).toBeVisible();
   await expect(page.getByText("You are aiming to drop 7.9 s.")).toBeVisible();
   await expect(page.getByRole("heading", { name: "Sample week 1" })).toBeVisible();
-  await expect(page.getByText("Monday: easy run")).toBeVisible();
-  await expect(page.getByText("Sunday: rest")).toBeVisible();
+  await expect(page.getByText("Monday:")).toBeVisible();
+  await expect(page.getByText("easy run").first()).toBeVisible();
+  await expect(page.getByText("Sunday:")).toBeVisible();
   await expect(page.getByRole("button", { name: "Sign up to build your full season" })).toBeVisible();
   expect(requests).toEqual([]);
 
@@ -140,7 +147,7 @@ test("/for-coaches is public, honest, and in the sitemap", async ({ page, reques
   await page.setViewportSize({ width: 375, height: 812 });
   await page.goto("/for-coaches");
   await expect(page.getByRole("heading", { name: "Rio for coaches" })).toBeVisible();
-  await expect(page.locator("header.rio-signed-out-nav")).toBeVisible();
+  await expect(page.locator("header.rio-public-top")).toBeVisible();
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto("/for-coaches");
   await expect(page.getByRole("link", { name: "Create an account" })).toHaveAttribute("href", "/create-account");
@@ -152,17 +159,16 @@ test("/for-coaches is public, honest, and in the sitemap", async ({ page, reques
 test("/tools/800 at 375px shows every column on the stacked cards", async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 812 });
   await page.goto("/tools/800");
-  const card = page.locator(".rio-tool-card").filter({ hasText: "2:00.0" }).first();
-  await expect(card).toBeVisible();
-  await expect(card.getByText("200", { exact: true })).toBeVisible();
-  await expect(card.getByText("400", { exact: true })).toBeVisible();
-  await expect(card.getByText("600", { exact: true })).toBeVisible();
-  await expect(card.getByText("Finish")).toBeVisible();
-  await expect(card.getByText("400 rough range")).toBeVisible();
-  await expect(card.getByText("600 rough range")).toBeVisible();
-  await expect(card.getByText("Call")).toBeVisible();
-  await expect(page.getByText("JavaScript off")).toHaveCount(0);
-  const plan = page.getByRole("link", { name: "Build a full 800m plan" });
+  await page.getByLabel("Goal 800m").fill("2:00.0");
+  await expect(page.getByText("27.5")).toBeVisible();
+  await expect(page.getByText("58.0")).toBeVisible();
+  await expect(page.getByText("1:29.0")).toBeVisible();
+  await expect(page.getByText("2:00.0").first()).toBeVisible();
+  await expect(page.locator(".rio-tool-tile-label", { hasText: "200M" })).toBeVisible();
+  await expect(page.locator(".rio-tool-tile-label", { hasText: "400M" })).toBeVisible();
+  await expect(page.locator(".rio-tool-tile-label", { hasText: "600M" })).toBeVisible();
+  await expect(page.locator(".rio-tool-tile-label", { hasText: "FINISH" })).toBeVisible();
+  const plan = page.getByRole("link", { name: "Build a full 800m plan →" });
   await expect(plan).toBeVisible();
   const box = await plan.boundingBox();
   expect(box?.height).toBeGreaterThanOrEqual(44);

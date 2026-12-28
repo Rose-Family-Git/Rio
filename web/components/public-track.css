@@ -1,0 +1,54 @@
+/* Dark track shell for /tools/800, /for-coaches, and signed-out /about. */
+
+.rio-public-page {
+  position: relative;
+  min-height: 100dvh;
+  color: #fff;
+  background: #120c0b;
+  isolation: isolate;
+}
+
+.rio-public-page .rio-home-photo,
+.rio-public-page .rio-home-scrim {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+}
+
+.rio-public-page .rio-splash-picture,
+.rio-public-page .rio-splash-photo {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.rio-public-page .rio-splash-photo {
+  object-fit: cover;
+  object-position: center;
+}
+
+.rio-public-page .rio-home-scrim {
+  background: rgba(8, 7, 6, 0.55);
+}
+
+.rio-public-page main,
+.rio-public-page .rio-public-support,
+.rio-public-page .rio-contact {
+  position: relative;
+  z-index: 1;
+}
+
+.rio-public-page .rio-contact,
+.rio-public-page .rio-medical-note,
+.rio-public-page .rio-support-line,
+.rio-public-page .rio-legal-links a,
+.rio-public-page .rio-page-meaning {
+  color: #fff;
+}
+
+@media (max-width: 767px) {
+  .rio-public-page .rio-splash-photo {
+    object-position: 62% 45%;
+  }
+}

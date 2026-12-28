@@ -15,12 +15,13 @@ test("WEB-01 keeps the front door, splits tool, redirects, and empty reviews rul
   const home = readFileSync(new URL("../components/HomeSections.tsx", import.meta.url), "utf8");
   const preview = readFileSync(new URL("../components/Preview800.tsx", import.meta.url), "utf8");
 
-  const support = splash.indexOf("rio-splash-support");
+  const body = splash.indexOf("rio-hero-body");
   const go = splash.indexOf("<SplashContinue");
-  assert.ok(support >= 0 && go > support);
+  assert.ok(body >= 0 && go > body);
   assert.match(splash, /Free while in beta/);
   assert.match(home, /Built for the 800/);
-  assert.match(preview, /Sample week 1/);
+  assert.match(home, /Sample week 1/);
+  assert.match(preview, /Try an 800 preview/);
   assert.match(home, /Intervals\.icu/);
   assert.match(home, /href="\/tools\/800"/);
   assert.equal(splash.includes("<SupportLine />"), false);

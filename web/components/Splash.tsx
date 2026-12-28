@@ -1,63 +1,79 @@
 import Link from "next/link";
-import { LCP_IMAGE } from "@/lib/lcp-image";
-import { SPLASH_LINE } from "@/lib/product-message";
-import { Footer, PhotoCredit } from "./Footer";
+import { TrackPhoto } from "./TrackPhoto";
+import { Footer } from "./Footer";
 import { HomeSections } from "./HomeSections";
-import { SignedOutNav } from "./SignedOutNav";
+import { HomepageMotion } from "./HomepageMotion";
+import { PublicTopBar } from "./PublicTopBar";
+import { ScrollCue } from "./ScrollCue";
 import { SplashContinue } from "./SplashContinue";
-import "./web-01.css";
-
-const GIANT = "https://www.pexels.com/@giantasparagus/";
+import "./homepage-hero.css";
+import "./homepage-landing.css";
 
 /** Landing copy. Rendered on the server so the headline is in the HTML. */
 export function Splash() {
   return (
-    <>
-      <div className="rio-web01-hero">
-        <picture className="rio-splash-picture">
-          <source srcSet={LCP_IMAGE.srcSet} sizes={LCP_IMAGE.sizes} type={LCP_IMAGE.type} />
-          <source srcSet={LCP_IMAGE.jpgSrcSet} sizes={LCP_IMAGE.sizes} />
-          <img
-            className="rio-splash-photo"
-            src={LCP_IMAGE.src}
-            width={LCP_IMAGE.width}
-            height={LCP_IMAGE.height}
-            alt=""
-            fetchPriority="high"
-          />
-        </picture>
-        <div className="rio-splash-shade" aria-hidden="true" />
-        <SignedOutNav tone="photo" loginHref="/sign-in?skip=1" showReviews />
-        <main className="rio-splash-copy">
-          <p className="rio-brand-owned">Runner Intelligence Owned</p>
-          <h1>
-            Your Race,
-            <br />
-            Your Plan,
-            <br />
-            Your Result
-          </h1>
-          <p className="rio-splash-support">{SPLASH_LINE}</p>
-          <div className="rio-web01-cta">
-            <div className="rio-web01-cta-row">
+    <HomepageMotion>
+      <div className="rio-home-track">
+        <div className="rio-home-photo" aria-hidden="true">
+          <TrackPhoto priority className="rio-splash-photo" />
+        </div>
+        <div className="rio-home-scrim" aria-hidden="true" />
+        <div className="rio-hero rio-web01-hero">
+          <div className="rio-hero-photo-scrim" aria-hidden="true" />
+          <PublicTopBar variant="hero" loginHref="/sign-in?skip=1" />
+          <main className="rio-splash-copy">
+            <h1>
+              <span className="rio-hero-left">
+                <span>Your race,</span>
+                <span>your plan</span>
+              </span>
+              <span className="rio-hero-right">
+                <span>Your</span>
+                <span>result</span>
+              </span>
+            </h1>
+            <p className="rio-hero-mark">
+              <Link href="/" aria-label="RIO">
+                RIO
+              </Link>
+            </p>
+            <div className="rio-hero-built">
+              <p className="rio-hero-built-kicker">
+                Built for
+                <br />
+                the 800m
+              </p>
+              <span className="rio-hero-rule" aria-hidden="true" />
+              <p className="rio-hero-body rio-splash-support">
+                Every rep, phase, and recovery day dialed to your own times—so you focus on running fast.
+              </p>
+            </div>
+            <div className="rio-hero-cta">
               <SplashContinue />
-              <Link className="rio-web01-coach-link" href="/for-coaches">
+            </div>
+            <ScrollCue />
+          </main>
+        </div>
+        <HomeSections />
+        <div className="rio-home-foot rio-home-band">
+          <div className="rio-home-band-lit" aria-hidden="true" />
+          <div className="rio-home-band-inner">
+            <div className="rio-home-band-cta">
+              <Link className="rio-hero-go rio-home-get" href="/create-account">
+                <span className="rio-hero-go-pill">Get started</span>
+                <span className="rio-hero-go-arrow" aria-hidden="true">
+                  →
+                </span>
+              </Link>
+              <p>Free while in beta.</p>
+              <Link className="rio-home-coach" href="/for-coaches">
                 Coaching a team?
               </Link>
             </div>
-            <p className="rio-web01-free">Free while in beta.</p>
+            <Footer showAbout showMedical={false} showSupport={false} />
           </div>
-        </main>
-        <div className="rio-splash-strip">
-          <PhotoCredit onPhoto href={GIANT}>
-            Photo by Giant Asparagus on Pexels
-          </PhotoCredit>
         </div>
       </div>
-      <HomeSections />
-      <div className="rio-home-foot">
-        <Footer showAbout showMedical={false} showSupport={false} />
-      </div>
-    </>
+    </HomepageMotion>
   );
 }

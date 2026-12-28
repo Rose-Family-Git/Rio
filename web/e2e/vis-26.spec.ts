@@ -14,7 +14,7 @@ test("the splash hero is in the first HTML and the support line is honest", asyn
   expect(html).not.toContain("chasejrose5@gmail.com");
 
   await page.goto("/");
-  await expect(page.getByRole("heading", { name: "Your Race, Your Plan, Your Result" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: /Your race/ })).toBeVisible();
   await expect(page.getByText(SUPPORT_COPY)).toHaveCount(0);
   await page.goto("/about");
   await expect(page.getByText(SUPPORT_COPY).first()).toBeVisible();

@@ -217,9 +217,10 @@ def test_splash_stays_on_the_track_photo() -> None:
     splash = (ROOT / "web" / "components" / "Splash.tsx").read_text(encoding="utf-8")
     startup = (ROOT / "ui" / "startup.py").read_text(encoding="utf-8")
     photo = (ROOT / "web" / "lib" / "lcp-image.ts").read_text(encoding="utf-8")
-    if "Photo by Giant Asparagus on Pexels" not in splash:
-        raise AssertionError("the splash credit changed")
+    track = (ROOT / "web" / "components" / "TrackPhoto.tsx").read_text(encoding="utf-8")
+    if "Photo by Giant Asparagus on Pexels" in splash:
+        raise AssertionError("the splash still shows a hero photo credit")
     if "enabled_frames" in startup:
         raise AssertionError("the splash started rotating hero frames")
-    if "LCP_IMAGE" not in splash or "startup-track" not in photo:
+    if "TrackPhoto" not in splash or "LCP_IMAGE" not in track or "hero-track-curve" not in photo:
         raise AssertionError("the splash photo is not the track")

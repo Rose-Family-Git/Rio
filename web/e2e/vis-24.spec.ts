@@ -73,8 +73,8 @@ test("keyboard focus draws one accent ring", async ({ page }) => {
   expect(card).not.toBe("solid");
 
   await page.goto("/about");
-  await expect(page.locator(".rio-nav .rio-brand")).toBeVisible();
-  await tabTo(page, ".rio-nav .rio-brand");
+  await expect(page.locator(".rio-public-top .rio-brand")).toBeVisible();
+  await tabTo(page, ".rio-public-top .rio-brand");
   const brand = await ring(page);
   expect(brand).toMatchObject({ width: "2px", style: "solid", offset: "3px", color: ACCENT, count: 1 });
 });

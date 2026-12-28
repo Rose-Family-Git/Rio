@@ -20,7 +20,7 @@ test("the signed-out landing paints the preloaded photo", async ({ page }) => {
   await expect(photo).toBeVisible();
   await expect(photo).toHaveAttribute("fetchpriority", "high");
   const src = await photo.evaluate((node) => (node as HTMLImageElement).currentSrc);
-  expect(src).toMatch(/startup-track-(800|1200)\.webp$/);
+  expect(src).toMatch(/hero-track-curve(-800|-1280)?\.webp$/);
   const position = await photo.evaluate((node) => getComputedStyle(node).objectPosition);
-  expect(position.startsWith("70%") || position.startsWith("92%")).toBe(true);
+  expect(position.startsWith("50%") || position === "center" || position.startsWith("62%")).toBe(true);
 });

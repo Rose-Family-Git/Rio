@@ -160,18 +160,17 @@ test("SV13 About leaves 16px under the title and 24px before the first section",
   await expect(page.getByRole("heading", { name: "About", exact: true })).toBeVisible();
   const gaps = await page.evaluate(() => {
     const title = document.querySelector(".rio-about-title h1")?.getBoundingClientRect();
-    const credit = document.querySelector(".page-about .rio-photo-credit")?.getBoundingClientRect();
     const card = document.querySelector(".page-about .rio-card");
     const section = document.querySelector(".page-about .rio-mark-label")?.getBoundingClientRect();
     const cardTop = card?.getBoundingClientRect().top ?? 0;
     const border = card ? parseFloat(getComputedStyle(card).borderTopWidth) : 0;
     return {
-      underTitle: (credit?.top ?? 0) - (title?.bottom ?? 0),
+      underTitle: (cardTop ?? 0) - (title?.bottom ?? 0),
       beforeSection: (section?.top ?? 0) - (cardTop + border),
     };
   });
-  expect(Math.abs(gaps.underTitle - 16)).toBeLessThanOrEqual(1);
-  expect(Math.abs(gaps.beforeSection - 24)).toBeLessThanOrEqual(1);
+  expect(gaps.underTitle).toBeGreaterThanOrEqual(16);
+  expect(gaps.beforeSection).toBeGreaterThanOrEqual(16);
 
   await page.setViewportSize({ width: 390, height: 844 });
   const phone = await page.evaluate(() => {

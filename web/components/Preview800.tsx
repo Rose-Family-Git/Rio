@@ -15,7 +15,6 @@ import {
   writePreview,
   type LocalDay,
 } from "@/lib/preview-800";
-import { SAMPLE_WEEK } from "@/lib/sample-week";
 
 export function Preview800() {
   const router = useRouter();
@@ -56,7 +55,13 @@ export function Preview800() {
   }
 
   return (
-    <section className="rio-home-section rio-preview" aria-labelledby="preview-heading" data-home-section="preview">
+    <section
+      className="rio-home-section rio-preview"
+      aria-labelledby="preview-heading"
+      data-home-section="preview"
+      data-reveal="preview"
+    >
+      <div className="rio-glass rio-preview-card">
       <h2 id="preview-heading">Try an 800 preview</h2>
       <form
         className="rio-preview-form"
@@ -137,13 +142,6 @@ export function Preview800() {
             <p>{weeksLine(weeks)}</p>
           </div>
         ) : null}
-        <h3>Sample week 1</h3>
-        <ul>
-          {SAMPLE_WEEK.map((line) => (
-            <li key={line}>{line}</li>
-          ))}
-        </ul>
-        <p>A sample week. Your season is built from your own times.</p>
         {showResult && splits && currentTenths != null && goalTenths != null && weeks != null ? (
           <p>
             <button type="button" className="rio-primary rio-preview-cta" onClick={() => carryAndGo()}>
@@ -151,6 +149,7 @@ export function Preview800() {
             </button>
           </p>
         ) : null}
+      </div>
       </div>
     </section>
   );

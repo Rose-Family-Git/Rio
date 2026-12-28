@@ -48,12 +48,13 @@ async function install(page: Page, options: { compact?: boolean } = {}) {
 }
 
 function aboutVisible(): string[] {
-  const lines: string[] = ["About", ABOUT.heading, ABOUT.credit];
+  const lines: string[] = ["ABOUT", ABOUT.heading];
   for (const section of ABOUT.sections) {
     lines.push(section.title, ...section.visible);
     for (const row of section.rows) lines.push(row.label, row.line);
     lines.push(...section.closing);
   }
+  lines.push(ABOUT.credit);
   return lines;
 }
 
@@ -65,16 +66,15 @@ test("about shows the stadium photo, the credit, and a short intro", async ({ pa
   await expect(page.getByText("SYNTHETIC")).toHaveCount(0);
   await expect(page.getByText("probability")).toHaveCount(0);
   await expect(page.getByText(ABOUT.credit)).toBeVisible();
-  const photo = await page.locator(".rio-about-banner").evaluate((el) => getComputedStyle(el).backgroundImage);
-  expect(photo).toContain("/photos/about");
+  const photo = await page.locator(".rio-splash-photo").evaluate((el) => (el as HTMLImageElement).currentSrc);
+  expect(photo).toContain("hero-track-curve");
   expect(photo).not.toContain("chase-blocks");
   expect(photo).not.toContain("home-aerial");
-  await expect(page.locator(".page-about .rio-index")).toHaveText("About");
-  await expect(page.locator(".page-about .rio-index")).toHaveCSS("color", "rgb(226, 90, 50)");
-  await expect(page.locator(".page-about .rio-about-title h1")).toHaveCSS("color", "rgb(244, 241, 236)");
-  await expect(page.locator(".page-about .rio-photo-credit")).toHaveCSS("color", "rgb(244, 241, 236)");
-  await expect(page.locator(".page-about .rio-mark-label").first()).toHaveCSS("color", "rgb(60, 58, 54)");
-  await expect(page.locator(".page-about .rio-note").first()).toHaveCSS("color", "rgb(18, 17, 16)");
+  await expect(page.locator(".page-about .rio-index")).toHaveText("ABOUT");
+  await expect(page.locator(".page-about .rio-about-title h1")).toHaveCSS("color", "rgb(255, 255, 255)");
+  await expect(page.locator(".page-about .rio-photo-credit")).toHaveCSS("color", "rgb(255, 255, 255)");
+  await expect(page.locator(".page-about .rio-mark-label").first()).toHaveCSS("color", "rgb(255, 255, 255)");
+  await expect(page.locator(".page-about .rio-note").first()).toHaveCSS("color", "rgb(255, 255, 255)");
   await expect(page.getByRole("navigation", { name: "More" }).getByRole("link", { name: "About" })).toHaveAttribute("href", "/about");
   await expect(page.locator(".rio-quick").getByRole("link", { name: "Sign in" })).toHaveCount(0);
   await expect(page.locator(".rio-quick").getByRole("link", { name: "Create account" })).toHaveCount(0);
@@ -93,7 +93,7 @@ test("about shows the stadium photo, the credit, and a short intro", async ({ pa
   await expect(page.getByText("RIO plans an 800 m season from rules.")).toBeVisible();
   await expect(page.getByText("The full details are in the Guide after you sign in.")).toBeVisible();
   await expect(page.getByText("chasejrose5@gmail.com")).toHaveCount(0);
-  await expect(page.getByRole("link", { name: "Privacy" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Privacy" }).first()).toBeVisible();
   await expect.poll(() => page.evaluate(() => window.sessionStorage.getItem("rio-motion-page"))).toBe("about");
 });
 
@@ -197,9 +197,9 @@ test("a signed-in About paints the app nav and no sign-up prompt", async ({ page
 test("about footer lines up with the first section at 1280", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto("/about");
-  const section = page.getByText("What RIO is", { exact: true });
+  const section = page.locator(".page-about .rio-card");
   const footer = page.locator(".page-about .rio-contact");
-  await expect(section).toBeVisible();
+  await expect(page.getByText("What RIO is", { exact: true })).toBeVisible();
   await expect(footer).toBeVisible();
   const sectionBox = await section.boundingBox();
   const footerBox = await footer.boundingBox();

@@ -9,6 +9,7 @@ import {
   reviewsEnabled,
 } from "@/lib/reviews-public";
 import "../app/reviews/reviews.css";
+import "./homepage-landing.css";
 
 /** The published list, cached until a removal drops the tag. */
 async function cachedLandingReviews() {
@@ -27,7 +28,7 @@ export async function ReviewsLanding() {
   if (!rows) return null;
   return (
     <section className="rio-reviews-landing" aria-label="Reviews">
-      <div className="rio-reviews-landing-inner">
+      <div className="rio-reviews-landing-inner rio-glass">
         <h2>Reviews</h2>
         <p className="rio-reviews-lede">One review from each runner. The 800 time is self-reported.</p>
         <div className="rio-reviews-list">

@@ -118,11 +118,11 @@ test("the page is static and the shell does not read a session there", () => {
   assert.equal(page.includes("use client"), false);
   assert.equal(page.includes("fetch("), false);
   assert.equal(page.includes("searchParams"), false);
-  assert.equal(page.includes("rough range"), true);
+  assert.equal(page.includes("rough range"), false);
   assert.equal(page.includes("Tool800Lookup"), true);
-  assert.equal(page.includes("Build a full 800m plan"), true);
-  assert.equal(page.includes("/create-account"), true);
   const lookup = readFileSync(new URL("../app/tools/800/Tool800Lookup.tsx", import.meta.url), "utf8");
+  assert.equal(lookup.includes("Build a full 800m plan"), true);
+  assert.equal(lookup.includes("/create-account"), true);
   assert.equal(lookup.includes("use client"), true);
   assert.equal(lookup.includes("fetch("), false);
   const auth = readFileSync(new URL("./auth.tsx", import.meta.url), "utf8");
