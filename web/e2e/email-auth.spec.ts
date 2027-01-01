@@ -141,6 +141,32 @@ test("inherited note query keys still render Log in", async ({ page }) => {
   expect(errors).toEqual([]);
 });
 
+test("Log in from the homepage keeps the auth card on screen", async ({ page }) => {
+  await hostAuth(page);
+  await page.goto("/");
+  await page.getByRole("link", { name: "Log in" }).click();
+  await expect(page).toHaveURL(/\/sign-in\?skip=1/);
+  await expect(page.locator(".rio-public-top")).toHaveCount(0);
+  const photo = page.locator(".rio-auth-photo");
+  await expect(photo).toBeVisible();
+  expect(await photo.evaluate((el) => (el as HTMLImageElement).naturalWidth)).toBeGreaterThan(0);
+  const heading = page.getByRole("heading", { name: "Log in" });
+  const subtitle = page.locator(".rio-auth-hero .rio-range");
+  const h1Box = await heading.boundingBox();
+  const subBox = await subtitle.boundingBox();
+  expect(h1Box && subBox).toBeTruthy();
+  expect(h1Box!.y + h1Box!.height).toBeLessThanOrEqual(subBox!.y + 1);
+  await expect(page.getByLabel("Email")).toBeVisible();
+  await expect(page.getByLabel("Password", { exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Log in" })).toBeVisible();
+  const emailBox = await page.getByLabel("Email").boundingBox();
+  const submitBox = await page.getByRole("button", { name: "Log in" }).boundingBox();
+  const viewport = page.viewportSize();
+  expect(emailBox && submitBox && viewport).toBeTruthy();
+  expect(emailBox!.y + emailBox!.height).toBeLessThanOrEqual(viewport!.height);
+  expect(submitBox!.y + submitBox!.height).toBeLessThanOrEqual(viewport!.height);
+});
+
 test("a confirmation link with no token asks for the email", async ({ page }) => {
   await page.goto("/confirm");
   await expect(page.getByText("Open the link in the email we sent you. It brings you back here.")).toBeVisible();

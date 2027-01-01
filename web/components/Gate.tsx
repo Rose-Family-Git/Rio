@@ -10,7 +10,7 @@ import { needsTerms } from "@/lib/legal";
 import { TermsGate } from "./TermsGate";
 import { splashMotion } from "@/lib/motion";
 import { OPENING_LABEL, LOAD_TOO_LONG, gateCover, type GateVisit } from "@/lib/sign-in-loading";
-import { useLoadDeadline } from "@/lib/skeleton";
+import { AUTH_HARD_TIMEOUT_MS, AUTH_WAKE_HINT_MS, AUTH_WAKE_PAGE, useLoadDeadline, useSlowFlag } from "@/lib/skeleton";
 import { ErrorText } from "./ErrorText";
 
 const SPLASH_KEY = "rio_startup_seen";
@@ -40,7 +40,8 @@ export function Gate({ children }: { children: ReactNode }) {
     (status === "in" || (booted && visit === "returning" && (status === "loading" || status === "out")));
 
   const expire = useCallback(() => setTimedOut(true), []);
-  useLoadDeadline(waiting && !timedOut, expire);
+  const waking = useSlowFlag(waiting && !timedOut, AUTH_WAKE_HINT_MS);
+  useLoadDeadline(waiting && !timedOut, expire, AUTH_HARD_TIMEOUT_MS);
 
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect
@@ -161,7 +162,7 @@ export function Gate({ children }: { children: ReactNode }) {
       </SplashContinueContext.Provider>
       <div className={openingClass} role="status" aria-live="polite" aria-busy={routed === "opening"}>
         <span className="rio-spin" aria-hidden="true" />
-        <p className="rio-wait">{OPENING_LABEL}</p>
+        <p className="rio-wait">{waking ? AUTH_WAKE_PAGE : OPENING_LABEL}</p>
       </div>
       {cover}
     </>

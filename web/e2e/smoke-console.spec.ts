@@ -38,6 +38,8 @@ function ignored(text: string, path: string): boolean {
   if (text.includes("/teams/mine") && text.includes("404")) return true;
   // Intervals stays a missing path unless the INT-01 guard is open.
   if (text.includes("/intervals/status") && text.includes("404")) return true;
+  // Creators prom photos are uploaded by hand after this change lands.
+  if (text.includes("/photos/chase-prom") && text.includes("404")) return true;
   return false;
 }
 

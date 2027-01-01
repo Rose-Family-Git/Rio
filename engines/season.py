@@ -42,11 +42,14 @@ This file does not write the exam file.
 from __future__ import annotations
 
 import copy
+import logging
 import math
 import re
 import sys
 from datetime import date, datetime, timedelta
 from pathlib import Path
+
+_LOG = logging.getLogger("rio.season")
 
 ROOT = Path(__file__).resolve().parent.parent
 if str(ROOT) not in sys.path:
@@ -1072,13 +1075,22 @@ def repair_stored_race(
         and str(race.get("day_of_week") or "") == _weekday_name(goal_day)
     )
     if on_goal:
+        synced = _sync_goal_length(plan, start, goal_day)
+        if synced is not plan:
+            return synced, "moved"
         if not explicit:
             return plan, "same"
         return _bound_race(plan, True)
     try:
         repaired = _move_race(plan, start, goal_day, today)
-        _check(repaired, _menu())
-    except (ValueError, KeyError, TypeError):
+        _check_race_repair(plan, repaired, start, goal_day, today)
+    except (ValueError, KeyError, TypeError) as caught:
+        _LOG.warning(
+            "repair_stored_race fell back to bound race goal=%s today=%s error=%s",
+            goal_day.isoformat(),
+            today.isoformat(),
+            caught,
+        )
         return _bound_race(plan, explicit)
     return repaired, "moved"
 
@@ -1126,7 +1138,9 @@ def _move_race(plan: dict, start: date, goal_day: date, today: date) -> dict:
         if session["template_id"] == "rr_800_r0_x1":
             continue
         day = date.fromisoformat(session["date"])
-        if day < start or day >= goal_day:
+        if day < start or day > goal_day:
+            continue
+        if day == goal_day:
             continue
         if session["template_id"] != _template_on(plan, session["date"]):
             raise ValueError("a repair changed another session")
@@ -1157,13 +1171,99 @@ def _move_race(plan: dict, start: date, goal_day: date, today: date) -> dict:
     if numbers != list(range(numbers[0], numbers[-1] + 1)):
         raise ValueError("a repair left a gap in the weeks")
     copied["sessions"] = sessions
-    copied["season_length_weeks"] = numbers[-1]
+    copied["season_length_weeks"] = max(numbers[-1], season_length_weeks(start, goal_day))
     copied["goal_date"] = goal_day.isoformat()
     copied["race_repaired_on"] = today.isoformat()
     races = [session for session in sessions if session["template_id"] == "rr_800_r0_x1"]
     if len(races) != 1 or races[0]["date"] != goal_day.isoformat():
         raise ValueError("a repair did not leave one race on the goal date")
     return copied
+
+
+def _sync_goal_length(plan: dict, start: date, goal_day: date) -> dict:
+    """Keep season_length_weeks aligned with the goal date when the race is already seated.
+
+    A broken length (bool, missing, or not a positive int) stays broken so Home
+    can still show the em-dash state.
+    """
+    expected = season_length_weeks(start, goal_day)
+    stored = plan.get("season_length_weeks")
+    if isinstance(stored, bool) or not isinstance(stored, int) or stored <= 0:
+        return plan
+    goal_iso = goal_day.isoformat()
+    if stored == expected and plan.get("goal_date") == goal_iso:
+        return plan
+    copied = _copy_plan(plan)
+    copied["season_length_weeks"] = expected
+    copied["goal_date"] = goal_iso
+    return copied
+
+
+def _frozen_week(session: dict, cutoff: int) -> bool:
+    week = session.get("week_number")
+    return isinstance(week, int) and not isinstance(week, bool) and week < cutoff
+
+
+def _check_race_repair(before: dict, repaired: dict, start: date, goal_day: date, today: date) -> None:
+    """Race-day invariants only. A frozen past week is not rechecked against a newer menu."""
+    sessions = repaired.get("sessions")
+    if not isinstance(sessions, list):
+        raise ValueError("a repair did not leave one race on the goal date")
+    races = [
+        session
+        for session in sessions
+        if isinstance(session, dict) and session.get("template_id") == "rr_800_r0_x1"
+    ]
+    if len(races) != 1:
+        raise ValueError("a repair did not leave one race on the goal date")
+    race = races[0]
+    if str(race.get("date") or "") != goal_day.isoformat():
+        raise ValueError("a repair did not leave one race on the goal date")
+    if str(race.get("day_of_week") or "") != _weekday_name(goal_day):
+        raise ValueError("a repair did not leave one race on the goal date")
+    if int(race.get("week_number") or 0) != _week_number_of(start, goal_day):
+        raise ValueError("a repair did not leave one race on the goal date")
+    for session in sessions:
+        if not isinstance(session, dict):
+            continue
+        day = str(session.get("date") or "")
+        if day > goal_day.isoformat():
+            raise ValueError("a repair left a session after the goal date")
+    cutoff = 1 if today < start else _week_number_of(start, today)
+    before_sessions = before.get("sessions") if isinstance(before.get("sessions"), list) else []
+    def _frozen_key(session: dict) -> tuple:
+        codes = session.get("reason_codes")
+        return (
+            session.get("week_number"),
+            session.get("day_of_week"),
+            session.get("date"),
+            session.get("template_id"),
+            tuple(codes) if isinstance(codes, list) else (),
+            session.get("target_outcome"),
+        )
+
+    frozen_before = [
+        _frozen_key(session)
+        for session in before_sessions
+        if isinstance(session, dict)
+        and _frozen_week(session, cutoff)
+        and session.get("template_id") != "rr_800_r0_x1"
+    ]
+    frozen_after = [
+        _frozen_key(session)
+        for session in sessions
+        if isinstance(session, dict)
+        and _frozen_week(session, cutoff)
+        and session.get("template_id") != "rr_800_r0_x1"
+    ]
+    if frozen_before != frozen_after:
+        raise ValueError("a repair changed a frozen past week")
+    expected = season_length_weeks(start, goal_day)
+    stored = repaired.get("season_length_weeks")
+    if stored != expected:
+        raise ValueError("a repair left season_length_weeks off the goal date")
+    if repaired.get("goal_date") != goal_day.isoformat():
+        raise ValueError("a repair left goal_date off the stored goal")
 
 
 def _template_on(plan: dict, day: str) -> str:
@@ -3898,6 +3998,14 @@ def _copy_plan(plan: dict) -> dict:
     keep_replay_fields(plan, copied)
     keep_races(plan, copied)
     keep_calendar_facts(plan, copied)
+    check = plan.get("quick_check")
+    if isinstance(check, dict):
+        copied["quick_check"] = {
+            "date": check.get("date"),
+            "answer": check.get("answer"),
+            "template_id": check.get("template_id"),
+            "from_template": check.get("from_template"),
+        }
     return copied
 
 

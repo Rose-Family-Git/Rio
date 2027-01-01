@@ -113,7 +113,7 @@ test("UI-04 Phases bar lists phases 1 through 8 and Phase 1 matches the recap we
   }
   await tiles.nth(0).click();
   await expect(page.locator(".rio-phase-detail")).toContainText("Phase length 11 weeks");
-  await expect(page.locator(".rio-phase-detail")).toContainText("Weeks 1-11");
+  await expect(page.locator(".rio-phase-detail")).toContainText("Weeks 1–11");
   await expect(page.getByText("Weeks 1-11.")).toBeVisible();
 
   await page.setViewportSize({ width: 360, height: 800 });

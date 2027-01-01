@@ -31,7 +31,8 @@ import {
 import { markHeartRateSaved, needsHeartRate } from "@/lib/landing";
 import { PACE_ERROR, canonicalEasyPace } from "@/lib/profile";
 import type { HeartRateProfile, HeartSuggestion } from "@/lib/types";
-import { numericInputMode, sanitizeNumeric } from "@/lib/numeric-input";
+import { numericInputMode } from "@/lib/numeric-input";
+import { formatInputValue } from "@/lib/formatted-input";
 import { ErrorText, LoadError } from "./ErrorText";
 import "./vis-11.css";
 import "./hr-04.css";
@@ -555,7 +556,7 @@ export function HeartRateForm({ profile, mode }: { profile: HeartRateProfile; mo
                     inputMode={numericInputMode("integer")}
                     autoComplete="off"
                     value={resting}
-                    onChange={(event) => showAnchors(sanitizeNumeric(event.target.value, "integer"), max)}
+                    onChange={(event) => showAnchors(formatInputValue(event.target.value, "integer"), max)}
                     onBlur={() => void commitAnchors()}
                   />
                   <span className="rio-easy-hint">Measured lying in bed when you wake up.</span>
@@ -567,7 +568,7 @@ export function HeartRateForm({ profile, mode }: { profile: HeartRateProfile; mo
                     inputMode={numericInputMode("integer")}
                     autoComplete="off"
                     value={max}
-                    onChange={(event) => showAnchors(resting, sanitizeNumeric(event.target.value, "integer"))}
+                    onChange={(event) => showAnchors(resting, formatInputValue(event.target.value, "integer"))}
                     onBlur={() => void commitAnchors()}
                   />
                   <span className="rio-easy-hint">The highest heart rate you can reach in a hard effort.</span>
@@ -581,7 +582,7 @@ export function HeartRateForm({ profile, mode }: { profile: HeartRateProfile; mo
                   inputMode={numericInputMode("integer")}
                   autoComplete="off"
                   value={lthr}
-                  onChange={(event) => showLthr(sanitizeNumeric(event.target.value, "integer"))}
+                  onChange={(event) => showLthr(formatInputValue(event.target.value, "integer"))}
                   onBlur={() => void commitLthr()}
                 />
                 <span className="rio-easy-hint">{LTHR_HELP}</span>
@@ -640,7 +641,7 @@ export function HeartRateForm({ profile, mode }: { profile: HeartRateProfile; mo
                           inputMode={numericInputMode("integer")}
                           value={zone.lowBpm}
                           onChange={(event) => {
-                            const typed = sanitizeNumeric(event.target.value, "integer");
+                            const typed = formatInputValue(event.target.value, "integer");
                             if (typed.trim() === "") return;
                             const bpm = Math.round(Number(typed));
                             if (!Number.isFinite(bpm)) return;
@@ -663,7 +664,7 @@ export function HeartRateForm({ profile, mode }: { profile: HeartRateProfile; mo
                           inputMode={numericInputMode("integer")}
                           value={zone.highBpm}
                           onChange={(event) => {
-                            const typed = sanitizeNumeric(event.target.value, "integer");
+                            const typed = formatInputValue(event.target.value, "integer");
                             if (typed.trim() === "") return;
                             const bpm = Math.round(Number(typed));
                             if (!Number.isFinite(bpm)) return;
@@ -708,7 +709,7 @@ export function HeartRateForm({ profile, mode }: { profile: HeartRateProfile; mo
               id="resting-hr-today"
               inputMode={numericInputMode("integer")}
               value={restingToday}
-              onChange={(event) => setRestingToday(sanitizeNumeric(event.target.value, "integer"))}
+              onChange={(event) => setRestingToday(formatInputValue(event.target.value, "integer"))}
               onBlur={() => void saveResting()}
             />
           ) : (
@@ -727,7 +728,7 @@ export function HeartRateForm({ profile, mode }: { profile: HeartRateProfile; mo
             placeholder="7:25"
             value={pace}
             inputMode={numericInputMode("clock")}
-            onChange={(event) => setPace(sanitizeNumeric(event.target.value, "clock"))}
+            onChange={(event) => setPace(formatInputValue(event.target.value, "pace"))}
           />
           <p className="rio-easy-hint">Minutes and seconds, like 7:25.</p>
           <fieldset>

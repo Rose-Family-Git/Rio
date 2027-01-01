@@ -11,13 +11,15 @@ export const QUICK_CHECK_PACE = "eased: quick check";
 export const QUICK_CHECK_COPY = {
   title: "Quick check",
   prompt: "How does today feel?",
-  legs: "Legs",
-  sleep: "Sleep",
-  sick: "Sick",
-  fine: "Fine",
+  legs: "Heavy legs",
+  sleep: "Poor sleep",
+  sick: "Feeling sick",
+  fine: "Ready to run",
   medical: "This is not a diagnosis. See a clinician if you are worried.",
   held: "Today stays as written.",
+  refused: "This session is already at its lightest version — staying as written.",
   offerPlain: "You can move this session.",
+  reset: "Reset to original",
   failed: "That could not be saved.",
 } as const;
 
@@ -28,11 +30,20 @@ const SMALLER = "smaller_race";
 
 type Answer = (typeof ANSWERS)[number];
 
-type Offer = { day_of_week?: string } | null | undefined;
+type Offer = { day_of_week?: string; to?: string } | null | undefined;
+
+type Stored = {
+  answer?: string | null;
+  template_id?: string | null;
+  from_template?: string | null;
+  reason_code?: string | null;
+} | null;
 
 type CheckBody = {
   pace_line?: string | null;
   reason_code?: string;
+  template_id?: string | null;
+  from_template?: string | null;
   offer?: Offer;
 };
 
@@ -70,6 +81,11 @@ function blocked(reasonCodes: string[] | undefined, templateId: string | undefin
   return codes.includes(LOCK) || codes.includes(SMALLER);
 }
 
+function easedLine(body: CheckBody): string {
+  const title = body.template_id || "today";
+  return `Stepped today down one level: ${title}`;
+}
+
 export function QuickCheck({
   date,
   today,
@@ -77,7 +93,9 @@ export function QuickCheck({
   templateId,
   reasonCodes,
   race,
+  stored,
   onPace,
+  onReload,
 }: {
   date: string;
   today: string;
@@ -85,34 +103,87 @@ export function QuickCheck({
   templateId?: string;
   reasonCodes?: string[];
   race?: boolean;
+  stored?: Stored;
   onPace: (line: string | null) => void;
+  onReload?: () => void;
 }) {
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState("");
   const [error, setError] = useState("");
+  const [picked, setPicked] = useState<Answer | "">("");
+  const [offer, setOffer] = useState<Offer>(null);
   const open =
     quality &&
     sameDay(date, today) &&
     !blocked(reasonCodes, templateId, race === true) &&
     !previewing();
+
   if (!open) return null;
+  const storedAnswer = stored?.answer;
+  const shownPicked = picked || (storedAnswer === "legs" || storedAnswer === "sleep" || storedAnswer === "sick" || storedAnswer === "fine" ? storedAnswer : "");
+  const shownNote =
+    note ||
+    (shownPicked === "legs" || shownPicked === "sleep"
+      ? `Stepped today down one level: ${stored?.template_id || templateId || "today"}`
+      : shownPicked === "fine"
+        ? QUICK_CHECK_COPY.held
+        : "");
 
   async function choose(answer: Answer) {
     if (busy || previewing()) return;
     setBusy(true);
     setError("");
+    setOffer(null);
     try {
       const body = (await api.quickCheck(answer)) as CheckBody;
+      setPicked(answer);
       if (body.pace_line === QUICK_CHECK_PACE) {
         onPace(QUICK_CHECK_PACE);
-        setNote("");
+        setNote(easedLine(body));
       } else if (body.reason_code === "quick_check_sick") {
         onPace(null);
+        setOffer(body.offer ?? null);
         setNote(offerSentence(body.offer?.day_of_week));
+      } else if (body.reason_code === "quick_check_refused") {
+        onPace(null);
+        setNote(QUICK_CHECK_COPY.refused);
       } else {
         onPace(null);
         setNote(QUICK_CHECK_COPY.held);
       }
+      onReload?.();
+    } catch (caught) {
+      setError(caught instanceof ApiError ? caught.message : QUICK_CHECK_COPY.failed);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function move() {
+    if (!offer?.to || busy) return;
+    setBusy(true);
+    setError("");
+    try {
+      await api.moveDay({ date });
+      onReload?.();
+    } catch (caught) {
+      setError(caught instanceof ApiError ? caught.message : QUICK_CHECK_COPY.failed);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function reset() {
+    if (busy) return;
+    setBusy(true);
+    setError("");
+    try {
+      await api.quickCheckReset();
+      setPicked("");
+      setNote("");
+      setOffer(null);
+      onPace(null);
+      onReload?.();
     } catch (caught) {
       setError(caught instanceof ApiError ? caught.message : QUICK_CHECK_COPY.failed);
     } finally {
@@ -132,14 +203,25 @@ export function QuickCheck({
             className="rio-secondary"
             disabled={busy}
             aria-busy={busy}
+            aria-pressed={shownPicked === answer}
             onClick={() => void choose(answer)}
           >
             {QUICK_CHECK_COPY[answer]}
           </button>
         ))}
       </div>
-      <p className="rio-medical">{QUICK_CHECK_COPY.medical}</p>
-      {note ? <p className="rio-settings-note">{note}</p> : null}
+      {shownPicked === "sick" ? <p className="rio-medical">{QUICK_CHECK_COPY.medical}</p> : null}
+      {shownNote ? <p className="rio-settings-note">{shownNote}</p> : null}
+      {offer?.to ? (
+        <button type="button" className="rio-secondary" disabled={busy} onClick={() => void move()}>
+          Move session to {offer.day_of_week || "another day"}
+        </button>
+      ) : null}
+      {shownPicked ? (
+        <button type="button" className="rio-text-link" disabled={busy} onClick={() => void reset()}>
+          {QUICK_CHECK_COPY.reset}
+        </button>
+      ) : null}
       {error ? <ErrorText>{error}</ErrorText> : null}
     </section>
   );

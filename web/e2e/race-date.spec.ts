@@ -73,7 +73,7 @@ test("an unmarked season repairs on Home with no button", async ({ page }) => {
   await expect(page.getByRole("button", { name: "Fix my race date" })).toHaveCount(0);
 });
 
-test("a marked season keeps the button until it is tapped", async ({ page }) => {
+test("a marked season repairs the race date on open and keeps past weeks", async ({ page }) => {
   test.setTimeout(120_000);
   const email = `repair-mark-${Date.now()}@example.com`;
   await signedInSeason(page, email);
@@ -84,11 +84,6 @@ test("a marked season keeps the button until it is tapped", async ({ page }) => 
     (session: { week_number?: number; day_of_week?: string }) => session.week_number === 1 && session.day_of_week === "Tuesday",
   );
   await page.goto("/home");
-  const button = page.getByRole("button", { name: "Fix my race date" });
-  await expect(button).toBeVisible();
-  await expect(page.getByText("Past weeks stay as they are.")).toBeVisible();
-  await expect(page.getByText("Your race date is 19 March 2027.")).toHaveCount(0);
-  await button.click();
   await expect(page.getByText("Your race date is 19 March 2027. The 800 sits on that day.")).toBeVisible();
   await expect(page.getByText("show up fresh on 19 March 2027.")).toBeVisible();
   await expect(page.getByRole("button", { name: "Fix my race date" })).toHaveCount(0);

@@ -9,11 +9,11 @@ const activity = readFileSync(new URL("../components/ActivityView.tsx", import.m
 test("Settings tabs hide Connections until Intervals is configured", () => {
   assert.deepEqual(
     settingsTabs(false).map((tab) => tab.label),
-    ["Account", "Training & logging", "Data & privacy"],
+    ["Profile", "Account", "Training & logging", "Data & privacy"],
   );
   assert.deepEqual(
     settingsTabs(true).map((tab) => tab.label),
-    ["Account", "Training & logging", "Connections", "Data & privacy"],
+    ["Profile", "Account", "Training & logging", "Connections", "Data & privacy"],
   );
 });
 
@@ -24,6 +24,7 @@ test("old Settings hashes open the matching tab", () => {
   assert.equal(tabFromHash("#toc-intervals", false), "account");
   assert.equal(tabFromHash("#toc-danger-zone", false), "data");
   assert.equal(tabFromHash("", false), "account");
+  assert.equal(tabFromHash("#toc-profile", false), "profile");
   assert.equal(sectionFromHash("#toc-logging"), "toc-logging");
   assert.equal(tabHash("training"), "toc-logging");
 });

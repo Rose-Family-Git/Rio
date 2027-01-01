@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { ApiError, api } from "@/lib/api";
 import { destinationAfterSignIn } from "@/lib/enter";
 import { USERNAME_HINT, usernameProblem } from "@/lib/username";
@@ -30,9 +30,24 @@ export function UsernameFinish({ leaveHref }: { leaveHref?: string }) {
 function UsernameForm({ leaveHref }: { leaveHref?: string }) {
   const router = useRouter();
   const { athlete, refresh } = useAuth();
-  const [username, setUsername] = useState("");
+  const [draft, setDraft] = useState<string | null>(null);
+  const [fetched, setFetched] = useState("");
+  const username = draft ?? (String(athlete?.username || "").trim() || fetched);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    if (String(athlete?.username || "").trim()) return;
+    let live = true;
+    void api.username().then((state) => {
+      if (!live) return;
+      setFetched(String(state.username || "").trim());
+    }).catch(() => undefined);
+    return () => {
+      live = false;
+    };
+  }, [athlete?.username]);
+
   if (needsTerms(athlete)) {
     return <TermsGate lede="Agree first. The username step comes after." onAccepted={() => void refresh()} />;
   }
@@ -48,7 +63,9 @@ function UsernameForm({ leaveHref }: { leaveHref?: string }) {
     setError("");
     try {
       await api.saveUsername(username.trim());
-      if (athlete) router.replace(await destinationAfterSignIn(athlete));
+      await refresh();
+      if (leaveHref) router.replace(leaveHref);
+      else if (athlete) router.replace(await destinationAfterSignIn(athlete));
       else router.replace("/home");
     } catch (caught) {
       setError(caught instanceof ApiError ? caught.message : "That username is not available.");
@@ -68,7 +85,7 @@ function UsernameForm({ leaveHref }: { leaveHref?: string }) {
         </header>
       ) : null}
       <div className="rio-auth-card">
-        <header className="rio-hero rio-auth-hero">
+        <header className="rio-auth-hero">
           <p className="rio-synthetic">RIO</p>
           <h1>Pick a username</h1>
           <p className="rio-range">This is the name that shows. Your account name is not shown.</p>
@@ -81,7 +98,7 @@ function UsernameForm({ leaveHref }: { leaveHref?: string }) {
             name="username"
             autoComplete="username"
             value={username}
-            onChange={(event) => setUsername(event.target.value)}
+            onChange={(event) => setDraft(event.target.value)}
           />
           <p className="rio-field-hint">{USERNAME_HINT}</p>
           <button className="rio-primary" type="submit" disabled={busy}>

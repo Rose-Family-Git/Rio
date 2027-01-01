@@ -6494,14 +6494,14 @@ def page_creators() -> None:
             f'<source srcset="{stem}-800.jpg 800w, {photo} 1600w" '
             'sizes="(max-width: 1200px) 100vw, 1200px">'
             f'<img src="{photo}" width="1600" height="900" '
-            'alt="Chase Rose exploding out of the starting blocks.">'
+            'alt="Chase Rose in a black suit and bow tie on a boat at night, with the San Francisco skyline and Bay Bridge behind him.">'
             "</picture>"
             "</figure>"
         )
     paragraphs = (
-        "I'm Chase Rose, a senior at Bentley Upper School in Lafayette, California. I love playing soccer and running track.",
-        "The school is small, about 300 students, and there is no track to train on. Over the past few years, I've grown into the 800. Last spring, I started training for it on my own.",
-        "That season, I got a patellar tendon injury from overtraining and too much mileage. Nothing told me when the work had stopped helping. That's why I built RIO. The plan adjusts to what you actually run instead of pushing you past it.",
+        "I'm Chase Rose. I run the 800m, play soccer, and I'm a senior at Bentley Upper School in Lafayette, California.",
+        "Bentley is tiny, around 300 students, with no track of its own, so I ended up coaching myself. Last spring that caught up with me. I kept stacking mileage until my patellar tendon gave out, and nothing along the way warned me I'd crossed the line from helping to hurting.",
+        "RIO is the tool I wish I'd had. It builds your season from your own 800 times and your race date, then adjusts to what you actually run so it never pushes you past it. I use it for my own training, working from 2:02.9 toward 1:55.",
     )
     body = "".join(f'<p class="rio-creator-bio">{_esc(part)}</p>' for part in paragraphs)
     kept = "".join(

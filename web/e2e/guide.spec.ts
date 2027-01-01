@@ -57,8 +57,7 @@ test("the guide explains the season in plain words and stays free of photos", as
   await page.goto("/guide");
   await expect(page.getByRole("heading", { name: GUIDE_TITLE, exact: true })).toBeVisible();
   await expect(page.getByRole("navigation", { name: "Pages" }).getByRole("link", { name: "More" })).toHaveAttribute("aria-current", "page");
-  await expect(page.getByRole("navigation", { name: "More" }).getByRole("link", { name: "Guide" })).toHaveAttribute("href", "/guide");
-  await expect(page.getByRole("navigation", { name: "More" }).getByRole("link", { name: "Guide" })).toHaveAttribute("aria-current", "page");
+  await expect(page.getByRole("navigation", { name: "More" })).toHaveCount(0);
   const contents = page.getByRole("navigation", { name: "Guide sections" });
   await expect(contents.getByRole("link", { name: "Getting started" })).toHaveAttribute("href", "#getting-started");
   await expect(contents.getByRole("link", { name: "Today's workout" })).toHaveAttribute("href", "#today");

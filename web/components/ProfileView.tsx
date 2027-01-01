@@ -19,7 +19,8 @@ import {
 } from "@/lib/profile";
 import { useLoadDeadline } from "@/lib/skeleton";
 import type { ProfileResponse } from "@/lib/types";
-import { numericInputMode, sanitizeNumeric } from "@/lib/numeric-input";
+import { numericInputMode } from "@/lib/numeric-input";
+import { formatInputValue } from "@/lib/formatted-input";
 import { ErrorText, LoadError } from "./ErrorText";
 import "./vis-15.css";
 import { SaveLabel } from "./present/SaveLabel";
@@ -37,7 +38,8 @@ import {
 
 type Mode = "loading" | "ready" | "error";
 
-export function ProfileView() {
+export function ProfileView({ embedded = false }: { embedded?: boolean }) {
+  if (embedded) return <ProfileBody embedded />;
   return (
     <RequireUser title="Profile" pageClass="page-profile">
       <ProfileBody />
@@ -45,7 +47,7 @@ export function ProfileView() {
   );
 }
 
-function ProfileBody() {
+function ProfileBody({ embedded = false }: { embedded?: boolean }) {
   const { athlete, refresh } = useAuth();
   const [mode, setMode] = useState<Mode>("loading");
   const [profile, setProfile] = useState<ProfileResponse | null>(null);
@@ -205,13 +207,17 @@ function ProfileBody() {
   }
 
   return (
-    <div className={compact ? `page-profile rio-v3 ${VIS15} is-compact` : `page-profile rio-v3 ${VIS15}`}>
-      <Nav />
+    <div className={embedded ? `page-profile rio-v3 ${VIS15} rio-settings-profile` : compact ? `page-profile rio-v3 ${VIS15} is-compact` : `page-profile rio-v3 ${VIS15}`} id="toc-profile">
+      {embedded ? null : <Nav />}
       <main className={rise ? "rio-stagger" : undefined}>
+        {embedded ? (
+          failed ? <LoadError message={problem} onRetry={() => setAttempt((value) => value + 1)} /> : null
+        ) : (
         <header className="rio-hero">
           <h1>Profile</h1>
           {failed ? <LoadError message={problem} onRetry={() => setAttempt((value) => value + 1)} /> : null}
         </header>
+        )}
         {mode === "loading" ? <p className="rio-wait">Loading</p> : null}
         {mode !== "loading" ? (
           <>
@@ -249,7 +255,7 @@ function ProfileBody() {
                   value={pace}
                   placeholder="7:25"
                   inputMode={numericInputMode("clock")}
-                  onChange={(event) => setPace(sanitizeNumeric(event.target.value, "clock"))}
+                  onChange={(event) => setPace(formatInputValue(event.target.value, "pace"))}
                 />
               </label>
               <p className="rio-easy-hint">Minutes and seconds, like 7:25.</p>
@@ -273,7 +279,7 @@ function ProfileBody() {
                   placeholder={usualLongPlaceholder(usualUnits)}
                   readOnly={usualLocked}
                   aria-readonly={usualLocked}
-                  onChange={(event) => setUsual(sanitizeNumeric(event.target.value, "decimal"))}
+                  onChange={(event) => setUsual(formatInputValue(event.target.value, "decimal"))}
                 />
               </label>
               <p className="rio-easy-hint">{USUAL_LONG_HELP}</p>
@@ -313,7 +319,7 @@ function ProfileBody() {
                         value={goal}
                         placeholder="1:58.0"
                         inputMode={numericInputMode("clock")}
-                        onChange={(event) => setGoal(sanitizeNumeric(event.target.value, "clock"))}
+                        onChange={(event) => setGoal(formatInputValue(event.target.value, "race800"))}
                       />
                     </label>
                     <p className="rio-profile-hint">Minutes, seconds, and tenths, like 1:58.0.</p>
@@ -341,7 +347,7 @@ function ProfileBody() {
             ) : null}
           </>
         ) : null}
-        <Footer page="profile" />
+        {embedded ? null : <Footer page="profile" />}
       </main>
     </div>
   );

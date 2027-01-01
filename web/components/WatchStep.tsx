@@ -1,6 +1,6 @@
 "use client";
 
-import { notFound, useRouter } from "next/navigation";
+import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { useAuth } from "@/lib/auth";
 import { WATCH_BRANDS } from "@/lib/watch-brands";
@@ -41,7 +41,6 @@ export function WatchStep() {
     if (gate === "sign-in") router.replace(SIGN_IN_HREF);
   }, [gate, router]);
 
-  if (gate === "missing") notFound();
   if (gate !== "show" || !athlete) return <PageSkeleton pageClass="page-plain page-watch" />;
   return <WatchChooser athleteId={athlete.id} />;
 }

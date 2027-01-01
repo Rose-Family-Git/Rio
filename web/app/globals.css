@@ -485,8 +485,15 @@ summary:focus-visible,
   background: var(--nav);
   border: 1px solid var(--nav-line);
   border-radius: var(--radius-card);
+  opacity: 1;
 }
 .rio-overflow.is-open .rio-overflow-panel { display: flex; }
+.rio-overflow-panel .rio-account-name {
+  margin: 0;
+  padding: 8px 12px;
+  color: var(--on-nav);
+  font-weight: 600;
+}
 .rio-overflow-panel .rio-start-session,
 .rio-overflow-panel .rio-logout,
 .rio-overflow-panel .rio-account-link {
@@ -3323,7 +3330,9 @@ button.rio-text-link:disabled {
 .page-creators .rio-creator-photo img { display: block; width: 100%; height: 100%; }
 .page-creators .rio-creator-photo img {
   object-fit: cover;
-  object-position: center 32%;
+  object-position: center top;
+  aspect-ratio: 4 / 5;
+  height: auto;
   border-radius: var(--radius-card);
 }
 .page-creators .rio-creator { padding: 3.2px 0 6.4px; }

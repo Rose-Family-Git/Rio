@@ -14,11 +14,13 @@ test("signed-out nav is complete at 1280px and compact at 375px", async ({ page 
     await page.setViewportSize({ width: 1280, height: 800 });
     await page.goto(path);
     const header = page.locator("header.rio-public-top");
-    await expect(header.getByRole("link", { name: "800m Splits" })).toBeVisible();
+    await expect(header.getByRole("link", { name: "How it works" })).toBeVisible();
     await expect(header.getByRole("link", { name: "For Coaches" })).toBeVisible();
     await expect(header.getByRole("link", { name: "About" })).toBeVisible();
     await expect(header.getByRole("link", { name: "Log in" })).toBeVisible();
-    await expect(header.getByRole("link", { name: "Get started" })).toHaveCount(0);
+    await expect(header.getByRole("link", { name: "800m Splits" })).toHaveCount(0);
+    if (path === "/") await expect(header.getByRole("link", { name: "Get started" })).toHaveCount(0);
+    else await expect(header.getByRole("link", { name: "Get started" })).toBeVisible();
     await expect(header.getByRole("link", { name: "Reviews" })).toHaveCount(0);
     if (path === "/") {
       await expect(header.getByRole("link", { name: "RIO", exact: true })).toHaveCount(0);
@@ -32,7 +34,7 @@ test("signed-out nav is complete at 1280px and compact at 375px", async ({ page 
     const menu = page.getByRole("button", { name: "Menu" });
     await expect(menu).toBeVisible();
     await menu.click();
-    await expect(page.getByRole("link", { name: "800m Splits" }).first()).toBeVisible();
+    await expect(page.getByRole("link", { name: "How it works" }).first()).toBeVisible();
     await expect(page.getByRole("link", { name: "For Coaches" }).first()).toBeVisible();
     await expect(page.getByRole("link", { name: "About" }).first()).toBeVisible();
     await expect(page.getByRole("link", { name: "Log in" }).first()).toBeVisible();
@@ -45,8 +47,8 @@ test("signed-out nav is complete at 1280px and compact at 375px", async ({ page 
 test("nav links land on the named pages", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto("/");
-  await page.locator("header.rio-public-top").getByRole("link", { name: "800m Splits" }).click();
-  await expect(page).toHaveURL(/\/tools\/800$/);
+  await page.locator("header.rio-public-top").getByRole("link", { name: "How it works" }).click();
+  await expect(page).toHaveURL(/\/#start-the-season$/);
   await page.locator("header.rio-public-top").getByRole("link", { name: "For Coaches" }).click();
   await expect(page).toHaveURL(/\/for-coaches$/);
   await page.locator("header.rio-public-top").getByRole("link", { name: "About" }).click();

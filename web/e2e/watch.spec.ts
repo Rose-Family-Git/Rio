@@ -131,10 +131,10 @@ test("no watch opens Logging and does not connect", async ({ page }) => {
   expect(seen).toBe("1");
 });
 
-test("a closed guard has no watch page", async ({ page }) => {
+test("a closed guard sends the watch step to easy pace", async ({ page }) => {
   await install(page, { intervals: "closed" });
   await page.goto("/watch");
-  await expect(page.getByRole("heading", { name: "Page not found" })).toBeVisible();
+  await expect(page).toHaveURL(/\/easy-pace$/);
   await expect(page.getByRole("heading", { name: "Which watch?" })).toHaveCount(0);
 });
 

@@ -4,7 +4,7 @@ import { usePathname } from "next/navigation";
 import { createContext, Suspense, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { api, clearClientSession, forgetReads, refreshSession, type SessionView } from "./api";
 import { isTool800Path } from "./tool-800";
-import { SKELETON_MAX_MS } from "./skeleton";
+import { AUTH_HARD_TIMEOUT_MS } from "./skeleton";
 import { clearTermsRequired, subscribeTermsRequired, termsAreRequired } from "./terms-flag";
 import type { Athlete } from "./types";
 
@@ -27,7 +27,7 @@ function probeWithCeiling(): Promise<SessionView> {
       if (settled) return;
       settled = true;
       resolve({ athlete: null, status: "unreachable" });
-    }, SKELETON_MAX_MS);
+    }, AUTH_HARD_TIMEOUT_MS);
     void refreshSession().then((next) => {
       if (settled) return;
       settled = true;
@@ -51,30 +51,13 @@ function SessionProbe({
   refresh: () => Promise<Athlete | null>;
 }) {
   const pathname = usePathname();
+  const started = useRef(false);
+  const skippedTool = useRef(false);
+  const liveRef = useRef(true);
+  const timerRef = useRef(0);
 
   useEffect(() => {
-    // The free 800 table sends nothing. Skip the session read on that page.
-    if (isTool800Path(pathname)) return;
-    // The cookie lives on the API host, so the session is read in the browser.
-    // A free Render wake can outlast one attempt. Retry once before staying on the wake screen.
-    // A later refresh() bumps the generation so this read cannot overwrite a Google return.
-    let live = true;
-    let timer = 0;
-    let tries = 0;
-    const id = ++generationRef.current;
-    const run = () => {
-      void probeWithCeiling().then((next) => {
-        if (!live || id !== generationRef.current) return;
-        if (next.status === "unreachable" && tries < 1) {
-          tries += 1;
-          applySession(null, "unreachable");
-          timer = window.setTimeout(run, 2000);
-          return;
-        }
-        applySession(next.athlete, next.status);
-      });
-    };
-    run();
+    liveRef.current = true;
     const onShow = (event: PageTransitionEvent) => {
       if (!event.persisted) return;
       if (isTool800Path(window.location.pathname)) return;
@@ -85,11 +68,43 @@ function SessionProbe({
     };
     window.addEventListener("pageshow", onShow);
     return () => {
-      live = false;
-      window.clearTimeout(timer);
+      liveRef.current = false;
+      window.clearTimeout(timerRef.current);
       window.removeEventListener("pageshow", onShow);
     };
+  }, [refresh, applySession]);
+
+  useEffect(() => {
+    // The free 800 table sends nothing. Skip the session read on that page.
+    if (isTool800Path(pathname)) {
+      skippedTool.current = true;
+      return;
+    }
+    if (started.current && !skippedTool.current) return;
+    started.current = true;
+    skippedTool.current = false;
+    // The cookie lives on the API host, so the session is read in the browser.
+    // A free Render wake can outlast one attempt. Retry once before staying on the wake screen.
+    // A later refresh() bumps the generation so this read cannot overwrite a Google return.
+    // Pathname changes must not abort this first read: a cleanup on navigation
+    // left signed-in pages on the skeleton.
+    let tries = 0;
+    const id = ++generationRef.current;
+    const run = () => {
+      void probeWithCeiling().then((next) => {
+        if (!liveRef.current || id !== generationRef.current) return;
+        if (next.status === "unreachable" && tries < 1) {
+          tries += 1;
+          applySession(null, "unreachable");
+          timerRef.current = window.setTimeout(run, 2000);
+          return;
+        }
+        applySession(next.athlete, next.status);
+      });
+    };
+    run();
   }, [pathname, generationRef, refresh, applySession]);
+
 
   return null;
 }

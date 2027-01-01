@@ -28,8 +28,9 @@ import { homeGreeting, homePlanTitle } from "@/lib/home-name";
 import { isPromptSource, type PromptSource } from "@/lib/review-prompt";
 import { useReviewsEnabled } from "@/lib/reviews-flag";
 import { postelOutbound } from "@/lib/postel-time";
-import { numericInputMode, sanitizeNumeric } from "@/lib/numeric-input";
-import { useLoadDeadline } from "@/lib/skeleton";
+import { numericInputMode } from "@/lib/numeric-input";
+import { formatInputValue } from "@/lib/formatted-input";
+import { AUTH_HARD_TIMEOUT_MS, AUTH_WAKE_HINT_MS, AUTH_WAKE_PAGE, useLoadDeadline, useSlowFlag } from "@/lib/skeleton";
 import type { HomeResponse, WorkoutCard } from "@/lib/types";
 import { ErrorText } from "./ErrorText";
 import { PurposeTag } from "./PurposeTag";
@@ -169,7 +170,8 @@ function HomeBody({ reviewsOn }: { reviewsOn: boolean }) {
   const expire = useCallback(() => {
     setError("Home could not be loaded.");
   }, []);
-  useLoadDeadline(waiting, expire);
+  const waking = useSlowFlag(waiting, AUTH_WAKE_HINT_MS);
+  useLoadDeadline(waiting, expire, AUTH_HARD_TIMEOUT_MS);
 
   useEffect(() => {
     let live = true;
@@ -296,7 +298,10 @@ function HomeBody({ reviewsOn }: { reviewsOn: boolean }) {
         ) : null}
         {/* The heart-rate card is part of this first paint, so Home keeps its place. */}
         {!linkProblem && !error && !(home && prompt !== "pending" && reviewPrompt !== "pending") ? (
-          <SkeletonBlocks variant="home" />
+          <>
+            {waking ? <p className="rio-wait">{AUTH_WAKE_PAGE}</p> : null}
+            <SkeletonBlocks variant="home" />
+          </>
         ) : null}
         {home && prompt !== "pending" && reviewPrompt !== "pending" && !linkProblem ? (
           <div className="rio-home-stack">
@@ -419,7 +424,7 @@ function HomeMain({
             <div className="rio-hero-goal">
               <h1 className="rio-display">{headline(season.view.days_remaining, season.inputs.goal_time)}</h1>
               {readOnly ? null : (
-                <Link className="rio-edit-goal" href="/profile#profile-goal">
+                <Link className="rio-edit-goal" href="/settings#toc-profile">
                   Edit goal
                 </Link>
               )}
@@ -841,7 +846,7 @@ function Watchless({
       {open ? (
         <>
           <label htmlFor="done-time">Time</label>
-          <input id="done-time" placeholder="1:12.4" inputMode={numericInputMode("clock")} value={time} onChange={(event) => setTime(sanitizeNumeric(event.target.value, "clock"))} />
+          <input id="done-time" placeholder="1:12.4" inputMode={numericInputMode("clock")} value={time} onChange={(event) => setTime(formatInputValue(event.target.value, "repClock"))} />
           <p className="rio-settings-note">Optional. One clock time, like 1:12.4. Leave it blank to finish without one.</p>
         </>
       ) : null}

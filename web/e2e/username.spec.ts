@@ -78,14 +78,14 @@ test("create account ends with a username field", async ({ page }) => {
   await page.getByLabel("Password", { exact: true }).fill("correct-horse");
   await page.getByRole("button", { name: "Create account" }).click();
   await expect(page.getByText("Use 1 to 40 letters and digits, and include a letter.")).toBeVisible();
-  await expect(page.getByText("Ada Lovelace")).toHaveCount(0);
+  await expect(page.locator("main").getByText("Ada Lovelace")).toHaveCount(0);
 });
 
 test("settings asks for a username and then holds it for 30 days", async ({ page }) => {
   await install(page);
   await page.goto("/settings");
   await expect(page.getByText("Pick a username")).toBeVisible();
-  await expect(page.getByText("Ada Lovelace")).toHaveCount(0);
+  await expect(page.locator("main").getByText("Ada Lovelace")).toHaveCount(0);
   await page.locator("#settings-username").fill("rio");
   await page.locator("#settings-username").blur();
   await expect(page.getByText("That username is not available.")).toBeVisible();
@@ -108,6 +108,6 @@ test("a new google account ends on the username page", async ({ page }) => {
   });
   await page.goto("/auth/callback?code=abc&flow=flow");
   await expect(page.getByRole("heading", { name: "Pick a username" })).toBeVisible();
-  await expect(page.getByText("Ada Lovelace")).toHaveCount(0);
+  await expect(page.locator("main").getByText("Ada Lovelace")).toHaveCount(0);
   await expect(page.getByText("Your account name is not shown.")).toBeVisible();
 });

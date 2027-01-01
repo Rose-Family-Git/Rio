@@ -292,7 +292,7 @@ def test_rendered_about_and_creators_text_matches_streamlit() -> None:
         raise AssertionError("About is using the wrong photo")
     if about_css.index("/photos/about") > about_css.index(".page-creators .rio-hero"):
         raise AssertionError("the About photo is not on the About banner")
-    if "/photos/chase-blocks" not in creators_view or "/photos/about" in creators_view:
+    if "/photos/chase-prom" not in creators_view or "/photos/about" in creators_view:
         raise AssertionError("Creators is using the wrong photo")
     if "Photo by" in creators_view:
         raise AssertionError("Creators gained a photo credit")

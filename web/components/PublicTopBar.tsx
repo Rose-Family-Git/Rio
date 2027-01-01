@@ -5,7 +5,7 @@ import { useEffect, useId, useRef, useState } from "react";
 import "./public-top-bar.css";
 
 const LINKS = [
-  { href: "/tools/800", label: "800m Splits" },
+  { href: "/#start-the-season", label: "How it works" },
   { href: "/for-coaches", label: "For Coaches" },
   { href: "/about", label: "About" },
 ] as const;
@@ -63,6 +63,11 @@ export function PublicTopBar({
         <Link className="rio-public-top-login" href={loginHref}>
           Log in
         </Link>
+        {variant === "public" ? (
+          <Link className="rio-public-top-get" href="/create-account">
+            Get started
+          </Link>
+        ) : null}
         <button
           type="button"
           className="rio-public-top-menu"
@@ -88,6 +93,11 @@ export function PublicTopBar({
         <Link href={loginHref} onClick={close}>
           Log in
         </Link>
+        {variant === "public" ? (
+          <Link href="/create-account" onClick={close}>
+            Get started
+          </Link>
+        ) : null}
       </div>
     </header>
   );

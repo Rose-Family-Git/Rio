@@ -47,8 +47,9 @@ export function SignedOutNav({
           RIO
         </Link>
         <nav className="rio-signed-out-desktop" aria-label="Signed out">
-          <Link href="/tools/800">800m Splits</Link>
+          <Link href="/#start-the-season">How it works</Link>
           <Link href="/for-coaches">For Coaches</Link>
+          <Link href="/about">About</Link>
           {showReviews ? <PublicReviewsLink /> : null}
           <Link className="rio-signed-out-login" href={loginHref}>
             Log in
@@ -76,11 +77,14 @@ export function SignedOutNav({
         </div>
       </div>
       <div id={menuId} className="rio-signed-out-panel" hidden={!open}>
-        <Link href="/tools/800" onClick={close}>
-          800m Splits
+        <Link href="/#start-the-season" onClick={close}>
+          How it works
         </Link>
         <Link href="/for-coaches" onClick={close}>
           For Coaches
+        </Link>
+        <Link href="/about" onClick={close}>
+          About
         </Link>
         {showReviews ? <PublicReviewsLink /> : null}
         <Link className="rio-signed-out-login" href={loginHref} onClick={close}>

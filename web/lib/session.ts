@@ -186,6 +186,16 @@ export function sessionHref(next: string | null | undefined): string {
   return "/session";
 }
 
+/** When Start session opens tomorrow, name that day. */
+export function tomorrowLabel(today: string, day: string): string {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(today) || !/^\d{4}-\d{2}-\d{2}$/.test(day)) return "";
+  const start = Date.parse(`${today}T00:00:00Z`);
+  const next = Date.parse(`${day}T00:00:00Z`);
+  if (!Number.isFinite(start) || !Number.isFinite(next) || next - start !== 86_400_000) return "";
+  const weekday = weekdayName(day);
+  return weekday ? `Tomorrow · ${weekday}` : "";
+}
+
 const ISO_DAY = /^\d{4}-\d{2}-\d{2}$/;
 
 /** Weekday and date from the URL, before the session request returns. */

@@ -190,6 +190,47 @@
   }
 }
 
+/* Signed-in About matches More: dark hero, paper cards, dark ink. */
+.page-about.page-about-app .rio-hero {
+  background: var(--nav);
+  color: var(--on-nav);
+  margin: 0 calc(-1 * var(--gutter));
+  padding: 44.48px var(--gutter) 35.2px;
+}
+.page-about.page-about-app .rio-hero h1 {
+  margin: 1.6px 0 0;
+  color: var(--on-nav);
+  font-family: var(--display);
+  font-weight: 800;
+  font-size: var(--fs-hero);
+  letter-spacing: -0.04em;
+  line-height: 0.92;
+  max-width: 16ch;
+}
+.page-about.page-about-app .rio-card {
+  margin-top: 0;
+  padding: 35.2px 0 22.4px;
+  background: transparent;
+  border: none;
+  border-radius: 0;
+  border-top: 1px solid var(--line);
+}
+.page-about.page-about-app .rio-mark-label,
+.page-about.page-about-app .rio-note,
+.page-about.page-about-app .rio-prose,
+.page-about.page-about-app .rio-k,
+.page-about.page-about-app .rio-v {
+  color: var(--ink);
+}
+.page-about.page-about-app .rio-mark-label {
+  color: var(--ink-2);
+}
+.page-about.page-about-app .rio-photo-credit,
+.page-about.page-about-app .rio-contact,
+.page-about.page-about-app .rio-legal-links a {
+  color: var(--ink-2);
+}
+
 @media (max-width: 767px) {
   .page-about.rio-public-page main {
     padding: 16px 0 48px;

@@ -1,6 +1,6 @@
 # test_race_repair.py — stored seasons whose 800 is not on the goal date.
 
-"""An unmarked season is repaired on open. A marked season waits for the button.
+"""An open season is repaired when the 800 is off the goal date, including a marked season.
 
 The repair keeps weeks before today, aside from the race itself. Home shows
 the notice for 14 days. No model, and no score, probability, or readiness key.
@@ -232,40 +232,44 @@ def test_a_marked_season_waits_for_the_button_and_keeps_past_weeks() -> None:
     if home.status_code != 200:
         raise AssertionError(home.text)
     body = home.json()
-    if _races(_row(directory)["plan"])[0]["date"] != "2027-03-20":
-        raise AssertionError("a marked season changed on open")
-    notice = body["race_date"]
-    if notice["fix"] is not True or notice["fix_label"] != "Fix my race date" or notice["notice"] is not None:
-        raise AssertionError(notice)
-    if "Past weeks stay" not in notice["fix_detail"]:
-        raise AssertionError(notice["fix_detail"])
-    saved = client.post(
-        "/seasons/current/race-date",
-        json={},
-        headers={"If-Match": body["season"]["digest"]},
-    )
-    if saved.status_code != 200 or saved.json().get("committed") is not True:
-        raise AssertionError(saved.text)
-    plan = saved.json()["plan"]
+    plan = _row(directory)["plan"]
     races = _races(plan)
     if len(races) != 1 or races[0]["date"] != "2027-03-19":
         raise AssertionError(races)
-    if saved.json()["inputs"]["goal_time"] != "1:55.0":
-        raise AssertionError(saved.json()["inputs"])
-    if "1:55.0" not in races[0]["target_outcome"]:
-        raise AssertionError(races[0]["target_outcome"])
     today = body["today"]
     if _past(plan, today) != _past(before, today):
         raise AssertionError("a past week changed")
-    opened = client.get("/home")
+    notice = body["race_date"]
+    if notice["fix"] is not False or "19 March 2027" not in (notice["notice"] or ""):
+        raise AssertionError(notice)
+    _forbidden(body)
+
+
+def test_a_marked_season_repairs_a_thursday_goal_and_keeps_past_weeks() -> None:
+    directory = MemoryDirectory()
+    client = _sign_up(directory)
+    _generate(client)
+    row = _row(directory)
+    row["marks"] = {1: "on_track"}
+    row["goal_date"] = "2027-03-18"
+    before = deepcopy(row["plan"])
+    home = client.get("/home")
+    if home.status_code != 200:
+        raise AssertionError(home.text)
+    plan = _row(directory)["plan"]
+    races = _races(plan)
+    if len(races) != 1 or races[0]["date"] != "2027-03-18" or races[0]["day_of_week"] != "Thursday":
+        raise AssertionError(races)
+    today = home.json()["today"]
+    if _past(plan, today) != _past(before, today):
+        raise AssertionError("a past week changed")
+    opened = client.get("/plan")
     if opened.status_code != 200:
         raise AssertionError(opened.text)
-    after = opened.json()["race_date"]
-    if after["fix"] is not False or "19 March 2027" not in (after["notice"] or ""):
-        raise AssertionError(after)
-    if "fresh on 19 March 2027" not in (after["taper"] or ""):
-        raise AssertionError(after)
-    _forbidden(saved.json())
+    weeks = opened.json()["weeks"]
+    if not weeks or weeks[-1]["week"] < 1:
+        raise AssertionError(weeks)
+    _forbidden(opened.json())
 
 
 def test_a_different_goal_time_does_not_move_the_race() -> None:
@@ -284,14 +288,15 @@ def test_a_different_goal_time_does_not_move_the_race() -> None:
     if refused.status_code != 200 or refused.json().get("committed") is not True:
         raise AssertionError(refused.text)
     races = _races(refused.json()["plan"])
-    if len(races) != 1 or races[0]["date"] != "2027-03-20":
+    if len(races) != 1 or races[0]["date"] != "2027-03-19":
         raise AssertionError(races)
     if "race_adjustment_bound" not in races[0]["reason_codes"]:
         raise AssertionError(races[0]["reason_codes"])
     if refused.json()["inputs"]["goal_time"] != "1:55.0":
         raise AssertionError(refused.json()["inputs"])
-    if client.get("/home").json()["race_date"]["notice"] is not None:
-        raise AssertionError("a refused repair showed the notice")
+    notice = client.get("/home").json()["race_date"]["notice"]
+    if notice is None or "19 March 2027" not in notice:
+        raise AssertionError(notice)
 
 
 def test_a_local_unmarked_season_is_repaired_on_open(tmp_path: Path) -> None:

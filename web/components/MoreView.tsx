@@ -33,9 +33,9 @@ function MoreBody({ reviewsOn }: { reviewsOn: boolean }) {
     ? [{ href: "/team", label: "Team", blurb: "Your athletes, sessions, and team notes." }, ...listed]
     : teamsEnabled() && athlete?.role !== "coach"
       ? [
-          ...listed.slice(0, 4),
+          ...listed.slice(0, 3),
           { href: "/coach-signup", label: "Coach sign-up", blurb: "Apply to coach. An admin reviews the request." },
-          ...listed.slice(4),
+          ...listed.slice(3),
         ]
       : listed;
   const [arm, setArm] = useState(false);
@@ -66,7 +66,7 @@ function MoreBody({ reviewsOn }: { reviewsOn: boolean }) {
       <main className={rise ? "rio-stagger" : undefined}>
         <header className="rio-hero">
           <h1>More</h1>
-          <p className="rio-range">Past seasons, your profile, settings, and help.</p>
+          <p className="rio-range">Past seasons, settings, and help.</p>
         </header>
         <div className="rio-more-list">
           {links.map((item) => (

@@ -4,7 +4,8 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { Tool800Tiles } from "@/components/Tool800Cards";
 import { parseTool800Clock, tool800RowFromTenths, type Tool800Row } from "@/lib/tool-800";
-import { numericInputMode, sanitizeNumeric } from "@/lib/numeric-input";
+import { numericInputMode } from "@/lib/numeric-input";
+import { formatInputValue } from "@/lib/formatted-input";
 
 const BAD_TIME = "Enter an 800 time from 1:30.0 through 4:10.0, with tenths if you have them.";
 
@@ -38,7 +39,7 @@ export function Tool800Lookup() {
   }
 
   useEffect(() => {
-    const typed = sanitizeNumeric(inputRef.current?.value ?? "", "clock");
+    const typed = formatInputValue(inputRef.current?.value ?? "", "race800");
     if (typed) apply(typed);
   }, []);
 
@@ -53,7 +54,7 @@ export function Tool800Lookup() {
       className="rio-tool-card-live rio-glass"
       onSubmit={(event) => {
         event.preventDefault();
-        apply(sanitizeNumeric(inputRef.current?.value ?? value, "clock"));
+        apply(formatInputValue(inputRef.current?.value ?? value, "race800"));
       }}
     >
       <h1>800 splits</h1>
@@ -68,7 +69,7 @@ export function Tool800Lookup() {
         defaultValue=""
         aria-label="Goal 800m"
         onChange={(event) => {
-          const next = sanitizeNumeric(event.target.value, "clock");
+          const next = formatInputValue(event.target.value, "race800");
           if (event.target.value !== next) event.target.value = next;
           apply(next);
         }}

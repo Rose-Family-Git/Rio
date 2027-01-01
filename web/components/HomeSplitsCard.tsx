@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { PREVIEW_BAD_TIME, goalSplitPreview, parsePreviewClock } from "@/lib/preview-800";
+import { FormattedInput } from "./FormattedInput";
 
 const DEFAULT_GOAL = "2:00.0";
 const DEFAULT_TENTHS = parsePreviewClock(DEFAULT_GOAL);
@@ -29,15 +30,13 @@ export function HomeSplitsCard() {
       <p>200m, 400m, and 600m splits for your goal 800.</p>
       <label className="rio-idea2-goal" htmlFor="home-splits-goal">
         Goal 800m
-        <input
+        <FormattedInput
           id="home-splits-goal"
-          inputMode="decimal"
-          autoComplete="off"
+          kind="race800"
           value={goal}
           aria-invalid={invalid ? true : undefined}
           aria-describedby={invalid ? "home-splits-goal-error" : undefined}
-          onChange={(event) => {
-            const next = event.target.value;
+          onValueChange={(next) => {
             setGoal(next);
             const tenths = parsePreviewClock(next);
             if (tenths != null) setSplits(goalSplitPreview(tenths));

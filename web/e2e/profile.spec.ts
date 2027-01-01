@@ -144,8 +144,8 @@ async function install(
 
 test("the four values, a saved goal, a bad time, and a new easy pace", async ({ page }) => {
   await install(page, { blank: true });
-  await page.goto("/profile");
-  await expect(page.getByRole("heading", { name: "Profile", exact: true })).toBeVisible();
+  await page.goto("/settings#toc-profile");
+  await expect(page.getByRole("tab", { name: "Profile" })).toBeVisible();
   await expect(page.getByText("SYNTHETIC")).toHaveCount(0);
   await expect(page.getByText("DEMO")).toHaveCount(0);
   await expect(page.locator("img")).toHaveCount(0);
@@ -197,7 +197,7 @@ test("the four values, a saved goal, a bad time, and a new easy pace", async ({ 
 
 test("no season shows easy pace and the way to Start", async ({ page }) => {
   await install(page, { empty: true });
-  await page.goto("/profile");
+  await page.goto("/settings#toc-profile");
   await expect(page.getByRole("heading", { name: "Your easy pace" })).toBeVisible();
   await expect(page.getByText("Saved: 7:25 per mile. You can change it here.")).toBeVisible();
   await expect(page.getByText("Generate a season on Start.")).toBeVisible();
@@ -209,8 +209,8 @@ test("no season shows easy pace and the way to Start", async ({ page }) => {
 
 test("a failed profile is the error, not a fake season", async ({ page }) => {
   await install(page, { fail: "profile <broken>" });
-  await page.goto("/profile");
-  await expect(page.getByRole("heading", { name: "Profile", exact: true })).toBeVisible();
+  await page.goto("/settings#toc-profile");
+  await expect(page.getByRole("tab", { name: "Profile" })).toBeVisible();
   await expect(page.getByText("profile <broken>")).toBeVisible();
   await expect(page.locator(".rio-error b")).toHaveCount(0);
   await expect(page.getByText("Generate a season on Start.")).toHaveCount(0);
@@ -222,25 +222,21 @@ test("the More menu lists its pages", async ({ page }) => {
   await install(page);
   await page.goto("/more");
   await expect(page.getByRole("heading", { name: "More", exact: true })).toBeVisible();
-  await expect(page.getByText("Past seasons, your profile, settings, and help.")).toBeVisible();
+  await expect(page.getByText("Past seasons, settings, and help.")).toBeVisible();
   await expect(page.getByText("Coming in the next step.")).toHaveCount(0);
   await expect(page.locator("img")).toHaveCount(0);
   const cards = page.locator(".rio-more-list");
   await expect(cards.getByText("Seasons you have already saved.")).toBeVisible();
-  await expect(cards.getByText("Your current 800, goal, and dates.")).toBeVisible();
-  await expect(cards.getByText("Name, pace, and this account.")).toBeVisible();
+  await expect(cards.getByText("Profile, pace, preferences, and account.")).toBeVisible();
   await expect(cards.getByText("How to read the plan, the phases, the 10% rule, and the week.")).toBeVisible();
   await expect(cards.getByText("What RIO is, in short.")).toBeVisible();
   await expect(cards.getByText(CREATORS_BLURB)).toBeVisible();
   await expect(cards.getByRole("link", { name: /Past seasons/ })).toHaveAttribute("href", "/past-seasons");
-  await expect(cards.getByRole("link", { name: /Profile/ })).toHaveAttribute("href", "/profile");
   await expect(cards.getByRole("link", { name: /Settings/ })).toHaveAttribute("href", "/settings");
   await expect(cards.getByRole("link", { name: /Guide/ })).toHaveAttribute("href", "/guide");
   await expect(cards.getByRole("link", { name: /^About/ })).toHaveAttribute("href", "/about");
   await expect(cards.getByRole("link", { name: /Creators/ })).toHaveAttribute("href", "/creators");
-  const sub = page.getByRole("navigation", { name: "More" });
-  await expect(sub.getByRole("link", { name: "Profile" })).toHaveAttribute("href", "/profile");
-  await expect(sub.getByRole("link", { name: "Guide" })).toHaveAttribute("href", "/guide");
+  await expect(page.getByRole("navigation", { name: "More" })).toHaveCount(0);
   await cards.getByRole("link", { name: /Past seasons/ }).click();
   await expect(page.getByRole("heading", { name: "Past seasons" })).toBeVisible();
   await expect(page.getByText("No seasons on this account.")).toBeVisible();

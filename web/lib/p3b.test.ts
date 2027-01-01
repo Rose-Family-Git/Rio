@@ -7,7 +7,7 @@ test("frequent controls are taller than the 44px hit, and the account order stay
   const nav = readFileSync(new URL("../components/Nav.tsx", import.meta.url), "utf8");
   const home = readFileSync(new URL("../components/HomeView.tsx", import.meta.url), "utf8");
 
-  assert.match(nav, /Settings[\s\S]*?Profile[\s\S]*?Start session[\s\S]*?Log out/);
+  assert.match(nav, /rio-account-name[\s\S]*?Start session[\s\S]*?Log out/);
   assert.match(css, /\.rio-overflow-panel \.rio-start-session,\s*\.rio-overflow-panel \.rio-logout,\s*\.rio-overflow-panel \.rio-account-link \{[\s\S]*?min-height: 44px/);
   assert.match(css, /\.rio-overflow-panel \.rio-start-session \{ min-height: 52px; \}/);
   assert.match(css, /\.rio-quick a\.rio-frequent \{ min-height: 52px/);

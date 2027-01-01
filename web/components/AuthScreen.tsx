@@ -32,7 +32,7 @@ import {
   SIGNING_IN_LABEL,
   isWrongPassword,
 } from "@/lib/sign-in-loading";
-import { useLoadDeadline } from "@/lib/skeleton";
+import { AUTH_HARD_TIMEOUT_MS, AUTH_WAKE_HINT, AUTH_WAKE_HINT_MS, useLoadDeadline, useSlowFlag } from "@/lib/skeleton";
 import { USERNAME_HINT, usernameProblem } from "@/lib/username";
 import { LEGAL_VERSION, TERMS_ERROR } from "@/lib/legal";
 import { TermsCheck } from "./TermsCheck";
@@ -288,7 +288,7 @@ function AuthFrame({
     <main className="auth-screen">
       <AuthBackdrop />
       <div className={cardClass ? `rio-auth-card ${cardClass}` : "rio-auth-card"} ref={cardRef}>
-        <header className="rio-hero rio-auth-hero">
+        <header className="rio-auth-hero">
           <p className="rio-synthetic">RIO</p>
           <h1>{title}</h1>
           {subtitle ? <p className="rio-range">{subtitle}</p> : null}
@@ -334,11 +334,12 @@ export function SignInScreen() {
   const card = useRef<HTMLDivElement>(null);
   const [gate, setGate] = useState(false);
   const pending = phase === "submitting" || phase === "opening";
+  const waking = useSlowFlag(pending, AUTH_WAKE_HINT_MS);
   const giveUp = useCallback(() => {
     epoch.current += 1;
     setPhase("stuck");
   }, []);
-  useLoadDeadline(pending, giveUp);
+  useLoadDeadline(pending, giveUp, AUTH_HARD_TIMEOUT_MS);
 
   useEffect(() => {
     const note = new URLSearchParams(window.location.search).get("note");
@@ -458,7 +459,6 @@ export function SignInScreen() {
       handoff.current = true;
       const signedIn = await refresh();
       const stuck = afterSignIn(signedIn);
-      if (epoch.current !== id) return;
       if (stuck) {
         handoff.current = false;
         setError(stuck);
@@ -474,7 +474,6 @@ export function SignInScreen() {
       }
       setPhase("opening");
       const path = await destinationAfterSignIn(signedIn!);
-      if (epoch.current !== id) return;
       router.replace(path);
     } catch (caught) {
       handoff.current = false;
@@ -557,6 +556,7 @@ export function SignInScreen() {
             "Log in"
           )}
         </button>
+        {phase === "submitting" && waking ? <p className="rio-wait">{AUTH_WAKE_HINT}</p> : null}
       </form>
       {forgot ? (
         <Link className="rio-text-link" href="/forgot-password">
@@ -599,7 +599,7 @@ export function CreateAccountScreen({ teams = false }: { teams?: boolean }) {
     epoch.current += 1;
     setPhase("stuck");
   }, []);
-  useLoadDeadline(phase === "submitting" || phase === "opening", giveUp);
+  useLoadDeadline(phase === "submitting" || phase === "opening", giveUp, AUTH_HARD_TIMEOUT_MS);
 
   useEffect(() => {
     let live = true;

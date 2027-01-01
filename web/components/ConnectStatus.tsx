@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { useAuth } from "@/lib/auth";
 import { intervalsPoll, intervalsTestSync } from "@/lib/intervals-client";
 import {
   type ConnectSnapshot,
@@ -33,6 +34,7 @@ export function ConnectStatus({
   const [wait, setWait] = useState(0);
   const [busy, setBusy] = useState(false);
   const [pulse, setPulse] = useState(0);
+  const { athlete } = useAuth();
   const onConnectedRef = useRef(onConnected);
   const onConfiguredRef = useRef(onConfigured);
   const current = polled && polled.forConnected === connected ? polled.snap : null;
@@ -53,6 +55,7 @@ export function ConnectStatus({
   }, [wait]);
 
   useEffect(() => {
+    if (athlete?.intervals_configured === false) return;
     let stopped = false;
     let timer = 0;
     let steadyPolls = 0;
@@ -90,7 +93,7 @@ export function ConnectStatus({
       window.clearTimeout(timer);
       document.removeEventListener("visibilitychange", onVisibility);
     };
-  }, [connected, connecting, problem, warning, pulse]);
+  }, [connected, connecting, problem, warning, pulse, athlete?.intervals_configured]);
 
   async function testSync() {
     if (busy || wait > 0) return;

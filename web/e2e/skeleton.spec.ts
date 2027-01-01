@@ -176,19 +176,17 @@ test("signed-in / opens Home with no grey skeleton", async ({ page }) => {
   await expect(page.locator(".rio-skel")).toHaveCount(0);
 });
 
-test("a hung Home skeleton finishes within 8 s", async ({ page }) => {
+test("a slow Home load shows a wake hint and no error while the read is in flight", async ({ page }) => {
   test.setTimeout(30_000);
-  await installSignedIn(page, { holdHomeMs: SKELETON_MAX_MS + 20_000 });
+  await installSignedIn(page, { holdHomeMs: 12_000 });
   await page.addInitScript(() => {
     window.sessionStorage.setItem("rio_startup_seen", "1");
     window.sessionStorage.setItem("rio_landing", "/home");
   });
-  const began = Date.now();
   await page.goto("/home");
-  await expect(page.getByText("Home could not be loaded.")).toBeVisible({ timeout: SKELETON_MAX_MS + 2_000 });
-  expect(Date.now() - began).toBeLessThan(SKELETON_MAX_MS + 2_500);
-  await expect(page.locator(".rio-skel")).toHaveCount(0);
-  await expect(page.getByRole("button", { name: "Try again" })).toBeVisible();
+  await expect(page.getByText("Waking the server — this can take a few seconds.")).toBeVisible({ timeout: 8_000 });
+  await expect(page.getByText("Home could not be loaded.")).toHaveCount(0);
+  await expect(page.getByRole("heading", { name: /days to/ })).toBeVisible({ timeout: 15_000 });
 });
 
 test("Home and Plan stay inside the throttled budgets", async ({ page }) => {
@@ -232,7 +230,7 @@ test("recovery and profile leave a hung load", async ({ page }) => {
   await expect(page.getByText("Loading saved areas")).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Try again" })).toBeVisible();
 
-  await page.goto("/profile");
+  await page.goto("/settings#toc-profile");
   await expect(page.getByText("This account could not be opened.")).toBeVisible({ timeout: SKELETON_MAX_MS + 2_000 });
   await expect(page.getByText("Loading", { exact: true })).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Try again" })).toBeVisible();

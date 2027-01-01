@@ -5,8 +5,8 @@ export const VIS15 = "rio-vis15";
 /** About stadium. Keeps the roof and the near track in the banner. */
 export const ABOUT_CROP = "center 46%";
 
-/** Creators start. Keeps the runner and the blocks in a short frame. */
-export const CREATORS_CROP = "center 58%";
+/** Creators portrait. Keeps the head, bow tie, and skyline in a 4:5 frame. */
+export const CREATORS_CROP = "center top";
 
 export function aboutAccountClass(prompts: boolean, which: "create" | "sign-in"): "rio-primary" | "rio-secondary" {
   if (prompts && which === "create") return "rio-primary";

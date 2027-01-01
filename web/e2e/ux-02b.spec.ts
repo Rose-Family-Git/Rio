@@ -107,6 +107,7 @@ async function install(page: Page) {
     }
     const path = url.pathname;
     if (path === "/auth/me") return json(route, athlete);
+    if (path === "/home") return json(route, { today, athlete, hello: "Hey Ada", strava_offer: false, copy: "", season: null });
     if (path === "/seasons/current") return json(route, { today, inputs, digest: "digest-1", actuals: {} });
     if (path === "/seasons/current/recap") return json(route, recapReport);
     if (path.startsWith("/plan")) return json(route, plan);
@@ -115,7 +116,7 @@ async function install(page: Page) {
   });
 }
 
-test("UX-02b /plan shows one section at a time and remembers the choice", async ({ page }) => {
+test("UX-02b /plan shows one section at a time and defaults back to Calendar", async ({ page }) => {
   await install(page);
   await page.goto("/plan");
   await expect(page.getByRole("tab", { name: "Calendar" })).toHaveAttribute("aria-selected", "true");
@@ -140,10 +141,12 @@ test("UX-02b /plan shows one section at a time and remembers the choice", async 
   await expect(page.locator(".rio-cal")).toHaveCount(0);
   await expect(page.getByRole("group", { name: "Season phases" })).toHaveCount(0);
 
-  await page.reload();
+  await page.goto("/home");
+  await page.goto("/plan");
+  await expect(page.getByRole("tab", { name: "Calendar" })).toHaveAttribute("aria-selected", "true");
+  await expect(page.locator(".rio-cal")).toBeVisible();
+  await page.goto("/plan?view=weeks");
   await expect(page.getByRole("tab", { name: "Weeks" })).toHaveAttribute("aria-selected", "true");
-  await expect(page.locator("details.rio-weeks")).toHaveCount(0);
-  await expect(page.getByTestId("season-recap")).toBeVisible();
 });
 
 test("UX-02b desktop phase tiles sit in two rows of four with full titles", async ({ page }) => {

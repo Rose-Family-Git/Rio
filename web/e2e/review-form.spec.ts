@@ -98,7 +98,7 @@ test("the form posts as the username with empty equal stars and an optional 800"
   await expect(trap).toHaveAttribute("data-lpignore", "true");
   await expect(trap).toHaveAttribute("aria-hidden", "true");
   await expect(page.getByText("Posting as lane4")).toBeVisible();
-  await expect(page.getByText("Ada Lovelace")).toHaveCount(0);
+  await expect(page.locator("main").getByText("Ada Lovelace")).toHaveCount(0);
   const group = page.getByRole("radiogroup", { name: "Star rating" });
   await expect(group).toBeVisible();
   const stars = page.getByRole("radio");
@@ -210,7 +210,9 @@ test("reviews off is a missing page, and no username asks for one", async ({ pag
   await install(page, { username: "" });
   await page.goto("/review?source=standing_link");
   await expect(page.getByRole("heading", { name: "Pick a username" })).toBeVisible();
+  await expect(page.getByRole("navigation").first()).toBeVisible();
+  await expect(page.getByText("Reviews show this username. Your account name stays private.")).toBeVisible();
   await expect(page.getByRole("link", { name: "Back" })).toBeVisible();
   await expect(page.getByRole("link", { name: "Close" })).toBeVisible();
-  await expect(page.getByText("Ada Lovelace")).toHaveCount(0);
+  await expect(page.locator("main").getByText("Ada Lovelace")).toHaveCount(0);
 });
