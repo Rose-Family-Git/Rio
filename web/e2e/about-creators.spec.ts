@@ -100,7 +100,7 @@ test("creators shows Chase and keeps the Jay Rose placeholder in a comment", asy
   await expect(page.getByText("SYNTHETIC")).toHaveCount(0);
   const img = page.locator(".rio-creator-photo img");
   await expect(img).toHaveAttribute("alt", CREATORS.alt);
-  await expect(img).toHaveAttribute("src", "/photos/chase-prom.jpg");
+  await expect(img).toHaveAttribute("src", "/photos/chase-blocks.jpg");
   const visible = await page.locator(".page-creators").evaluate((root) => {
     const nodes = root.querySelectorAll(".rio-synthetic, h1, .rio-creator-name, .rio-creator-bio, .rio-creator-close");
     return Array.from(nodes).map((node) => (node.textContent || "").trim());
