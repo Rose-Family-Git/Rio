@@ -10,7 +10,7 @@ import { STAGGER_HOLD_MS } from "@/lib/motion";
 import { VIS15 } from "@/lib/vis-15";
 import "./vis-15.css";
 
-const PHOTO = "/photos/chase-prom.jpg";
+const PHOTO = "/photos/chase-blocks.jpg";
 
 export function CreatorsView() {
   return (
@@ -56,15 +56,15 @@ function CreatorsBody() {
           <figure className="rio-creator-photo">
             <picture>
               <source
-                srcSet="/photos/chase-prom-800.webp 800w, /photos/chase-prom-1200.webp 1200w"
+                srcSet="/photos/chase-blocks-800.webp 800w, /photos/chase-blocks-1200.webp 1200w"
                 sizes="(max-width: 1200px) 100vw, 1200px"
                 type="image/webp"
               />
               <source
-                srcSet={`/photos/chase-prom-800.jpg 800w, ${PHOTO} 1280w`}
+                srcSet={`/photos/chase-blocks-800.jpg 800w, ${PHOTO} 1600w`}
                 sizes="(max-width: 1200px) 100vw, 1200px"
               />
-              <img src={PHOTO} width={1280} height={1600} alt={CREATORS.alt} />
+              <img src={PHOTO} width={1600} height={900} alt={CREATORS.alt} />
             </picture>
           </figure>
           <article className="rio-creator">
