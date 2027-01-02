@@ -14,6 +14,9 @@ test("UX-01 phone nav is five tabs, in-flow pills, and hidden scrollbars", () =>
   assert.match(more, /href: "\/team", label: "Team"/);
   assert.match(css, /@media \(max-width: 720px\)[\s\S]*?\.rio-subnav \{[\s\S]*?position: relative;/);
   assert.match(css, /@media \(max-width: 720px\)[\s\S]*?\.rio-subnav \{[\s\S]*?scrollbar-width: none;/);
+  const phoneFixes = readFileSync(new URL("../app/phone-fixes.css", import.meta.url), "utf8");
+  assert.match(phoneFixes, /\.rio-subnav \{[\s\S]*?flex-wrap: wrap;/);
+  assert.match(phoneFixes, /\.rio-links > \.rio-overflow \{[\s\S]*?display: none;/);
   assert.match(css, /\.rio-links > a\[href="\/team"\] \{ display: none; \}/);
   const phone = css.slice(css.indexOf("@media (max-width: 720px)"));
   const subnav = phone.slice(phone.indexOf(".rio-subnav {"), phone.indexOf(".rio-subnav a {"));

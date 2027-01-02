@@ -13,9 +13,11 @@ const LINKS = [
 export function PublicTopBar({
   variant = "public",
   loginHref = "/sign-in",
+  pending = false,
 }: {
   variant?: "hero" | "public";
   loginHref?: string;
+  pending?: boolean;
 }) {
   const [open, setOpen] = useState(false);
   const menuId = useId();
@@ -46,11 +48,13 @@ export function PublicTopBar({
       data-public-bar={variant}
     >
       <nav className="rio-public-top-links" aria-label="Signed out">
-        {LINKS.map((link) => (
-          <Link key={link.href} href={link.href}>
-            {link.label}
-          </Link>
-        ))}
+        {pending
+          ? null
+          : LINKS.map((link) => (
+              <Link key={link.href} href={link.href}>
+                {link.label}
+              </Link>
+            ))}
       </nav>
       {variant === "public" ? (
         <Link className="rio-brand rio-public-top-brand" href="/" aria-label="RIO">
@@ -60,26 +64,30 @@ export function PublicTopBar({
         <span className="rio-public-top-brand-slot" aria-hidden="true" />
       )}
       <div className="rio-public-top-end">
-        <Link className="rio-public-top-login" href={loginHref}>
-          Log in
-        </Link>
-        {variant === "public" ? (
-          <Link className="rio-public-top-get" href="/create-account">
-            Get started
-          </Link>
-        ) : null}
-        <button
-          type="button"
-          className="rio-public-top-menu"
-          aria-label="Menu"
-          aria-expanded={open}
-          aria-controls={menuId}
-          onClick={() => setOpen((value) => !value)}
-        >
-          Menu
-        </button>
+        {pending ? null : (
+          <>
+            <Link className="rio-public-top-login" href={loginHref}>
+              Log in
+            </Link>
+            {variant === "public" ? (
+              <Link className="rio-public-top-get" href="/create-account">
+                Get started
+              </Link>
+            ) : null}
+            <button
+              type="button"
+              className="rio-public-top-menu"
+              aria-label="Menu"
+              aria-expanded={open}
+              aria-controls={menuId}
+              onClick={() => setOpen((value) => !value)}
+            >
+              Menu
+            </button>
+          </>
+        )}
       </div>
-      <div id={menuId} className="rio-public-top-panel" hidden={!open}>
+      <div id={menuId} className="rio-public-top-panel" hidden={!open || pending}>
         {LINKS.map((link) => (
           <Link key={link.href} href={link.href} onClick={close}>
             {link.label}

@@ -1,12 +1,15 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { shareHero } from "./present/motion";
 import { useEffect, useState } from "react";
 import { Footer } from "./Footer";
 import { Nav } from "./Nav";
 import { RequireUser } from "./RequireUser";
+import { stopPreview } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
+import { forgetLanding } from "@/lib/landing";
 import { STAGGER_HOLD_MS } from "@/lib/motion";
 import { MORE_LINKS } from "@/lib/profile";
 import { teamsEnabled } from "@/lib/flags";
@@ -24,7 +27,8 @@ export function MoreView({ reviewsOn = true }: { reviewsOn?: boolean }) {
 }
 
 function MoreBody({ reviewsOn }: { reviewsOn: boolean }) {
-  const { athlete } = useAuth();
+  const router = useRouter();
+  const { athlete, signOut } = useAuth();
   const layoutReviews = useReviewsEnabled();
   const showReviews = reviewsOn && layoutReviews;
   const listed = showReviews ? MORE_LINKS : MORE_LINKS.filter((item) => !item.href.startsWith("/review"));
@@ -88,6 +92,22 @@ function MoreBody({ reviewsOn }: { reviewsOn: boolean }) {
         </div>
         <p className="rio-web01-more-tool">
           <Link href="/tools/800">800m Splits</Link>
+        </p>
+        <p className="rio-more-logout">
+          <button
+            type="button"
+            className="rio-logout"
+            onClick={() => {
+              stopPreview();
+              forgetLanding();
+              void signOut().then(() => {
+                router.replace("/sign-in");
+                router.refresh();
+              });
+            }}
+          >
+            Log out
+          </button>
         </p>
         <Footer page="more" />
       </main>

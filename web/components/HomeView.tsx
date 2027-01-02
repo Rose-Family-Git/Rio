@@ -156,6 +156,7 @@ function HomeBody({ reviewsOn }: { reviewsOn: boolean }) {
     statusRef.current = status;
   }, [status]);
   const [home, setHome] = useState<HomeResponse | null>(() => peekHome());
+  const [fresh, setFresh] = useState(false);
   const [error, setError] = useState("");
   const [attempt, setAttempt] = useState(0);
   const [linkProblem, setLinkProblem] = useState("");
@@ -166,7 +167,7 @@ function HomeBody({ reviewsOn }: { reviewsOn: boolean }) {
     showReviews ? "pending" : "closed",
   );
   const source = useActivitySource();
-  const waiting = !linkProblem && !error && !(home && prompt !== "pending" && reviewPrompt !== "pending");
+  const waiting = !linkProblem && !home;
   const expire = useCallback(() => {
     setError("Home could not be loaded.");
   }, []);
@@ -253,16 +254,21 @@ function HomeBody({ reviewsOn }: { reviewsOn: boolean }) {
     if (warm) {
       setHome(warm);
     }
-    void load(generated).catch((caught) => {
-      if (isSignedOut(caught) && statusRef.current !== "in") return;
-      if (termsRequired(caught)) return;
-      if (caught instanceof ApiError && caught.status === 403 && previewing()) {
-        stopPreview();
-        router.replace("/home");
-        return;
-      }
-      setError(caught instanceof ApiError ? caught.message : "Home could not be loaded.");
-    });
+    void load(generated)
+      .then(() => {
+        setError("");
+        setFresh(true);
+      })
+      .catch((caught) => {
+        if (isSignedOut(caught) && statusRef.current !== "in") return;
+        if (termsRequired(caught)) return;
+        if (caught instanceof ApiError && caught.status === 403 && previewing()) {
+          stopPreview();
+          router.replace("/home");
+          return;
+        }
+        setError(caught instanceof ApiError ? caught.message : "Home could not be loaded.");
+      });
   }, [router, attempt]);
 
   const compact = home?.athlete.prefs.compact === true;
@@ -288,7 +294,7 @@ function HomeBody({ reviewsOn }: { reviewsOn: boolean }) {
             <HomeCredit />
           </header>
         ) : null}
-        {error ? (
+        {error && !fresh ? (
           <div className="rio-load-error">
             <ErrorText>{error}</ErrorText>
             <button type="button" className="rio-primary" onClick={() => setAttempt((value) => value + 1)}>

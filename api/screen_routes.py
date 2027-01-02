@@ -121,6 +121,11 @@ def home(request: Request, just_generated: bool = False) -> dict:
         return _stamp(body, runs)
     season = _open(request, who, resolved["today"])
     streams = streams_for(request.app, who)
+    heart = None
+    if season is not None:
+        from api.heart_rate_store import training_profile
+
+        heart = training_profile(who, request.app.state.directory)
     body = home_view(
         who,
         request.app.state.directory,
@@ -130,11 +135,9 @@ def home(request: Request, just_generated: bool = False) -> dict:
         strava={"connected": False, "configured": False, "athlete_name": "", "last_sync_at": None},
         just_generated=just_generated is True,
         streams=streams,
+        heart=heart,
     )
     if season is not None:
-        from api.heart_rate_store import training_profile
-
-        heart = training_profile(who, request.app.state.directory)
         zones = _zone_weeks(season, streams, heart)
         notes = zones.pop("_notes", None) if isinstance(zones, dict) else None
         if zones:
@@ -228,7 +231,7 @@ def plan(
     )
     zones = _zone_weeks(season, streams, heart)
     notes = zones.pop("_notes", None) if isinstance(zones, dict) else None
-    zones = _add_bike_zones(zones, who, request.app.state.directory, season)
+    zones = _add_bike_zones(zones, who, request.app.state.directory, season, rows=bike_rows)
     if zones:
         body["zone_weeks"] = zones
     if notes:
@@ -412,14 +415,15 @@ def _zone_weeks(season, streams: dict, heart: dict | None) -> dict:
     return found
 
 
-def _add_bike_zones(found: dict, who, directory, season) -> dict:
+def _add_bike_zones(found: dict, who, directory, season, rows: list | None = None) -> dict:
     """Bike time in each zone joins the week's run zones. Run distance is unchanged."""
-    try:
-        from api.bike_store import load_rows
+    if rows is None:
+        try:
+            from api.bike_store import load_rows
 
-        rows = load_rows(who, directory)
-    except Exception:
-        return found
+            rows = load_rows(who, directory)
+        except Exception:
+            return found
     plan = season.plan if isinstance(getattr(season, "plan", None), dict) else {}
     try:
         start = date.fromisoformat(str(plan.get("start_date")))

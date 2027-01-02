@@ -548,7 +548,6 @@ function Workout({
           aria-labelledby="rio-session-tab-workout"
         >
           <section className="rio-session-group" aria-label="Workout">
-            <p className="rio-eyebrow">Workout</p>
             <section className="rio-card rio-session-box">
               <QuickCheck
                 date={session.date}

@@ -113,8 +113,8 @@ test("foam rolling renders before the session is known", async ({ page }) => {
   await expect(page.locator(".is-compact")).toHaveCount(0);
   await expect(page.getByText(athlete.email)).toHaveCount(0);
   await expect(page.getByText(athlete.display_name)).toHaveCount(0);
-  await expect(page.getByRole("navigation", { name: "Library" })).toHaveCount(0);
-  await expect(page.getByRole("navigation", { name: "Pages" })).toHaveCount(0);
+  await expect(page.getByRole("link", { name: "Log in" })).toHaveCount(0);
+  await expect(page.getByRole("link", { name: "Coach sign-up" })).toHaveCount(0);
   expect(hits.filter((path) => path !== "/auth/session" && path !== "/auth/me")).toEqual([]);
   release();
   await expect(page.locator(".page-foam.is-compact")).toBeVisible();

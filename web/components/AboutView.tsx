@@ -7,7 +7,7 @@ import { Nav } from "./Nav";
 import { PublicTopBar } from "./PublicTopBar";
 import { TrackPhoto } from "./TrackPhoto";
 import { ABOUT } from "@/lib/about";
-import { aboutAppNav, aboutSignupPrompts } from "@/lib/about-nav";
+import { aboutAppNav, aboutAuthUnknown, aboutSignupPrompts } from "@/lib/about-nav";
 import { useAuth } from "@/lib/auth";
 import { STAGGER_HOLD_MS } from "@/lib/motion";
 import { VIS15, aboutAccountClass } from "@/lib/vis-15";
@@ -74,6 +74,7 @@ function AboutBody({ signedIn }: { signedIn: boolean }) {
   const compact = athlete?.prefs.compact === true;
   const prompts = aboutSignupPrompts(signedIn, status, athlete != null);
   const appNav = aboutAppNav(signedIn, status);
+  const unknown = aboutAuthUnknown(signedIn, status);
 
   useEffect(() => {
     const key = "rio-motion-page";
@@ -114,7 +115,7 @@ function AboutBody({ signedIn }: { signedIn: boolean }) {
         <TrackPhoto />
       </div>
       <div className="rio-home-scrim" aria-hidden="true" />
-      <PublicTopBar variant="public" loginHref="/sign-in" />
+      <PublicTopBar variant="public" loginHref="/sign-in" pending={unknown} />
       <main className={rise ? "rio-stagger" : undefined}>
         <header className="rio-about-banner">
           <div className="rio-about-shade" aria-hidden="true" />

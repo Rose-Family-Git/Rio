@@ -10,6 +10,7 @@ import {
   CORE_DISCLAIMER,
   CORE_EXERCISES,
   circuitFor,
+  coreDayKindLabel,
   coreSupportExercises,
 } from "@/lib/core-content";
 import type { StretchSession } from "@/lib/stretch-content";
@@ -83,7 +84,7 @@ export function CoreDay({
         <>
           <h3>
             {circuit.label}
-            <span> · {circuit.kind === "quality" || circuit.kind === "long" ? "Hard day" : "Easy day"}</span>
+            <span> · {coreDayKindLabel(circuit.kind)}</span>
           </h3>
           {checks
             ? circuit.exercises.map((exercise, index) => (

@@ -81,7 +81,7 @@ test("SV2 the phone sub-nav sits in page flow above one bottom bar", async ({ pa
   await signedIn(page);
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/library");
-  await expect(page.getByRole("button", { name: "Menu" })).toBeVisible();
+  await expect(page.getByRole("navigation", { name: "Pages" }).getByRole("link", { name: "Library" })).toBeVisible();
   const seam = await page.evaluate(() => {
     const links = document.querySelector(".rio-links");
     const sub = document.querySelector(".rio-subnav");
@@ -117,11 +117,9 @@ test("SV3 the account menu lists the account name, Start session, and Log out", 
   expect(names).toEqual([]);
 
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.goto("/guide");
-  await page.getByRole("button", { name: "Menu" }).click();
-  await expect(page.locator("#rio-account-menu .rio-account-name")).toHaveText("Ada");
-  const phone = await page.locator("#rio-account-menu").locator("a, button").evaluateAll((nodes) => nodes.map((node) => (node.textContent || "").trim()));
-  expect(phone).toEqual(["Start session", "Log out"]);
+  await page.goto("/more");
+  await expect(page.getByRole("button", { name: "Menu" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Log out" })).toBeVisible();
 });
 
 test("SV4 auth screens share one card width and the fields fill it", async ({ page }) => {

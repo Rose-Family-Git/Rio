@@ -152,13 +152,13 @@ test("SV9 the phone sub-nav is a pill row and the tab is named Library", async (
   await install(page);
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/library");
+  await expect(page.locator(".rio-links")).toHaveCSS("position", "fixed");
   await expect(page.getByRole("navigation", { name: "Pages" }).getByRole("link", { name: "Training" })).toHaveCount(0);
   const tab = page.getByRole("navigation", { name: "Pages" }).getByRole("link", { name: "Library", exact: true });
   await expect(tab).toHaveAttribute("aria-current", "page");
   const pill = page.getByRole("navigation", { name: "Library" }).getByRole("link", { name: "Stretching" });
   await expect(pill).toBeVisible();
-  const radius = await pill.evaluate((node) => getComputedStyle(node).borderRadius);
-  expect(radius).toBe("999px");
+  await expect.poll(async () => pill.evaluate((node) => getComputedStyle(node).borderRadius)).toBe("999px");
 });
 
 test("SV10 library groups jump and collapse", async ({ page }) => {

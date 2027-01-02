@@ -14,7 +14,7 @@ export function aboutHostedSession(value: string | undefined | null): boolean {
 
 /**
  * The app nav stays for a hosted cookie until the session read says out.
- * A signed-in read keeps it. A visit with no cookie keeps the public bar while loading.
+ * A signed-in read keeps it. While auth is unknown, About does not paint the signed-out bar.
  */
 export function aboutAppNav(hosted: boolean, status: AboutAuthStatus): boolean {
   if (status === "in") return true;
@@ -22,8 +22,14 @@ export function aboutAppNav(hosted: boolean, status: AboutAuthStatus): boolean {
   return hosted;
 }
 
-/** Create account and Sign in stay on a signed-out visit, including while that visit is still loading. */
+/** True while the session read has not said in or out, and no hosted cookie is present. */
+export function aboutAuthUnknown(hosted: boolean, status: AboutAuthStatus): boolean {
+  return !hosted && (status === "loading" || status === "unreachable");
+}
+
+/** Create account and Sign in stay on a signed-out visit after auth is known. */
 export function aboutSignupPrompts(hosted: boolean, status: AboutAuthStatus, hasAthlete: boolean): boolean {
   if (hasAthlete) return false;
+  if (aboutAuthUnknown(hosted, status)) return false;
   return !aboutAppNav(hosted, status);
 }

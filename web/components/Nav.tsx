@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { PublicReviewsLink } from "./PublicReviewsLink";
 import { WakeHint } from "./LoadingScreen";
 import "./web-01.css";
@@ -74,7 +74,8 @@ export function Nav({
   const menuButtonRef = useRef<HTMLButtonElement>(null);
   const [brand, setBrand] = useState("/");
   const [planned, setPlanned] = useState<string | null>(null);
-  const showApp = status === "in" || (pending && status === "loading") || (signedIn && status !== "out");
+  const authUnknown = status === "loading" || status === "unreachable";
+  const showApp = status === "in" || authUnknown || pending || (signedIn && status !== "out");
   const trainingOpen =
     path === "/library" ||
     path === "/stretch" ||
@@ -114,7 +115,7 @@ export function Nav({
     active?.scrollIntoView({ inline: "nearest", block: "nearest" });
   }, [path]);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     const query = window.matchMedia(PHONE_HEADER_QUERY);
     const sync = () => setPhone(query.matches);
     sync();
@@ -252,7 +253,7 @@ export function Nav({
             <Link className="rio-brand" href="/">
               RIO
             </Link>
-            {status === "loading" || pending ? null : (
+            {pending ? null : (
               <div className="rio-web01-nav-actions">
                 <PublicReviewsLink />
                 <Link className="rio-signed-out-login" href="/sign-in">

@@ -29,7 +29,7 @@ import {
 } from "@/lib/calendar-race";
 import { gapLineFromAdjustment, keepBody, keepOffered, raceAdjustBody } from "@/lib/race-vs-plan";
 import { PHASE_PLAIN } from "@/lib/glossary";
-import { useLoadDeadline } from "@/lib/skeleton";
+import { AUTH_HARD_TIMEOUT_MS, useLoadDeadline } from "@/lib/skeleton";
 import {
   PLAN_SECTIONS,
   PLAN_VIEWS,
@@ -54,6 +54,7 @@ import {
   monthTitle,
   paceStatusLine,
   paceStatusTone,
+  PHASE_NAMES,
   phaseLengthLabel,
   phaseLine,
   phaseSpans,
@@ -151,7 +152,7 @@ function PlanBody() {
     setProblem("Plan could not be loaded.");
     setMode("error");
   }, []);
-  useLoadDeadline(mode === "loading", expire);
+  useLoadDeadline(mode === "loading", expire, AUTH_HARD_TIMEOUT_MS);
 
   async function load(month?: string) {
     const params = typeof window === "undefined" ? new URLSearchParams() : new URLSearchParams(window.location.search);
@@ -169,12 +170,10 @@ function PlanBody() {
       },
     );
     try {
-      const [planBody, seasonBody, activityBody] = await Promise.all([
+      const [planBody, seasonBody] = await Promise.all([
         api.plan(month, named),
         previewing() ? Promise.resolve(null) : api.currentSeason(),
-        activityPromise,
       ]);
-      setActivityNote(runsNote);
       setPlan(planBody);
       setSeason(
         seasonBody || planBody.actuals
@@ -188,7 +187,6 @@ function PlanBody() {
             }
           : null,
       );
-      setActivities(activityBody);
       setPace(planBody.pace_status || "No runs yet");
       if (named && !sameSeason(named, planBody.inputs)) {
         setPlan(null);
@@ -200,6 +198,10 @@ function PlanBody() {
       setRecapOn(sameSeason(seasonBody?.inputs, planBody.inputs));
       setProblem(link);
       setMode("ready");
+      void activityPromise.then((activityBody) => {
+        setActivityNote(runsNote);
+        setActivities(activityBody);
+      });
     } catch (caught) {
       if (isSignedOut(caught) && statusRef.current !== "in") return;
       if (termsRequired(caught)) return;
@@ -1473,7 +1475,7 @@ function WeekProgressRow({
         onClick={() => setOpen((value) => !value)}
       >
         <span className="rio-week-compact-name">{seasonWeekLabel(row.week)}</span>
-        <span className="rio-week-compact-phase">{phase}</span>
+        <span className="rio-week-compact-phase">{PHASE_NAMES[row.phase] || phase}</span>
         {current ? <span className="rio-phase-this">Now</span> : null}
         <span className="rio-week-compact-status">{weekLogLabel(row.meters, row.volume, units, row.status)}</span>
         <span className={open ? "rio-chevron is-open" : "rio-chevron"} aria-hidden="true" />
