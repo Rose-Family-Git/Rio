@@ -156,6 +156,7 @@ function HomeBody({ reviewsOn }: { reviewsOn: boolean }) {
     statusRef.current = status;
   }, [status]);
   const [home, setHome] = useState<HomeResponse | null>(() => peekHome());
+  const [fresh, setFresh] = useState(false);
   const [error, setError] = useState("");
   const [attempt, setAttempt] = useState(0);
   const [linkProblem, setLinkProblem] = useState("");
@@ -256,6 +257,7 @@ function HomeBody({ reviewsOn }: { reviewsOn: boolean }) {
     void load(generated)
       .then(() => {
         setError("");
+        setFresh(true);
       })
       .catch((caught) => {
         if (isSignedOut(caught) && statusRef.current !== "in") return;
@@ -292,7 +294,7 @@ function HomeBody({ reviewsOn }: { reviewsOn: boolean }) {
             <HomeCredit />
           </header>
         ) : null}
-        {error && !home ? (
+        {error && !fresh ? (
           <div className="rio-load-error">
             <ErrorText>{error}</ErrorText>
             <button type="button" className="rio-primary" onClick={() => setAttempt((value) => value + 1)}>
