@@ -10,8 +10,9 @@ import {
   SPLITS_HINT,
   readRaceSplits,
 } from "@/lib/race-vs-plan";
-import { commitRaceTime, maskRaceTime } from "@/lib/time-mask";
-import { numericInputMode, sanitizeNumeric } from "@/lib/numeric-input";
+import { commitRaceTime } from "@/lib/time-mask";
+import { numericInputMode } from "@/lib/numeric-input";
+import { formatInputValue } from "@/lib/formatted-input";
 
 /** The 800 clock, with optional splits, on the race day and after it. */
 export function RaceTimeForm({
@@ -75,7 +76,7 @@ export function RaceTimeForm({
           inputMode={numericInputMode("clock")}
           autoComplete="off"
           value={time}
-          onChange={(event) => setTime(maskRaceTime(sanitizeNumeric(event.target.value, "clock")))}
+          onChange={(event) => setTime(formatInputValue(event.target.value, "race800"))}
           onBlur={() => setTime((value) => commitRaceTime(value))}
         />
       </label>
@@ -92,7 +93,7 @@ export function RaceTimeForm({
               value={splits[index] ?? ""}
               onChange={(event) => {
                 const next = splits.slice();
-                next[index] = sanitizeNumeric(event.target.value, "clock");
+                next[index] = formatInputValue(event.target.value, "repClock");
                 setSplits(next);
               }}
             />

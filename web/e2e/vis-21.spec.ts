@@ -101,7 +101,7 @@ test("SV2 the phone sub-nav sits in page flow above one bottom bar", async ({ pa
   expect(seam.linksBottom).toBeGreaterThan(844 - 2);
 });
 
-test("SV3 the account menu lists Settings, Profile, Start session, and Log out", async ({ page }) => {
+test("SV3 the account menu lists the account name, Start session, and Log out", async ({ page }) => {
   await signedIn(page);
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto("/guide");
@@ -110,16 +110,18 @@ test("SV3 the account menu lists Settings, Profile, Start session, and Log out",
   await page.getByRole("button", { name: "Account" }).click();
   const menu = page.locator("#rio-account-menu");
   await expect(menu).toBeVisible();
+  await expect(menu.locator(".rio-account-name")).toHaveText("Ada");
   const names = await menu.locator("a, button").evaluateAll((nodes) =>
     nodes.filter((node) => getComputedStyle(node).display !== "none").map((node) => (node.textContent || "").trim()),
   );
-  expect(names).toEqual(["Settings", "Profile", "Guide"]);
+  expect(names).toEqual([]);
 
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/guide");
   await page.getByRole("button", { name: "Menu" }).click();
+  await expect(page.locator("#rio-account-menu .rio-account-name")).toHaveText("Ada");
   const phone = await page.locator("#rio-account-menu").locator("a, button").evaluateAll((nodes) => nodes.map((node) => (node.textContent || "").trim()));
-  expect(phone).toEqual(["Settings", "Profile", "Guide", "Start session", "Log out"]);
+  expect(phone).toEqual(["Start session", "Log out"]);
 });
 
 test("SV4 auth screens share one card width and the fields fill it", async ({ page }) => {

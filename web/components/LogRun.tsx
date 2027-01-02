@@ -25,7 +25,8 @@ import {
   splitRepPaste,
   type ManualRun,
 } from "@/lib/log-run";
-import { numericInputMode, sanitizeNumeric } from "@/lib/numeric-input";
+import { numericInputMode } from "@/lib/numeric-input";
+import { formatInputValue } from "@/lib/formatted-input";
 import { ErrorText } from "./ErrorText";
 
 const MAX_REPS = 32;
@@ -140,7 +141,7 @@ export function LogRun({
 
   function pasteRep(index: number, event: ClipboardEvent<HTMLInputElement>) {
     const text = event.clipboardData.getData("text");
-    const parts = splitRepPaste(text).map((part) => sanitizeNumeric(part, "clock"));
+    const parts = splitRepPaste(text).map((part) => formatInputValue(part, "repClock"));
     if (parts.length < 2) return;
     event.preventDefault();
     noteTyping();
@@ -212,7 +213,7 @@ export function LogRun({
           aria-describedby={`log-run-distance-hint-${date || "new"}`}
           onChange={(event) => {
             noteTyping();
-            setDistance(sanitizeNumeric(event.target.value, "distance"));
+            setDistance(formatInputValue(event.target.value, "distance"));
           }}
         />
         <p className="rio-note" id={`log-run-distance-hint-${date || "new"}`}>
@@ -227,7 +228,7 @@ export function LogRun({
           required
           onChange={(event) => {
             noteTyping();
-            setElapsed(sanitizeNumeric(event.target.value, "clock"));
+            setElapsed(formatInputValue(event.target.value, "elapsed", elapsed));
           }}
         />
         <label className="rio-log-run-toggle" htmlFor={`log-run-track-reps-${date || "new"}`}>
@@ -259,7 +260,7 @@ export function LogRun({
                     onPaste={(event) => pasteRep(index, event)}
                     onChange={(event) => {
                       noteTyping();
-                      const next = sanitizeNumeric(event.target.value, "clock");
+                      const next = formatInputValue(event.target.value, "repClock");
                       setRepRows((current) => current.map((row, rowIndex) => (rowIndex === index ? next : row)));
                     }}
                   />
@@ -305,7 +306,7 @@ export function LogRun({
           autoComplete="off"
           onChange={(event) => {
             noteTyping();
-            setHeart(sanitizeNumeric(event.target.value, "integer"));
+            setHeart(formatInputValue(event.target.value, "integer"));
           }}
         />
         <p className="rio-note" id={`log-run-hr-hint-${date || "new"}`}>

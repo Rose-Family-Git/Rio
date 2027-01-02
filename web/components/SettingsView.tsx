@@ -13,6 +13,7 @@ import { HeartRateSettings } from "./HeartRateForm";
 import { HrConsentPanel } from "./HrConsentPanel";
 import { IntervalsPanel } from "./IntervalsPanel";
 import { UploadRuns } from "./UploadRuns";
+import { ProfileView } from "./ProfileView";
 import { INTERVALS_DISCONNECT, INTERVALS_PERMISSION } from "@/lib/intervals-permission";
 import type { IntervalsProbe } from "@/lib/activity-source";
 import { intervalsProbe } from "@/lib/intervals-client";
@@ -178,7 +179,7 @@ function SettingsBody({ teams }: { teams: boolean }) {
   const [tab, setTab] = useState<SettingsTabId>("account");
   const [section, setSection] = useState("");
   const choiceTimer = useRef(0);
-  const showIntervals = hub?.configured === true;
+  const showIntervals = athlete?.intervals_configured === false ? false : hub?.configured === true;
   const tabs = useMemo(() => settingsTabs(showIntervals), [showIntervals]);
 
   function flashChoice() {
@@ -190,6 +191,7 @@ function SettingsBody({ teams }: { teams: boolean }) {
   useEffect(() => () => window.clearTimeout(choiceTimer.current), []);
 
   useEffect(() => {
+    if (athlete?.intervals_configured === false) return;
     let live = true;
     intervalsProbe()
       .then((probe) => {
@@ -201,7 +203,7 @@ function SettingsBody({ teams }: { teams: boolean }) {
     return () => {
       live = false;
     };
-  }, []);
+  }, [athlete?.intervals_configured]);
 
   useEffect(() => {
     function applyHash() {
@@ -686,6 +688,12 @@ function SettingsBody({ teams }: { teams: boolean }) {
         ) : null}
         {note ? <p className="rio-settings-note rio-settings-flash">{note}</p> : null}
 
+        {tab === "profile" ? (
+        <div role="tabpanel" id="settings-panel-profile" aria-labelledby="settings-tab-profile">
+          <ProfileView embedded />
+        </div>
+        ) : null}
+
         {tab === "account" ? (
         <div role="tabpanel" id="settings-panel-account" aria-labelledby="settings-tab-account">
         <Expander id="toc-account" title="Account" defaultOpen>
@@ -922,9 +930,7 @@ function SettingsBody({ teams }: { teams: boolean }) {
           <HrConsentPanel />
         </Expander>
 
-        <Expander id="toc-about" title="About" defaultOpen={section === "toc-about"}>
-          <p className="rio-settings-note">RIO {APP_VERSION}</p>
-        </Expander>
+        <p className="rio-settings-note">RIO {APP_VERSION}</p>
 
         <p className="rio-danger-kicker">Danger zone</p>
         <p className="rio-settings-note">

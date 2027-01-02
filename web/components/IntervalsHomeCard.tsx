@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useAuth } from "@/lib/auth";
 import { intervalsPoll } from "@/lib/intervals-client";
 import {
   type HomeIntervalsCard,
@@ -21,6 +22,7 @@ export function IntervalsHomeCard({ accountId }: { accountId: string }) {
   const [wait, setWait] = useState(0);
   const [busy, setBusy] = useState(false);
   const [hidden, setHidden] = useState(false);
+  const { athlete } = useAuth();
 
   useEffect(() => {
     if (wait <= 0) return;
@@ -29,6 +31,7 @@ export function IntervalsHomeCard({ accountId }: { accountId: string }) {
   }, [wait]);
 
   useEffect(() => {
+    if (athlete?.intervals_configured === false) return;
     let live = true;
     void intervalsPoll().then((result) => {
       if (!live) return;
@@ -40,7 +43,7 @@ export function IntervalsHomeCard({ accountId }: { accountId: string }) {
     return () => {
       live = false;
     };
-  }, [accountId]);
+  }, [accountId, athlete?.intervals_configured]);
 
   if (!view.show || hidden) return null;
   const card = view;

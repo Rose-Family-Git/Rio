@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
+import { FormattedInput } from "./FormattedInput";
 import {
   PREVIEW_BAD_DATE,
   PREVIEW_BAD_TIME,
@@ -73,28 +74,26 @@ export function Preview800() {
         <div className="rio-preview-fields">
           <label htmlFor="preview-current">
             Current 800m
-            <input
+            <FormattedInput
               id="preview-current"
-              inputMode="decimal"
-              autoComplete="off"
+              kind="race800"
               placeholder="2:02.9"
               value={current}
               aria-invalid={currentError ? true : undefined}
               aria-describedby={currentError ? "preview-current-error" : undefined}
-              onChange={(event) => setCurrent(event.target.value)}
+              onValueChange={setCurrent}
             />
           </label>
           <label htmlFor="preview-goal">
             Goal 800m
-            <input
+            <FormattedInput
               id="preview-goal"
-              inputMode="decimal"
-              autoComplete="off"
+              kind="race800"
               placeholder="1:55.0"
               value={goal}
               aria-invalid={goalError ? true : undefined}
               aria-describedby={goalError ? "preview-goal-error" : undefined}
-              onChange={(event) => setGoal(event.target.value)}
+              onValueChange={setGoal}
             />
           </label>
           <label htmlFor="preview-race">

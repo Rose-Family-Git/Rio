@@ -117,9 +117,11 @@ def _open(request: Request):
 
 def _payload(who, **fields) -> dict:
     body = dict(fields)
-    if not form_secret():
+    configured = bool(form_secret())
+    if not configured:
         _LOG.warning("REVIEWS_FORM_SECRET is unset")
-    body["form_token"] = issue_form_token(who.user_id)
+    body["form_configured"] = configured
+    body["form_token"] = issue_form_token(who.user_id) if configured else ""
     body["hidden_field"] = HIDDEN_FIELD
     return body
 

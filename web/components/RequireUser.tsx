@@ -7,7 +7,7 @@ import { PageSkeleton } from "./PageSkeleton";
 import { LoadError } from "./ErrorText";
 import { useAuth } from "@/lib/auth";
 import { needsTerms } from "@/lib/legal";
-import { useLoadDeadline, useMountDeadline } from "@/lib/skeleton";
+import { AUTH_HARD_TIMEOUT_MS, useLoadDeadline, useMountDeadline } from "@/lib/skeleton";
 import { TermsGate } from "./TermsGate";
 
 export function RequireUser({
@@ -30,8 +30,8 @@ export function RequireUser({
   const [timedOut, setTimedOut] = useState(false);
   const waiting = status !== "in" && status !== "out" && status !== "unreachable";
   const expire = useCallback(() => setTimedOut(true), []);
-  useLoadDeadline(waiting, expire);
-  useMountDeadline(expire);
+  useLoadDeadline(waiting, expire, AUTH_HARD_TIMEOUT_MS);
+  useMountDeadline(expire, AUTH_HARD_TIMEOUT_MS);
 
   useEffect(() => {
     if (status === "in" || status === "out") {

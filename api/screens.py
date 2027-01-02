@@ -901,6 +901,10 @@ def plan_view(
     length = season.plan.get("season_length_weeks")
     if isinstance(length, bool) or not isinstance(length, int) or length <= 0:
         raise ApiError(400, "This season has no weeks.")
+    from engines.season import season_length_weeks
+
+    expected = season_length_weeks(start, goal)
+    length = max(length, expected)
     months = plan_months(sessions)
     chosen = opening_month(months, today)
     if month is not None:
@@ -1646,6 +1650,7 @@ def session_view(
         "targets": _rep_targets(clock, count),
         "rest": False,
         "undo": _undo_flag(season.plan, as_of),
+        "quick_check": _quick_check_state(season.plan, day),
     }
     if "race" in presented and "race_today" in presented:
         payload["race"] = presented["race"]
@@ -1654,6 +1659,21 @@ def session_view(
     if isinstance(zone_reasons, list) and zone_reasons:
         payload["heart_zone_reasons"] = list(zone_reasons)
     return payload
+
+
+def _quick_check_state(plan: object, day: str) -> dict | None:
+    if not isinstance(plan, dict):
+        return None
+    stored = plan.get("quick_check")
+    if not isinstance(stored, dict) or stored.get("date") != day:
+        return None
+    return {
+        "date": stored.get("date"),
+        "answer": stored.get("answer"),
+        "template_id": stored.get("template_id"),
+        "from_template": stored.get("from_template"),
+        "reason_code": stored.get("reason_code"),
+    }
 
 
 def _reject_zone(zone: object) -> str:

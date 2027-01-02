@@ -130,25 +130,18 @@
     min-height: 480px;
   }
 }
-/* Creators crop. Cover at every width, biased toward the blocks. */
+/* Creators crop. 4:5 portrait, biased toward the top of the frame. */
 .rio-vis15.page-creators .rio-creator-photo,
 .rio-vis15.page-creators .rio-creator-photo picture,
 .rio-vis15.page-creators .rio-creator-photo img {
-  height: 320px;
-  max-height: 320px;
+  height: auto;
+  max-height: none;
   min-height: 0;
 }
 .rio-vis15.page-creators .rio-creator-photo img {
   object-fit: cover;
-  object-position: center 58%;
-}
-@media (min-width: 768px) {
-  .rio-vis15.page-creators .rio-creator-photo,
-  .rio-vis15.page-creators .rio-creator-photo picture,
-  .rio-vis15.page-creators .rio-creator-photo img {
-    height: 384px;
-    max-height: 384px;
-  }
+  object-position: center top;
+  aspect-ratio: 4 / 5;
 }
 
 /* Page enter stays a 200ms opacity fade. Blocks rise with transform. */

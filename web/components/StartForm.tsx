@@ -21,8 +21,9 @@ import {
   suggestedSeasonDates,
   type SeasonInputs,
 } from "@/lib/start-form";
-import { commitRaceTime, maskRaceTime } from "@/lib/time-mask";
-import { numericInputMode, sanitizeNumeric } from "@/lib/numeric-input";
+import { commitRaceTime } from "@/lib/time-mask";
+import { numericInputMode } from "@/lib/numeric-input";
+import { formatInputValue } from "@/lib/formatted-input";
 import { readStartTime } from "@/lib/time-parse";
 import type { CurrentSeason } from "@/lib/types";
 import {
@@ -265,7 +266,7 @@ function StartFields({
               value={currentTime}
               autoComplete="off"
               aria-describedby="current-time-help"
-              onChange={(event) => setCurrentTime(maskRaceTime(sanitizeNumeric(event.target.value, "clock")))}
+              onChange={(event) => setCurrentTime(formatInputValue(event.target.value, "race800"))}
               onBlur={() => setCurrentTime((value) => commitRaceTime(value))}
             />
           </Field>
@@ -303,7 +304,7 @@ function StartFields({
               value={goalTime}
               autoComplete="off"
               aria-describedby="goal-time-help"
-              onChange={(event) => setGoalTime(maskRaceTime(sanitizeNumeric(event.target.value, "clock")))}
+              onChange={(event) => setGoalTime(formatInputValue(event.target.value, "race800"))}
               onBlur={() => setGoalTime((value) => commitRaceTime(value))}
             />
           </Field>
@@ -330,7 +331,7 @@ function StartFields({
               value={weekly}
               autoComplete="off"
               aria-describedby="weekly-km-help"
-              onChange={(event) => setWeekly(sanitizeNumeric(event.target.value, "decimal"))}
+              onChange={(event) => setWeekly(formatInputValue(event.target.value, "decimal"))}
             />
           </Field>
           <Field
@@ -345,7 +346,7 @@ function StartFields({
               value={usual}
               autoComplete="off"
               aria-describedby="usual-long-help"
-              onChange={(event) => setUsual(sanitizeNumeric(event.target.value, "decimal"))}
+              onChange={(event) => setUsual(formatInputValue(event.target.value, "decimal"))}
             />
           </Field>
         </div>

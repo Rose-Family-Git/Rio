@@ -24,7 +24,8 @@ import {
 } from "@/lib/review-form";
 import type { ReviewRow } from "@/lib/types";
 import { filedSource, isPromptSource, promptStanding, type PromptSource } from "@/lib/review-prompt";
-import { numericInputMode, sanitizeNumeric } from "@/lib/numeric-input";
+import { numericInputMode } from "@/lib/numeric-input";
+import { formatInputValue } from "@/lib/formatted-input";
 import { ErrorText, LoadError } from "./ErrorText";
 import { Footer } from "./Footer";
 import { Nav } from "./Nav";
@@ -80,7 +81,7 @@ function ReviewBody({ source }: { source: string }) {
           setStars(savedStars(mine.review.stars));
           setPhase(reviewPhase(mine.review.reason_code, true));
         }
-        if (!(mine.form_token || "").trim()) setFieldError(REVIEWS_UNCONFIGURED);
+        if (mine.form_configured === false || !(mine.form_token || "").trim()) setFieldError(REVIEWS_UNCONFIGURED);
         setMode("ready");
       })
       .catch((caught) => {
@@ -189,7 +190,17 @@ function ReviewBody({ source }: { source: string }) {
       </div>
     );
   }
-  if (mode === "username") return <UsernameFinish leaveHref="/home" />;
+  if (mode === "username") {
+    return (
+      <div className="page-review rio-v3">
+        <Nav active="More" />
+        <main>
+          <p className="rio-note">Reviews show this username. Your account name stays private.</p>
+          <UsernameFinish leaveHref="/review" />
+        </main>
+      </div>
+    );
+  }
   if (mode === "error") {
     return (
       <div className="page-review">
@@ -263,7 +274,7 @@ function ReviewBody({ source }: { source: string }) {
               autoComplete="off"
               aria-describedby="review-pr-hint"
               value={clock}
-              onChange={(event) => setClock(sanitizeNumeric(event.target.value, "clock"))}
+              onChange={(event) => setClock(formatInputValue(event.target.value, "race800"))}
             />
             <p id="review-pr-hint" className="rio-review-hint">
               {PR_HINT}

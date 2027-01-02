@@ -1,8 +1,5 @@
-import type { Metadata } from "next";
-import { ProfileView } from "@/components/ProfileView";
-
-export const metadata: Metadata = { title: "Profile · RIO" };
+import { redirect } from "next/navigation";
 
 export default function Page() {
-  return <ProfileView />;
+  redirect("/settings#toc-profile");
 }

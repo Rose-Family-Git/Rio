@@ -339,8 +339,10 @@ def me(request: Request) -> dict:
     # The next planned day is on Home. Opening the season here held every
     # page, including the sign-in button, on a full plan read.
     payload["next_session"] = None
+    from api.intervals_config import configured as intervals_configured
     from api.legal import attach_status
 
+    payload["intervals_configured"] = intervals_configured()
     return attach_status(payload, who, request.app.state.directory)
 
 
@@ -356,7 +358,10 @@ def session(request: Request, response: Response) -> dict:
     payload = athlete_payload(who, resolved)
     payload["next_session"] = None
     payload["signed_in"] = True
+    from api.intervals_config import configured as intervals_configured
     from api.legal import attach_status
+
+    payload["intervals_configured"] = intervals_configured()
 
     attach_status(payload, who, request.app.state.directory)
     set_theme_cookie(response, payload)

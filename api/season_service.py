@@ -546,15 +546,14 @@ def sync_coach_events(principal: Principal, directory, season: OpenSeason, today
 
 
 def _repair_on_open(principal: Principal, directory, season: OpenSeason, today: date) -> None:
-    """An unmarked open season is repaired on the first read.
+    """An open season is repaired on the first read when the 800 is off the goal date.
 
-    That read moves an 800 that is off the goal date, and it replays a
-    season the old whole-phase shift collapsed. A season with any mark is
-    left as stored. The button is what changes that one.
+    Past weeks stay as stored, aside from an off-date race. Collapse replay
+    still waits for a mark-free season. A past season is left as stored.
     """
-    if season.marks or is_past_season(season.inputs, today):
+    if is_past_season(season.inputs, today):
         return
-    if _needs_collapse_replay(season):
+    if not season.marks and _needs_collapse_replay(season):
         _store_collapse_replay(principal, directory, season, today)
     _store_repair(principal, directory, season, today, explicit=False, refuse_goal_time=False)
 

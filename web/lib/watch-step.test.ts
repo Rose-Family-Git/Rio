@@ -131,7 +131,7 @@ test("skip stores only the seen flag and no watch opens Logging", () => {
 test("a closed guard is missing and a connected source skips the step", async () => {
   const step = readFileSync(new URL("../components/WatchStep.tsx", import.meta.url), "utf8");
   const page = readFileSync(new URL("../app/watch/page.tsx", import.meta.url), "utf8");
-  assert.match(step, /notFound\(\)/);
+  assert.equal(step.includes("notFound()"), false);
   assert.match(page, /WatchStep/);
   assert.equal(step.includes('replace("/watch")'), false);
 
@@ -141,7 +141,7 @@ test("a closed guard is missing and a connected source skips the step", async ()
     return json(500, { detail: "no" });
   }, async () => {
     forgetReads();
-    assert.equal(await loadWatchGate("ada", true, memoryStore()), "missing");
+    assert.equal(await loadWatchGate("ada", true, memoryStore()), "easy");
     assert.equal(await offerWatchStep("ada"), false);
   });
 

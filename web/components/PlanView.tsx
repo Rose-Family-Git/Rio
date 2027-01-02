@@ -44,7 +44,6 @@ import {
   distancesFromRows,
   extrasBetween,
   formatDate,
-  isPlanSection,
   isPlanView,
   lengthText,
   linkError,
@@ -94,7 +93,6 @@ import {
 } from "./AthleteCoach";
 
 const VIEW_KEY = "rio_plan_last";
-const SECTION_KEY = "rio_plan_section";
 
 function sameSeason(
   open: CurrentSeason["inputs"] | undefined,
@@ -228,13 +226,7 @@ function PlanBody() {
       setView(stored);
     }
     const asked = planSectionFromQuery(new URLSearchParams(window.location.search).get("view"));
-    const storedSection = window.sessionStorage.getItem(SECTION_KEY);
-    if (asked) {
-      setSection(asked);
-      window.sessionStorage.setItem(SECTION_KEY, asked);
-    } else if (isPlanSection(storedSection)) {
-      setSection(storedSection);
-    }
+    setSection(asked ?? "Calendar");
     const motion = window.sessionStorage.getItem("rio-motion-page");
     if (motion !== "plan") setRise(true);
     window.sessionStorage.setItem("rio-motion-page", "plan");
@@ -246,12 +238,10 @@ function PlanBody() {
     setView(next);
     window.sessionStorage.setItem(VIEW_KEY, next);
     setSection("Calendar");
-    window.sessionStorage.setItem(SECTION_KEY, "Calendar");
   }
 
   function chooseSection(next: PlanSectionName) {
     setSection(next);
-    window.sessionStorage.setItem(SECTION_KEY, next);
   }
 
   const title = plan && mode === "ready" ? lengthText(plan.weeks.length) : "Plan";
@@ -285,7 +275,7 @@ function PlanBody() {
           {mode === "ready" && plan ? (
             <p className="rio-hero-goal">
               Goal {plan.inputs.goal_time}
-              <Link className="rio-edit-goal" href="/profile#profile-goal">
+              <Link className="rio-edit-goal" href="/settings#toc-profile">
                 Edit goal
               </Link>
               <Link className="rio-plan-guide" href="/guide">
@@ -602,8 +592,8 @@ function PlanReady({
                 {openSpan.weeks.length ? (
                   <span>
                     {openSpan.weeks.length === 1
-                      ? `Weeks ${openSpan.weeks[0]}`
-                      : `Weeks ${openSpan.weeks[0]}-${openSpan.weeks[openSpan.weeks.length - 1]}`}
+                      ? `Week ${openSpan.weeks[0]}`
+                      : `Weeks ${openSpan.weeks[0]}–${openSpan.weeks[openSpan.weeks.length - 1]}`}
                   </span>
                 ) : null}
                 {openSpan.currentWeek != null ? <span>{seasonWeekLabel(openSpan.currentWeek)}</span> : null}

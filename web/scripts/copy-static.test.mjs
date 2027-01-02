@@ -24,6 +24,8 @@ function fixtureRepo() {
     writeFile(path.join(repoRoot, "ui", "static", "fonts", name), body);
   }
   writeFile(path.join(repoRoot, "ui", "static", "photos", "home-aerial.jpg"), "photo-bytes");
+  writeFile(path.join(repoRoot, "ui", "static", "photos", "startup-track-1200.webp"), "webp-bytes");
+  writeFile(path.join(repoRoot, "ui", "static", "photos", "startup-track.jpg"), "jpg-bytes");
   writeFile(path.join(repoRoot, "ui", "static", "photos", "nested", "credit.txt"), "Photo credit");
   writeFile(path.join(webRoot, "public", "favicon.svg"), "<svg></svg>");
   return { repoRoot, webRoot };
@@ -42,7 +44,7 @@ test("replaces public symlinks with the ui/static bytes and leaves the source in
 
   const summary = copyStaticAssets({ repoRoot, webRoot });
   assert.equal(summary.fonts, REQUIRED_FONT_FILES.length);
-  assert.equal(summary.photos, 3);
+  assert.equal(summary.photos, 5);
 
   assert.equal(fs.readFileSync(path.join(outside, "keep.txt"), "utf8"), "keep");
   assert.equal(fs.existsSync(path.join(outside, "OFL-Inter.txt")), false);

@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { activitySource } from "./activity-source";
+import { useAuth } from "./auth";
 import { intervalsProbe } from "./intervals-client";
 
 export type ShownSource = {
@@ -13,9 +14,11 @@ const CLOSED: ShownSource = { showIntervals: false, intervalsConnected: false };
 
 /** Closed until the status read returns. A 404 shows no hub. */
 export function useActivitySource(enabled = true): ShownSource {
+  const { athlete } = useAuth();
   const [shown, setShown] = useState<ShownSource>(CLOSED);
   useEffect(() => {
     if (!enabled) return;
+    if (athlete?.intervals_configured === false) return;
     let live = true;
     intervalsProbe()
       .then((probe) => {
@@ -32,6 +35,6 @@ export function useActivitySource(enabled = true): ShownSource {
     return () => {
       live = false;
     };
-  }, [enabled]);
+  }, [enabled, athlete?.intervals_configured]);
   return shown;
 }

@@ -65,27 +65,20 @@ test("about shows the stadium photo, the credit, and a short intro", async ({ pa
   await expect(page.getByText("Coming in the next step.")).toHaveCount(0);
   await expect(page.getByText("SYNTHETIC")).toHaveCount(0);
   await expect(page.getByText("probability")).toHaveCount(0);
-  await expect(page.getByText(ABOUT.credit)).toBeVisible();
-  const photo = await page.locator(".rio-splash-photo").evaluate((el) => (el as HTMLImageElement).currentSrc);
-  expect(photo).toContain("hero-track-curve");
-  expect(photo).not.toContain("chase-blocks");
-  expect(photo).not.toContain("home-aerial");
-  await expect(page.locator(".page-about .rio-index")).toHaveText("ABOUT");
-  await expect(page.locator(".page-about .rio-about-title h1")).toHaveCSS("color", "rgb(255, 255, 255)");
-  await expect(page.locator(".page-about .rio-photo-credit")).toHaveCSS("color", "rgb(255, 255, 255)");
-  await expect(page.locator(".page-about .rio-mark-label").first()).toHaveCSS("color", "rgb(255, 255, 255)");
-  await expect(page.locator(".page-about .rio-note").first()).toHaveCSS("color", "rgb(255, 255, 255)");
-  await expect(page.getByRole("navigation", { name: "More" }).getByRole("link", { name: "About" })).toHaveAttribute("href", "/about");
+  await expect(page.locator(".page-about")).toHaveClass(/page-about-app/);
+  await expect(page.locator(".page-about .rio-hero h1")).toHaveCSS("color", "rgb(244, 241, 236)");
+  await expect(page.locator(".page-about .rio-mark-label").first()).toHaveCSS("color", "rgb(95, 91, 85)");
+  await expect(page.getByRole("navigation", { name: "More" })).toHaveCount(0);
   await expect(page.locator(".rio-quick").getByRole("link", { name: "Sign in" })).toHaveCount(0);
   await expect(page.locator(".rio-quick").getByRole("link", { name: "Create account" })).toHaveCount(0);
 
   const visible = await page.locator(".page-about").evaluate((root) => {
-    const nodes = root.querySelectorAll(".rio-index, h1, .rio-photo-credit, .rio-mark-label, .rio-note, .rio-prose, .rio-k, .rio-v");
+    const nodes = root.querySelectorAll("h1, .rio-mark-label, .rio-note, .rio-prose, .rio-k, .rio-v");
     return Array.from(nodes)
       .filter((node) => !node.closest("[hidden]"))
       .map((node) => (node.textContent || "").trim());
   });
-  expect(visible).toEqual(aboutVisible());
+  expect(visible).toEqual(aboutVisible().filter((line) => line !== "ABOUT" && line !== ABOUT.credit));
   const hidden = await page.locator(".page-about [hidden] .rio-prose").allTextContents();
   expect(hidden.map((line) => line.trim())).toEqual(ABOUT.sections.flatMap((section) => [...section.hidden]));
   await expect(page.locator(".page-about [hidden]")).toHaveCount(0);
@@ -107,7 +100,7 @@ test("creators shows Chase and keeps the Jay Rose placeholder in a comment", asy
   await expect(page.getByText("SYNTHETIC")).toHaveCount(0);
   const img = page.locator(".rio-creator-photo img");
   await expect(img).toHaveAttribute("alt", CREATORS.alt);
-  await expect(img).toHaveAttribute("src", "/photos/chase-blocks.jpg");
+  await expect(img).toHaveAttribute("src", "/photos/chase-prom.jpg");
   const visible = await page.locator(".page-creators").evaluate((root) => {
     const nodes = root.querySelectorAll(".rio-synthetic, h1, .rio-creator-name, .rio-creator-bio, .rio-creator-close");
     return Array.from(nodes).map((node) => (node.textContent || "").trim());
@@ -136,7 +129,7 @@ test("sign-in links to About, and More keeps Creators", async ({ page }) => {
   await page.goto("/more");
   await expect(page.locator(".rio-more-list").getByRole("link", { name: /About/ })).toHaveAttribute("href", "/about");
   await expect(page.locator(".rio-more-list").getByText("What RIO is, in short.")).toBeVisible();
-  await page.getByRole("navigation", { name: "More" }).getByRole("link", { name: "Creators" }).click();
+  await page.locator(".rio-more-list").getByRole("link", { name: /Creators/ }).click();
   await expect(page).toHaveURL(/\/creators$/);
   await expect(page.getByRole("heading", { name: "Built by a runner, for runners." })).toBeVisible();
   await expect(page.locator(".page-creators").getByText("Photo by")).toHaveCount(0);

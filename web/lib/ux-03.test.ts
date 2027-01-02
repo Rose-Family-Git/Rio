@@ -32,8 +32,8 @@ test("UX-03 home, review, loading, and account menu stay in the source", () => {
   assert.equal(home.includes("rio-quick"), false);
   assert.match(plan, /Edit goal/);
   assert.match(plan, /href="\/guide"/);
-  assert.match(nav, /href="\/guide"/);
-  assert.match(review, /leaveHref="\/home"/);
+  assert.match(nav, /href: "\/guide"/);
+  assert.match(review, /leaveHref="\/review"/);
   assert.match(username, /Back/);
   assert.match(username, /Close/);
   assert.match(libraryLoad, /PageSkeleton/);

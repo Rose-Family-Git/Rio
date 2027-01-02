@@ -50,10 +50,10 @@ test("these pages use the four type sizes, a 16px rhythm, and 44px targets", () 
 
 test("the photos crop to the track and the blocks, and motion is opacity and transform", () => {
   assert.equal(ABOUT_CROP, "center 46%");
-  assert.equal(CREATORS_CROP, "center 58%");
+  assert.equal(CREATORS_CROP, "center top");
   assert.match(css, /background-position:\s*center 46%/);
   assert.match(css, /object-fit:\s*cover/);
-  assert.match(css, /object-position:\s*center 58%/);
+  assert.match(css, /object-position:\s*center top/);
   assert.match(css, /animation-duration:\s*var\(--rio-dur-fade\)/);
   assert.match(css, /transition-property:\s*transform/);
   assert.match(css, /transition-duration:\s*var\(--rio-dur-fade\)/);
@@ -96,7 +96,7 @@ test("one primary per state, and the 404 heading stays", () => {
 
 test("the hype sweep leaves the Streamlit creators sentences in place", () => {
   assert.match(creatorsCopy, /Built by a runner, for runners\./);
-  assert.match(creatorsCopy, /exploding out of the starting blocks/);
+  assert.match(creatorsCopy, /San Francisco skyline and Bay Bridge/);
   assert.match(creatorsCopy, /Every rep has a reason\./);
   const owned = [about, creators, settings, profile, admin, reviews, missing].join("\n");
   for (const word of ["amazing", "incredible", "seamless", "effortless", "revolutionary", "world-class", "unleash"]) {

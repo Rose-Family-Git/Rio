@@ -89,7 +89,7 @@ test("no name says Welcome back and Your plan", async ({ page }) => {
 
 test("a set name says Hey, Alex and Alex's plan", async ({ page }) => {
   await openHome(page, "Secret Name", true, "Alex");
-  await expect(page.getByText("Secret Name")).toHaveCount(0);
+  await expect(page.locator("main").getByText("Secret Name")).toHaveCount(0);
   await expect(page.getByText("Hey, Alex", { exact: true })).toBeVisible();
   await expect(page.getByText("Alex's plan", { exact: true })).toBeVisible();
   await expect(page.getByText("Welcome back")).toHaveCount(0);
@@ -98,7 +98,7 @@ test("a set name says Hey, Alex and Alex's plan", async ({ page }) => {
 
 test("a set name still shows both lines when there is no season", async ({ page }) => {
   await openHome(page, "Secret Name", false, "Alex");
-  await expect(page.getByText("Secret Name")).toHaveCount(0);
+  await expect(page.locator("main").getByText("Secret Name")).toHaveCount(0);
   await expect(page.getByRole("heading", { name: "Home" })).toBeVisible();
   await expect(page.getByText("Hey, Alex", { exact: true })).toBeVisible();
   await expect(page.getByText("Alex's plan", { exact: true })).toBeVisible();

@@ -1,5 +1,4 @@
 import { expect, test, type Page, type Route } from "@playwright/test";
-import { SKELETON_MAX_MS } from "../lib/skeleton.ts";
 
 const athlete = {
   id: "ada",
@@ -122,16 +121,30 @@ test("sign-in shows Signing in, then Opening your plan, and does not freeze", as
   await expect(page.locator(".page-skeleton")).toHaveCount(0);
 });
 
-test("a hung sign-in ends on Try again", async ({ page }) => {
+test("a 12-second sign-in never shows the timeout error and lands on Home", async ({ page }) => {
+  test.setTimeout(30_000);
+  await installApi(page, async (route) => {
+    await new Promise((resolve) => setTimeout(resolve, 12_000));
+    await json(route, { email: athlete.email, display_name: athlete.display_name, kind: "local" });
+    return true;
+  });
+  await fillSignIn(page);
+  await page.getByRole("button", { name: "Log in" }).click();
+  await expect(page.getByRole("button", { name: "Signing in" })).toBeVisible();
+  await expect(page.getByText("Still signing in — the server may be waking up.")).toBeVisible({ timeout: 8_000 });
+  await expect(page.getByText("This page took too long to load.")).toHaveCount(0);
+  await expect(page).toHaveURL(/\/home$/, { timeout: 20_000 });
+  await expect(page.getByText("This page took too long to load.")).toHaveCount(0);
+});
+
+test("a hung sign-in shows a wake hint and does not time out at 8 seconds", async ({ page }) => {
   test.setTimeout(20_000);
   await installApi(page, () => new Promise(() => false));
   await fillSignIn(page);
-  const began = Date.now();
   await page.getByRole("button", { name: "Log in" }).click();
   await expect(page.getByRole("button", { name: "Signing in" })).toBeVisible();
-  await expect(page.getByText("This page took too long to load.")).toBeVisible({ timeout: SKELETON_MAX_MS + 2_000 });
-  expect(Date.now() - began).toBeLessThan(SKELETON_MAX_MS + 2_500);
-  await expect(page.getByRole("button", { name: "Try again" })).toBeVisible();
+  await expect(page.getByText("Still signing in — the server may be waking up.")).toBeVisible({ timeout: 8_000 });
+  await expect(page.getByText("This page took too long to load.")).toHaveCount(0);
   await expect(page).toHaveURL(/\/sign-in$/);
 });
 

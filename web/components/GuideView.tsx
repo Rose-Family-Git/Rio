@@ -7,6 +7,7 @@ import { Nav } from "./Nav";
 import { RequireUser } from "./RequireUser";
 import { activitySource, sourceSentence, withoutStravaPrompt } from "@/lib/activity-source";
 import { intervalsProbe } from "@/lib/intervals-client";
+import { useAuth } from "@/lib/auth";
 import { GUIDE_LEDE, GUIDE_SECTIONS, GUIDE_TITLE } from "@/lib/guide-copy";
 import { VIS15 } from "@/lib/vis-15";
 import { Glossary } from "./Glossary";
@@ -55,21 +56,24 @@ export function GuideView() {
 }
 
 function GuideBody() {
+  const { athlete } = useAuth();
   const [current, setCurrent] = useState(GUIDE_SECTIONS[0]?.id ?? "");
-  const [showIntervals, setShowIntervals] = useState<boolean | null>(null);
+  const [probedIntervals, setProbedIntervals] = useState<boolean | null>(null);
+  const showIntervals = athlete?.intervals_configured === false ? false : probedIntervals;
   useEffect(() => {
+    if (athlete?.intervals_configured === false) return;
     let live = true;
     intervalsProbe()
       .then((probe) => {
-        if (live) setShowIntervals(activitySource(probe).showIntervals);
+        if (live) setProbedIntervals(activitySource(probe).showIntervals);
       })
       .catch(() => {
-        if (live) setShowIntervals(false);
+        if (live) setProbedIntervals(false);
       });
     return () => {
       live = false;
     };
-  }, []);
+  }, [athlete?.intervals_configured]);
   useEffect(() => {
     const nodes = GUIDE_SECTIONS.map((section) => document.getElementById(section.id)).filter(
       (node): node is HTMLElement => node instanceof HTMLElement,

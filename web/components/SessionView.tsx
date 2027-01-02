@@ -23,7 +23,8 @@ import { createSaveQueue } from "@/lib/save-queue";
 import { useAuth } from "@/lib/auth";
 import { markOnResult } from "@/lib/motion";
 import { formatDate, weekdayName } from "@/lib/plan";
-import { numericInputMode, sanitizeNumeric } from "@/lib/numeric-input";
+import { numericInputMode } from "@/lib/numeric-input";
+import { formatInputValue } from "@/lib/formatted-input";
 import { postelOutbound } from "@/lib/postel-time";
 import {
   PASTE_CHIPS_LABEL,
@@ -43,6 +44,7 @@ import {
   prepFor,
   sessionDateHeading,
   sessionKind,
+  tomorrowLabel,
   slotsFrom,
   timeFormatLine,
   watchlessSummary,
@@ -262,6 +264,9 @@ function SessionBody({ initialDate }: { initialDate: string }) {
             />
           ) : null}
           {range ? <p className="rio-range">{range}</p> : null}
+          {tomorrowLabel(athlete?.today || "", session?.date || requestedDay) ? (
+            <p className="rio-range">{tomorrowLabel(athlete?.today || "", session?.date || requestedDay)}</p>
+          ) : null}
           {mode === "ready" && session ? (
             <>
               {session.label ? <h2 className="rio-range">{session.label}</h2> : null}
@@ -552,7 +557,9 @@ function Workout({
                 templateId={session.session.template_id}
                 reasonCodes={session.session.reason_codes}
                 race={session.race != null || session.race_today != null}
+                stored={session.quick_check}
                 onPace={onPace}
+                onReload={onSaved}
               />
               <p className="rio-mark-label">Workout</p>
               {session.show_id && session.session.template_id ? (
@@ -739,7 +746,9 @@ function RaceSession({
             templateId={session.session.template_id}
             reasonCodes={session.session.reason_codes}
             race={session.race != null || session.race_today != null}
+            stored={session.quick_check}
             onPace={onPace}
+            onReload={onSaved}
           />
           <RaceCard goal={session.race} today={session.race_today} />
           <Disclosure title="Details">
@@ -1131,7 +1140,7 @@ function ResultForm({
                       takePaste(text);
                     }}
                     onChange={(event) => {
-                      const cleaned = sanitizeNumeric(event.target.value, "clock");
+                      const cleaned = formatInputValue(event.target.value, "repClock");
                       const next = acceptTimeKey(value, cleaned);
                       const nextValues = values.map((item, itemIndex) => (itemIndex === index ? next : item));
                       setValues(nextValues);
@@ -1249,7 +1258,7 @@ function Watchless({
             placeholder="1:12.4"
             inputMode={numericInputMode("clock")}
             value={time}
-            onChange={(event) => setTime(sanitizeNumeric(event.target.value, "clock"))}
+            onChange={(event) => setTime(formatInputValue(event.target.value, "repClock"))}
           />
           <p className="rio-settings-note">Optional. One clock time, like 1:12.4. Leave it blank to finish without one.</p>
         </>

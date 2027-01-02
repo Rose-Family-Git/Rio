@@ -6,7 +6,8 @@ import { ErrorText } from "./ErrorText";
 import { ApiError, api } from "@/lib/api";
 import { raceBody } from "@/lib/calendar-race";
 import { COPY, calendarDay, eventBody, writeProblem } from "@/lib/coach-dialogs";
-import { numericInputMode, sanitizeNumeric } from "@/lib/numeric-input";
+import { numericInputMode } from "@/lib/numeric-input";
+import { formatInputValue } from "@/lib/formatted-input";
 
 type Athlete = { id: string; name: string };
 
@@ -235,7 +236,7 @@ export function AddRaceDialog({
               id="add-race-meters"
               inputMode={numericInputMode("integer")}
               value={other}
-              onChange={(event) => setOther(sanitizeNumeric(event.target.value, "integer").slice(0, 3))}
+              onChange={(event) => setOther(formatInputValue(event.target.value, "integer").slice(0, 3))}
             />
           </label>
         ) : null}

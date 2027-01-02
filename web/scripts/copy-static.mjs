@@ -37,7 +37,7 @@ const PAIRS = [
     label: "photos",
     sourceRel: path.join("ui", "static", "photos"),
     publicName: "photos",
-    required: [],
+    required: ["startup-track-1200.webp", "startup-track.jpg"],
   },
 ];
 

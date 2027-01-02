@@ -197,17 +197,17 @@ test("legs and sleep ease today and the pace line says eased: quick check", asyn
   await signIn(page);
   await openSession(page);
   await expect(page.getByRole("region", { name: "Quick check" })).toBeVisible();
-  await expect(page.getByText(MEDICAL)).toBeVisible();
+  await expect(page.getByText(MEDICAL)).toHaveCount(0);
   await expect(page.getByText(PACE)).toBeVisible();
   await expect(page.getByText(EASED)).toHaveCount(0);
 
-  await page.getByRole("button", { name: "Legs" }).click();
+  await page.getByRole("button", { name: "Heavy legs" }).click();
   await expect(page.locator(".rio-pace-why")).toHaveText(EASED);
   expect(calls.map((item) => item.path)).toEqual(["/quick-check"]);
   expect(calls[0]?.body).toEqual({ answer: "legs" });
   expect(calls.some((item) => item.path === "/seasons/current/move")).toBe(false);
 
-  await page.getByRole("button", { name: "Sleep" }).click();
+  await page.getByRole("button", { name: "Poor sleep" }).click();
   await expect(page.locator(".rio-pace-why")).toHaveText(EASED);
   expect(calls[1]?.body).toEqual({ answer: "sleep" });
 });
@@ -217,8 +217,10 @@ test("sick shows the move offer and does not move the session", async ({ page })
   await install(page, "quality", calls, "sick");
   await signIn(page);
   await openSession(page);
-  await page.getByRole("button", { name: "Sick" }).click();
+  await page.getByRole("button", { name: "Feeling sick" }).click();
   await expect(page.getByText("You can move this session to Wednesday.")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Move session to Wednesday" })).toBeVisible();
+  await expect(page.getByText(MEDICAL)).toBeVisible();
   await expect(page.locator(".rio-pace-why")).toHaveText(PACE);
   await expect(page.getByText(EASED)).toHaveCount(0);
   expect(calls.map((item) => item.path)).toEqual(["/quick-check"]);
@@ -230,7 +232,7 @@ test("fine leaves the pace line as written", async ({ page }) => {
   await install(page, "quality", calls, "fine");
   await signIn(page);
   await openSession(page);
-  await page.getByRole("button", { name: "Fine" }).click();
+  await page.getByRole("button", { name: "Ready to run" }).click();
   await expect(page.getByText("Today stays as written.")).toBeVisible();
   await expect(page.locator(".rio-pace-why")).toHaveText(PACE);
   expect(calls[0]?.body).toEqual({ answer: "fine" });
@@ -241,8 +243,8 @@ test("a refused check does not ease the pace line", async ({ page }) => {
   await install(page, "quality", calls, "refused");
   await signIn(page);
   await openSession(page);
-  await page.getByRole("button", { name: "Legs" }).click();
-  await expect(page.getByText("Today stays as written.")).toBeVisible();
+  await page.getByRole("button", { name: "Heavy legs" }).click();
+  await expect(page.getByText("This session is already at its lightest version — staying as written.")).toBeVisible();
   await expect(page.locator(".rio-pace-why")).toHaveText(PACE);
   await expect(page.getByText(EASED)).toHaveCount(0);
 });

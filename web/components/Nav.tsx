@@ -43,7 +43,6 @@ const TRAINING = [
 const MORE = [
   { href: "/past-seasons", label: "Past seasons" },
   { href: "/when-to-start", label: "When to start" },
-  { href: "/profile", label: "Profile" },
   { href: "/settings", label: "Settings" },
   { href: "/coach-signup", label: "Coach sign-up" },
   { href: STANDING_REVIEW_HREF, label: "Review Rio" },
@@ -67,10 +66,6 @@ export function Nav({
   const { status, athlete, signOut } = useAuth();
   const reviewsOn = useReviewsEnabled();
   const coach = teamsEnabled() && athlete?.role === "coach";
-  const listedMore = (reviewsOn ? MORE : MORE.filter((item) => !item.href.startsWith("/review"))).filter(
-    (item) => item.href !== "/coach-signup" || (teamsEnabled() && athlete?.role !== "coach"),
-  );
-  const moreLinks = coach ? [{ href: "/team", label: "Team" }, ...listedMore] : listedMore;
   const [arm, setArm] = useState(false);
   const [away, setAway] = useState(false);
   const [phone, setPhone] = useState(false);
@@ -283,18 +278,6 @@ export function Nav({
         );
       })}
     </nav>
-  ) : moreOpen ? (
-    <nav className="rio-subnav" aria-label="More">
-      <span className="rio-nav-indicator" aria-hidden="true" />
-      {moreLinks.map((item) => {
-        const on = path === item.href;
-        return (
-          <Link key={item.href} href={item.href} className={on ? "is-active" : undefined} aria-current={on ? "page" : undefined}>
-            {item.label}
-          </Link>
-        );
-      })}
-    </nav>
   ) : null;
 
   return (
@@ -362,15 +345,7 @@ export function Nav({
               <span className="rio-menu-desk">Account</span>
             </button>
             <div className="rio-overflow-panel" id="rio-account-menu">
-              <Link className={path === "/settings" ? "rio-account-link is-active" : "rio-account-link"} href="/settings">
-                Settings
-              </Link>
-              <Link className={path === "/profile" ? "rio-account-link is-active" : "rio-account-link"} href="/profile">
-                Profile
-              </Link>
-              <Link className={path === "/guide" ? "rio-account-link is-active" : "rio-account-link"} href="/guide">
-                Guide
-              </Link>
+              {athlete?.display_name ? <p className="rio-account-name">{athlete.display_name}</p> : null}
               {coach ? (
                 <Link className={teamPath ? "rio-account-link is-active" : "rio-account-link"} href="/team">
                   Team

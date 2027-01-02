@@ -2121,6 +2121,7 @@ html[data-rio-visit="returning"] .rio-splash {
 /* The sticky header includes the sub-nav, so 64px leaves the first row underneath it. */
 @media (min-width: 721px) {
   .rio-v3:has(.rio-nav .rio-subnav) { --nav-h: 122px; }
+  .rio-v3:has(.rio-nav):not(:has(.rio-nav .rio-subnav)) { --nav-h: 68px; }
 }
 
 @media (min-width: 768px) {

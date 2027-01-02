@@ -115,15 +115,17 @@ function ActivityBody() {
       if (isSignedOut(caught) && statusRef.current !== "in") return;
       fail(caught, setMode, setProblem);
     });
-    void intervalsProbe()
-      .then((probe) => {
-        setShowIntervals(activitySource(probe).showIntervals);
-        setIntervalsConnected(probe.configured === true && probe.connected === true);
-      })
-      .catch(() => {
-        setShowIntervals(false);
-        setIntervalsConnected(false);
-      });
+    if (athlete?.intervals_configured !== false) {
+      void intervalsProbe()
+        .then((probe) => {
+          setShowIntervals(activitySource(probe).showIntervals);
+          setIntervalsConnected(probe.configured === true && probe.connected === true);
+        })
+        .catch(() => {
+          setShowIntervals(false);
+          setIntervalsConnected(false);
+        });
+    }
     void api
       .heartRate()
       .then((profile) => {
@@ -132,7 +134,7 @@ function ActivityBody() {
       .catch(() => {
         setHeartSet(false);
       });
-  }, []);
+  }, [athlete?.intervals_configured]);
 
   async function refresh() {
     setBusy(true);

@@ -9,10 +9,11 @@ const recap = readFileSync(new URL("../components/RecapLines.tsx", import.meta.u
 const css = readFileSync(new URL("../app/globals.css", import.meta.url), "utf8");
 const enhance = readFileSync(new URL("../app/enhance.css", import.meta.url), "utf8");
 
-test("UX-02b /plan sections default to Calendar and remember the session choice", () => {
+test("UX-02b /plan sections default to Calendar unless ?view= is set", () => {
   assert.match(plan, /PLAN_SECTIONS/);
   assert.match(plan, /useState<PlanSectionName>\("Calendar"\)/);
-  assert.match(plan, /rio_plan_section/);
+  assert.match(plan, /asked \?\? "Calendar"/);
+  assert.equal(plan.includes("rio_plan_section"), false);
   assert.match(plan, /role="tablist"/);
   assert.equal(plan.includes('className="rio-plan-gap"'), false);
   assert.equal(isPlanSection("Phases"), true);

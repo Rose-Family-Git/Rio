@@ -46,6 +46,7 @@ export type Athlete = {
   legal_accepted?: boolean;
   legal_version?: string;
   next_session?: string | null;
+  intervals_configured?: boolean;
   prefs: {
     timezone?: string;
     pace_units?: string;
@@ -642,6 +643,13 @@ export type SessionResponse = {
   viewed: boolean | null;
   digest: string;
   label: string;
+  quick_check?: {
+    date?: string | null;
+    answer?: string | null;
+    template_id?: string | null;
+    from_template?: string | null;
+    reason_code?: string | null;
+  } | null;
   purpose?: string;
   why_today?: WhyToday | null;
   pace_why?: PaceWhy | null;
@@ -796,6 +804,7 @@ export type ReviewMine = {
   review: ReviewRow | null;
   form_token: string;
   hidden_field: string;
+  form_configured?: boolean;
   reason_code?: string;
   detail?: string;
 };

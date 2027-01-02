@@ -13,6 +13,13 @@ import {
 
 let paintedPath: string | null = null;
 
+function skipAuthTransition(from: string, next: string): boolean {
+  const dest = next.split("?")[0] || next;
+  const marketing = from === "/" || from === "/about";
+  const auth = dest === "/sign-in" || dest === "/create-account" || from === "/sign-in" || from === "/create-account";
+  return marketing && (dest === "/sign-in" || dest === "/create-account") || auth && (dest === "/" || dest === "/about");
+}
+
 function sameDocumentLink(anchor: HTMLAnchorElement): string | null {
   if (anchor.target && anchor.target !== "_self") return null;
   if (anchor.hasAttribute("download")) return null;
@@ -50,6 +57,14 @@ export function PageMotion({ children }: { children: ReactNode }) {
       if (!(anchor instanceof HTMLAnchorElement)) return;
       const next = sameDocumentLink(anchor);
       if (!next) return;
+      if (skipAuthTransition(window.location.pathname, next)) {
+        // Cache Components can keep the homepage mounted across a client
+        // navigation, which leaves the public top bar on Log in. A full load
+        // matches a hard reload of the auth screen.
+        event.preventDefault();
+        window.location.assign(next);
+        return;
+      }
       if (!pageMovesWithViewTransitions(readPageMotionSupport())) return;
       event.preventDefault();
       event.stopPropagation();

@@ -27,23 +27,25 @@ export function IntroGuide() {
 
 function IntroBody() {
   const router = useRouter();
-  const { refresh } = useAuth();
+  const { athlete, refresh } = useAuth();
   const [error, setError] = useState("");
-  const [middle, setMiddle] = useState<readonly [string, string] | null>(null);
+  const [probed, setProbed] = useState<readonly [string, string] | null>(null);
+  const middle = athlete?.intervals_configured === false ? introStep(false) : probed;
 
   useEffect(() => {
+    if (athlete?.intervals_configured === false) return;
     let live = true;
     intervalsProbe()
       .then((probe) => {
-        if (live) setMiddle(introStep(activitySource(probe).showIntervals));
+        if (live) setProbed(introStep(activitySource(probe).showIntervals));
       })
       .catch(() => {
-        if (live) setMiddle(introStep(false));
+        if (live) setProbed(introStep(false));
       });
     return () => {
       live = false;
     };
-  }, []);
+  }, [athlete?.intervals_configured]);
 
   async function finish() {
     try {

@@ -292,13 +292,13 @@ test("the first library paint shows one page and Show more reveals the rest", as
 test("More still lists its pages under the nav", async ({ page }) => {
   await install(page);
   await page.goto("/more");
-  const sub = page.getByRole("navigation", { name: "More" });
-  await expect(sub.getByRole("link", { name: "Past seasons" })).toHaveAttribute("href", "/past-seasons");
-  await expect(sub.getByRole("link", { name: "Profile" })).toHaveAttribute("href", "/profile");
-  await expect(sub.getByRole("link", { name: "Settings" })).toHaveAttribute("href", "/settings");
-  await expect(sub.getByRole("link", { name: "Guide" })).toHaveAttribute("href", "/guide");
-  await expect(sub.getByRole("link", { name: "About" })).toHaveAttribute("href", "/about");
-  await expect(sub.getByRole("link", { name: "Creators" })).toHaveAttribute("href", "/creators");
+  await expect(page.getByRole("navigation", { name: "More" })).toHaveCount(0);
+  const cards = page.locator(".rio-more-list");
+  await expect(cards.getByRole("link", { name: /Past seasons/ })).toHaveAttribute("href", "/past-seasons");
+  await expect(cards.getByRole("link", { name: /Settings/ })).toHaveAttribute("href", "/settings");
+  await expect(cards.getByRole("link", { name: /Guide/ })).toHaveAttribute("href", "/guide");
+  await expect(cards.getByRole("link", { name: /^About/ })).toHaveAttribute("href", "/about");
+  await expect(cards.getByRole("link", { name: /Creators/ })).toHaveAttribute("href", "/creators");
   await page.goto("/library");
   await expect(page.getByRole("navigation", { name: "More" })).toHaveCount(0);
   await expect(page.getByRole("navigation", { name: "Library" }).getByRole("link", { name: "Library" })).toHaveAttribute("aria-current", "page");

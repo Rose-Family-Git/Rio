@@ -10,6 +10,9 @@ ROOT = Path(__file__).resolve().parent.parent
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
+from types import SimpleNamespace
+
+from api.screens import plan_view
 from engines.progress import phase_for_week
 from engines.season import phase_lengths, season_length_weeks, sequence
 from engines.explain import SPEND_CAP_MICRO_USD
@@ -540,6 +543,31 @@ def test_progress_weeks_follow_phase_for_week() -> None:
         raise AssertionError("a missing phase was not an em dash")
 
 
+def test_plan_view_keeps_the_final_week_when_stored_length_is_stale() -> None:
+    """A stored season_length_weeks that is one short still lists every goal week."""
+    start = date(2026, 11, 5)
+    goal = date(2027, 7, 8)
+    expected = season_length_weeks(start, goal)
+    plan = sequence("2:02.9", start.isoformat(), "1:55.0", goal.isoformat())
+    plan["season_length_weeks"] = expected - 1
+    season = SimpleNamespace(
+        inputs=("2:02.9", start.isoformat(), "1:55.0", goal.isoformat()),
+        plan=plan,
+        marks={},
+        actuals={},
+        activities=[],
+        notes={},
+        digest="digest",
+        bases={},
+        base_source="empty",
+        state_stored=True,
+    )
+    shown = plan_view(season, start, {}, None)
+    weeks = [row["week"] for row in shown["weeks"]]
+    if weeks != list(range(1, expected + 1)):
+        raise AssertionError((expected, weeks, plan.get("season_length_weeks")))
+
+
 if __name__ == "__main__":
     test_current_wins_over_a_mark()
     test_a_midweek_start_uses_the_sunday()
@@ -550,4 +578,5 @@ if __name__ == "__main__":
     test_heart_rate_dots_are_matched_activities()
     test_a_stored_plan_has_one_current_week()
     test_progress_weeks_follow_phase_for_week()
+    test_plan_view_keeps_the_final_week_when_stored_length_is_stale()
     print("progress ok")

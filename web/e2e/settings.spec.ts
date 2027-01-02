@@ -185,7 +185,7 @@ test("settings shows every section, and the hidden leftovers stay hidden", async
   await openTab(page, "Training & logging");
   await expect(page.locator(".page-settings summary")).toHaveText(["Logging", "Heart rate", "Preferences"]);
   await openTab(page, "Data & privacy");
-  await expect(page.locator(".page-settings summary")).toHaveText(["Data", "Email", "Privacy", "About", "Danger zone"]);
+  await expect(page.locator(".page-settings summary")).toHaveText(["Data", "Email", "Privacy", "Danger zone"]);
   await openTab(page, "Account");
   await expect(page.getByRole("heading", { name: "Settings" })).toBeVisible();
   await expect(page.locator("body")).not.toContainText("SYNTHETIC");
@@ -351,14 +351,14 @@ test("hosted email success can ask for a confirmation mail", async ({ page }) =>
   await expect(page.locator(".rio-settings-flash")).toHaveText("Check your email to confirm the new address.");
 });
 
-test("about is the version, and Settings has no Strava panel", async ({ page }) => {
+test("Settings has no Strava panel and no About expander", async ({ page }) => {
   await install(page, { strava: "missing" });
   await openSettings(page);
   await expect(page.getByText("Intervals.icu")).toHaveCount(0);
   await expect(page.getByText("ACTIVITY:READ")).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Connect Intervals.icu" })).toHaveCount(0);
   await openTab(page, "Data & privacy");
-  await page.locator("summary", { hasText: "About" }).click();
+  await expect(page.locator("summary", { hasText: "About" })).toHaveCount(0);
   await expect(page.getByText("RIO 0.1")).toBeVisible();
   await expect(page.locator("summary", { hasText: "Strava" })).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Connect with Strava" })).toHaveCount(0);

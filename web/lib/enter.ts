@@ -63,8 +63,10 @@ async function resolveDestination(athlete: Athlete): Promise<AppPath> {
       if (path === "/home") markIntroLater();
       else void api.patchSettings({ intro_seen: true }).catch(() => undefined);
     }
-    // Wait for the Home GET so `/` can open Home without a grey skeleton.
-    if (path === "/home") await homeWarm;
+    // Keep the Home GET in flight. A slow wake must not hold the redirect.
+    if (path === "/home") {
+      await Promise.race([homeWarm, new Promise((resolve) => setTimeout(resolve, 2_000))]);
+    }
     return path;
   } catch (caught) {
     if (termsRequired(caught)) return "/home";

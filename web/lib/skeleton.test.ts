@@ -1,11 +1,13 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
-import { DOHERTY_MS, SKELETON_MAX_MS } from "./skeleton.ts";
+import { AUTH_HARD_TIMEOUT_MS, AUTH_WAKE_HINT_MS, DOHERTY_MS, SKELETON_MAX_MS } from "./skeleton.ts";
 
 test("skeletons must finish within 8 seconds and shimmer inside the Doherty line", () => {
   assert.equal(DOHERTY_MS, 400);
   assert.equal(SKELETON_MAX_MS, 8_000);
+  assert.equal(AUTH_WAKE_HINT_MS, 4_000);
+  assert.equal(AUTH_HARD_TIMEOUT_MS, 45_000);
   assert.ok(DOHERTY_MS < SKELETON_MAX_MS);
   const globals = readFileSync(new URL("../app/globals.css", import.meta.url), "utf8");
   const enhance = readFileSync(new URL("../app/enhance.css", import.meta.url), "utf8");
@@ -28,7 +30,8 @@ test("skeletons must finish within 8 seconds and shimmer inside the Doherty line
   assert.match(plan, /useLoadDeadline/);
   assert.match(recovery, /useLoadDeadline/);
   assert.match(profile, /useLoadDeadline/);
-  assert.match(enter, /await homeWarm/);
+  assert.match(enter, /homeWarm/);
+  assert.match(enter, /2_000/);
   // Signed-in `/` holds the splash. It does not paint the grey Home skeleton.
   assert.equal(gate.includes("PageSkeleton"), false);
   assert.match(gate, /gateCover/);

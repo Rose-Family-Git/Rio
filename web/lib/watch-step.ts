@@ -140,7 +140,7 @@ export async function beginWatchConnect(): Promise<{ href: string } | { message:
  */
 export async function loadWatchGate(athleteId: string, signedIn: boolean, store: StoreLike = browserStore()): Promise<WatchGate> {
   const result = await send("/intervals/status");
-  if (result.status === 404) return "missing";
+  if (result.status === 404) return "easy";
   if (result.status === 0 || (result.status !== 200 && result.status !== 401)) return "easy";
   if (result.status === 401 || !signedIn) return "sign-in";
   if (!athleteId || connectedFlag(result.body) || watchSeen(athleteId, store)) return "easy";

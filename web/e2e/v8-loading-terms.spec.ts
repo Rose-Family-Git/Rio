@@ -1,5 +1,5 @@
 import { expect, test, type Page, type Route } from "@playwright/test";
-import { SKELETON_MAX_MS } from "../lib/skeleton.ts";
+import { AUTH_HARD_TIMEOUT_MS, SKELETON_MAX_MS } from "../lib/skeleton.ts";
 
 const athlete = {
   id: "ada",
@@ -125,10 +125,10 @@ test("signed-in phone pages show content within 8 s", async ({ page }) => {
 });
 
 test("a hung session ends with Try again", async ({ page }) => {
-  test.setTimeout(20_000);
+  test.setTimeout(60_000);
   await installSignedIn(page, { hangAuth: true });
   await page.goto("/home");
-  await expect(page.getByText("Starting the server")).toBeVisible({ timeout: SKELETON_MAX_MS + 2_000 });
+  await expect(page.getByText("Starting the server")).toBeVisible({ timeout: AUTH_HARD_TIMEOUT_MS + 4_000 });
   await expect(page.getByRole("button", { name: "Retry" })).toBeVisible();
   await expect(page.getByText("This page took too long to load.")).toHaveCount(0);
   await expect(page.locator(".rio-skel")).toHaveCount(0);

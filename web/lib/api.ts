@@ -1045,6 +1045,9 @@ export const api = {
       pace_line?: string | null;
     }>("/quick-check", { method: "POST", body: JSON.stringify({ answer }) }),
 
+  quickCheckReset: () =>
+    request<{ ok?: boolean }>("/quick-check", { method: "POST", body: JSON.stringify({ reset: true }) }),
+
   intervalsCallback: (code: string, state: string, error: string) => {
     const params = new URLSearchParams();
     if (code) params.set("code", code);

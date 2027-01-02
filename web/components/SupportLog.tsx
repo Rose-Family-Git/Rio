@@ -19,7 +19,8 @@ import {
   type SupportExercise,
   type SupportSession,
 } from "@/lib/support-log";
-import { numericInputMode, sanitizeNumeric } from "@/lib/numeric-input";
+import { numericInputMode } from "@/lib/numeric-input";
+import { formatInputValue } from "@/lib/formatted-input";
 import { ErrorText } from "./ErrorText";
 
 /** Log one support session. Each exercise gets sets, reps or seconds, and load. */
@@ -163,7 +164,7 @@ export function SupportLog({
                 inputMode={numericInputMode("integer")}
                 autoComplete="off"
                 value={field?.sets ?? ""}
-                onChange={(event) => update(exercise.id, { sets: sanitizeNumeric(event.target.value, "integer") })}
+                onChange={(event) => update(exercise.id, { sets: formatInputValue(event.target.value, "integer") })}
               />
               </label>
               <label htmlFor={`${base}-amount`}>{measure === "seconds" ? SECONDS_LABEL : REPS_LABEL}
@@ -172,7 +173,7 @@ export function SupportLog({
                 inputMode={numericInputMode("integer")}
                 autoComplete="off"
                 value={field?.amount ?? ""}
-                onChange={(event) => update(exercise.id, { amount: sanitizeNumeric(event.target.value, "integer") })}
+                onChange={(event) => update(exercise.id, { amount: formatInputValue(event.target.value, "integer") })}
               />
               </label>
               <label className="rio-support-load" htmlFor={`${base}-load`}>{LOAD_LABEL}
@@ -181,7 +182,7 @@ export function SupportLog({
                 inputMode={numericInputMode("decimal")}
                 autoComplete="off"
                 value={field?.load ?? ""}
-                onChange={(event) => update(exercise.id, { load: sanitizeNumeric(event.target.value, "decimal") })}
+                onChange={(event) => update(exercise.id, { load: formatInputValue(event.target.value, "decimal") })}
               />
               </label>
               </div>

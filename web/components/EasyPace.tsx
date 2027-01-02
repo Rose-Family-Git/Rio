@@ -10,7 +10,8 @@ import { useAuth } from "@/lib/auth";
 import { ErrorText } from "./ErrorText";
 import { easyPaceField } from "@/lib/easy-field";
 import { PACE_ERROR, canonicalEasyPace } from "@/lib/profile";
-import { numericInputMode, sanitizeNumeric } from "@/lib/numeric-input";
+import { numericInputMode } from "@/lib/numeric-input";
+import { formatInputValue } from "@/lib/formatted-input";
 import {
   USUAL_LONG_HELP,
   USUAL_LONG_LABEL,
@@ -117,7 +118,7 @@ function EasyPaceForm() {
               aria-invalid={paceError ? true : undefined}
               aria-describedby={paceError ? "easy-pace-error" : undefined}
               inputMode={numericInputMode("clock")}
-              onChange={(event) => setPace(sanitizeNumeric(event.target.value, "clock"))}
+              onChange={(event) => setPace(formatInputValue(event.target.value, "pace"))}
             />
             {paceError ? (
               <div id="easy-pace-error" className="rio-field-error">
@@ -135,7 +136,7 @@ function EasyPaceForm() {
               value={usual}
               aria-invalid={usualError ? true : undefined}
               aria-describedby={usualError ? "usual-long-error" : undefined}
-              onChange={(event) => setUsual(sanitizeNumeric(event.target.value, "decimal"))}
+              onChange={(event) => setUsual(formatInputValue(event.target.value, "decimal"))}
             />
             {usualError ? (
               <div id="usual-long-error" className="rio-field-error">
