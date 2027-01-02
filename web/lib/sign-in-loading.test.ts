@@ -39,6 +39,10 @@ test("after sign-in the wait is an opening line that can end", () => {
   assert.equal(gateCover("unreachable", "first", false), "splash");
   assert.equal(gateCover("unreachable", "first", true), "splash");
   assert.equal(gateCover("unreachable", "returning", false), "wake");
+  assert.equal(gateCover("unreachable", "first", false, true), "wake");
+  assert.equal(gateCover("loading", "first", false, true), "wake");
+  assert.equal(gateCover("loading", "first", false, false), "splash");
+  assert.equal(gateCover("unreachable", "returning", false, false), "wake");
   assert.equal(OPENING_LABEL, "Opening your plan");
   assert.equal(SIGNING_IN_LABEL, "Signing in");
   assert.equal(LOAD_TOO_LONG, "This page took too long to load.");

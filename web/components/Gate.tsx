@@ -31,7 +31,9 @@ export function Gate({ children }: { children: ReactNode }) {
   const [seasonProblem, setSeasonProblem] = useState(false);
   const [timedOut, setTimedOut] = useState(false);
   const knownVisit: GateVisit = booted ? visit : "first";
-  const routed = seasonProblem ? "season" : gateCover(status, knownVisit, timedOut);
+  // Get started hides the homepage. A pending or unreachable check then needs the wake screen.
+  const continued = !splash;
+  const routed = seasonProblem ? "season" : gateCover(status, knownVisit, timedOut, continued);
   // Before the visit flag is read, the server HTML keeps the splash. The boot
   // script hides it for a returning visit, so the first paint is never a preloader.
   const held = !splash || (booted && routed !== "splash");

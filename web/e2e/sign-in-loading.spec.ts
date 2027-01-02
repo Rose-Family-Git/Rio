@@ -156,3 +156,67 @@ test("the first load of / is the splash, with no preloader", async ({ page }) =>
   const display = await page.locator(".rio-opening-screen").evaluate((el) => getComputedStyle(el).display);
   expect(display).toBe("none");
 });
+
+async function abortApi(page: Page) {
+  await page.route("**/*", async (route) => {
+    const url = new URL(route.request().url());
+    if (url.port === "8000") {
+      await route.abort();
+      return;
+    }
+    await route.continue();
+  });
+}
+
+test("a first visit stays on the splash when the session host is unreachable", async ({ page }) => {
+  await abortApi(page);
+  await page.goto("/");
+  await expect(page.getByRole("heading", { name: /Your race/ })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Get started" })).toBeVisible();
+  await expect(page.getByText("Starting the server")).toHaveCount(0);
+  await expect(page.locator(".rio-splash")).not.toHaveClass(/is-held/);
+});
+
+test("Get started on a first visit shows the wake screen when the session host is unreachable", async ({
+  page,
+}) => {
+  await abortApi(page);
+  await page.goto("/");
+  await expect(page.getByRole("button", { name: "Get started" })).toBeVisible();
+  await page.getByRole("button", { name: "Get started" }).click();
+  await expect(page.getByText("Starting the server")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Retry" })).toBeVisible();
+  await expect(page.locator(".rio-splash")).toHaveClass(/is-held/);
+  await expect(page.getByRole("heading", { name: /Your race/ })).toBeHidden();
+});
+
+test("Get started while the session check is loading shows the wake screen if the host then fails", async ({
+  page,
+}) => {
+  let release: (() => void) | undefined;
+  const held = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  await page.route("**/*", async (route) => {
+    const url = new URL(route.request().url());
+    if (url.port !== "8000") {
+      await route.continue();
+      return;
+    }
+    if (url.pathname === "/auth/session" || url.pathname === "/auth/me") {
+      await held;
+      await route.abort();
+      return;
+    }
+    await route.abort();
+  });
+  await page.goto("/");
+  await expect(page.getByRole("button", { name: "Get started" })).toBeVisible();
+  await page.getByRole("button", { name: "Get started" }).click();
+  await expect(page.getByText("Starting the server")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Retry" })).toBeVisible();
+  release?.();
+  await expect(page.getByText("Starting the server")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Retry" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: /Your race/ })).toBeHidden();
+});

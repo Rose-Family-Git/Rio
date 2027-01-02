@@ -31,8 +31,16 @@ export type GateCover = "splash" | "opening" | "retry" | "wake";
  * Step 12: a first load with an unknown session is the splash. No preloader.
  * A first visit stays on the splash when the session host is unreachable, so
  * the hero is not swapped for the wake screen.
+ * After Get started or Log in hides the homepage, a pending or unreachable
+ * session check shows the wake screen with Retry. Never a blank hold.
  */
-export function gateCover(status: GateStatus, visit: GateVisit, timedOut: boolean): GateCover {
+export function gateCover(
+  status: GateStatus,
+  visit: GateVisit,
+  timedOut: boolean,
+  continued = false,
+): GateCover {
+  if (continued && (status === "unreachable" || status === "loading")) return "wake";
   if (status === "unreachable") return visit === "first" ? "splash" : "wake";
   const waiting = status === "in" || (visit === "returning" && (status === "loading" || status === "out"));
   if (timedOut && waiting) return "retry";
