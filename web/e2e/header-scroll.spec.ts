@@ -29,6 +29,18 @@ async function json(route: Route, body: unknown, status = 200) {
   await route.fulfill({ status, contentType: "application/json", body: JSON.stringify(body) });
 }
 
+const library = {
+  count: 24,
+  families: [{ id: "aerobic", label: "Aerobic" }],
+  workouts: Array.from({ length: 24 }, (_, index) => ({
+    id: `aer_${1000 + index}_r0_x1`,
+    description: `Easy run ${index + 1}`,
+    capacity: "Aerobic",
+    family: "aerobic",
+    phases: [1, 2, 3],
+  })),
+};
+
 async function install(page: Page) {
   await page.route("**/*", async (route) => {
     const url = new URL(route.request().url());
@@ -40,8 +52,14 @@ async function install(page: Page) {
     if (path === "/auth/me" || path === "/auth/session") return json(route, athlete);
     if (path === "/auth/google") return json(route, { detail: "Accounts are not available." }, 503);
     if (path === "/seasons/current") return json(route, null);
+    if (path === "/library") return json(route, library);
     return json(route, { detail: "Not mocked." }, 404);
   });
+}
+
+async function scrollPage(page: Page, y: number) {
+  await page.evaluate((top) => window.scrollTo(0, top), y);
+  await expect.poll(async () => page.evaluate(() => window.scrollY)).toBe(y);
 }
 
 async function box(page: Page, selector: string) {
@@ -64,15 +82,19 @@ test("H1-H3 and H6: a phone hides the header on the way down, shows it on the wa
   await install(page);
   await page.goto("/library");
   await expect(page.getByRole("navigation", { name: "Pages" }).getByRole("link", { name: "More" })).toBeVisible();
+  await expect(page.getByText("Easy run 1", { exact: true })).toBeVisible();
+  await expect
+    .poll(async () => page.evaluate(() => document.documentElement.scrollHeight - window.innerHeight))
+    .toBeGreaterThan(700);
   await expect(page.locator(".rio-links")).toHaveCSS("position", "fixed");
   const before = await box(page, ".rio-nav-top");
   expect(before.top).toBeGreaterThanOrEqual(0);
   expect(before.top).toBeLessThan(8);
 
-  await page.evaluate(() => window.scrollTo(0, 40));
+  await scrollPage(page, 40);
   await expect(page.locator(".rio-nav")).not.toHaveClass(/is-away/);
 
-  await page.evaluate(() => window.scrollTo(0, 700));
+  await scrollPage(page, 700);
   await expect(page.locator(".rio-nav")).toHaveClass(/is-away/);
   await expect.poll(async () => (await box(page, ".rio-nav-top")).bottom).toBeLessThanOrEqual(1);
   const hidden = await box(page, ".rio-nav-top");
@@ -86,7 +108,7 @@ test("H1-H3 and H6: a phone hides the header on the way down, shows it on the wa
   expect(sub.position).not.toBe("fixed");
   expect(sub.bottom).toBeLessThan(links.top);
 
-  await page.evaluate(() => window.scrollTo(0, 280));
+  await scrollPage(page, 280);
   await expect(page.locator(".rio-nav")).not.toHaveClass(/is-away/);
   await expect.poll(async () => (await box(page, ".rio-nav-top")).top).toBeGreaterThanOrEqual(0);
   const shown = await box(page, ".rio-nav-top");
