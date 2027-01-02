@@ -157,7 +157,7 @@ test("SV12 the Plan Weeks tab shows one week list", async ({ page }) => {
 test("SV13 About leaves 16px under the title and 24px before the first section", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto("/about");
-  await expect(page.getByRole("heading", { name: "About", exact: true })).toBeVisible();
+  await expect(page.locator(".rio-about-title h1")).toBeVisible();
   const gaps = await page.evaluate(() => {
     const title = document.querySelector(".rio-about-title h1")?.getBoundingClientRect();
     const card = document.querySelector(".page-about .rio-card");

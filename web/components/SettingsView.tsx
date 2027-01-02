@@ -770,6 +770,20 @@ function SettingsBody({ teams }: { teams: boolean }) {
               Change password
             </button>
           </form>
+          <p className="rio-settings-logout">
+            <button
+              type="button"
+              className="rio-logout"
+              onClick={() => {
+                void signOut().then(() => {
+                  router.replace("/sign-in");
+                  router.refresh();
+                });
+              }}
+            >
+              Log out
+            </button>
+          </p>
         </Expander>
 
         {/* Your team stays on the Account tab when teams are on. */}

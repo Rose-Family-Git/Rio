@@ -178,7 +178,8 @@ function ReviewBody({ source }: { source: string }) {
   }
   if (mode === "closed") {
     return (
-      <div className="page-missing">
+      <div className="page-missing rio-v3">
+        <Nav active="More" />
         <main>
           <p className="rio-missing-mark">RIO</p>
           <h1>Page not found</h1>

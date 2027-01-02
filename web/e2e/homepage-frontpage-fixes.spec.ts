@@ -339,6 +339,7 @@ test.describe("homepage front-page fixes", () => {
       await page.setViewportSize(viewport);
       for (const path of PUBLIC_PAGES) {
         await page.goto(path);
+        if (path === "/about") await expect(page.locator(".rio-about-title h1")).toBeVisible();
         const links = page.locator(
           ".rio-contact a, .rio-coach-band-links a, .rio-about-band-links a, .rio-public-support a, .rio-legal-links a",
         );

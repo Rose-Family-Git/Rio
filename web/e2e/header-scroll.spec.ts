@@ -63,7 +63,8 @@ test("H1-H3 and H6: a phone hides the header on the way down, shows it on the wa
   await page.setViewportSize({ width: 390, height: 844 });
   await install(page);
   await page.goto("/library");
-  await expect(page.getByRole("button", { name: "Menu" })).toBeVisible();
+  await expect(page.getByRole("navigation", { name: "Pages" }).getByRole("link", { name: "More" })).toBeVisible();
+  await expect(page.locator(".rio-links")).toHaveCSS("position", "fixed");
   const before = await box(page, ".rio-nav-top");
   expect(before.top).toBeGreaterThanOrEqual(0);
   expect(before.top).toBeLessThan(8);
@@ -91,11 +92,9 @@ test("H1-H3 and H6: a phone hides the header on the way down, shows it on the wa
   const shown = await box(page, ".rio-nav-top");
   expect(shown.bottom).toBeGreaterThan(40);
 
-  await page.getByRole("button", { name: "Menu" }).click();
-  const menu = page.locator("#rio-account-menu");
-  await expect(menu).toBeVisible();
-  const names = await menu.locator("a, button").evaluateAll((nodes) => nodes.map((node) => (node.textContent || "").trim()));
-  expect(names).toEqual(["Start session", "Log out"]);
+  await page.getByRole("navigation", { name: "Pages" }).getByRole("link", { name: "More" }).click();
+  await expect(page.getByRole("heading", { name: "More" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Log out" })).toBeVisible();
 });
 
 test("H4: a wide screen keeps the header visible while the page moves", async ({ page }) => {
@@ -105,6 +104,7 @@ test("H4: a wide screen keeps the header visible while the page moves", async ({
   await expect(page.getByRole("link", { name: "Home" })).toBeVisible();
   await page.evaluate(() => window.scrollTo(0, 900));
   await expect(page.locator(".rio-nav")).not.toHaveClass(/is-away/);
+  await expect.poll(async () => (await box(page, ".rio-nav-top")).bottom).toBeGreaterThan(40);
   const top = await box(page, ".rio-nav-top");
   expect(top.top).toBeGreaterThanOrEqual(0);
   expect(top.bottom).toBeGreaterThan(40);
@@ -119,7 +119,9 @@ test("H5: reduced motion still hides the phone header without a transform transi
   await page.setViewportSize({ width: 390, height: 844 });
   await install(page);
   await page.goto("/guide");
-  await expect(page.getByRole("button", { name: "Menu" })).toBeVisible();
+  await expect(page.getByRole("navigation", { name: "Pages" }).getByRole("link", { name: "More" })).toBeVisible();
+  await expect(page.locator(".rio-links")).toHaveCSS("position", "fixed");
+  await expect(page.getByRole("heading", { name: "How to use RIO" })).toBeVisible();
   await page.evaluate(() => window.scrollTo(0, 700));
   await expect(page.locator(".rio-nav")).toHaveClass(/is-away/);
   await expect.poll(async () => (await box(page, ".rio-nav-top")).bottom).toBeLessThanOrEqual(1);

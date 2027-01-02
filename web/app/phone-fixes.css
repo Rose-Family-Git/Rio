@@ -1,0 +1,214 @@
+/* JAN1 phone fixes. Warm paper, 4px grid, 44px hit areas. */
+
+:root {
+  --muted: #5c5852;
+  --ink-3: #5c5852;
+}
+
+.rio-visual-check {
+  position: relative;
+  width: 28px;
+  height: 28px;
+  min-width: 28px;
+  min-height: 28px;
+}
+.rio-visual-check::before {
+  content: "";
+  position: absolute;
+  inset: -8px;
+}
+.rio-stretch-card {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 44px;
+  column-gap: 8px;
+  align-items: start;
+}
+.rio-stretch-card .rio-visual-check {
+  position: relative;
+  top: auto;
+  right: auto;
+  grid-column: 2;
+  grid-row: 1;
+  justify-self: end;
+  margin-top: 0;
+}
+.rio-stretch-card h3,
+.rio-stretch-card .rio-stretch-where,
+.rio-stretch-card .rio-stretch-meta,
+.rio-stretch-card .rio-disclosure {
+  grid-column: 1;
+  min-width: 0;
+}
+.rio-support-today-row {
+  gap: 8px;
+  min-height: 44px;
+  padding: 4px 0;
+}
+.rio-support-today-row + .rio-support-today-row {
+  margin-top: 8px;
+}
+.rio-support-today-row strong {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.page-home .rio-edit-goal,
+.page-plan .rio-edit-goal,
+.page-plan .rio-plan-guide {
+  display: inline-flex;
+  align-items: center;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 10px 4px;
+}
+.rio-v3 .rio-hero-chips .rio-stretch-link a {
+  position: relative;
+}
+.rio-v3 .rio-hero-chips .rio-stretch-link a::before {
+  content: "";
+  position: absolute;
+  inset: -6px -4px;
+}
+.rio-contact .rio-page-meaning.rio-meaning .rio-disclosure-head > button,
+.rio-contact .rio-page-meaning.rio-meaning > button {
+  min-height: 44px;
+  min-width: 44px;
+}
+.rio-log-run .rio-log-run-toggle {
+  min-height: 44px;
+  min-width: 44px;
+}
+.rio-log-run .rio-log-run-toggle input[type="checkbox"] {
+  width: 20px;
+  height: 20px;
+  padding: 12px;
+  box-sizing: content-box;
+}
+
+.rio-more-logout,
+.rio-settings-logout {
+  margin: 16px 0 0;
+}
+.rio-more-logout .rio-logout,
+.rio-settings-logout .rio-logout {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.rio-cal-quiet .rio-cal-num,
+.rio-cal-quiet .rio-cal-label {
+  color: var(--ink-2);
+}
+
+.page-past .rio-past-item {
+  padding-bottom: 16px;
+}
+.page-past .rio-past-delete,
+.rio-v3 .rio-past-delete {
+  margin-top: 16px;
+  padding-top: 16px;
+  padding-bottom: 8px;
+}
+
+.rio-v3.rio-vis12 .rio-session-sections {
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  gap: 4px;
+}
+.rio-v3.rio-vis12 .rio-session-sections button {
+  flex: 1 1 0;
+  min-width: 0;
+  padding: 0 8px;
+  white-space: nowrap;
+}
+
+@media (max-width: 720px) {
+  .rio-links > .rio-overflow {
+    display: none;
+  }
+  .rio-links > a {
+    flex: 1 1 0;
+    min-width: 0;
+  }
+  .rio-subnav {
+    flex-wrap: wrap;
+    overflow-x: visible;
+    scroll-snap-type: none;
+    row-gap: 8px;
+  }
+  .rio-subnav a {
+    white-space: normal;
+  }
+  .rio-v3 .rio-settings-index,
+  .rio-v3.page-settings .rio-settings-index {
+    flex-wrap: wrap;
+    overflow-x: visible;
+    -webkit-mask-image: none;
+    mask-image: none;
+  }
+  .rio-v3.page-settings .rio-hero {
+    min-height: 0;
+    margin-left: 0;
+    margin-right: 0;
+    padding: 16px 0 8px;
+    background-image: none;
+    background-color: transparent;
+    color: var(--ink);
+    overflow: visible;
+  }
+  .rio-v3.page-settings .rio-hero h1 {
+    color: var(--ink);
+    max-width: none;
+  }
+  .rio-v3.page-settings .rio-hero .rio-photo-credit,
+  .page-settings .rio-hero .rio-photo-credit {
+    display: none;
+  }
+  .page-plan main {
+    padding-left: var(--gutter);
+    padding-right: var(--gutter);
+    padding-bottom: calc(var(--rio-bottom-bar) + 32px + env(safe-area-inset-bottom));
+  }
+  .page-plan .rio-plan-hero,
+  .page-plan.is-compact .rio-plan-hero,
+  .page-skeleton.page-plan .rio-hero,
+  .rio-v3.page-plan .rio-plan-hero,
+  .rio-v3.page-plan .rio-hero {
+    margin-left: calc(-1 * var(--gutter));
+    margin-right: calc(-1 * var(--gutter));
+    padding-left: var(--gutter);
+    padding-right: var(--gutter);
+  }
+  .page-plan .rio-legal-links {
+    flex-wrap: wrap;
+    justify-content: flex-start;
+    row-gap: 4px;
+  }
+  .rio-week-compact-toggle {
+    flex-wrap: nowrap;
+  }
+  .rio-week-compact-phase {
+    flex: 1 1 auto;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+}
+
+@media (max-width: 390px) {
+  .rio-week-compact-toggle {
+    flex-wrap: wrap;
+  }
+  .rio-week-compact-phase {
+    flex: 1 1 12rem;
+    white-space: normal;
+  }
+}

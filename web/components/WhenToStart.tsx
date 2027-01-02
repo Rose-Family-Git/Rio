@@ -147,7 +147,7 @@ function StartOption({ option, dateFormat }: { option: SeasonStart; dateFormat: 
           if (weeks < 1) return null;
           const phase = String(index + 1);
           const name = PHASE_NAMES[phase] || `Phase ${phase}`;
-          const count = weeks === 1 ? "1 week" : `${weeks} weeks`;
+          const count = weeks === 1 ? "1\u00A0week" : `${weeks}\u00A0weeks`;
           return (
             <li key={phase}>
               Phase {phase} — {name}, {count}

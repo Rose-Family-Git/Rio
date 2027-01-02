@@ -16,7 +16,7 @@ export function RequireUser({
   range,
   variant = "cards",
   pageClass,
-  pendingNav = false,
+  pendingNav = true,
 }: {
   children: React.ReactNode;
   title?: string;

@@ -67,7 +67,7 @@ function RecoveryBody() {
   const [problem, setProblem] = useState("");
   const [attempt, setAttempt] = useState(0);
   const [state, setState] = useState<InjuryState | null>(null);
-  const [group, setGroup] = useState<string | null>(null);
+  const [group, setGroup] = useState<string | null>(GROUPS[0] ?? null);
   const [openId, setOpenId] = useState<string | null>(null);
   const [libraryGroup, setLibraryGroup] = useState("All");
   const busyRef = useRef("");
@@ -85,6 +85,9 @@ function RecoveryBody() {
         if (!live) return;
         setState(body);
         setMode("ready");
+        const marked = body.areas[0]?.area_id;
+        const suggested = marked ? AREAS.find((area) => area.id === marked)?.group : undefined;
+        setGroup((current) => current ?? suggested ?? GROUPS[0] ?? null);
       })
       .catch((caught: unknown) => {
         if (!live) return;

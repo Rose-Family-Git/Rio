@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
-import { aboutAppNav, aboutHostedSession, aboutSignupPrompts, ABOUT_SESSION_COOKIE } from "./about-nav.ts";
+import { aboutAppNav, aboutAuthUnknown, aboutHostedSession, aboutSignupPrompts, ABOUT_SESSION_COOKIE } from "./about-nav.ts";
 
 const page = readFileSync(new URL("../app/about/page.tsx", import.meta.url), "utf8");
 const view = readFileSync(new URL("../components/AboutView.tsx", import.meta.url), "utf8");
@@ -34,7 +34,11 @@ test("the app nav holds for a hosted cookie until the session read says out", ()
 });
 
 test("sign-up prompts stay on a signed-out About and stay off once a session is known", () => {
-  assert.equal(aboutSignupPrompts(false, "loading", false), true);
+  assert.equal(aboutAuthUnknown(false, "loading"), true);
+  assert.equal(aboutAuthUnknown(false, "unreachable"), true);
+  assert.equal(aboutAuthUnknown(false, "out"), false);
+  assert.equal(aboutAuthUnknown(true, "loading"), false);
+  assert.equal(aboutSignupPrompts(false, "loading", false), false);
   assert.equal(aboutSignupPrompts(false, "out", false), true);
   assert.equal(aboutSignupPrompts(false, "in", true), false);
   assert.equal(aboutSignupPrompts(true, "loading", false), false);

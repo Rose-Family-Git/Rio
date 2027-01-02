@@ -10,6 +10,9 @@ from __future__ import annotations
 import os
 from pathlib import Path
 
+import logging
+import time
+
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
@@ -85,6 +88,22 @@ def create_app(
     hero = os.environ.get("RIO_HERO_PATH", "").strip()
     if hero:
         app.state.hero_path = Path(hero)
+
+    timed_paths = {"/home", "/plan", "/core", "/seasons/current", "/activities"}
+    screen_log = logging.getLogger("rio.screens")
+
+    @app.middleware("http")
+    async def _screen_timing(request: Request, call_next):
+        """Server time for the phone load paths. The body is unchanged."""
+        path = request.url.path
+        if path not in timed_paths:
+            return await call_next(request)
+        started = time.perf_counter()
+        response = await call_next(request)
+        elapsed_ms = (time.perf_counter() - started) * 1000
+        response.headers["Server-Timing"] = f"app;dur={elapsed_ms:.1f}"
+        screen_log.info("screen %s %.1fms status=%s", path, elapsed_ms, response.status_code)
+        return response
 
     @app.middleware("http")
     async def _block_preview_writes(request: Request, call_next):

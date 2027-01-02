@@ -696,6 +696,7 @@ def home_view(
     strava: dict,
     just_generated: bool,
     streams: dict | None = None,
+    heart: dict | None = None,
 ) -> dict:
     from ui.accounts import home_greeting
 
@@ -769,7 +770,8 @@ def home_view(
     from api.heart_rate_store import training_profile
     from engines.heart_targets import training_logs
 
-    heart = training_profile(principal, directory)
+    if heart is None:
+        heart = training_profile(principal, directory)
     from engines.activity_source import counting_rows, stamp_reason, strava_left_out
     from engines.pace_learn import ranges_for_activities
 

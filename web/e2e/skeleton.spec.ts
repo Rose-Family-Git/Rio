@@ -189,6 +189,19 @@ test("a slow Home load shows a wake hint and no error while the read is in fligh
   await expect(page.getByRole("heading", { name: /days to/ })).toBeVisible({ timeout: 15_000 });
 });
 
+test("a slow Plan load keeps the calendar skeleton and does not show the error card", async ({ page }) => {
+  test.setTimeout(30_000);
+  await installSignedIn(page, { holdPlanMs: 12_000 });
+  await page.addInitScript(() => {
+    window.sessionStorage.setItem("rio_startup_seen", "1");
+    window.sessionStorage.setItem("rio_landing", "/home");
+  });
+  await page.goto("/plan");
+  await expect(page.getByText("Plan could not be loaded.")).toHaveCount(0);
+  await expect(page.getByRole("heading", { name: "1 week" })).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByText("Plan could not be loaded.")).toHaveCount(0);
+});
+
 test("Home and Plan stay inside the throttled budgets", async ({ page }) => {
   await installSignedIn(page);
   await page.addInitScript(() => {

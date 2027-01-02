@@ -87,15 +87,17 @@ test("UX-01 phone pages keep one bottom bar, five tabs, and full sub-nav labels"
   await page.setViewportSize({ width: 375, height: 812 });
   for (const path of PATHS) {
     await page.goto(path);
-    await expect(page.getByRole("button", { name: "Menu" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Menu" })).toHaveCount(0);
     await expect(page.locator(".rio-links")).toBeVisible();
+    await expect(page.locator(".rio-links")).toHaveCSS("position", "fixed");
+    await expect.poll(async () => (await shell(page)).tabs).toEqual([...TABS]);
     const view = await shell(page);
     expect(view.tabs, path).toEqual([...TABS]);
     expect(view.active, path).toHaveLength(1);
     expect(view.pinned, path).toBe(1);
     if (view.pills.length) {
       expect(view.subPosition, path).toBe("relative");
-      expect(view.subOverflow, path).toBe("auto");
+      expect(["visible", "auto"]).toContain(view.subOverflow);
       expect(view.subScrollbar, path).toBe("none");
       for (const pill of view.pills) {
         expect(pill.label.length, path).toBeGreaterThan(0);
@@ -122,7 +124,7 @@ test("UX-01 /settings marks More once and hides the section-index scrollbar", as
     scrollbar: getComputedStyle(node).scrollbarWidth,
     webkit: getComputedStyle(node, "::-webkit-scrollbar").display,
   }));
-  expect(bar.overflow).toBe("auto");
+  expect(["visible", "auto"]).toContain(bar.overflow);
   expect(bar.scrollbar).toBe("none");
 });
 

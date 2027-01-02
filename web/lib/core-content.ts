@@ -189,6 +189,14 @@ export function circuitFor(date: string, sessions: readonly StretchSession[] = [
   return weekCircuits(date, sessions).get(date) ?? null;
 }
 
+/** The circuit label uses the plan day, including rest. */
+export function coreDayKindLabel(kind: string): string {
+  if (kind === "quality" || kind === "long") return "Hard day";
+  if (kind === "rest") return "Rest day";
+  if (kind === "race") return "Race day";
+  return "Easy day";
+}
+
 /** One log line per move in the circuit. The id is the library id. */
 export function coreSupportExercises(exercises: readonly CoreExercise[]): SupportExercise[] {
   return exercises.map((exercise) => toSupportExercise({ id: exercise.id, name: exercise.name, dose: exercise.dose }));

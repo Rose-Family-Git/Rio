@@ -142,7 +142,7 @@ test("the splash and sign-in put their copy in a main landmark", async ({ page }
   await expect(page.locator("main footer")).toHaveCount(1);
 });
 
-test("the guide link is at least 24px and Menu fits at 320px", async ({ page }) => {
+test("the guide link is at least 24px and the phone bar fits at 320px", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/about");
   await page.getByRole("button", { name: "What this page means" }).click();
@@ -168,13 +168,14 @@ test("the guide link is at least 24px and Menu fits at 320px", async ({ page }) 
   await page.setViewportSize({ width: 320, height: 700 });
   await page.goto("/about");
   await expect(page.getByRole("link", { name: "Home", exact: true })).toBeVisible();
-  const menu = page.getByRole("button", { name: "Menu" });
-  await expect(menu).toBeVisible();
-  const box = await menu.boundingBox();
+  await expect(page.getByRole("button", { name: "Menu" })).toHaveCount(0);
+  const more = page.getByRole("navigation", { name: "Pages" }).getByRole("link", { name: "More" });
+  await expect(more).toBeVisible();
+  const box = await more.boundingBox();
   expect(box).not.toBeNull();
   expect((box?.x ?? 0) + (box?.width ?? 0)).toBeLessThanOrEqual(320);
   expect(box?.width).toBeGreaterThanOrEqual(24);
-  const text = await menu.evaluate((el) => el.scrollWidth <= el.clientWidth + 1);
+  const text = await more.evaluate((el) => el.scrollWidth <= el.clientWidth + 1);
   expect(text).toBe(true);
 });
 
